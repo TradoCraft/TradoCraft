@@ -200,6 +200,31 @@ fn aggregates_lists_and_lambdas() {
 }
 
 #[test]
+fn let_and_join() {
+    assert_eq!(run("let a = 2, b = a * 3; a + b"), Value::Int(8));
+    assert_eq!(run("let a = 1; (let a = 2; a) + a"), Value::Int(3));
+    assert_eq!(
+        run("join(map([1, 2], x => let y = x * 2; y + 1), '+')"),
+        Value::Str("3+5".into())
+    );
+    assert_eq!(run("join(['a', null, 1.50])"), Value::Str("a, 1.5".into()));
+    assert_eq!(run("join([])"), Value::Str("".into()));
+    assert_eq!(run("join(null)"), Value::Null);
+    assert_eq!(run_err("let a = 1 / 0; 2").start, 8);
+
+    // Bound names are not read from the surroundings; what they are made of is.
+    let e = parse("let a = x, b = a; b + y").unwrap();
+    let names: Vec<String> = e.free_names().into_iter().collect();
+    assert_eq!(names, ["x", "y"]);
+    let (t, errs) = check(&parse("let a = 1; a + 1").unwrap(), &OpenEnv);
+    assert_eq!((t, errs.len()), (Type::Int, 0));
+    let (_, errs) = check(&parse("let a = 'x'; a * 2").unwrap(), &OpenEnv);
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    let (t, errs) = check(&parse("join('x')").unwrap(), &OpenEnv);
+    assert_eq!((t, errs.len()), (Type::Str, 1));
+}
+
+#[test]
 fn packing_functions() {
     assert_eq!(run("chunks(9, 4)"), run("[4, 4, 1]"));
     assert_eq!(run("chunks(8, 4)"), run("[4, 4]"));

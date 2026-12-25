@@ -351,6 +351,16 @@ impl Checker<'_> {
                 self.error("a function 'x => ...' can only be passed to a function", e);
                 self.check(body)
             }
+            ExprKind::Let(bindings, body) => {
+                let n = self.locals.len();
+                for (name, v) in bindings {
+                    let t = self.check(v);
+                    self.locals.push((name.clone(), t));
+                }
+                let t = self.check(body);
+                self.locals.truncate(n);
+                t
+            }
             ExprKind::Call(name, args) => self.call(name, args, e),
         }
     }
@@ -623,6 +633,12 @@ impl Checker<'_> {
                 .reduce(|a, b| join(&a, &b))
                 .unwrap_or(Type::Any),
             "concat" | "str" | "upper" | "lower" => Type::Str,
+            "join" => {
+                if !types[0].listish() {
+                    self.error(format!("join() needs a list, found {}", types[0]), &args[0]);
+                }
+                Type::Str
+            }
             "capture" => {
                 self.check_pattern(&args[1]);
                 Type::Str

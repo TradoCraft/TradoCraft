@@ -292,6 +292,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
   `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
   fields of a product and its supply record.
+- Configurator formulas (ADR 0034): `let a = ..., b = ...; formula` names parts of a formula,
+  `join(list, separator)` writes a list as text, and `label` gives the label of an item in every formula
+  (it was empty outside outputs and validations).
 - Alternative solutions in configurators (ADR 0113): a definition can list `solutions`, each with a
   condition and a score. Every solution is evaluated with the same inputs (formulas read its id as
   `solution`), the best applicable one is recommended, and the user can choose another, which is saved

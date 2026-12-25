@@ -49,6 +49,7 @@ pub const FUNCTIONS: &[Signature] = &[
     f("min", "min(a, b, ...) | min(list, x => ...)", "math", 1, MANY, "Smallest value; nulls are skipped."),
     f("max", "max(a, b, ...) | max(list, x => ...)", "math", 1, MANY, "Largest value; nulls are skipped."),
     f("concat", "concat(a, b, ...)", "text", 1, MANY, "Joins values as text."),
+    f("join", "join(list, separator?)", "text", 1, 2, "The elements as one text, with ', ' between them by default; nulls are skipped."),
     f("str", "str(x)", "text", 1, 1, "A value as text (decimals without trailing zeros)."),
     f("number", "number(text)", "text", 1, 1, "Reads a number from text; null if it is not one."),
     f("pad", "pad(x, width, fill?)", "text", 2, 3, "Pads on the left to a width, with '0' by default."),

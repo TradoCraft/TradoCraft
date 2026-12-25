@@ -137,13 +137,14 @@ Values: decimal (exact, `rust_decimal`), integer, boolean, text, list, record (a
 | `a ?? b` | `a` unless it is null |
 | `c ? a : b` | condition (right associative) |
 | `x => expr`, `(a, b) => expr` | functions, only as arguments |
+| `let a = x, b = y; expr` | names for parts of a formula; each sees the ones before it |
 
 Precedence, low to high: `?:`, `??`, `or`, `and`, equality, comparison, `+ -`, `* / %`, unary,
 postfix. **Null** propagates through arithmetic and comparison (`null + 1` is null) and counts as
 false in conditions, so missing inputs do not cascade into errors (the `required` check reports
 them). Field access on null is null.
 
-Functions: math `ceil floor round (x, digits?) abs sqrt sin cos pow pi min max`; text `concat str
+Functions: math `ceil floor round (x, digits?) abs sqrt sin cos pow pi min max`; text `concat join str
 number pad upper lower len contains matches capture` (regular expressions, size limited);
 aggregates `sum avg count any all distinct` (a list and optionally `x => ...`); lists `filter map
 first last sort range`; packing `chunks(n, size)` (`chunks(9, 4) = [4, 4, 1]`) and `bins(values,
@@ -152,8 +153,11 @@ method `product(code).attr('key')`. `GET /configurator/functions` serves the cat
 
 Names: the scope's fields and computed values (then group, then project), item table names (a
 list of item records, in group and project scope), `items` (the group's items when there is one
-item table), `groups`, `group_name`, `index` (1-based row), `label` (templates of outputs and
-validations), and in output rules `each`, `each_index` and `parent`. These names are reserved.
+item table), `groups`, `group_name`, `index` (1-based row), `label` (the
+rendered item label, also a field of item records), and in output rules `each`, `each_index` and
+`parent`. These names are reserved. A formula that reads an item's own `label` is calculated after
+the values the label is made of; one that reads the rows of a table is too, unless the label itself
+depends on it, and then it sees the default label (`Segment 2`).
 
 Templates are text with `{formula}` parts (`DRV-{motor_size}{phases == 3 ? 'T' : 'M'}`); `{{`
 and `}}` are literal braces; decimals print without trailing zeros and null as nothing.

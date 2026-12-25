@@ -58,6 +58,12 @@ fn check_lambdas(e: &Expr, allowed: bool) -> Result<(), ExprError> {
         ExprKind::List(items) => items.iter().try_for_each(|a| check_lambdas(a, false)),
         ExprKind::Record(f) => f.iter().try_for_each(|(_, a)| check_lambdas(a, false)),
         ExprKind::Unary(_, a) | ExprKind::Field(a, _) => check_lambdas(a, false),
+        ExprKind::Let(bindings, body) => {
+            bindings
+                .iter()
+                .try_for_each(|(_, a)| check_lambdas(a, false))?;
+            check_lambdas(body, false)
+        }
         ExprKind::Binary(_, a, b) | ExprKind::Index(a, b) => {
             check_lambdas(a, false)?;
             check_lambdas(b, false)
@@ -297,6 +303,40 @@ impl Parser {
         })
     }
 
+    /// The rest of `let a = x, b = y; body` after the word `let`.
+    fn let_body(&mut self, start: Span) -> Result<Expr, ExprError> {
+        let mut bindings: Vec<(String, Expr)> = Vec::new();
+        loop {
+            let t = self.next();
+            let Tok::Ident(name) = t.tok else {
+                return Err(ExprError::new(
+                    format!("expected a name after 'let', found {}", t.tok.describe()),
+                    t.span,
+                ));
+            };
+            if bindings.iter().any(|(n, _)| n == &name) {
+                return Err(ExprError::new(
+                    format!("{name} is given twice in this 'let'"),
+                    t.span,
+                ));
+            }
+            self.expect(Tok::Assign, "'=' after the name")?;
+            let value = self.expr(0)?;
+            bindings.push((name, value));
+            if self.peek() != &Tok::Comma {
+                break;
+            }
+            self.next();
+        }
+        self.expect(Tok::Semicolon, "';' between 'let' and the formula using it")?;
+        let body = self.expr(0)?;
+        let span = start.join(body.span);
+        Ok(Expr {
+            kind: ExprKind::Let(bindings, Box::new(body)),
+            span,
+        })
+    }
+
     fn prefix(&mut self) -> Result<Expr, ExprError> {
         let t = self.next();
         let lit = |v: Value| {
@@ -312,6 +352,14 @@ impl Parser {
             Tok::True => lit(Value::Bool(true)),
             Tok::False => lit(Value::Bool(false)),
             Tok::Null => lit(Value::Null),
+            // `let` is only special in front of `name =`, so it can still name a field.
+            Tok::Ident(name)
+                if name == "let"
+                    && matches!(self.peek(), Tok::Ident(_))
+                    && self.peek_at(1) == &Tok::Assign =>
+            {
+                self.let_body(t.span)
+            }
             Tok::Ident(name) => {
                 if self.peek() == &Tok::Arrow {
                     return self.lambda_body(vec![name], t.span);
@@ -458,6 +506,14 @@ mod tests {
                 a.iter().map(show).collect::<Vec<_>>().join(",")
             ),
             ExprKind::Lambda(p, b) => format!("({}) => {}", p.join(","), show(b)),
+            ExprKind::Let(v, b) => format!(
+                "(let {}; {})",
+                v.iter()
+                    .map(|(n, e)| format!("{n}={}", show(e)))
+                    .collect::<Vec<_>>()
+                    .join(","),
+                show(b)
+            ),
         }
     }
 
@@ -499,6 +555,33 @@ mod tests {
             "first([1,2,4],(n) => (n > 1))"
         );
         assert_eq!(p("(a)"), "a");
+    }
+
+    #[test]
+    fn let_names_parts_of_a_formula() {
+        assert_eq!(p("let a = 1; a + 1"), "(let a=1; (a + 1))");
+        assert_eq!(
+            p("let a = 1, b = a * 2; a ? b : 0"),
+            "(let a=1,b=(a * 2); (a ? b : 0))"
+        );
+        assert_eq!(p("c ? 0 : let a = 1; a"), "(c ? 0 : (let a=1; a))");
+        assert_eq!(
+            p("map(xs, x => let y = x; y)"),
+            "map(xs,(x) => (let y=x; y))"
+        );
+        // Elsewhere `let` is a name like any other.
+        assert_eq!(p("let + 1"), "(let + 1)");
+        for (src, want, at) in [
+            ("a = 1", "'=='", 2),
+            ("let a = 1", "';'", 9),
+            ("let a = 1, a = 2; a", "twice", 11),
+            ("let a = 1, 2; a", "expected a name", 11),
+            ("let f = x => x; f", "can only be passed", 8),
+        ] {
+            let e = parse(src).unwrap_err();
+            assert!(e.message.contains(want), "{src}: {e:?}");
+            assert_eq!(e.start, at, "{src}: {e:?}");
+        }
     }
 
     #[test]

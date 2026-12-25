@@ -65,6 +65,8 @@ pub enum ExprKind {
     Call(String, Vec<Expr>),
     /// `value.name(args)`, e.g. `product(code).attr('kw')`.
     Method(Box<Expr>, String, Vec<Expr>),
+    /// `let a = x, b = y; body`: names for parts of a formula, each seeing the ones before it.
+    Let(Vec<(String, Expr)>, Box<Expr>),
     /// `x => body` or `(a, b) => body`; only valid as a function argument.
     Lambda(Vec<String>, Box<Expr>),
 }
@@ -110,6 +112,15 @@ impl Expr {
                 recv.collect(bound, out);
                 args.iter().for_each(|e| e.collect(bound, out));
             }
+            ExprKind::Let(bindings, body) => {
+                let n = bound.len();
+                for (name, e) in bindings {
+                    e.collect(bound, out);
+                    bound.push(name.clone());
+                }
+                body.collect(bound, out);
+                bound.truncate(n);
+            }
             ExprKind::Lambda(params, body) => {
                 let n = bound.len();
                 bound.extend(params.iter().cloned());
@@ -146,6 +157,10 @@ impl Expr {
             ExprKind::Method(recv, _, args) => {
                 recv.field_reads(out);
                 args.iter().for_each(|e| e.field_reads(out));
+            }
+            ExprKind::Let(bindings, body) => {
+                bindings.iter().for_each(|(_, e)| e.field_reads(out));
+                body.field_reads(out);
             }
             ExprKind::Lambda(_, body) => body.field_reads(out),
         }
