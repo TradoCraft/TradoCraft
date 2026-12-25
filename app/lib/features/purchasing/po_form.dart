@@ -186,12 +186,13 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
     return q == null ? null : _quotes[(e.productId, q)];
   }
 
-  /// Asks the price of every chosen quantity that is not known yet.
-  Future<void> _quoteGoods() async {
+  /// Asks the price of every chosen quantity that is not known yet; resolves to what went wrong,
+  /// or null when every price is known.
+  Future<Object?> _quoteGoods() async {
     _quoteTimer?.cancel();
     final supplier = _supplier;
-    if (supplier == null) return;
-    await Future.wait([
+    if (supplier == null) return null;
+    final problems = await Future.wait([
       for (final e in _entries)
         if (_selection.isChosen(e.productId))
           _quote(
@@ -200,10 +201,11 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
             _selection.qty(e.productId).decimal!,
           ),
     ]);
+    return problems.nonNulls.firstOrNull;
   }
 
-  Future<void> _quote(String supplierId, String productId, String q) async {
-    if (_quotes.containsKey((productId, q))) return;
+  Future<Object?> _quote(String supplierId, String productId, String q) async {
+    if (_quotes.containsKey((productId, q))) return null;
     String? net;
     try {
       net =
@@ -217,12 +219,14 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
                   ))
               .net;
     } on DioException catch (e) {
-      // 404: no price for this quantity. After any other failure the next change asks again.
-      if (e.response?.statusCode != 404) return;
+      // 404: no price for this quantity. After any other failure the next change, or saving,
+      // asks again.
+      if (e.response?.statusCode != 404) return e;
     }
     if (mounted && _supplier?.id == supplierId) {
       setState(() => _quotes[(productId, q)] = net);
     }
+    return null;
   }
 
   void _goodsChanged() {
@@ -292,19 +296,25 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
     // Also the prices of quantities typed just now, or while the prices are asked.
     setState(() => _busy = true);
     int asked;
+    Object? problem;
     do {
       asked = _changes;
-      await _quoteGoods();
+      problem = await _quoteGoods();
       if (!mounted) return;
     } while (asked != _changes);
     setState(() => _busy = false);
+    if (problem != null) {
+      // Saving now would take the price of the minimum quantity.
+      setState(() => _error = errorMessage(problem!));
+      return;
+    }
     final picked = selectedGoodsLines(_entries, _selection, priceOf: _quoted);
-    final (lines, problem) = buildPoLines(l, [...picked, ..._extra]);
+    final (lines, invalid) = buildPoLines(l, [...picked, ..._extra]);
     for (final d in picked) {
       d.dispose();
     }
     if (lines == null) {
-      setState(() => _error = problem);
+      setState(() => _error = invalid);
       return;
     }
     setState(() {

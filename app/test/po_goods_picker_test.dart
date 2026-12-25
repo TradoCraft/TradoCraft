@@ -376,6 +376,32 @@ void main() {
     );
   });
 
+  testWidgets('an order is not saved while its price cannot be asked', (
+    tester,
+  ) async {
+    final http = _http();
+    var down = true;
+    http.routes['GET /api/v1/suppliers/s1/products/p2/price'] = (_) => down
+        ? const FakeStatus(503, {
+            'error': 'unavailable',
+            'message': 'try again later',
+          })
+        : {'list': '3.6000', 'net': '3.6000', 'valid_from': '2027-01-01'};
+    await _open(tester, http);
+    await _supplierPick(tester, 'acme', 'SUP-1 · Acme');
+    await tester.enterText(find.byKey(const ValueKey('po-goods-qty-p2')), '25');
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('po-error')), findsOneWidget);
+    expect(http.requests, isNot(contains('POST /api/v1/purchase-orders')));
+
+    down = false;
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect((body['lines']! as List).single, containsPair('unit_price', '3.6'));
+  });
+
   testWidgets('changing the supplier clears the selection with a message', (
     tester,
   ) async {
