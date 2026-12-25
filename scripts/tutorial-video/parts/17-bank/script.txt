@@ -1,0 +1,7 @@
+hook | The invoice is out. In part seventeen, the money comes in.
+account | First, tell TradoCraft about your bank account. Under Accounting, Bank, open Bank accounts and add the {IBAN=eye ban}. The bank journal is filled in already.
+statement | Normally you import a statement that you downloaded from your bank. Here, a button does it for you: Brightwheel has paid.
+open | Open the statement. The payment carries the reference of your invoice, and exactly the right amount. So TradoCraft is certain what it is for.
+confirm | Nothing is booked until a person says so. Press Confirm, and the payment is in the books.
+paid | Look at the invoice again. It now says paid. Nobody marked it by hand: it follows from the payment.
+close | From the first e-mail of a new customer, to the money in the bank: you have followed one order all the way.
