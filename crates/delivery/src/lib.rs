@@ -5,17 +5,26 @@
 //! inventory ledger (consuming the reservations) and moves the order to `partially_shipped` or
 //! `shipped`. Planning a date on a day the customer is closed follows the company's closure
 //! policy (see [`settings`]).
+//!
+//! In between, the notes can be picked together from pick lists ([`picking`]) and packed in
+//! packages ([`packing`]), both confirmed by scanning (ADR 0143).
 
 pub mod notes;
+pub mod packing;
+pub mod packing_docs;
 pub mod pdf;
+pub mod picking;
 pub mod settings;
 
 use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
 
-/// Builds the delivery router (settings and delivery notes).
+/// Builds the delivery router (settings, delivery notes, pick lists and packages).
 pub fn router() -> OpenApiRouter<AppState> {
     settings::router()
         .merge(notes::router())
         .merge(pdf::router())
+        .merge(picking::router())
+        .merge(packing::router())
+        .merge(packing_docs::router())
 }

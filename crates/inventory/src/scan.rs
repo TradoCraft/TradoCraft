@@ -1,8 +1,8 @@
 //! What a scanned code is (ADR 0125): one endpoint for every screen that scans.
 //!
 //! A code may be a product barcode (possibly for a unit such as a box), a product code, a
-//! location code, a lot or serial number, the number of a delivery note, purchase order or
-//! goods receipt, or a GS1 element string that names a product with its lot, expiry, serial
+//! location code, a lot or serial number, the number of a delivery note, pick list, purchase order
+//! or goods receipt, a package of a delivery note (by its SSCC or its label), or a GS1 element string that names a product with its lot, expiry, serial
 //! number or count. The answer lists every match; a screen takes the kind it expects and says
 //! so clearly when the code is something else.
 
@@ -50,7 +50,8 @@ pub struct ScanResult {
 /// One thing a code stands for. `kind` says which fields are filled in.
 #[derive(Debug, Clone, Default, Serialize, ToSchema)]
 pub struct ScanMatch {
-    /// product | location | lot | serial_unit | delivery_note | purchase_order | goods_receipt
+    /// product | location | lot | serial_unit | delivery_note | package | pick_list |
+    /// purchase_order | goods_receipt
     pub kind: String,
     /// The id of the record of this kind.
     pub id: Uuid,
@@ -79,10 +80,14 @@ pub struct ScanMatch {
     pub expiry_date: Option<NaiveDate>,
     pub serial_unit_id: Option<Uuid>,
     pub serial_number: Option<String>,
-    /// The number of a delivery note, purchase order or goods receipt.
+    /// The number of a delivery note, pick list, purchase order or goods receipt; of a package,
+    /// the number of its delivery note.
     pub number: Option<String>,
-    /// The status of a serial unit, delivery note or purchase order.
+    /// The status of a serial unit, delivery note, pick list or purchase order; of a package, of
+    /// its delivery note.
     pub status: Option<String>,
+    /// The delivery note a package belongs to.
+    pub delivery_note_id: Option<Uuid>,
 }
 
 #[derive(FromRow)]
@@ -211,6 +216,11 @@ pub async fn resolve(
                     )
                     .await?;
                 }
+                if user.can(Permission::DeliveryRead)
+                    && let Some(sscc) = &data.sscc
+                {
+                    packages(conn, user.company_id, sscc, &mut result.matches).await?;
+                }
                 result.gs1 = Some(data);
                 return Ok(result);
             }
@@ -255,6 +265,17 @@ pub async fn resolve(
             &mut result.matches,
         )
         .await?;
+        documents(
+            conn,
+            "pick_list",
+            "SELECT id, number, status FROM delivery.pick_lists
+             WHERE company_id = $1 AND upper(number) = upper($2) LIMIT 5",
+            user.company_id,
+            code,
+            &mut result.matches,
+        )
+        .await?;
+        packages(conn, user.company_id, code, &mut result.matches).await?;
     }
     if user.can(Permission::PurchasingRead) {
         documents(
@@ -524,6 +545,55 @@ async fn documents(
     Ok(())
 }
 
+/// The delivery note number and package number of a package label without an SSCC
+/// (`DN2027-00001-P2`).
+fn package_code(code: &str) -> Option<(&str, i32)> {
+    let at = code.rfind(['p', 'P'])?;
+    let (number, position) = (code[..at].strip_suffix('-')?, &code[at + 1..]);
+    if number.is_empty() || !position.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((number, position.parse().ok()?))
+}
+
+/// The package with this SSCC, or with this delivery note and package number.
+async fn packages(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    code: &str,
+    out: &mut Vec<ScanMatch>,
+) -> AppResult<()> {
+    let (number, position) = package_code(code).unzip();
+    let rows: Vec<(Uuid, i32, Uuid, String, String)> = sqlx::query_as(
+        "SELECT k.id, k.position, n.id, n.number, n.status
+         FROM delivery.packages k JOIN delivery.delivery_notes n ON n.id = k.delivery_note_id
+         WHERE k.company_id = $1 AND k.sscc = $2
+         UNION
+         SELECT k.id, k.position, n.id, n.number, n.status
+         FROM delivery.delivery_notes n JOIN delivery.packages k ON k.delivery_note_id = n.id
+         WHERE n.company_id = $1 AND upper(n.number) = upper($3) AND k.position = $4",
+    )
+    .bind(company_id)
+    .bind(code)
+    .bind(number)
+    .bind(position)
+    .fetch_all(&mut *conn)
+    .await?;
+    out.extend(
+        rows.into_iter()
+            .map(|(id, position, note, number, status)| ScanMatch {
+                kind: "package".into(),
+                id,
+                label: format!("{number}-P{position}"),
+                number: Some(number),
+                status: Some(status),
+                delivery_note_id: Some(note),
+                ..Default::default()
+            }),
+    );
+    Ok(())
+}
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().routes(routes!(scan))
 }
@@ -531,6 +601,24 @@ pub fn router() -> OpenApiRouter<AppState> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_package_label_names_its_delivery_note_and_number() {
+        assert_eq!(package_code("DN2027-00001-P2"), Some(("DN2027-00001", 2)));
+        assert_eq!(package_code("dn2027-00001-p12"), Some(("dn2027-00001", 12)));
+        for other in [
+            "DN2027-00001",
+            "PUMP-05",
+            "-P1",
+            "X-P",
+            "XP1",
+            "X-P1A",
+            "é-Pé",
+            "",
+        ] {
+            assert_eq!(package_code(other), None, "{other}");
+        }
+    }
 
     #[test]
     fn what_a_wedge_scanner_adds_is_removed_and_separators_stay() {

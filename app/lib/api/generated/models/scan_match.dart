@@ -13,6 +13,7 @@ class ScanMatch {
     required this.id,
     required this.kind,
     required this.label,
+    this.deliveryNoteId,
     this.expiryDate,
     this.locationId,
     this.lotId,
@@ -33,13 +34,17 @@ class ScanMatch {
   
   factory ScanMatch.fromJson(Map<String, Object?> json) => _$ScanMatchFromJson(json);
   
+  /// The delivery note a package belongs to.
+  @JsonKey(includeIfNull: false,name: 'delivery_note_id')
+  final String? deliveryNoteId;
   @JsonKey(includeIfNull: false,name: 'expiry_date')
   final DateTime? expiryDate;
 
   /// The id of the record of this kind.
   final String id;
 
-  /// product | location | lot | serial_unit | delivery_note | purchase_order | goods_receipt
+  /// product | location | lot | serial_unit | delivery_note | package | pick_list |.
+  /// purchase_order | goods_receipt.
   final String kind;
 
   /// What to show: a code with a name, or a document number.
@@ -56,7 +61,8 @@ class ScanMatch {
   @JsonKey(includeIfNull: false,name: 'lot_number')
   final String? lotNumber;
 
-  /// The number of a delivery note, purchase order or goods receipt.
+  /// The number of a delivery note, pick list, purchase order or goods receipt; of a package,.
+  /// the number of its delivery note.
   @JsonKey(includeIfNull: false)
   final String? number;
   @JsonKey(includeIfNull: false,name: 'product_code')
@@ -75,7 +81,8 @@ class ScanMatch {
   @JsonKey(includeIfNull: false,name: 'serial_unit_id')
   final String? serialUnitId;
 
-  /// The status of a serial unit, delivery note or purchase order.
+  /// The status of a serial unit, delivery note, pick list or purchase order; of a package, of.
+  /// its delivery note.
   @JsonKey(includeIfNull: false)
   final String? status;
 

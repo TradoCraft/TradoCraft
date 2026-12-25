@@ -19,6 +19,11 @@ pub struct Location {
     /// The code to scan on the location label.
     #[serde(default)]
     pub barcode: String,
+    /// The place on the walk through the warehouse (0: none).
+    #[serde(default)]
+    pub pick_sequence: i32,
+    #[serde(default)]
+    pub zone: String,
     pub active: bool,
 }
 
@@ -34,6 +39,12 @@ pub struct LocationInput {
     /// The code to scan; none or blank: the default (create) or unchanged (update).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub barcode: Option<String>,
+    /// None: 0 (create) or unchanged (update).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pick_sequence: Option<i32>,
+    /// None: no zone (create) or unchanged (update).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
 }
