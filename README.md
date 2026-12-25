@@ -74,6 +74,36 @@ conveyors, starting and completing it, and the stock afterwards.
 
 [![TradoCraft tutorial part eight: building the conveyors](docs/media/tutorial-part-8-manufacturing.jpg)](https://github.com/TradoCraft/TradoCraft/releases/download/video-tutorial-part-8-manufacturing/tradocraft-tutorial-part-eight-building-the-conveyors.mp4)
 
+**Tutorial, part nine: prices and zones** (1 min 2 s): a new price zone, and a price for the conveyor in that zone and in
+an existing one.
+
+[![TradoCraft tutorial part nine: prices and zones](docs/media/tutorial-part-9-prices.jpg)](docs/media/tradocraft-tutorial-part-nine-prices-and-zones.mp4)
+
+**Tutorial, part ten: a new customer writes in** (1 min 6 s): an e-mail becomes a
+ticket, and the ticket becomes a customer.
+
+[![TradoCraft tutorial part ten: a new customer writes in](docs/media/tutorial-part-10-customer.jpg)](docs/media/tradocraft-tutorial-part-ten-a-new-customer-writes-in.mp4)
+
+**Tutorial, part eleven: the quotation** (55 s): a quotation at the customer's zone price, with a
+delivery time, marked as sent.
+
+[![TradoCraft tutorial part eleven: the quotation](docs/media/tutorial-part-11-quotation.jpg)](docs/media/tradocraft-tutorial-part-eleven-the-quotation.mp4)
+
+**Tutorial, part twelve: change, order, production** (1 min 7 s): the customer wants ten instead of eight:
+a new revision, a sales order, and production for the order and for stock.
+
+[![TradoCraft tutorial part twelve: change, order, production](docs/media/tutorial-part-12-change.jpg)](docs/media/tradocraft-tutorial-part-twelve-change-order-production.mp4)
+
+**Tutorial, part thirteen: working a ticket** (51 s): an internal note, a tag, time spent, an
+escalation and the prepared answers.
+
+[![TradoCraft tutorial part thirteen: working a ticket](docs/media/tutorial-part-13-helpdesk.jpg)](docs/media/tradocraft-tutorial-part-thirteen-working-a-ticket.mp4)
+
+**Tutorial, part fourteen: custom product properties** (1 min 1 s): define your own
+product properties, and record them on a product.
+
+[![TradoCraft tutorial part fourteen: custom product properties](docs/media/tutorial-part-14-attributes.jpg)](docs/media/tradocraft-tutorial-part-fourteen-custom-product-properties.mp4)
+
 ## Repository layout
 
 ```

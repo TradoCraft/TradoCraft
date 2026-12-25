@@ -7928,11 +7928,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutBuyingNeedsTitle =>
-      'Eerst Hoofdstuk 1 (Transportbanden & motoren) en 2';
+      'Eerst Hoofdstuk 1 (Transportbanden & motoren) en 5';
 
   @override
   String get tutBuyingNeedsBody =>
-      'Dit hoofdstuk heeft de producten uit Hoofdstuk 1 (Transportbanden & motoren) en leverancier Voltaic Drives Ltd met prijslijst uit hoofdstuk 2 nodig, en vond de producten niet. Rond die hoofdstukken eerst af.';
+      'Dit hoofdstuk heeft de producten uit Hoofdstuk 1 (Transportbanden & motoren) en leverancier Voltaic Drives Ltd met prijslijst uit hoofdstuk 5 nodig, en vond de producten niet. Rond die hoofdstukken eerst af.';
 
   @override
   String get tutBuyingOpenTitle => 'De orderlijst';
@@ -8031,18 +8031,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoed: boekhouder. Registreer leveranciersfacturen, lees de driewegmatch, keur goed en betwist.';
 
   @override
-  String get tutInvoicesNeedsTitle => 'Eerst hoofdstuk 3';
+  String get tutInvoicesNeedsTitle => 'Eerst hoofdstuk 6';
 
   @override
   String get tutInvoicesNeedsBody =>
-      'Dit hoofdstuk heeft de volledig ontvangen inkooporder uit hoofdstuk 3 nodig en die is er (nog) niet. Rond eerst hoofdstuk 3 af.';
+      'Dit hoofdstuk heeft de volledig ontvangen inkooporder uit hoofdstuk 6 nodig en die is er (nog) niet. Rond eerst hoofdstuk 6 af.';
 
   @override
   String get tutInvoicesOpenOrderTitle => 'Terug naar de order';
 
   @override
   String get tutInvoicesOpenOrderBody =>
-      'De factuur van de leverancier komt binnen. Open de inkooporder uit hoofdstuk 3 opnieuw: zodra er goederen ontvangen zijn, biedt hij een snelkoppeling om de factuur te registreren.';
+      'De factuur van de leverancier komt binnen. Open de inkooporder uit hoofdstuk 6 opnieuw: zodra er goederen ontvangen zijn, biedt hij een snelkoppeling om de factuur te registreren.';
 
   @override
   String get tutInvoicesCreateTitle => 'Registreer de factuur';
@@ -8117,11 +8117,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutManufacturingNeedsTitle =>
-      'Eerst Hoofdstuk 1 (Transportbanden & motoren) tot 3';
+      'Eerst Hoofdstuk 1 (Transportbanden & motoren) tot 6';
 
   @override
   String get tutManufacturingNeedsBody =>
-      'Dit hoofdstuk heeft de transportband met stuklijst (Hoofdstuk 1 (Transportbanden & motoren)) en componenten op voorraad (hoofdstuk 3) nodig en vond de producten niet. Rond die hoofdstukken eerst af.';
+      'Dit hoofdstuk heeft de transportband met stuklijst (Hoofdstuk 1 (Transportbanden & motoren)) en componenten op voorraad (hoofdstuk 6) nodig en vond de producten niet. Rond die hoofdstukken eerst af.';
 
   @override
   String get tutManufacturingOpenDivisionsTitle => 'Afdelingen';
@@ -8153,7 +8153,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutManufacturingReleaseBody =>
-      'Druk op Voor voorraad maken, kies CONV-BELT-1M met hoeveelheid 5 en geef vrij. De stuklijst wordt bevroren en de componenten worden gereserveerd. Normaal start productie vanuit een verkooporderregel; dat zie je in hoofdstuk 9.';
+      'Druk op Voor voorraad maken, kies CONV-BELT-1M met hoeveelheid 5 en geef vrij. De stuklijst wordt bevroren en de componenten worden gereserveerd. Normaal start productie vanuit een verkooporderregel; dat zie je in hoofdstuk 12.';
 
   @override
   String get tutManufacturingReleaseHint =>
@@ -8179,7 +8179,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutManufacturingWarehouseBody =>
-      'De afgewerkte transportbanden hebben een locatie nodig om in te komen, en er is nog geen magazijn (hoofdstuk 3 maakt het aan). Open Voorraad, druk op Magazijnen en maak het magazijn MAIN aan met de naam Hoofdmagazijn; ga daarna terug naar de productieorder. Wordt opslaan geweigerd omdat de code MAIN al bestaat, dan heeft een inactief magazijn hem: zet het (en zijn locatie) weer aan onder Voorraad > Magazijnen, of geef het met de bewerkknop een andere code, en druk daarna op Volgende.';
+      'De afgewerkte transportbanden hebben een locatie nodig om in te komen, en er is nog geen magazijn (hoofdstuk 6 maakt het aan). Open Voorraad, druk op Magazijnen en maak het magazijn MAIN aan met de naam Hoofdmagazijn; ga daarna terug naar de productieorder. Wordt opslaan geweigerd omdat de code MAIN al bestaat, dan heeft een inactief magazijn hem: zet het (en zijn locatie) weer aan onder Voorraad > Magazijnen, of geef het met de bewerkknop een andere code, en druk daarna op Volgende.';
 
   @override
   String get tutManufacturingWarehouseHint =>
@@ -8230,7 +8230,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutPricesOpenAdminBody =>
-      'Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al zones Z1 tot Z5.';
+      'Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al een paar zones, te beginnen met Z1.';
 
   @override
   String get tutPricesZoneTitle => 'Maak een zone';
@@ -8283,11 +8283,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoeden: verkoop en helpdesk. Een e-mail van een klant wordt een ticket; de afzender is nieuw, dus je vraagt bedrijfsgegevens en maakt de klant aan.';
 
   @override
-  String get tutCustomerNeedsTitle => 'Eerst hoofdstuk 6';
+  String get tutCustomerNeedsTitle => 'Eerst hoofdstuk 9';
 
   @override
   String get tutCustomerNeedsBody =>
-      'Dit hoofdstuk heeft de prijszone TUT-EXPORT uit hoofdstuk 6 nodig (de nieuwe klant krijgt die) en vond ze niet. Rond eerst de vorige hoofdstukken af.';
+      'Dit hoofdstuk heeft de prijszone TUT-EXPORT uit hoofdstuk 9 nodig (de nieuwe klant krijgt die) en vond ze niet. Rond eerst de vorige hoofdstukken af.';
 
   @override
   String get tutCustomerMail1Title => 'Er komt een e-mail binnen';
@@ -8374,11 +8374,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoed: verkoper. Offreer 8 transportbanden aan de nieuwe klant, vraag productie naar de timing en verstuur.';
 
   @override
-  String get tutQuotationNeedsTitle => 'Eerst hoofdstuk 7';
+  String get tutQuotationNeedsTitle => 'Eerst hoofdstuk 10';
 
   @override
   String get tutQuotationNeedsBody =>
-      'Dit hoofdstuk heeft klant Brightwheel Logistics BV uit hoofdstuk 7 nodig en vond die niet. Rond eerst hoofdstuk 7 af.';
+      'Dit hoofdstuk heeft klant Brightwheel Logistics BV uit hoofdstuk 10 nodig en vond die niet. Rond eerst hoofdstuk 10 af.';
 
   @override
   String get tutQuotationOpenQuotationsTitle => 'Offertes';
@@ -8392,7 +8392,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutQuotationCreateBody =>
-      'Druk op Nieuwe offerte, kies Brightwheel Logistics BV, voeg CONV-BELT-1M toe met aantal 8 en bewaar het concept. De stukprijs komt uit de prijszone van de klant, TUT-EXPORT, dus de 1450 die je in hoofdstuk 6 invoerde.';
+      'Druk op Nieuwe offerte, kies Brightwheel Logistics BV, voeg CONV-BELT-1M toe met aantal 8 en bewaar het concept. De stukprijs komt uit de prijszone van de klant, TUT-EXPORT, dus de 1450 die je in hoofdstuk 9 invoerde.';
 
   @override
   String get tutQuotationCreateHint =>
@@ -8407,7 +8407,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutQuotationLeadHint =>
-      'Bij een order kun je productie een vraag als ticket sturen (dat zie je in hoofdstuk 9); offertes hebben die knop nog niet.';
+      'Bij een order kun je productie een vraag als ticket sturen (dat zie je in hoofdstuk 12); offertes hebben die knop nog niet.';
 
   @override
   String get tutQuotationSendTitle => 'Verstuur de offerte';
@@ -8442,11 +8442,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoeden: verkoop en productie. Herzie de offerte, maak er een order van, bouw de transportbanden en enkele extra voor voorraad.';
 
   @override
-  String get tutChangeNeedsTitle => 'Eerst hoofdstuk 8';
+  String get tutChangeNeedsTitle => 'Eerst hoofdstuk 11';
 
   @override
   String get tutChangeNeedsBody =>
-      'Dit hoofdstuk heeft de verstuurde offerte uit hoofdstuk 8 nodig en vond ze niet. Rond eerst hoofdstuk 8 af.';
+      'Dit hoofdstuk heeft de verstuurde offerte uit hoofdstuk 11 nodig en vond ze niet. Rond eerst hoofdstuk 11 af.';
 
   @override
   String get tutChangeMail3Title => 'De klant antwoordt opnieuw';
@@ -8463,7 +8463,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChangeOpenQuoteBody =>
-      'Een verstuurde offerte ligt vast, dus een wijziging betekent een nieuwe revisie. Open de offerte uit hoofdstuk 8.';
+      'Een verstuurde offerte ligt vast, dus een wijziging betekent een nieuwe revisie. Open de offerte uit hoofdstuk 11.';
 
   @override
   String get tutChangeReviseTitle => 'Maak een revisie';
@@ -8556,7 +8556,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChangeWarehouseBody =>
-      'De afgewerkte transportbanden hebben een locatie nodig om in te komen, en er is nog geen magazijn (hoofdstuk 3 maakt het aan). Open Voorraad, druk op Magazijnen en maak het magazijn MAIN aan met de naam Hoofdmagazijn; ga daarna terug naar de productieorder. Wordt opslaan geweigerd omdat de code MAIN al bestaat, dan heeft een inactief magazijn hem: zet het (en zijn locatie) weer aan onder Voorraad > Magazijnen, of geef het met de bewerkknop een andere code, en druk daarna op Volgende.';
+      'De afgewerkte transportbanden hebben een locatie nodig om in te komen, en er is nog geen magazijn (hoofdstuk 6 maakt het aan). Open Voorraad, druk op Magazijnen en maak het magazijn MAIN aan met de naam Hoofdmagazijn; ga daarna terug naar de productieorder. Wordt opslaan geweigerd omdat de code MAIN al bestaat, dan heeft een inactief magazijn hem: zet het (en zijn locatie) weer aan onder Voorraad > Magazijnen, of geef het met de bewerkknop een andere code, en druk daarna op Volgende.';
 
   @override
   String get tutChangeWarehouseHint =>
@@ -8585,7 +8585,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChangeStockHint =>
-      'Je kunt die order starten en voltooien zoals in hoofdstuk 5, of hem vrijgegeven laten.';
+      'Je kunt die order starten en voltooien zoals in hoofdstuk 8, of hem vrijgegeven laten.';
 
   @override
   String get tutChangeDoneTitle => 'Goed gedaan: het hele verhaal';
@@ -8599,14 +8599,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutHelpdeskSummary =>
-      'Pet: helpdeskmedewerker. Op het ticket uit hoofdstuk 7: een interne notitie, een label, bestede tijd en een escalatie.';
+      'Pet: helpdeskmedewerker. Op het ticket uit hoofdstuk 10: een interne notitie, een label, bestede tijd en een escalatie.';
 
   @override
-  String get tutHelpdeskNeedsTitle => 'Eerst hoofdstuk 7';
+  String get tutHelpdeskNeedsTitle => 'Eerst hoofdstuk 10';
 
   @override
   String get tutHelpdeskNeedsBody =>
-      'Dit hoofdstuk werkt op het ticket dat de e-mail van Maya in hoofdstuk 7 aanmaakte en vond het niet. Rond eerst hoofdstuk 7 af.';
+      'Dit hoofdstuk werkt op het ticket dat de e-mail van Maya in hoofdstuk 10 aanmaakte en vond het niet. Rond eerst hoofdstuk 10 af.';
 
   @override
   String get tutHelpdeskNoteTitle => 'Laat een interne notitie achter';

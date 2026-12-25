@@ -1312,26 +1312,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn navigation_uses_coordinates_when_known_else_the_address() {
-        assert_eq!(
-            maps_url(Some(51.05), Some(3.72), "ignored").unwrap(),
-            "https://www.google.com/maps/search/?api=1&query=51.05%2C3.72"
-        );
-        assert_eq!(
-            maps_url(None, None, "Havenlaan 10, 2000 Antwerpen").unwrap(),
-            "https://www.google.com/maps/search/?api=1&query=Havenlaan%2010%2C%202000%20Antwerpen"
-        );
-        assert_eq!(maps_url(None, None, "  "), None);
-        assert!(url_encode("Rue de l'Usine & Co/é").contains("%26"));
-        assert!(!url_encode("a b&c").contains(' '));
-    }
-}
-
 /// A scheduled job as the shared calendar shows it (ADR 0124).
 #[derive(Debug, Clone, FromRow)]
 pub struct AgendaJob {
@@ -1386,4 +1366,24 @@ pub async fn agenda_jobs(
     .bind(visible_to.map(|u| u.user_id))
     .fetch_all(&mut *conn)
     .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn navigation_uses_coordinates_when_known_else_the_address() {
+        assert_eq!(
+            maps_url(Some(51.05), Some(3.72), "ignored").unwrap(),
+            "https://www.google.com/maps/search/?api=1&query=51.05%2C3.72"
+        );
+        assert_eq!(
+            maps_url(None, None, "Havenlaan 10, 2000 Antwerpen").unwrap(),
+            "https://www.google.com/maps/search/?api=1&query=Havenlaan%2010%2C%202000%20Antwerpen"
+        );
+        assert_eq!(maps_url(None, None, "  "), None);
+        assert!(url_encode("Rue de l'Usine & Co/é").contains("%26"));
+        assert!(!url_encode("a b&c").contains(' '));
+    }
 }

@@ -802,7 +802,7 @@ mod tests {
             company_id: Uuid::nil(),
             email: "buyer@acme.example".to_string(),
         };
-        let mut fut = Box::pin(client.request_portal_login_link(&input));
+        let mut fut = std::pin::pin!(client.request_portal_login_link(&input));
         match fut.as_mut().poll(&mut cx) {
             Poll::Ready(Err(ApiError::InvalidConfig(_))) => {}
             other => panic!("expected InvalidConfig, got {other:?}"),

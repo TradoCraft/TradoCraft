@@ -14169,13 +14169,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutBuyingNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapters 1 and 2 first'**
+  /// **'Chapters 1 and 5 first'**
   String get tutBuyingNeedsTitle;
 
   /// No description provided for @tutBuyingNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the products of Chapter 1 (Conveyor belts & motors) and the supplier Voltaic Drives Ltd with its price list from chapter 2, and could not find the products. Finish those chapters first.'**
+  /// **'This chapter needs the products of Chapter 1 (Conveyor belts & motors) and the supplier Voltaic Drives Ltd with its price list from chapter 5, and could not find the products. Finish those chapters first.'**
   String get tutBuyingNeedsBody;
 
   /// No description provided for @tutBuyingOpenTitle.
@@ -14343,13 +14343,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutInvoicesNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapter 3 first'**
+  /// **'Chapter 6 first'**
   String get tutInvoicesNeedsTitle;
 
   /// No description provided for @tutInvoicesNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the purchase order from chapter 3, fully received, and it is not (yet). Finish chapter 3 first.'**
+  /// **'This chapter needs the purchase order from chapter 6, fully received, and it is not (yet). Finish chapter 6 first.'**
   String get tutInvoicesNeedsBody;
 
   /// No description provided for @tutInvoicesOpenOrderTitle.
@@ -14361,7 +14361,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutInvoicesOpenOrderBody.
   ///
   /// In en, this message translates to:
-  /// **'The supplier\'s invoice arrives. Open the purchase order from chapter 3 again: once goods are received it offers a shortcut to register the invoice.'**
+  /// **'The supplier\'s invoice arrives. Open the purchase order from chapter 6 again: once goods are received it offers a shortcut to register the invoice.'**
   String get tutInvoicesOpenOrderBody;
 
   /// No description provided for @tutInvoicesCreateTitle.
@@ -14487,13 +14487,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutManufacturingNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapters 1 to 3 first'**
+  /// **'Chapters 1 to 6 first'**
   String get tutManufacturingNeedsTitle;
 
   /// No description provided for @tutManufacturingNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the conveyor with its bill of materials (Chapter 1 (Conveyor belts & motors)) and components in stock (chapter 3), and could not find the products. Finish those chapters first.'**
+  /// **'This chapter needs the conveyor with its bill of materials (Chapter 1 (Conveyor belts & motors)) and components in stock (chapter 6), and could not find the products. Finish those chapters first.'**
   String get tutManufacturingNeedsBody;
 
   /// No description provided for @tutManufacturingOpenDivisionsTitle.
@@ -14547,7 +14547,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutManufacturingReleaseBody.
   ///
   /// In en, this message translates to:
-  /// **'Press Build for stock, choose CONV-BELT-1M and quantity 5, and release. The bill of materials is frozen and the components are reserved. Normally production starts from a sales order line; you will see that in chapter 9.'**
+  /// **'Press Build for stock, choose CONV-BELT-1M and quantity 5, and release. The bill of materials is frozen and the components are reserved. Normally production starts from a sales order line; you will see that in chapter 12.'**
   String get tutManufacturingReleaseBody;
 
   /// No description provided for @tutManufacturingReleaseHint.
@@ -14589,7 +14589,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutManufacturingWarehouseBody.
   ///
   /// In en, this message translates to:
-  /// **'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 3 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.'**
+  /// **'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 6 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.'**
   String get tutManufacturingWarehouseBody;
 
   /// No description provided for @tutManufacturingWarehouseHint.
@@ -14673,7 +14673,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutPricesOpenAdminBody.
   ///
   /// In en, this message translates to:
-  /// **'A price depends on the customer\'s zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has zones Z1 to Z5.'**
+  /// **'A price depends on the customer\'s zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has a few zones, starting with Z1.'**
   String get tutPricesOpenAdminBody;
 
   /// No description provided for @tutPricesZoneTitle.
@@ -14763,13 +14763,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutCustomerNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapter 6 first'**
+  /// **'Chapter 9 first'**
   String get tutCustomerNeedsTitle;
 
   /// No description provided for @tutCustomerNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the price zone TUT-EXPORT from chapter 6 (the new customer gets it) and could not find it. Finish the earlier chapters first.'**
+  /// **'This chapter needs the price zone TUT-EXPORT from chapter 9 (the new customer gets it) and could not find it. Finish the earlier chapters first.'**
   String get tutCustomerNeedsBody;
 
   /// No description provided for @tutCustomerMail1Title.
@@ -14919,13 +14919,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutQuotationNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapter 7 first'**
+  /// **'Chapter 10 first'**
   String get tutQuotationNeedsTitle;
 
   /// No description provided for @tutQuotationNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the customer Brightwheel Logistics BV from chapter 7 and could not find it. Finish chapter 7 first.'**
+  /// **'This chapter needs the customer Brightwheel Logistics BV from chapter 10 and could not find it. Finish chapter 10 first.'**
   String get tutQuotationNeedsBody;
 
   /// No description provided for @tutQuotationOpenQuotationsTitle.
@@ -14949,7 +14949,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutQuotationCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'Press New quotation, choose Brightwheel Logistics BV, add CONV-BELT-1M with quantity 8 and save the draft. The unit price comes from the customer\'s price zone, TUT-EXPORT, so it is the 1450 you entered in chapter 6.'**
+  /// **'Press New quotation, choose Brightwheel Logistics BV, add CONV-BELT-1M with quantity 8 and save the draft. The unit price comes from the customer\'s price zone, TUT-EXPORT, so it is the 1450 you entered in chapter 9.'**
   String get tutQuotationCreateBody;
 
   /// No description provided for @tutQuotationCreateHint.
@@ -14973,7 +14973,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutQuotationLeadHint.
   ///
   /// In en, this message translates to:
-  /// **'On an order you can send production a question as a ticket (you will see that in chapter 9); quotations do not have that button yet.'**
+  /// **'On an order you can send production a question as a ticket (you will see that in chapter 12); quotations do not have that button yet.'**
   String get tutQuotationLeadHint;
 
   /// No description provided for @tutQuotationSendTitle.
@@ -15033,13 +15033,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapter 8 first'**
+  /// **'Chapter 11 first'**
   String get tutChangeNeedsTitle;
 
   /// No description provided for @tutChangeNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs the sent quotation from chapter 8 and could not find it. Finish chapter 8 first.'**
+  /// **'This chapter needs the sent quotation from chapter 11 and could not find it. Finish chapter 11 first.'**
   String get tutChangeNeedsBody;
 
   /// No description provided for @tutChangeMail3Title.
@@ -15069,7 +15069,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeOpenQuoteBody.
   ///
   /// In en, this message translates to:
-  /// **'A sent quotation is frozen, so a change means a new revision. Open the quotation from chapter 8.'**
+  /// **'A sent quotation is frozen, so a change means a new revision. Open the quotation from chapter 11.'**
   String get tutChangeOpenQuoteBody;
 
   /// No description provided for @tutChangeReviseTitle.
@@ -15225,7 +15225,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeWarehouseBody.
   ///
   /// In en, this message translates to:
-  /// **'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 3 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.'**
+  /// **'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 6 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.'**
   String get tutChangeWarehouseBody;
 
   /// No description provided for @tutChangeWarehouseHint.
@@ -15273,7 +15273,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeStockHint.
   ///
   /// In en, this message translates to:
-  /// **'You can start and complete that order as in chapter 5, or leave it released.'**
+  /// **'You can start and complete that order as in chapter 8, or leave it released.'**
   String get tutChangeStockHint;
 
   /// No description provided for @tutChangeDoneTitle.
@@ -15297,19 +15297,19 @@ abstract class AppLocalizations {
   /// No description provided for @tutHelpdeskSummary.
   ///
   /// In en, this message translates to:
-  /// **'Hat: helpdesk agent. On the ticket from chapter 7: an internal note, a tag, time spent and an escalation.'**
+  /// **'Hat: helpdesk agent. On the ticket from chapter 10: an internal note, a tag, time spent and an escalation.'**
   String get tutHelpdeskSummary;
 
   /// No description provided for @tutHelpdeskNeedsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chapter 7 first'**
+  /// **'Chapter 10 first'**
   String get tutHelpdeskNeedsTitle;
 
   /// No description provided for @tutHelpdeskNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter works on the ticket Maya\'s e-mail created in chapter 7 and could not find it. Finish chapter 7 first.'**
+  /// **'This chapter works on the ticket Maya\'s e-mail created in chapter 10 and could not find it. Finish chapter 10 first.'**
   String get tutHelpdeskNeedsBody;
 
   /// No description provided for @tutHelpdeskNoteTitle.
@@ -21531,7 +21531,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutAttributesFillPropertiesBody.
   ///
   /// In en, this message translates to:
-  /// **'Fill in the fields for keys relay_count = 4, fet_count = 2, digital_inputs = 8, and analog_4_20ma_inputs = 2, rs485_ports = 2, i2c_bus = Yes, licensed_outputs_tier = 10 (if a displayed label differs, use the existing field with that key), then click Save.'**
+  /// **'Fill in the fields for keys relay_count = 4, fet_count = 6, digital_inputs = 8, and analog_4_20ma_inputs = 2, rs485_ports = 2, i2c_bus = Yes, licensed_outputs_tier = 10 (if a displayed label differs, use the existing field with that key), then click Save.'**
   String get tutAttributesFillPropertiesBody;
 
   /// No description provided for @tutAttributesFillPropertiesHint.

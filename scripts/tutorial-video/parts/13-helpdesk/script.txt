@@ -1,0 +1,8 @@
+hook | Selling is done. Now the ticket itself needs some work. In part thirteen, you are the helpdesk agent.
+note | Open Maya's ticket and choose Internal note. Write what a colleague needs to know. The customer never sees a note.
+tag | Add a tag: quotation. Tags group tickets, for lists and reports.
+time | Log the time you spent: fifteen minutes, with a short note. If the customer pays for it, mark it billable.
+escalate | Some tickets need more than you can give. Press {Alt+Shift+E=Alt, Shift, E} to escalate.
+reason | Choose a person or a team, and give a reason. They are told at once.
+answers | And this is where the team keeps its prepared answers: replies you can use again, for each team and language.
+close | Notes stay inside, tags and time make the work visible, and an escalation reaches the right person.
