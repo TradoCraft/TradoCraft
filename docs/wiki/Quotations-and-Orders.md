@@ -205,6 +205,27 @@ Tips:
 
 Click **Cancel delivery** and give a reason to cancel a note that has not shipped. A shipped note cannot be cancelled.
 
+### How do I pick several deliveries in one walk?
+
+1. Open **Sales > Deliveries** and click **Pick lists**, then **Plan picking**.
+2. Filter by carrier, date, warehouse or zone, and tick the delivery notes.
+3. Click **Make pick lists**. You get one list per warehouse, or one per zone if you ask for that. Lists you make together are a wave.
+4. Open a list on a phone or handheld. It shows one pick at a time, in walking order: scan the **location**, then the **goods** until the quantity is there. The next pick follows by itself.
+
+You can do every step by hand too, for example when a label is damaged. The delivery notes are updated as you pick.
+
+**Not everything there?** Click **Less found**, enter what you found and why. Then choose what happens to the rest: it stays open on the order, or it is looked for in another place and added to the list. Have the place counted afterwards: a short pick does not change the stock.
+
+### How do I pack?
+
+1. Open the delivery note and click **Pack**. Packing is optional.
+2. Scan the goods. They go into the current package; click **New package** for the next one, or scan the label of a package to go back to it.
+3. Edit a package to enter its type, weight, size and SSCC. TradoCraft can make the SSCC if your GS1 company prefix is in the delivery settings.
+4. Print the packing slips and the package labels with the buttons at the top.
+5. Click **Ship** and scan the tracking number.
+
+While a delivery is being picked or has packages, its lines cannot be changed. It ships when everything is picked and, if it has packages, packed.
+
 ## Customer invoices and credit notes
 
 TradoCraft makes and numbers customer invoices and credit notes. Your accounting program stays the book of record.

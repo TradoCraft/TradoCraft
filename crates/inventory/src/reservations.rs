@@ -483,6 +483,25 @@ pub fn check_whole_units(tracking: &str, want: Decimal) -> AppResult<()> {
     Ok(())
 }
 
+/// Locks every balance of a product until the transaction ends.
+async fn lock_product_balances(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    product_id: Uuid,
+) -> AppResult<()> {
+    // Serialise reservations and moves on this product, locking balance rows in the same order
+    // (location, lot) as `post_move` does.
+    sqlx::query(
+        "SELECT id FROM inventory.stock_balances WHERE company_id = $1 AND product_id = $2
+         ORDER BY location_id, COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid) FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(product_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Sets how much of a product is held for a reference, in the caller's transaction: more
 /// allocates from free stock (all or nothing), less releases the newest allocations first, 0
 /// releases everything. Returns the quantity that was held before. The owning module checks that
@@ -513,16 +532,7 @@ pub async fn set_reserved(
                 .await?;
         check_whole_units(tracking.as_deref().unwrap_or_default(), want)?;
     }
-    // Serialise reservations and moves on this product, locking balance rows in the same order
-    // (location, lot) as `post_move` does.
-    sqlx::query(
-        "SELECT id FROM inventory.stock_balances WHERE company_id = $1 AND product_id = $2
-         ORDER BY location_id, COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid) FOR UPDATE",
-    )
-    .bind(user.company_id)
-    .bind(t.product_id)
-    .execute(&mut *conn)
-    .await?;
+    lock_product_balances(conn, user.company_id, t.product_id).await?;
     let have = held_by(conn, user.company_id, t).await?;
     if want > have {
         allocate(conn, user, t, want - have, pin).await?;
@@ -607,29 +617,133 @@ async fn allocate(
             break;
         }
         let take = c.free.min(needed);
-        // More at a place that already holds stock for this reference adds to that row.
+        hold(conn, user, t, c.location_id, c.lot_id, take).await?;
+        needed -= take;
+    }
+    Ok(())
+}
+
+/// Reserves `quantity` at one place and lot. The caller locked the balance and checked the stock.
+async fn hold(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    t: &ReserveTarget<'_>,
+    location_id: Uuid,
+    lot_id: Option<Uuid>,
+    quantity: Decimal,
+) -> AppResult<()> {
+    // More at a place that already holds stock for this reference adds to that row.
+    sqlx::query(
+        "INSERT INTO inventory.reservations (id, company_id, reference_type, reference_id, product_id, location_id,
+                                              lot_id, quantity, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (reference_type, reference_id, product_id, location_id,
+                      (COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid))) WHERE status = 'active'
+         DO UPDATE SET quantity = inventory.reservations.quantity + EXCLUDED.quantity",
+    )
+    .bind(new_id())
+    .bind(user.company_id)
+    .bind(t.reference_type)
+    .bind(t.reference_id)
+    .bind(t.product_id)
+    .bind(location_id)
+    .bind(lot_id)
+    .bind(quantity)
+    .bind(user.user_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Stock found for a reference at another place.
+#[derive(Debug, Clone, Copy)]
+pub struct Found {
+    pub location_id: Uuid,
+    pub lot_id: Option<Uuid>,
+    pub quantity: Decimal,
+}
+
+/// The place stock was missing at, for [`reallocate`].
+#[derive(Debug, Clone, Copy)]
+pub struct MissingAt {
+    pub location_id: Uuid,
+    /// Without a lot the whole location is left out, else only this lot at it.
+    pub lot_id: Option<Uuid>,
+}
+
+impl MissingAt {
+    /// Whether stock at this place and lot is what was missing.
+    pub fn covers(&self, location_id: Uuid, lot_id: Option<Uuid>) -> bool {
+        self.location_id == location_id && (self.lot_id.is_none() || self.lot_id == lot_id)
+    }
+}
+
+/// Reserves up to `want` for a reference from free stock elsewhere in a warehouse, because a
+/// picker did not find it at `missing`. What is found replaces the reservation at `missing`, for
+/// at most `releasable` (the part of it nothing else is planned to take). Returns where stock was
+/// reserved; less than `want`, or nothing, when there is not enough.
+pub async fn reallocate(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    t: &ReserveTarget<'_>,
+    warehouse_id: Uuid,
+    missing: MissingAt,
+    want: Decimal,
+    releasable: Decimal,
+) -> AppResult<Vec<Found>> {
+    lock_product_balances(conn, user.company_id, t.product_id).await?;
+    let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, NULLIF(l.pick_sequence, 0) NULLS LAST, l.code"
+    )))
+    .bind(user.company_id)
+    .bind(t.product_id)
+    .bind(warehouse_id)
+    .bind(None::<Uuid>)
+    .bind(None::<Uuid>)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut needed = want;
+    let mut found = Vec::new();
+    for c in candidates {
+        if needed <= Decimal::ZERO {
+            break;
+        }
+        if missing.covers(c.location_id, c.lot_id) {
+            continue;
+        }
+        let take = c.free.min(needed);
+        hold(conn, user, t, c.location_id, c.lot_id, take).await?;
+        found.push(Found {
+            location_id: c.location_id,
+            lot_id: c.lot_id,
+            quantity: take,
+        });
+        needed -= take;
+    }
+    let release = (want - needed).min(releasable);
+    if release > Decimal::ZERO {
+        // One active row per reference, product, place and lot; an emptied one is closed.
         sqlx::query(
-            "INSERT INTO inventory.reservations (id, company_id, reference_type, reference_id, product_id, location_id,
-                                                  lot_id, quantity, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-             ON CONFLICT (reference_type, reference_id, product_id, location_id,
-                          (COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid))) WHERE status = 'active'
-             DO UPDATE SET quantity = inventory.reservations.quantity + EXCLUDED.quantity",
+            "UPDATE inventory.reservations
+             SET status = CASE WHEN quantity <= $7 THEN 'released' ELSE status END,
+                 closed_at = CASE WHEN quantity <= $7 THEN now() END,
+                 closed_by = CASE WHEN quantity <= $7 THEN $8::uuid END,
+                 quantity = CASE WHEN quantity <= $7 THEN quantity ELSE quantity - $7 END
+             WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4
+               AND location_id = $5 AND lot_id IS NOT DISTINCT FROM $6 AND status = 'active'",
         )
-        .bind(new_id())
         .bind(user.company_id)
         .bind(t.reference_type)
         .bind(t.reference_id)
         .bind(t.product_id)
-        .bind(c.location_id)
-        .bind(c.lot_id)
-        .bind(take)
+        .bind(missing.location_id)
+        .bind(missing.lot_id)
+        .bind(release)
         .bind(user.user_id)
         .execute(&mut *conn)
         .await?;
-        needed -= take;
     }
-    Ok(())
+    Ok(found)
 }
 
 async fn release_newest(

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../features/customers/customer_screen.dart';
 import '../features/delivery/delivery_screen.dart';
+import '../features/delivery/pack_screen.dart';
+import '../features/delivery/pick_screen.dart';
 import '../features/field/contract_screen.dart';
 import '../features/field/job_screen.dart';
 import '../features/helpdesk/ticket_screen.dart';
@@ -67,8 +69,13 @@ Widget? detailScreen(Uri uri) {
               'capacity',
             }.contains(id):
       return ProductionScreen(key: key, id: id);
-    case 'delivery' when s.length == 2 && id != 'settings':
+    case 'delivery'
+        when s.length == 2 && !const {'settings', 'pick-lists'}.contains(id):
       return DeliveryScreen(key: key, id: id);
+    case 'delivery' when s.length == 3 && id == 'pick-lists' && s[2] != 'new':
+      return PickScreen(key: key, id: s[2]);
+    case 'delivery' when s.length == 3 && id != 'pick-lists' && s[2] == 'pack':
+      return PackScreen(key: key, id: id);
     case 'suppliers' when s.length == 2:
       return SupplierScreen(key: key, id: id);
     case 'supplier-invoices' when s.length == 2:

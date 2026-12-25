@@ -10,6 +10,7 @@ ScanMatch _$ScanMatchFromJson(Map<String, dynamic> json) => ScanMatch(
   id: json['id'] as String,
   kind: json['kind'] as String,
   label: json['label'] as String,
+  deliveryNoteId: json['delivery_note_id'] as String?,
   expiryDate: json['expiry_date'] == null
       ? null
       : DateTime.parse(json['expiry_date'] as String),
@@ -31,6 +32,7 @@ ScanMatch _$ScanMatchFromJson(Map<String, dynamic> json) => ScanMatch(
 );
 
 Map<String, dynamic> _$ScanMatchToJson(ScanMatch instance) => <String, dynamic>{
+  'delivery_note_id': ?instance.deliveryNoteId,
   'expiry_date': ?instance.expiryDate?.toIso8601String(),
   'id': instance.id,
   'kind': instance.kind,

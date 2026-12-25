@@ -16337,4 +16337,354 @@ class AppLocalizationsNl extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Toegevoegd als concept: $numbers';
   }
+
+  @override
+  String get whPickLists => 'Picklijsten';
+
+  @override
+  String get whPickList => 'Picklijst';
+
+  @override
+  String get whWavePlan => 'Picken plannen';
+
+  @override
+  String get whWaveCreate => 'Picklijsten maken';
+
+  @override
+  String get whWaveHelp =>
+      'Kies de leveringsbonnen die in één ronde gepickt worden. Alleen geplande bonnen met lijnen die nog niet op een picklijst staan, worden getoond.';
+
+  @override
+  String get whWaveSplit => 'Eén lijst per zone';
+
+  @override
+  String get whWaveSplitHelp => 'Zo kunnen meerdere mensen tegelijk picken';
+
+  @override
+  String whWaveMade(String numbers) {
+    return 'Gemaakt: $numbers';
+  }
+
+  @override
+  String get whWaveNothing => 'Niets te picken.';
+
+  @override
+  String get whWave => 'Golf';
+
+  @override
+  String get whZone => 'Zone';
+
+  @override
+  String get whAllZones => 'Alle zones';
+
+  @override
+  String get whAllWarehouses => 'Alle magazijnen';
+
+  @override
+  String whPlannedFrom(String date) {
+    return 'Vanaf $date';
+  }
+
+  @override
+  String whPlannedTo(String date) {
+    return 'Tot en met $date';
+  }
+
+  @override
+  String get whLinesToPick => 'Te picken';
+
+  @override
+  String get whAssignedTo => 'Gepickt door';
+
+  @override
+  String get whAnybody => 'Iedereen';
+
+  @override
+  String get whMine => 'Aan mij toegewezen';
+
+  @override
+  String get whTake => 'Ik pick deze lijst';
+
+  @override
+  String get whStatusOpen => 'open';
+
+  @override
+  String get whStatusCompleted => 'afgewerkt';
+
+  @override
+  String get whProgress => 'Voortgang';
+
+  @override
+  String get whLinePicked => 'gepickt';
+
+  @override
+  String whLineShort(String picked, String asked) {
+    return 'tekort: $picked van $asked gepickt';
+  }
+
+  @override
+  String get whLineReleased => 'vrijgegeven';
+
+  @override
+  String whScanLocation(String location) {
+    return 'Scan locatie $location';
+  }
+
+  @override
+  String whScanProduct(String product) {
+    return 'Scan $product';
+  }
+
+  @override
+  String whScanLot(String lot) {
+    return 'Scan lot $lot';
+  }
+
+  @override
+  String get whScanAnyLot => 'Scan het lot';
+
+  @override
+  String get whScanSerial => 'Scan het serienummer';
+
+  @override
+  String whWrongLocation(String location) {
+    return 'Verkeerde plaats: deze pick ligt op $location.';
+  }
+
+  @override
+  String whLocationFirst(String location) {
+    return 'Scan eerst de locatie $location.';
+  }
+
+  @override
+  String whWrongLot(String lot) {
+    return 'Verkeerd lot: neem lot $lot.';
+  }
+
+  @override
+  String whWrongSerial(String serial) {
+    return 'Verkeerd exemplaar: neem serienummer $serial.';
+  }
+
+  @override
+  String whTooMany(String quantity) {
+    return 'Meer dan gevraagd: slechts $quantity te picken.';
+  }
+
+  @override
+  String whCounted(String counted, String asked) {
+    return '$counted van $asked gescand';
+  }
+
+  @override
+  String whPickedAll(String quantity) {
+    return '$quantity gepickt';
+  }
+
+  @override
+  String get whPickLess => 'Minder gevonden';
+
+  @override
+  String get whSkip => 'Later';
+
+  @override
+  String get whFoundQuantity => 'Hoeveel heb je gepickt?';
+
+  @override
+  String get whShortReason => 'Waarom is het minder?';
+
+  @override
+  String get whReasonNotFound => 'Niet gevonden';
+
+  @override
+  String get whReasonTooFew => 'Te weinig aanwezig';
+
+  @override
+  String get whReasonDamaged => 'Beschadigd';
+
+  @override
+  String get whReasonOther => 'Andere';
+
+  @override
+  String get whShortRest => 'En de rest?';
+
+  @override
+  String get whBackOrder => 'Later leveren';
+
+  @override
+  String get whBackOrderHelp =>
+      'Het blijft open op de order voor een volgende levering.';
+
+  @override
+  String get whReallocate => 'Elders zoeken';
+
+  @override
+  String get whReallocateHelp =>
+      'Wat op andere plaatsen in voorraad is, komt op deze lijst.';
+
+  @override
+  String whReallocated(String quantity) {
+    return '$quantity elders gevonden en aan de lijst toegevoegd';
+  }
+
+  @override
+  String get whNothingElsewhere =>
+      'Elders niets gevonden: het blijft open op de order.';
+
+  @override
+  String get whListDone => 'Alles op deze lijst is klaar.';
+
+  @override
+  String get whListClose => 'Lijst sluiten';
+
+  @override
+  String get whListCloseConfirm =>
+      'De lijnen die nog niet gepickt zijn, komen vrij voor een andere lijst.';
+
+  @override
+  String get whPack => 'Inpakken';
+
+  @override
+  String get whPackages => 'Colli';
+
+  @override
+  String whPackage(int position) {
+    return 'Colli $position';
+  }
+
+  @override
+  String get whNewPackage => 'Nieuw colli';
+
+  @override
+  String get whPackageType => 'Soort';
+
+  @override
+  String get whTypeBox => 'Doos';
+
+  @override
+  String get whTypePallet => 'Pallet';
+
+  @override
+  String get whTypeCrate => 'Krat';
+
+  @override
+  String get whTypeEnvelope => 'Envelop';
+
+  @override
+  String get whTypeOther => 'Andere';
+
+  @override
+  String get whWeight => 'Gewicht (kg)';
+
+  @override
+  String get whLength => 'Lengte (cm)';
+
+  @override
+  String get whWidth => 'Breedte (cm)';
+
+  @override
+  String get whHeight => 'Hoogte (cm)';
+
+  @override
+  String get whSscc => 'SSCC';
+
+  @override
+  String get whSsccHelp => '18 cijfers; scan het etiket of typ het. Optioneel.';
+
+  @override
+  String get whSsccGenerate => 'Een SSCC maken';
+
+  @override
+  String get whPackageRemove => 'Colli verwijderen';
+
+  @override
+  String get whPackageRemoveConfirm =>
+      'Wat erin zit, moet opnieuw ingepakt worden.';
+
+  @override
+  String get whPackageEmpty => 'Leeg';
+
+  @override
+  String get whToPack => 'In te pakken';
+
+  @override
+  String whPackedOf(String packed, String quantity) {
+    return '$packed van $quantity ingepakt';
+  }
+
+  @override
+  String whPackRest(int position) {
+    return 'Rest in colli $position';
+  }
+
+  @override
+  String whPackedInto(String product, int position) {
+    return '$product in colli $position';
+  }
+
+  @override
+  String whPackingInto(int position) {
+    return 'Scan in colli $position';
+  }
+
+  @override
+  String whPackedAlready(String product) {
+    return '$product is volledig ingepakt.';
+  }
+
+  @override
+  String get whStillToPick => 'nog te picken';
+
+  @override
+  String get whPackComplete => 'Alles is ingepakt.';
+
+  @override
+  String get whPackingSlips => 'Paklijsten';
+
+  @override
+  String get whPackageLabels => 'Colli-etiketten';
+
+  @override
+  String get whScanTracking =>
+      'Scan of typ het trackingnummer van de vervoerder.';
+
+  @override
+  String whBeingPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lijnen moeten nog gepickt worden van een picklijst. Tot dan kunnen de lijnen niet wijzigen.',
+      one: '1 lijn moet nog gepickt worden van een picklijst. Tot dan kunnen de lijnen niet wijzigen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whPickSequence => 'Pickvolgorde';
+
+  @override
+  String get whPickSequenceHelp =>
+      'Picklijsten volgen deze nummers van laag naar hoog; 0 komt laatst.';
+
+  @override
+  String get whPickSequenceInvalid => 'Vul een geheel getal van 0 of meer in.';
+
+  @override
+  String get whGs1Prefix => 'GS1-bedrijfsprefix';
+
+  @override
+  String get whGs1PrefixHelp =>
+      '4 tot 12 cijfers, van je GS1-lidmaatschap. Alleen nodig om SSCC’s voor colli-etiketten te maken.';
+
+  @override
+  String get tplDocPackingSlip => 'Paklijst';
+
+  @override
+  String get tplDocPackageLabels => 'Colli-etiketten';
+
+  @override
+  String whWrongProduct(String product) {
+    return 'Verkeerd product: neem $product.';
+  }
 }

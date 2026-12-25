@@ -252,7 +252,12 @@ class _ScanFieldState extends ConsumerState<ScanField> {
         controller: _controller,
         focusNode: _focus,
         autofocus: widget.autofocus,
-        textInputAction: TextInputAction.done,
+        // Keeps the text input for the next scan. After "done" Flutter starts it again, and in a
+        // browser with the accessibility tree on (a screen reader) the next scans are then lost.
+        textInputAction: kIsWeb
+            ? TextInputAction.unspecified
+            : TextInputAction.done,
+        onEditingComplete: kIsWeb ? () {} : null,
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
           labelText: widget.label ?? l.scanFieldLabel,

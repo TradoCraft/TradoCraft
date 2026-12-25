@@ -14768,6 +14768,317 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accAssetsMade(String numbers) =>
       _m('accAssetsMade', {'numbers': numbers}) ?? this.base.accAssetsMade(numbers);
+
+  @override
+  String get whPickLists => _m('whPickLists', const {}) ?? this.base.whPickLists;
+
+  @override
+  String get whPickList => _m('whPickList', const {}) ?? this.base.whPickList;
+
+  @override
+  String get whWavePlan => _m('whWavePlan', const {}) ?? this.base.whWavePlan;
+
+  @override
+  String get whWaveCreate => _m('whWaveCreate', const {}) ?? this.base.whWaveCreate;
+
+  @override
+  String get whWaveHelp => _m('whWaveHelp', const {}) ?? this.base.whWaveHelp;
+
+  @override
+  String get whWaveSplit => _m('whWaveSplit', const {}) ?? this.base.whWaveSplit;
+
+  @override
+  String get whWaveSplitHelp => _m('whWaveSplitHelp', const {}) ?? this.base.whWaveSplitHelp;
+
+  @override
+  String whWaveMade(String numbers) =>
+      _m('whWaveMade', {'numbers': numbers}) ?? this.base.whWaveMade(numbers);
+
+  @override
+  String get whWaveNothing => _m('whWaveNothing', const {}) ?? this.base.whWaveNothing;
+
+  @override
+  String get whWave => _m('whWave', const {}) ?? this.base.whWave;
+
+  @override
+  String get whZone => _m('whZone', const {}) ?? this.base.whZone;
+
+  @override
+  String get whAllZones => _m('whAllZones', const {}) ?? this.base.whAllZones;
+
+  @override
+  String get whAllWarehouses => _m('whAllWarehouses', const {}) ?? this.base.whAllWarehouses;
+
+  @override
+  String whPlannedFrom(String date) =>
+      _m('whPlannedFrom', {'date': date}) ?? this.base.whPlannedFrom(date);
+
+  @override
+  String whPlannedTo(String date) =>
+      _m('whPlannedTo', {'date': date}) ?? this.base.whPlannedTo(date);
+
+  @override
+  String get whLinesToPick => _m('whLinesToPick', const {}) ?? this.base.whLinesToPick;
+
+  @override
+  String get whAssignedTo => _m('whAssignedTo', const {}) ?? this.base.whAssignedTo;
+
+  @override
+  String get whAnybody => _m('whAnybody', const {}) ?? this.base.whAnybody;
+
+  @override
+  String get whMine => _m('whMine', const {}) ?? this.base.whMine;
+
+  @override
+  String get whTake => _m('whTake', const {}) ?? this.base.whTake;
+
+  @override
+  String get whStatusOpen => _m('whStatusOpen', const {}) ?? this.base.whStatusOpen;
+
+  @override
+  String get whStatusCompleted => _m('whStatusCompleted', const {}) ?? this.base.whStatusCompleted;
+
+  @override
+  String get whProgress => _m('whProgress', const {}) ?? this.base.whProgress;
+
+  @override
+  String get whLinePicked => _m('whLinePicked', const {}) ?? this.base.whLinePicked;
+
+  @override
+  String whLineShort(String picked, String asked) =>
+      _m('whLineShort', {'picked': picked, 'asked': asked}) ?? this.base.whLineShort(picked, asked);
+
+  @override
+  String get whLineReleased => _m('whLineReleased', const {}) ?? this.base.whLineReleased;
+
+  @override
+  String whScanLocation(String location) =>
+      _m('whScanLocation', {'location': location}) ?? this.base.whScanLocation(location);
+
+  @override
+  String whScanProduct(String product) =>
+      _m('whScanProduct', {'product': product}) ?? this.base.whScanProduct(product);
+
+  @override
+  String whScanLot(String lot) =>
+      _m('whScanLot', {'lot': lot}) ?? this.base.whScanLot(lot);
+
+  @override
+  String get whScanAnyLot => _m('whScanAnyLot', const {}) ?? this.base.whScanAnyLot;
+
+  @override
+  String get whScanSerial => _m('whScanSerial', const {}) ?? this.base.whScanSerial;
+
+  @override
+  String whWrongLocation(String location) =>
+      _m('whWrongLocation', {'location': location}) ?? this.base.whWrongLocation(location);
+
+  @override
+  String whLocationFirst(String location) =>
+      _m('whLocationFirst', {'location': location}) ?? this.base.whLocationFirst(location);
+
+  @override
+  String whWrongLot(String lot) =>
+      _m('whWrongLot', {'lot': lot}) ?? this.base.whWrongLot(lot);
+
+  @override
+  String whWrongSerial(String serial) =>
+      _m('whWrongSerial', {'serial': serial}) ?? this.base.whWrongSerial(serial);
+
+  @override
+  String whTooMany(String quantity) =>
+      _m('whTooMany', {'quantity': quantity}) ?? this.base.whTooMany(quantity);
+
+  @override
+  String whCounted(String counted, String asked) =>
+      _m('whCounted', {'counted': counted, 'asked': asked}) ?? this.base.whCounted(counted, asked);
+
+  @override
+  String whPickedAll(String quantity) =>
+      _m('whPickedAll', {'quantity': quantity}) ?? this.base.whPickedAll(quantity);
+
+  @override
+  String get whPickLess => _m('whPickLess', const {}) ?? this.base.whPickLess;
+
+  @override
+  String get whSkip => _m('whSkip', const {}) ?? this.base.whSkip;
+
+  @override
+  String get whFoundQuantity => _m('whFoundQuantity', const {}) ?? this.base.whFoundQuantity;
+
+  @override
+  String get whShortReason => _m('whShortReason', const {}) ?? this.base.whShortReason;
+
+  @override
+  String get whReasonNotFound => _m('whReasonNotFound', const {}) ?? this.base.whReasonNotFound;
+
+  @override
+  String get whReasonTooFew => _m('whReasonTooFew', const {}) ?? this.base.whReasonTooFew;
+
+  @override
+  String get whReasonDamaged => _m('whReasonDamaged', const {}) ?? this.base.whReasonDamaged;
+
+  @override
+  String get whReasonOther => _m('whReasonOther', const {}) ?? this.base.whReasonOther;
+
+  @override
+  String get whShortRest => _m('whShortRest', const {}) ?? this.base.whShortRest;
+
+  @override
+  String get whBackOrder => _m('whBackOrder', const {}) ?? this.base.whBackOrder;
+
+  @override
+  String get whBackOrderHelp => _m('whBackOrderHelp', const {}) ?? this.base.whBackOrderHelp;
+
+  @override
+  String get whReallocate => _m('whReallocate', const {}) ?? this.base.whReallocate;
+
+  @override
+  String get whReallocateHelp => _m('whReallocateHelp', const {}) ?? this.base.whReallocateHelp;
+
+  @override
+  String whReallocated(String quantity) =>
+      _m('whReallocated', {'quantity': quantity}) ?? this.base.whReallocated(quantity);
+
+  @override
+  String get whNothingElsewhere => _m('whNothingElsewhere', const {}) ?? this.base.whNothingElsewhere;
+
+  @override
+  String get whListDone => _m('whListDone', const {}) ?? this.base.whListDone;
+
+  @override
+  String get whListClose => _m('whListClose', const {}) ?? this.base.whListClose;
+
+  @override
+  String get whListCloseConfirm => _m('whListCloseConfirm', const {}) ?? this.base.whListCloseConfirm;
+
+  @override
+  String get whPack => _m('whPack', const {}) ?? this.base.whPack;
+
+  @override
+  String get whPackages => _m('whPackages', const {}) ?? this.base.whPackages;
+
+  @override
+  String whPackage(int position) =>
+      _m('whPackage', {'position': position}) ?? this.base.whPackage(position);
+
+  @override
+  String get whNewPackage => _m('whNewPackage', const {}) ?? this.base.whNewPackage;
+
+  @override
+  String get whPackageType => _m('whPackageType', const {}) ?? this.base.whPackageType;
+
+  @override
+  String get whTypeBox => _m('whTypeBox', const {}) ?? this.base.whTypeBox;
+
+  @override
+  String get whTypePallet => _m('whTypePallet', const {}) ?? this.base.whTypePallet;
+
+  @override
+  String get whTypeCrate => _m('whTypeCrate', const {}) ?? this.base.whTypeCrate;
+
+  @override
+  String get whTypeEnvelope => _m('whTypeEnvelope', const {}) ?? this.base.whTypeEnvelope;
+
+  @override
+  String get whTypeOther => _m('whTypeOther', const {}) ?? this.base.whTypeOther;
+
+  @override
+  String get whWeight => _m('whWeight', const {}) ?? this.base.whWeight;
+
+  @override
+  String get whLength => _m('whLength', const {}) ?? this.base.whLength;
+
+  @override
+  String get whWidth => _m('whWidth', const {}) ?? this.base.whWidth;
+
+  @override
+  String get whHeight => _m('whHeight', const {}) ?? this.base.whHeight;
+
+  @override
+  String get whSscc => _m('whSscc', const {}) ?? this.base.whSscc;
+
+  @override
+  String get whSsccHelp => _m('whSsccHelp', const {}) ?? this.base.whSsccHelp;
+
+  @override
+  String get whSsccGenerate => _m('whSsccGenerate', const {}) ?? this.base.whSsccGenerate;
+
+  @override
+  String get whPackageRemove => _m('whPackageRemove', const {}) ?? this.base.whPackageRemove;
+
+  @override
+  String get whPackageRemoveConfirm => _m('whPackageRemoveConfirm', const {}) ?? this.base.whPackageRemoveConfirm;
+
+  @override
+  String get whPackageEmpty => _m('whPackageEmpty', const {}) ?? this.base.whPackageEmpty;
+
+  @override
+  String get whToPack => _m('whToPack', const {}) ?? this.base.whToPack;
+
+  @override
+  String whPackedOf(String packed, String quantity) =>
+      _m('whPackedOf', {'packed': packed, 'quantity': quantity}) ?? this.base.whPackedOf(packed, quantity);
+
+  @override
+  String whPackRest(int position) =>
+      _m('whPackRest', {'position': position}) ?? this.base.whPackRest(position);
+
+  @override
+  String whPackedInto(String product, int position) =>
+      _m('whPackedInto', {'product': product, 'position': position}) ?? this.base.whPackedInto(product, position);
+
+  @override
+  String whPackingInto(int position) =>
+      _m('whPackingInto', {'position': position}) ?? this.base.whPackingInto(position);
+
+  @override
+  String whPackedAlready(String product) =>
+      _m('whPackedAlready', {'product': product}) ?? this.base.whPackedAlready(product);
+
+  @override
+  String get whStillToPick => _m('whStillToPick', const {}) ?? this.base.whStillToPick;
+
+  @override
+  String get whPackComplete => _m('whPackComplete', const {}) ?? this.base.whPackComplete;
+
+  @override
+  String get whPackingSlips => _m('whPackingSlips', const {}) ?? this.base.whPackingSlips;
+
+  @override
+  String get whPackageLabels => _m('whPackageLabels', const {}) ?? this.base.whPackageLabels;
+
+  @override
+  String get whScanTracking => _m('whScanTracking', const {}) ?? this.base.whScanTracking;
+
+  @override
+  String whBeingPicked(int count) =>
+      _m('whBeingPicked', {'count': count}) ?? this.base.whBeingPicked(count);
+
+  @override
+  String get whPickSequence => _m('whPickSequence', const {}) ?? this.base.whPickSequence;
+
+  @override
+  String get whPickSequenceHelp => _m('whPickSequenceHelp', const {}) ?? this.base.whPickSequenceHelp;
+
+  @override
+  String get whPickSequenceInvalid => _m('whPickSequenceInvalid', const {}) ?? this.base.whPickSequenceInvalid;
+
+  @override
+  String get whGs1Prefix => _m('whGs1Prefix', const {}) ?? this.base.whGs1Prefix;
+
+  @override
+  String get whGs1PrefixHelp => _m('whGs1PrefixHelp', const {}) ?? this.base.whGs1PrefixHelp;
+
+  @override
+  String get tplDocPackingSlip => _m('tplDocPackingSlip', const {}) ?? this.base.tplDocPackingSlip;
+
+  @override
+  String get tplDocPackageLabels => _m('tplDocPackageLabels', const {}) ?? this.base.tplDocPackageLabels;
+
+  @override
+  String whWrongProduct(String product) =>
+      _m('whWrongProduct', {'product': product}) ?? this.base.whWrongProduct(product);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -19488,4 +19799,100 @@ const runtimeMessageKeys = <String>[
   'accAssetFromLine',
   'accAssetPerUnit',
   'accAssetsMade',
+  'whPickLists',
+  'whPickList',
+  'whWavePlan',
+  'whWaveCreate',
+  'whWaveHelp',
+  'whWaveSplit',
+  'whWaveSplitHelp',
+  'whWaveMade',
+  'whWaveNothing',
+  'whWave',
+  'whZone',
+  'whAllZones',
+  'whAllWarehouses',
+  'whPlannedFrom',
+  'whPlannedTo',
+  'whLinesToPick',
+  'whAssignedTo',
+  'whAnybody',
+  'whMine',
+  'whTake',
+  'whStatusOpen',
+  'whStatusCompleted',
+  'whProgress',
+  'whLinePicked',
+  'whLineShort',
+  'whLineReleased',
+  'whScanLocation',
+  'whScanProduct',
+  'whScanLot',
+  'whScanAnyLot',
+  'whScanSerial',
+  'whWrongLocation',
+  'whLocationFirst',
+  'whWrongLot',
+  'whWrongSerial',
+  'whTooMany',
+  'whCounted',
+  'whPickedAll',
+  'whPickLess',
+  'whSkip',
+  'whFoundQuantity',
+  'whShortReason',
+  'whReasonNotFound',
+  'whReasonTooFew',
+  'whReasonDamaged',
+  'whReasonOther',
+  'whShortRest',
+  'whBackOrder',
+  'whBackOrderHelp',
+  'whReallocate',
+  'whReallocateHelp',
+  'whReallocated',
+  'whNothingElsewhere',
+  'whListDone',
+  'whListClose',
+  'whListCloseConfirm',
+  'whPack',
+  'whPackages',
+  'whPackage',
+  'whNewPackage',
+  'whPackageType',
+  'whTypeBox',
+  'whTypePallet',
+  'whTypeCrate',
+  'whTypeEnvelope',
+  'whTypeOther',
+  'whWeight',
+  'whLength',
+  'whWidth',
+  'whHeight',
+  'whSscc',
+  'whSsccHelp',
+  'whSsccGenerate',
+  'whPackageRemove',
+  'whPackageRemoveConfirm',
+  'whPackageEmpty',
+  'whToPack',
+  'whPackedOf',
+  'whPackRest',
+  'whPackedInto',
+  'whPackingInto',
+  'whPackedAlready',
+  'whStillToPick',
+  'whPackComplete',
+  'whPackingSlips',
+  'whPackageLabels',
+  'whScanTracking',
+  'whBeingPicked',
+  'whPickSequence',
+  'whPickSequenceHelp',
+  'whPickSequenceInvalid',
+  'whGs1Prefix',
+  'whGs1PrefixHelp',
+  'tplDocPackingSlip',
+  'tplDocPackageLabels',
+  'whWrongProduct',
 ];

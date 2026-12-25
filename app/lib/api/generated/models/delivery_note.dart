@@ -21,9 +21,11 @@ class DeliveryNote {
     required this.lines,
     required this.notes,
     required this.number,
+    required this.openPicks,
     required this.orderId,
     required this.orderNumber,
     required this.orderRevision,
+    required this.packageCount,
     required this.plannedOnClosure,
     required this.shipTo,
     required this.status,
@@ -57,12 +59,21 @@ class DeliveryNote {
   final List<DeliveryNoteLine> lines;
   final String notes;
   final String number;
+
+  /// Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot.
+  /// be changed and the note cannot ship.
+  @JsonKey(name: 'open_picks')
+  final int openPicks;
   @JsonKey(name: 'order_id')
   final String orderId;
   @JsonKey(name: 'order_number')
   final String orderNumber;
   @JsonKey(name: 'order_revision')
   final int orderRevision;
+
+  /// Packages made for the note. A note with packages ships once everything is packed.
+  @JsonKey(name: 'package_count')
+  final int packageCount;
   @JsonKey(includeIfNull: false,name: 'planned_date')
   final DateTime? plannedDate;
 

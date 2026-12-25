@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,9 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
   DeliveryCheck? _check;
   int _checkRequest = 0;
   List<_Pick> _picks = [];
+
+  /// What the form had when the note was read or saved.
+  String _loaded = '';
   final _carrier = TextEditingController();
   final _tracking = TextEditingController();
   final _notes = TextEditingController();
@@ -113,7 +117,11 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     _toPostal.text = n.shipTo.postalCode;
     _toCity.text = n.shipTo.city;
     _toCountry.text = n.shipTo.countryCode;
+    _loaded = _entered();
   }
+
+  /// What the form would save, to tell whether it was changed since the note was read.
+  String _entered() => jsonEncode(_input());
 
   /// Asks the API whether the customer is closed on [d]. Reading closures needs
   /// `customers.read`; without it the warning that came with the note is used for the saved date,
@@ -302,6 +310,16 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     }
   }
 
+  /// Opens the packages of the note; what is packed or shipped there shows here afterwards. What
+  /// was changed here is saved first, because the note is read again on return.
+  Future<void> _pack() async {
+    if (_perms.contains('delivery.write') && _entered() != _loaded) {
+      if (!await _save() || !mounted) return;
+    }
+    await context.push<bool>('/delivery/${widget.id}/pack');
+    if (mounted) await _load();
+  }
+
   void _snack(String text, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -471,6 +489,8 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     final planned = n.status == 'planned';
     final canWrite = planned && perms.contains('delivery.write');
     final canShip = planned && perms.contains('delivery.ship');
+    // What is being picked from a list, or is in a package already, stays as it is (ADR 0144).
+    final linesOpen = n.openPicks == 0 && n.packageCount == 0;
     const gap = SizedBox(height: 12);
     return Scaffold(
       appBar: AppBar(
@@ -605,7 +625,15 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
             l.deliveryPicking,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          _lines(n, canWrite),
+          if (n.openPicks > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                l.whBeingPicked(n.openPicks),
+                key: const ValueKey('being-picked'),
+              ),
+            ),
+          _lines(n, canWrite && linesOpen),
           gap,
           Wrap(
             spacing: 8,
@@ -619,12 +647,27 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
                       : () => _save(success: l.saved),
                   child: Text(l.save),
                 ),
+              if (canShip || n.packageCount > 0)
+                OutlinedButton.icon(
+                  key: const ValueKey('pack-delivery'),
+                  onPressed: _busy ? null : _pack,
+                  icon: const Icon(AppIcons.inventory2),
+                  label: Text(
+                    n.packageCount == 0
+                        ? l.whPack
+                        : '${l.whPackages} (${n.packageCount})',
+                  ),
+                ),
               if (canShip)
                 TutorialTarget(
                   id: 'delivery-ship',
                   child: FilledButton.icon(
                     key: const ValueKey('ship-delivery'),
-                    onPressed: _busy || _saveBlocked || _picks.isEmpty
+                    onPressed:
+                        _busy ||
+                            _saveBlocked ||
+                            _picks.isEmpty ||
+                            n.openPicks > 0
                         ? null
                         : _ship,
                     icon: const Icon(AppIcons.outbox),

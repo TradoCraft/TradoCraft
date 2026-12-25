@@ -14,7 +14,9 @@ class Location {
     required this.code,
     required this.id,
     required this.name,
+    required this.pickSequence,
     required this.warehouseId,
+    required this.zone,
   });
   
   factory Location.fromJson(Map<String, Object?> json) => _$LocationFromJson(json);
@@ -27,8 +29,16 @@ class Location {
   final String code;
   final String id;
   final String name;
+
+  /// The place of the location on the walk through the warehouse: a pick list is sorted by it.
+  /// 0: no place, such locations come last.
+  @JsonKey(name: 'pick_sequence')
+  final int pickSequence;
   @JsonKey(name: 'warehouse_id')
   final String warehouseId;
+
+  /// The zone of the warehouse the location is in; empty when zones are not used.
+  final String zone;
 
   Map<String, Object?> toJson() => _$LocationToJson(this);
 }

@@ -5,7 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use tradocraft_core::company::get_company;
+use tradocraft_core::company::{get_company, Company};
 use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_documents::{format_date, format_number};
 use utoipa::IntoParams;
@@ -13,18 +13,72 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::notes::{load_note, DeliveryNote};
+use crate::notes::{load_note, DeliveryNote, DeliveryShipTo};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 #[derive(Serialize)]
-struct Party {
+pub(crate) struct Party {
     name: String,
     street: String,
     city_line: String,
     country_code: String,
     contact: String,
     vat_number: String,
+}
+
+fn city_line(postal: &str, city: &str) -> String {
+    format!("{postal} {city}").trim().to_string()
+}
+
+impl Party {
+    /// The company that sends the goods.
+    pub(crate) fn of_company(company: &Company) -> Self {
+        Party {
+            name: company.name.clone(),
+            street: company.street.clone(),
+            city_line: city_line(&company.postal_code, &company.city),
+            country_code: company.country_code.clone(),
+            contact: [company.phone.clone(), company.email.clone()]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" · "),
+            vat_number: company.vat_number.clone().unwrap_or_default(),
+        }
+    }
+
+    /// Where the goods go.
+    pub(crate) fn ship_to(to: &DeliveryShipTo) -> Self {
+        Party {
+            name: to.name.clone(),
+            street: to.street.clone(),
+            city_line: city_line(&to.postal_code, &to.city),
+            country_code: to.country_code.clone(),
+            contact: String::new(),
+            vat_number: String::new(),
+        }
+    }
+}
+
+/// The language of a document for a customer: the one asked for, else the customer's.
+pub(crate) async fn document_language(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    customer_id: Uuid,
+    lang: Option<&str>,
+) -> AppResult<String> {
+    match lang.map(str::to_lowercase) {
+        Some(l) if tradocraft_core::is_language(&l) => Ok(l),
+        Some(_) => Err(AppError::Validation(
+            "lang must be an ISO 639-1 language code".to_string(),
+        )),
+        None => Ok(
+            tradocraft_crm::get_customer(&mut *conn, company_id, customer_id)
+                .await?
+                .language,
+        ),
+    }
 }
 
 #[derive(Serialize)]
@@ -57,12 +111,11 @@ struct Doc {
 }
 
 fn document(
-    company: &tradocraft_core::company::Company,
+    company: &Company,
     note: &DeliveryNote,
     customer_reference: String,
     language: &str,
 ) -> Doc {
-    let city_line = |postal: &str, city: &str| format!("{postal} {city}").trim().to_string();
     Doc {
         language: language.to_string(),
         planned: note.status != "shipped",
@@ -77,26 +130,8 @@ fn document(
         carrier: note.carrier.clone(),
         tracking_number: note.tracking_number.clone(),
         notes: note.notes.clone(),
-        company: Party {
-            name: company.name.clone(),
-            street: company.street.clone(),
-            city_line: city_line(&company.postal_code, &company.city),
-            country_code: company.country_code.clone(),
-            contact: [company.phone.clone(), company.email.clone()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
-                .join(" · "),
-            vat_number: company.vat_number.clone().unwrap_or_default(),
-        },
-        ship_to: Party {
-            name: note.ship_to.name.clone(),
-            street: note.ship_to.street.clone(),
-            city_line: city_line(&note.ship_to.postal_code, &note.ship_to.city),
-            country_code: note.ship_to.country_code.clone(),
-            contact: String::new(),
-            vat_number: String::new(),
-        },
+        company: Party::of_company(company),
+        ship_to: Party::ship_to(&note.ship_to),
         lines: note
             .lines
             .iter()
@@ -136,24 +171,20 @@ async fn delivery_pdf(
     user.require(Permission::DeliveryRead)?;
     let mut conn = state.db.acquire().await?;
     let note = load_note(&mut conn, user.company_id, id).await?;
-    let customer =
-        tradocraft_crm::get_customer(&mut *conn, user.company_id, note.customer_id).await?;
     let reference: String =
         sqlx::query_scalar("SELECT customer_reference FROM sales.orders WHERE id = $1")
             .bind(note.order_id)
             .fetch_one(&mut *conn)
             .await?;
     let company = get_company(&mut *conn, user.company_id).await?;
+    let language = document_language(
+        &mut conn,
+        user.company_id,
+        note.customer_id,
+        p.lang.as_deref(),
+    )
+    .await?;
     drop(conn);
-    let language = match p.lang.as_deref().map(str::to_lowercase) {
-        Some(l) if tradocraft_core::is_language(&l) => l,
-        Some(_) => {
-            return Err(AppError::Validation(
-                "lang must be an ISO 639-1 language code".to_string(),
-            ))
-        }
-        None => customer.language.clone(),
-    };
     let labels =
         tradocraft_core::translations::document_labels(&state.db, user.company_id, &language)
             .await?;

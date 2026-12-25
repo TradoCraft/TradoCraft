@@ -16365,4 +16365,356 @@ class AppLocalizationsFr extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Ajoutées comme brouillons : $numbers';
   }
+
+  @override
+  String get whPickLists => 'Listes de prélèvement';
+
+  @override
+  String get whPickList => 'Liste de prélèvement';
+
+  @override
+  String get whWavePlan => 'Planifier le prélèvement';
+
+  @override
+  String get whWaveCreate => 'Créer les listes';
+
+  @override
+  String get whWaveHelp =>
+      'Choisissez les bons de livraison à prélever en une tournée. Seuls les bons planifiés dont des lignes ne sont pas encore sur une liste sont affichés.';
+
+  @override
+  String get whWaveSplit => 'Une liste par zone';
+
+  @override
+  String get whWaveSplitHelp =>
+      'Pour que plusieurs personnes prélèvent en même temps';
+
+  @override
+  String whWaveMade(String numbers) {
+    return 'Créé : $numbers';
+  }
+
+  @override
+  String get whWaveNothing => 'Rien à prélever.';
+
+  @override
+  String get whWave => 'Vague';
+
+  @override
+  String get whZone => 'Zone';
+
+  @override
+  String get whAllZones => 'Toutes les zones';
+
+  @override
+  String get whAllWarehouses => 'Tous les entrepôts';
+
+  @override
+  String whPlannedFrom(String date) {
+    return 'À partir du $date';
+  }
+
+  @override
+  String whPlannedTo(String date) {
+    return 'Jusqu’au $date';
+  }
+
+  @override
+  String get whLinesToPick => 'À prélever';
+
+  @override
+  String get whAssignedTo => 'Prélevé par';
+
+  @override
+  String get whAnybody => 'Tout le monde';
+
+  @override
+  String get whMine => 'Qui me sont attribuées';
+
+  @override
+  String get whTake => 'Je prélève cette liste';
+
+  @override
+  String get whStatusOpen => 'ouverte';
+
+  @override
+  String get whStatusCompleted => 'terminée';
+
+  @override
+  String get whProgress => 'Avancement';
+
+  @override
+  String get whLinePicked => 'prélevé';
+
+  @override
+  String whLineShort(String picked, String asked) {
+    return 'manquant : $picked prélevés sur $asked';
+  }
+
+  @override
+  String get whLineReleased => 'libérée';
+
+  @override
+  String whScanLocation(String location) {
+    return 'Scannez l’emplacement $location';
+  }
+
+  @override
+  String whScanProduct(String product) {
+    return 'Scannez $product';
+  }
+
+  @override
+  String whScanLot(String lot) {
+    return 'Scannez le lot $lot';
+  }
+
+  @override
+  String get whScanAnyLot => 'Scannez le lot';
+
+  @override
+  String get whScanSerial => 'Scannez le numéro de série';
+
+  @override
+  String whWrongLocation(String location) {
+    return 'Mauvais emplacement : ce prélèvement se trouve à $location.';
+  }
+
+  @override
+  String whLocationFirst(String location) {
+    return 'Scannez d’abord l’emplacement $location.';
+  }
+
+  @override
+  String whWrongLot(String lot) {
+    return 'Mauvais lot : prenez le lot $lot.';
+  }
+
+  @override
+  String whWrongSerial(String serial) {
+    return 'Mauvaise unité : prenez le numéro de série $serial.';
+  }
+
+  @override
+  String whTooMany(String quantity) {
+    return 'Plus que demandé : seulement $quantity à prélever.';
+  }
+
+  @override
+  String whCounted(String counted, String asked) {
+    return '$counted sur $asked scannés';
+  }
+
+  @override
+  String whPickedAll(String quantity) {
+    return '$quantity prélevés';
+  }
+
+  @override
+  String get whPickLess => 'Moins trouvé';
+
+  @override
+  String get whSkip => 'Plus tard';
+
+  @override
+  String get whFoundQuantity => 'Combien avez-vous prélevé ?';
+
+  @override
+  String get whShortReason => 'Pourquoi est-ce moins ?';
+
+  @override
+  String get whReasonNotFound => 'Introuvable';
+
+  @override
+  String get whReasonTooFew => 'Pas assez sur place';
+
+  @override
+  String get whReasonDamaged => 'Endommagé';
+
+  @override
+  String get whReasonOther => 'Autre';
+
+  @override
+  String get whShortRest => 'Et le reste ?';
+
+  @override
+  String get whBackOrder => 'Livrer plus tard';
+
+  @override
+  String get whBackOrderHelp =>
+      'Il reste ouvert sur la commande pour une prochaine livraison.';
+
+  @override
+  String get whReallocate => 'Chercher ailleurs';
+
+  @override
+  String get whReallocateHelp =>
+      'Ce qui est en stock ailleurs est ajouté à cette liste.';
+
+  @override
+  String whReallocated(String quantity) {
+    return '$quantity trouvés ailleurs et ajoutés à la liste';
+  }
+
+  @override
+  String get whNothingElsewhere =>
+      'Rien trouvé ailleurs : cela reste ouvert sur la commande.';
+
+  @override
+  String get whListDone => 'Tout est fait sur cette liste.';
+
+  @override
+  String get whListClose => 'Clôturer la liste';
+
+  @override
+  String get whListCloseConfirm =>
+      'Les lignes pas encore prélevées sont libérées pour une autre liste.';
+
+  @override
+  String get whPack => 'Emballer';
+
+  @override
+  String get whPackages => 'Colis';
+
+  @override
+  String whPackage(int position) {
+    return 'Colis $position';
+  }
+
+  @override
+  String get whNewPackage => 'Nouveau colis';
+
+  @override
+  String get whPackageType => 'Type';
+
+  @override
+  String get whTypeBox => 'Carton';
+
+  @override
+  String get whTypePallet => 'Palette';
+
+  @override
+  String get whTypeCrate => 'Caisse';
+
+  @override
+  String get whTypeEnvelope => 'Enveloppe';
+
+  @override
+  String get whTypeOther => 'Autre';
+
+  @override
+  String get whWeight => 'Poids (kg)';
+
+  @override
+  String get whLength => 'Longueur (cm)';
+
+  @override
+  String get whWidth => 'Largeur (cm)';
+
+  @override
+  String get whHeight => 'Hauteur (cm)';
+
+  @override
+  String get whSscc => 'SSCC';
+
+  @override
+  String get whSsccHelp =>
+      '18 chiffres ; scannez l’étiquette ou saisissez-le. Facultatif.';
+
+  @override
+  String get whSsccGenerate => 'Générer un SSCC';
+
+  @override
+  String get whPackageRemove => 'Supprimer le colis';
+
+  @override
+  String get whPackageRemoveConfirm => 'Son contenu devra être remballé.';
+
+  @override
+  String get whPackageEmpty => 'Vide';
+
+  @override
+  String get whToPack => 'À emballer';
+
+  @override
+  String whPackedOf(String packed, String quantity) {
+    return '$packed sur $quantity emballés';
+  }
+
+  @override
+  String whPackRest(int position) {
+    return 'Le reste dans le colis $position';
+  }
+
+  @override
+  String whPackedInto(String product, int position) {
+    return '$product dans le colis $position';
+  }
+
+  @override
+  String whPackingInto(int position) {
+    return 'Scannez dans le colis $position';
+  }
+
+  @override
+  String whPackedAlready(String product) {
+    return '$product est entièrement emballé.';
+  }
+
+  @override
+  String get whStillToPick => 'encore à prélever';
+
+  @override
+  String get whPackComplete => 'Tout est emballé.';
+
+  @override
+  String get whPackingSlips => 'Listes de colisage';
+
+  @override
+  String get whPackageLabels => 'Étiquettes de colis';
+
+  @override
+  String get whScanTracking =>
+      'Scannez ou saisissez le numéro de suivi du transporteur.';
+
+  @override
+  String whBeingPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lignes sont encore à prélever sur une liste. Les lignes ne peuvent pas changer d’ici là.',
+      one: '1 ligne est encore à prélever sur une liste. Les lignes ne peuvent pas changer d’ici là.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whPickSequence => 'Ordre de prélèvement';
+
+  @override
+  String get whPickSequenceHelp =>
+      'Les listes suivent ces numéros du plus petit au plus grand ; 0 vient en dernier.';
+
+  @override
+  String get whPickSequenceInvalid =>
+      'Saisissez un nombre entier de 0 ou plus.';
+
+  @override
+  String get whGs1Prefix => 'Préfixe entreprise GS1';
+
+  @override
+  String get whGs1PrefixHelp =>
+      '4 à 12 chiffres, de votre adhésion GS1. Nécessaire uniquement pour générer des SSCC pour les étiquettes de colis.';
+
+  @override
+  String get tplDocPackingSlip => 'Liste de colisage';
+
+  @override
+  String get tplDocPackageLabels => 'Étiquettes de colis';
+
+  @override
+  String whWrongProduct(String product) {
+    return 'Mauvais produit : prenez $product.';
+  }
 }

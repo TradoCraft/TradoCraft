@@ -16372,4 +16372,355 @@ class AppLocalizationsDe extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Als Entwürfe hinzugefügt: $numbers';
   }
+
+  @override
+  String get whPickLists => 'Picklisten';
+
+  @override
+  String get whPickList => 'Pickliste';
+
+  @override
+  String get whWavePlan => 'Kommissionierung planen';
+
+  @override
+  String get whWaveCreate => 'Picklisten erstellen';
+
+  @override
+  String get whWaveHelp =>
+      'Wählen Sie die Lieferscheine, die in einem Rundgang kommissioniert werden. Gezeigt werden nur geplante Lieferscheine mit Positionen, die noch auf keiner Pickliste stehen.';
+
+  @override
+  String get whWaveSplit => 'Eine Liste pro Zone';
+
+  @override
+  String get whWaveSplitHelp =>
+      'Damit mehrere Personen gleichzeitig kommissionieren können';
+
+  @override
+  String whWaveMade(String numbers) {
+    return 'Erstellt: $numbers';
+  }
+
+  @override
+  String get whWaveNothing => 'Nichts zu kommissionieren.';
+
+  @override
+  String get whWave => 'Welle';
+
+  @override
+  String get whZone => 'Zone';
+
+  @override
+  String get whAllZones => 'Alle Zonen';
+
+  @override
+  String get whAllWarehouses => 'Alle Lager';
+
+  @override
+  String whPlannedFrom(String date) {
+    return 'Ab $date';
+  }
+
+  @override
+  String whPlannedTo(String date) {
+    return 'Bis $date';
+  }
+
+  @override
+  String get whLinesToPick => 'Zu picken';
+
+  @override
+  String get whAssignedTo => 'Kommissioniert von';
+
+  @override
+  String get whAnybody => 'Alle';
+
+  @override
+  String get whMine => 'Mir zugewiesen';
+
+  @override
+  String get whTake => 'Ich übernehme diese Liste';
+
+  @override
+  String get whStatusOpen => 'offen';
+
+  @override
+  String get whStatusCompleted => 'abgeschlossen';
+
+  @override
+  String get whProgress => 'Fortschritt';
+
+  @override
+  String get whLinePicked => 'gepickt';
+
+  @override
+  String whLineShort(String picked, String asked) {
+    return 'Fehlmenge: $picked von $asked entnommen';
+  }
+
+  @override
+  String get whLineReleased => 'freigegeben';
+
+  @override
+  String whScanLocation(String location) {
+    return 'Lagerplatz $location scannen';
+  }
+
+  @override
+  String whScanProduct(String product) {
+    return '$product scannen';
+  }
+
+  @override
+  String whScanLot(String lot) {
+    return 'Charge $lot scannen';
+  }
+
+  @override
+  String get whScanAnyLot => 'Charge scannen';
+
+  @override
+  String get whScanSerial => 'Seriennummer scannen';
+
+  @override
+  String whWrongLocation(String location) {
+    return 'Falscher Platz: Dieser Pick liegt auf $location.';
+  }
+
+  @override
+  String whLocationFirst(String location) {
+    return 'Scannen Sie zuerst den Lagerplatz $location.';
+  }
+
+  @override
+  String whWrongLot(String lot) {
+    return 'Falsche Charge: Nehmen Sie Charge $lot.';
+  }
+
+  @override
+  String whWrongSerial(String serial) {
+    return 'Falsches Exemplar: Nehmen Sie Seriennummer $serial.';
+  }
+
+  @override
+  String whTooMany(String quantity) {
+    return 'Mehr als verlangt: nur $quantity zu picken.';
+  }
+
+  @override
+  String whCounted(String counted, String asked) {
+    return '$counted von $asked gescannt';
+  }
+
+  @override
+  String whPickedAll(String quantity) {
+    return '$quantity gepickt';
+  }
+
+  @override
+  String get whPickLess => 'Weniger gefunden';
+
+  @override
+  String get whSkip => 'Später';
+
+  @override
+  String get whFoundQuantity => 'Wie viel haben Sie gepickt?';
+
+  @override
+  String get whShortReason => 'Warum ist es weniger?';
+
+  @override
+  String get whReasonNotFound => 'Nicht vorhanden';
+
+  @override
+  String get whReasonTooFew => 'Zu wenig vorhanden';
+
+  @override
+  String get whReasonDamaged => 'Beschädigt';
+
+  @override
+  String get whReasonOther => 'Sonstiges';
+
+  @override
+  String get whShortRest => 'Und der Rest?';
+
+  @override
+  String get whBackOrder => 'Später liefern';
+
+  @override
+  String get whBackOrderHelp =>
+      'Er bleibt im Auftrag für eine nächste Lieferung offen.';
+
+  @override
+  String get whReallocate => 'Woanders suchen';
+
+  @override
+  String get whReallocateHelp =>
+      'Was an anderen Plätzen vorrätig ist, kommt auf diese Liste.';
+
+  @override
+  String whReallocated(String quantity) {
+    return '$quantity woanders gefunden und zur Liste hinzugefügt';
+  }
+
+  @override
+  String get whNothingElsewhere =>
+      'Woanders nichts gefunden: Es bleibt im Auftrag offen.';
+
+  @override
+  String get whListDone => 'Alles auf dieser Liste ist erledigt.';
+
+  @override
+  String get whListClose => 'Liste schließen';
+
+  @override
+  String get whListCloseConfirm =>
+      'Noch nicht gepickte Positionen werden für eine andere Liste freigegeben.';
+
+  @override
+  String get whPack => 'Verpacken';
+
+  @override
+  String get whPackages => 'Packstücke';
+
+  @override
+  String whPackage(int position) {
+    return 'Packstück $position';
+  }
+
+  @override
+  String get whNewPackage => 'Neues Packstück';
+
+  @override
+  String get whPackageType => 'Art';
+
+  @override
+  String get whTypeBox => 'Karton';
+
+  @override
+  String get whTypePallet => 'Palette';
+
+  @override
+  String get whTypeCrate => 'Kiste';
+
+  @override
+  String get whTypeEnvelope => 'Umschlag';
+
+  @override
+  String get whTypeOther => 'Sonstiges';
+
+  @override
+  String get whWeight => 'Gewicht (kg)';
+
+  @override
+  String get whLength => 'Länge (cm)';
+
+  @override
+  String get whWidth => 'Breite (cm)';
+
+  @override
+  String get whHeight => 'Höhe (cm)';
+
+  @override
+  String get whSscc => 'SSCC';
+
+  @override
+  String get whSsccHelp =>
+      '18 Ziffern; Etikett scannen oder eintippen. Optional.';
+
+  @override
+  String get whSsccGenerate => 'SSCC erzeugen';
+
+  @override
+  String get whPackageRemove => 'Packstück entfernen';
+
+  @override
+  String get whPackageRemoveConfirm => 'Der Inhalt muss neu verpackt werden.';
+
+  @override
+  String get whPackageEmpty => 'Leer';
+
+  @override
+  String get whToPack => 'Zu verpacken';
+
+  @override
+  String whPackedOf(String packed, String quantity) {
+    return '$packed von $quantity verpackt';
+  }
+
+  @override
+  String whPackRest(int position) {
+    return 'Rest in Packstück $position';
+  }
+
+  @override
+  String whPackedInto(String product, int position) {
+    return '$product in Packstück $position';
+  }
+
+  @override
+  String whPackingInto(int position) {
+    return 'In Packstück $position scannen';
+  }
+
+  @override
+  String whPackedAlready(String product) {
+    return '$product ist vollständig verpackt.';
+  }
+
+  @override
+  String get whStillToPick => 'noch zu picken';
+
+  @override
+  String get whPackComplete => 'Alles ist verpackt.';
+
+  @override
+  String get whPackingSlips => 'Packzettel';
+
+  @override
+  String get whPackageLabels => 'Packstücketiketten';
+
+  @override
+  String get whScanTracking =>
+      'Sendungsnummer des Spediteurs scannen oder eintippen.';
+
+  @override
+  String whBeingPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Positionen sind noch von einer Pickliste zu picken. Bis dahin sind die Positionen gesperrt.',
+      one: '1 Position ist noch von einer Pickliste zu picken. Bis dahin sind die Positionen gesperrt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whPickSequence => 'Pickreihenfolge';
+
+  @override
+  String get whPickSequenceHelp =>
+      'Picklisten folgen diesen Nummern aufsteigend; 0 kommt zuletzt.';
+
+  @override
+  String get whPickSequenceInvalid => 'Geben Sie eine ganze Zahl ab 0 ein.';
+
+  @override
+  String get whGs1Prefix => 'GS1-Basisnummer';
+
+  @override
+  String get whGs1PrefixHelp =>
+      '4 bis 12 Ziffern aus Ihrer GS1-Mitgliedschaft. Nur nötig, um SSCCs für Packstücketiketten zu erzeugen.';
+
+  @override
+  String get tplDocPackingSlip => 'Packzettel';
+
+  @override
+  String get tplDocPackageLabels => 'Packstücketiketten';
+
+  @override
+  String whWrongProduct(String product) {
+    return 'Falscher Artikel: Nehmen Sie $product.';
+  }
 }

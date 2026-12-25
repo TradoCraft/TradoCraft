@@ -24,6 +24,11 @@ pub struct Location {
     /// What a scanner reads on the location label (ADR 0125); unique in the company. Defaults to
     /// `<warehouse code>-<location code>`.
     pub barcode: String,
+    /// The place of the location on the walk through the warehouse: a pick list is sorted by it.
+    /// 0: no place, such locations come last.
+    pub pick_sequence: i32,
+    /// The zone of the warehouse the location is in; empty when zones are not used.
+    pub zone: String,
     pub active: bool,
 }
 
@@ -72,6 +77,13 @@ pub struct LocationInput {
     /// The code to scan. Omitted or blank: the default when creating, unchanged when updating.
     #[serde(default)]
     pub barcode: Option<String>,
+    /// The place on the walk through the warehouse, 0 for none. Omitted: 0 when creating,
+    /// unchanged when updating.
+    #[serde(default)]
+    pub pick_sequence: Option<i32>,
+    /// At most 40 characters. Omitted: none when creating, unchanged when updating; blank clears it.
+    #[serde(default)]
+    pub zone: Option<String>,
     pub active: Option<bool>,
 }
 
@@ -208,7 +220,7 @@ async fn load_warehouses(
     .fetch_all(&state.db)
     .await?;
     let locations: Vec<Location> = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations
+        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations
          WHERE company_id = $1 AND warehouse_id IS NOT NULL ORDER BY code",
     )
     .bind(company_id)
@@ -437,6 +449,22 @@ fn location_barcode(given: Option<&str>) -> AppResult<Option<String>> {
     Ok(Some(code.to_string()))
 }
 
+/// The pick sequence and zone as given: trimmed and checked, `None` where nothing was given.
+fn location_place(input: &LocationInput) -> AppResult<(Option<i32>, Option<String>)> {
+    if input.pick_sequence.is_some_and(|n| n < 0) {
+        return Err(AppError::Validation(
+            "pick_sequence must be 0 or more".into(),
+        ));
+    }
+    let zone = input.zone.as_deref().map(|z| z.trim().to_string());
+    if zone.as_ref().is_some_and(|z| z.chars().count() > 40) {
+        return Err(AppError::Validation(
+            "zone can be at most 40 characters".into(),
+        ));
+    }
+    Ok((input.pick_sequence, zone))
+}
+
 /// A location code is unique in the company (whatever the case of its letters).
 async fn check_location_barcode(
     conn: &mut sqlx::PgConnection,
@@ -490,12 +518,14 @@ async fn create_location(
         return Err(AppError::NotFound("warehouse"));
     }
     let barcode = location_barcode(input.barcode.as_deref())?;
+    let (pick_sequence, zone) = location_place(&input)?;
     let id = new_id();
     let mut tx = state.db.begin().await?;
     check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
     sqlx::query(
-        "INSERT INTO inventory.locations (id, company_id, warehouse_id, code, name, active, barcode)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO inventory.locations (id, company_id, warehouse_id, code, name, active, barcode,
+                                          pick_sequence, zone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, 0), COALESCE($9, ''))",
     )
     .bind(id)
     .bind(user.company_id)
@@ -504,6 +534,8 @@ async fn create_location(
     .bind(input.name.trim())
     .bind(input.active.unwrap_or(true))
     .bind(&barcode)
+    .bind(pick_sequence)
+    .bind(&zone)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -516,7 +548,7 @@ async fn create_location(
     )
     .await?;
     let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations WHERE id = $1",
+        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations WHERE id = $1",
     )
     .bind(id)
     .fetch_one(&mut *tx)
@@ -557,9 +589,11 @@ async fn update_location(
         ));
     }
     let barcode = location_barcode(input.barcode.as_deref())?;
+    let (pick_sequence, zone) = location_place(&input)?;
     check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
     sqlx::query(
-        "UPDATE inventory.locations SET code = $2, name = $3, active = $4, barcode = COALESCE($5, barcode)
+        "UPDATE inventory.locations SET code = $2, name = $3, active = $4, barcode = COALESCE($5, barcode),
+             pick_sequence = COALESCE($6, pick_sequence), zone = COALESCE($7, zone)
          WHERE id = $1",
     )
         .bind(id)
@@ -567,6 +601,8 @@ async fn update_location(
         .bind(input.name.trim())
         .bind(active)
         .bind(&barcode)
+        .bind(pick_sequence)
+        .bind(&zone)
         .execute(&mut *tx)
         .await?;
     audit::record(
@@ -579,7 +615,7 @@ async fn update_location(
     )
     .await?;
     let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations WHERE id = $1",
+        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations WHERE id = $1",
     )
     .bind(id)
     .fetch_one(&mut *tx)

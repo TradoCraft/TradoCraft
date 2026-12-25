@@ -78,7 +78,10 @@ pub fn DeliverySettingsPage() -> impl IntoView {
             ctx,
             move |client| async move {
                 client
-                    .update_delivery_settings(&DeliverySettings { closure_policy: p })
+                    .update_delivery_settings(&DeliverySettings {
+                        closure_policy: p,
+                        gs1_company_prefix: None,
+                    })
                     .await
             },
             move |res| {
