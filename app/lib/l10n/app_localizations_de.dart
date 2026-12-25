@@ -12790,7 +12790,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutScanningScanHint =>
-      'Lieber nicht scannen? Tippen Sie die Zahl unter Gezählt ein. Bewegen Sie keine Ware, während Sie zählen: Sobald die Inventur gebucht ist, gilt das Gezählte als Bestand.';
+      'Lieber nicht scannen? Tippen Sie die Zahl unter Gezählt ein. Nichts im Regal? Dann tippen Sie 0. Bewegen Sie keine Ware, während Sie zählen: Sobald die Inventur gebucht ist, gilt das Gezählte als Bestand.';
 
   @override
   String get tutScanningDoneTitle => 'Was Sie gelernt haben';
@@ -13097,7 +13097,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutOffersReadBody =>
-      'In der Bestellung stehen 25 Antriebe zu 41 Euro. TradoCraft hat den heutigen Preis für diese Menge genommen, und Sie mussten nichts nachschlagen. Drücken Sie Weiter.';
+      'In der Bestellung stehen 25 Antriebe zum Preis ab 25 Stück. TradoCraft hat den heutigen Preis für diese Menge genommen, und Sie mussten nichts nachschlagen. Drücken Sie Weiter.';
 
   @override
   String get tutOffersReadHint =>

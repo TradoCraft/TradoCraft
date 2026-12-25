@@ -169,8 +169,10 @@ void main() {
         String ticket = 't1',
         bool room = true,
         int people = 2,
+        String start = '2027-01-04T08:00:00Z',
       }) => {
         'id': 'e1',
+        'starts_at': start,
         'record_id': ticket,
         'status': 'confirmed',
         'resources': [
@@ -219,7 +221,15 @@ void main() {
       t.next();
       await pumpEventQueue(times: 200);
       expect(step(c), 'move');
+      // Another change leaves it at the same time.
       await send(c, 'PATCH', '/calendar/events/e1', meeting());
+      expect(step(c), 'move');
+      await send(
+        c,
+        'PATCH',
+        '/calendar/events/e1',
+        meeting(start: '2027-01-04T09:00:00Z'),
+      );
       expect(step(c), 'people');
     },
   );

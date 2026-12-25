@@ -123,6 +123,18 @@ bool _planned(Object? json, MissionContext ctx) =>
     _maps(json['resources']).any((r) => r['kind'] == 'room') &&
     _maps(json['attendees']).length > 1;
 
+/// What chapter 22 keeps of [meeting].
+Map<String, String> _meetingValues(Map meeting) => {
+  'eventId': '${meeting['id']}',
+  'eventStart': '${meeting['starts_at']}',
+};
+
+/// Whether meeting [json] starts at another time than when it was planned.
+bool _moved(Object? json, MissionContext ctx) =>
+    json is Map &&
+    DateTime.tryParse('${json['starts_at']}') !=
+        DateTime.tryParse('${ctx.values['eventStart']}');
+
 /// Chapter 22: a meeting from the ticket, at a time that suits everybody, in a room.
 final calendarMission = Mission(
   id: 'calendar',
@@ -166,14 +178,14 @@ final calendarMission = Mission(
       route: '/helpdesk/{ticketId}',
       targets: const ['meeting-save', 'ticket-plan-meeting'],
       completion: const OnApi('POST', '/calendar/events', predicate: _planned),
-      capture: (json) => json is Map ? {'eventId': '${json['id']}'} : const {},
+      capture: (json) => json is Map ? _meetingValues(json) : const {},
       probe: Probe(
         '/api/v1/calendar/events',
         query: const {'record_kind': 'ticket', 'record_id': '{ticketId}'},
         done: (json, ctx) => _maps(json).any((e) => _planned(e, ctx)),
         capture: (json, ctx) => {
           for (final e in _maps(json).where((e) => _planned(e, ctx)).take(1))
-            'eventId': '${e['id']}',
+            ..._meetingValues(e),
         },
       ),
       // A meeting without a room or colleague can get them afterwards.
@@ -185,7 +197,11 @@ final calendarMission = Mission(
       hasHint: true,
       route: '/calendar',
       targets: const ['meeting-save', 'meeting-edit'],
-      completion: const OnApi('PATCH', '/calendar/events/{eventId}'),
+      completion: const OnApi(
+        'PATCH',
+        '/calendar/events/{eventId}',
+        predicate: _moved,
+      ),
     ),
     const MissionStep(
       id: 'people',
@@ -323,7 +339,7 @@ final offersMission = Mission(
         query: const {'supplier_id': '{supplierBId}'},
         // Of a list, the lines are not given; the newest orders are looked at in full.
         expand: (json, _) => [
-          for (final o in _maps(json).take(5))
+          for (final o in _maps(json).take(20))
             '/api/v1/purchase-orders/${o['id']}',
         ],
         done: (json, ctx) =>

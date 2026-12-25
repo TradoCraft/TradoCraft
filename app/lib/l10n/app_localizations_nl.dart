@@ -12758,7 +12758,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutScanningScanHint =>
-      'Liever niet scannen? Typ het aantal bij Geteld. Verplaats geen goederen terwijl je telt: zodra de inventarisatie geboekt is, is wat je geteld hebt de voorraad.';
+      'Liever niet scannen? Typ het aantal bij Geteld. Niets in het rek? Typ dan 0. Verplaats geen goederen terwijl je telt: zodra de inventarisatie geboekt is, is wat je geteld hebt de voorraad.';
 
   @override
   String get tutScanningDoneTitle => 'Wat je geleerd hebt';
@@ -13065,7 +13065,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutOffersReadBody =>
-      'Op de order staan 25 aandrijvingen van 41 euro. TradoCraft koos de prijs van vandaag voor dit aantal, en jij hoefde niets op te zoeken. Druk op Volgende.';
+      'Op de order staan 25 aandrijvingen, tegen de prijs vanaf 25 stuks. TradoCraft koos de prijs van vandaag voor dit aantal, en jij hoefde niets op te zoeken. Druk op Volgende.';
 
   @override
   String get tutOffersReadHint =>

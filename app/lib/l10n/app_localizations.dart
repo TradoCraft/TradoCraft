@@ -22305,7 +22305,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutScanningScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Rather not scan? Type the number under Counted. Do not move goods while you count: once the count is posted, what you counted is the stock.'**
+  /// **'Rather not scan? Type the number under Counted. Nothing on the shelf? Then type 0. Do not move goods while you count: once the count is posted, what you counted is the stock.'**
   String get tutScanningScanHint;
 
   /// No description provided for @tutScanningDoneTitle.
@@ -22815,7 +22815,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutOffersReadBody.
   ///
   /// In en, this message translates to:
-  /// **'The order has 25 drives at 41 euros. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.'**
+  /// **'The order has 25 drives at the price from 25 drives. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.'**
   String get tutOffersReadBody;
 
   /// No description provided for @tutOffersReadHint.

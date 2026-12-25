@@ -12694,7 +12694,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutScanningScanHint =>
-      'Rather not scan? Type the number under Counted. Do not move goods while you count: once the count is posted, what you counted is the stock.';
+      'Rather not scan? Type the number under Counted. Nothing on the shelf? Then type 0. Do not move goods while you count: once the count is posted, what you counted is the stock.';
 
   @override
   String get tutScanningDoneTitle => 'What you learned';
@@ -13001,7 +13001,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutOffersReadBody =>
-      'The order has 25 drives at 41 euros. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.';
+      'The order has 25 drives at the price from 25 drives. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.';
 
   @override
   String get tutOffersReadHint =>

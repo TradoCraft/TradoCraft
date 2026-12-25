@@ -12779,7 +12779,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutScanningScanHint =>
-      'Vous préférez ne pas scanner ? Tapez le nombre sous Compté. Ne déplacez pas de marchandises pendant le comptage : une fois l\'inventaire comptabilisé, ce que vous avez compté devient le stock.';
+      'Vous préférez ne pas scanner ? Tapez le nombre sous Compté. Rien dans le rayon ? Tapez alors 0. Ne déplacez pas de marchandises pendant le comptage : une fois l\'inventaire comptabilisé, ce que vous avez compté devient le stock.';
 
   @override
   String get tutScanningDoneTitle => 'Ce que vous avez appris';
@@ -13087,7 +13087,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutOffersReadBody =>
-      'La commande porte sur 25 variateurs à 41 euros. TradoCraft a pris le prix du jour pour cette quantité, sans que vous ayez à chercher. Appuyez sur Suivant.';
+      'La commande porte sur 25 variateurs, au prix à partir de 25 pièces. TradoCraft a pris le prix du jour pour cette quantité, sans que vous ayez à chercher. Appuyez sur Suivant.';
 
   @override
   String get tutOffersReadHint =>
