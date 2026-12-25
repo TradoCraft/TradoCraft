@@ -120,7 +120,8 @@ final scanningMission = Mission(
         query: const {'q': tutorialRepeatReference, 'limit': 20},
         expand: (json, _) => [
           for (final o in _maps(json))
-            if (o['customer_reference'] == tutorialRepeatReference)
+            if (o['customer_reference'] == tutorialRepeatReference &&
+                o['status'] != 'cancelled')
               '/api/v1/orders/${o['id']}/deliveries',
         ],
         done: (json, _) => _repeatDelivery(json) != null,
@@ -132,12 +133,10 @@ final scanningMission = Mission(
       hasHint: true,
       route: '/delivery/pick-lists',
       targets: const ['pick-make-save', 'pick-make', 'pick-plan'],
-      completion: OnApi(
-        'POST',
-        '/pick-lists',
-        predicate: (json, _) => _pickList(json) != null,
-      ),
-      capture: (json) => {'pickListId': '${_pickList(json)?['id']}'},
+      // Several lists can be made at once, and the answer does not say which one has the delivery
+      // of the repeat order: the probe looks that up.
+      completion: OnApi('POST', '/pick-lists', predicate: (_, _) => false),
+      recheckOn: const [OnApi('POST', '/pick-lists')],
       probe: Probe(
         '/api/v1/pick-lists',
         query: const {'q': '{packNumber}', 'limit': 20},

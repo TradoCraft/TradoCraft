@@ -56,9 +56,19 @@ async function cardNext(page: Page) {
 
 /** Opens the meeting of the story from the week it is in. */
 async function openMeeting(page: Page, startsAt: string) {
-  const monday = (d: Date) => Math.floor((d.getTime() / 86_400_000 + 3) / 7);
-  const weeks = monday(new Date(startsAt)) - monday(new Date());
-  for (let i = 0; i < weeks; i++) await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+  // The days since 1970 of the Monday before a moment, in the zone of the calendar.
+  const monday = (d: Date) => {
+    const day = Date.parse(d.toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' })) / 86_400_000;
+    return day - ((day + 3) % 7);
+  };
+  const name = (day: number) => new Date(day * 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const last = monday(new Date(startsAt));
+  for (let week = monday(new Date()); ; week += 7) {
+    // The week has to be on the screen: before that, the only Next button is that of the narrator card.
+    await seen(page, `${name(week)} – ${name(week + 6)}, `);
+    if (week >= last) break;
+    await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+  }
   await page.getByRole('button', { name: /Installation at Brightwheel/ }).first().click();
 }
 

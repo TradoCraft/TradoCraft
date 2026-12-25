@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/environments.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
@@ -11,6 +12,7 @@ import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
 import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
+import 'package:tradocraft_app/features/tutorial/targets.dart';
 
 import 'fake_http.dart';
 
@@ -48,6 +50,36 @@ ProviderContainer _boot(FakeHttp http, {required String active}) {
 }
 
 void main() {
+  testWidgets('a control in the shown tab goes before one in a hidden tab', (
+    tester,
+  ) async {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    Future<void> show(int tab) => tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: IndexedStack(
+            index: tab,
+            children: const [
+              TutorialTarget(id: 'price', child: Text('first')),
+              TutorialTarget(id: 'price', child: Text('second')),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (tab, text) in [(0, 'first'), (1, 'second'), (0, 'first')]) {
+      await show(tab);
+      final key = c.read(tutorialTargetsProvider)['price'];
+      expect(
+        find.descendant(of: find.byKey(key!), matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+  });
+
   String step(ProviderContainer c) {
     final s = c.read(tutorialProvider);
     final m = allMissions.firstWhere((m) => m.id == s.activeId);
@@ -98,12 +130,19 @@ void main() {
         return answer;
       };
       final delivery = {'id': 'd1', 'number': 'DN-2', 'status': 'planned'};
+      var listed = false;
       late FakeHttp http;
       http = FakeHttp({
         ...shop(),
-        // The first order is there; the repeat order is not.
+        // The first order is there; the repeat order was cancelled.
         'GET /api/v1/orders': (_) => {
           'items': [
+            {
+              'id': 'o0',
+              'customer_reference': 'TUT-PO-2',
+              'customer_id': 'c1',
+              'status': 'cancelled',
+            },
             {
               'id': 'o1',
               'customer_reference': 'TUT-PO-1',
@@ -145,10 +184,20 @@ void main() {
           <String, Object>{},
         ),
         'POST /api/v1/orders/o2/deliveries': note('delivery', delivery),
-        'GET /api/v1/pick-lists': (_) => {'items': <Object>[]},
-        'POST /api/v1/pick-lists': (_) => [
-          {'id': 'w1', 'status': 'open'},
-        ],
+        'GET /api/v1/pick-lists': (_) => {
+          'items': [
+            if (listed && http.queries.last['q'] == 'DN-2')
+              {'id': 'w1', 'status': 'open'},
+          ],
+        },
+        // The first list of the wave is for another delivery.
+        'POST /api/v1/pick-lists': (_) {
+          listed = true;
+          return [
+            {'id': 'w0', 'status': 'open'},
+            {'id': 'w1', 'status': 'open'},
+          ];
+        },
         'GET /api/v1/pick-lists/w1': (_) => {'status': 'open'},
         'POST /api/v1/pick-lists/w1/lines/a/confirm': (b) => b,
         'GET /api/v1/deliveries/d1/packing': (_) => {
@@ -207,6 +256,7 @@ void main() {
 
       await send(c, 'POST', '/pick-lists', const {});
       expect(step(c), 'pick');
+      expect(c.read(tutorialProvider).values, containsPair('pickListId', 'w1'));
       await send(c, 'POST', '/pick-lists/w1/lines/a/confirm', {
         'status': 'open',
       });

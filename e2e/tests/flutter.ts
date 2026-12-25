@@ -229,6 +229,8 @@ export async function startNextChapter(page: Page) {
  */
 export async function pickLaterMonth(page: Page, months: number, ahead = 7) {
   const shown = new Date();
+  // The pickers that open today (ahead 0) take the date in UTC, as the server does.
+  if (ahead === 0) shown.setMinutes(shown.getMinutes() + shown.getTimezoneOffset());
   shown.setDate(shown.getDate() + ahead);
   const day = (month: number) => {
     const d = new Date(shown.getFullYear(), shown.getMonth() + month, 15);

@@ -12722,7 +12722,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutScanningPickBody =>
-      'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location, MAIN-MAIN, and then the conveyor, 2000000000015, twice.';
+      'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location it shows, usually MAIN-MAIN, and then the conveyor, 2000000000015, twice.';
 
   @override
   String get tutScanningPickHint =>
@@ -12790,7 +12790,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCalendarPlanBody =>
-      'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room. Then press Find a time, choose one of the times and save.';
+      'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room or another room. Then press Find a time, choose one of the times and save.';
 
   @override
   String get tutCalendarPlanHint =>
@@ -12805,14 +12805,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCalendarLookHint =>
-      'Not on the screen? Press the arrow for the next week, or choose Month. Everybody invited gets a message and can answer Accept, Maybe or Decline.';
+      'Not on the screen? Press the arrow for the next week, or choose Month. In real use everybody invited gets a message, unless they switched that off, and can answer Accept, Maybe or Decline.';
 
   @override
   String get tutCalendarMoveTitle => 'Maya calls: can it be later?';
 
   @override
   String get tutCalendarMoveBody =>
-      'Open the meeting, press Change, choose another time with Find a time and save. Everybody invited hears about it by themselves.';
+      'Open the meeting, press Change, choose another time with Find a time and save. In real use everybody invited gets a message about it, unless they switched that off.';
 
   @override
   String get tutCalendarMoveHint =>
@@ -12827,7 +12827,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCalendarPeopleHint =>
-      'You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.';
+      'Did you invite only an e-mail address? Then just press Next. You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.';
 
   @override
   String get tutCalendarDoneTitle => 'What you learned';
@@ -12892,7 +12892,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutOffersOrderHint =>
-      'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money.';
+      'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money. Have the prices of next month started already? Then you see 48 and 43.';
 
   @override
   String get tutOffersReadTitle => 'Look at the order';

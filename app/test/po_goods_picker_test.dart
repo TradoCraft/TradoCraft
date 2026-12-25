@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -338,6 +340,40 @@ void main() {
     expect(asked, ['10', '25', '20']);
     final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
     expect((body['lines']! as List).single, containsPair('unit_price', '4.5'));
+  });
+
+  testWidgets('a quantity changed while saving asks its price gets its own', (
+    tester,
+  ) async {
+    final http = _http();
+    final qty = find.byKey(const ValueKey('po-goods-qty-p2'));
+    final asked = <Object?>[];
+    final wait = Completer<void>();
+    http.routes['GET /api/v1/suppliers/s1/products/p2/price'] = (_) {
+      final q = http.queries.last['quantity'];
+      asked.add(q);
+      final answer = {
+        'list': '4.0000',
+        'net': q == '25' ? '3.6000' : '4.5000',
+        'valid_from': '2027-01-01',
+      };
+      return q == '10' ? wait.future.then((_) => answer) : answer;
+    };
+    await _open(tester, http);
+    await _supplierPick(tester, 'acme', 'SUP-1 · Acme');
+    await tester.enterText(qty, '10');
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pump();
+    // The price of 10 is still on its way.
+    await tester.enterText(qty, '25');
+    wait.complete();
+    await tester.pumpAndSettle();
+    expect(asked, ['10', '25']);
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect(
+      (body['lines']! as List).single,
+      allOf(containsPair('quantity', '25'), containsPair('unit_price', '3.6')),
+    );
   });
 
   testWidgets('changing the supplier clears the selection with a message', (

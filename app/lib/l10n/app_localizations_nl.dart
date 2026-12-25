@@ -12786,7 +12786,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutScanningPickBody =>
-      'Open de picklijst, als je wilt op een telefoon of een handscanner. Het scherm zegt waar je heen moet en wat je pakt. Scan de locatie, MAIN-MAIN, en daarna twee keer de transportband, 2000000000015.';
+      'Open de picklijst, als je wilt op een telefoon of een handscanner. Het scherm zegt waar je heen moet en wat je pakt. Scan de locatie die er staat, meestal MAIN-MAIN, en daarna twee keer de transportband, 2000000000015.';
 
   @override
   String get tutScanningPickHint =>
@@ -12854,7 +12854,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCalendarPlanBody =>
-      'Open het ticket van Maya en druk bovenaan op de knop met de agenda. Typ een titel, zoals Installatie bij Brightwheel. Druk op Collega toevoegen en kies iemand. Vink de Vergaderzaal aan. Druk dan op Zoek een moment, kies een van de tijden en druk op Opslaan.';
+      'Open het ticket van Maya en druk bovenaan op de knop met de agenda. Typ een titel, zoals Installatie bij Brightwheel. Druk op Collega toevoegen en kies iemand. Vink de Vergaderzaal of een andere zaal aan. Druk dan op Zoek een moment, kies een van de tijden en druk op Opslaan.';
 
   @override
   String get tutCalendarPlanHint =>
@@ -12869,14 +12869,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCalendarLookHint =>
-      'Niet op het scherm? Druk op de pijl voor de volgende week, of kies Maand. Iedereen die uitgenodigd is, krijgt een bericht en kan antwoorden.';
+      'Niet op het scherm? Druk op de pijl voor de volgende week, of kies Maand. In het echt krijgt iedereen die uitgenodigd is een bericht, tenzij dat uitgezet is, en kan antwoorden.';
 
   @override
   String get tutCalendarMoveTitle => 'Maya belt: kan het later?';
 
   @override
   String get tutCalendarMoveBody =>
-      'Open de afspraak, druk op Wijzigen, kies een andere tijd met Zoek een moment en druk op Opslaan. Iedereen die uitgenodigd is, krijgt vanzelf bericht.';
+      'Open de afspraak, druk op Wijzigen, kies een andere tijd met Zoek een moment en druk op Opslaan. In het echt krijgt iedereen die uitgenodigd is vanzelf bericht, tenzij dat uitgezet is.';
 
   @override
   String get tutCalendarMoveHint =>
@@ -12891,7 +12891,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCalendarPeopleHint =>
-      'Je ziet dat iemand bezet is met een privéafspraak, maar niet waarmee. In Agenda-instellingen kun je deze agenda ook op je telefoon zetten.';
+      'Heb je alleen een e-mailadres uitgenodigd? Druk dan gewoon op Volgende. Je ziet dat iemand bezet is met een privéafspraak, maar niet waarmee. In Agenda-instellingen kun je deze agenda ook op je telefoon zetten.';
 
   @override
   String get tutCalendarDoneTitle => 'Wat je geleerd hebt';
@@ -12956,7 +12956,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutOffersOrderHint =>
-      'Voor 24 aandrijvingen betaal je 1.104 euro, voor 25 maar 1.025. Met die ene extra bespaar je dus geld.';
+      'Voor 24 aandrijvingen betaal je 1.104 euro, voor 25 maar 1.025. Met die ene extra bespaar je dus geld. Zijn de prijzen van volgende maand al ingegaan? Dan zie je 48 en 43.';
 
   @override
   String get tutOffersReadTitle => 'Bekijk de order';

@@ -22353,7 +22353,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutScanningPickBody.
   ///
   /// In en, this message translates to:
-  /// **'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location, MAIN-MAIN, and then the conveyor, 2000000000015, twice.'**
+  /// **'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location it shows, usually MAIN-MAIN, and then the conveyor, 2000000000015, twice.'**
   String get tutScanningPickBody;
 
   /// No description provided for @tutScanningPickHint.
@@ -22467,7 +22467,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutCalendarPlanBody.
   ///
   /// In en, this message translates to:
-  /// **'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room. Then press Find a time, choose one of the times and save.'**
+  /// **'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room or another room. Then press Find a time, choose one of the times and save.'**
   String get tutCalendarPlanBody;
 
   /// No description provided for @tutCalendarPlanHint.
@@ -22491,7 +22491,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutCalendarLookHint.
   ///
   /// In en, this message translates to:
-  /// **'Not on the screen? Press the arrow for the next week, or choose Month. Everybody invited gets a message and can answer Accept, Maybe or Decline.'**
+  /// **'Not on the screen? Press the arrow for the next week, or choose Month. In real use everybody invited gets a message, unless they switched that off, and can answer Accept, Maybe or Decline.'**
   String get tutCalendarLookHint;
 
   /// No description provided for @tutCalendarMoveTitle.
@@ -22503,7 +22503,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutCalendarMoveBody.
   ///
   /// In en, this message translates to:
-  /// **'Open the meeting, press Change, choose another time with Find a time and save. Everybody invited hears about it by themselves.'**
+  /// **'Open the meeting, press Change, choose another time with Find a time and save. In real use everybody invited gets a message about it, unless they switched that off.'**
   String get tutCalendarMoveBody;
 
   /// No description provided for @tutCalendarMoveHint.
@@ -22527,7 +22527,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutCalendarPeopleHint.
   ///
   /// In en, this message translates to:
-  /// **'You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.'**
+  /// **'Did you invite only an e-mail address? Then just press Next. You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.'**
   String get tutCalendarPeopleHint;
 
   /// No description provided for @tutCalendarDoneTitle.
@@ -22635,7 +22635,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutOffersOrderHint.
   ///
   /// In en, this message translates to:
-  /// **'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money.'**
+  /// **'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money. Have the prices of next month started already? Then you see 48 and 43.'**
   String get tutOffersOrderHint;
 
   /// No description provided for @tutOffersReadTitle.

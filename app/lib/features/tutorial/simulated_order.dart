@@ -32,10 +32,12 @@ Future<Map<String, String>> takeRepeatOrder(ActionHost host) async {
       ((json is Map ? json['items'] : json) as List? ?? const [])
           .whereType<Map>();
 
-  Map? withReference(Object? json, String reference) =>
-      items(json)
-          .where((o) => o['customer_reference'] == reference)
-          .firstOrNull;
+  Map? withReference(Object? json, String reference) => items(json)
+      .where(
+        (o) =>
+            o['customer_reference'] == reference && o['status'] != 'cancelled',
+      )
+      .firstOrNull;
 
   var order = withReference(
     await get('/orders', {'q': tutorialRepeatReference, 'limit': 20}),

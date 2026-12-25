@@ -113,6 +113,9 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   String? _error;
   bool _busy = false;
 
+  // Counts the changes of the supplier and the goods, so that saving notices one while it waits.
+  int _changes = 0;
+
   @override
   void dispose() {
     _quoteTimer?.cancel();
@@ -129,6 +132,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   };
 
   Future<void> _pickSupplier(Supplier s) async {
+    _changes++;
     final changed = _supplier != null && _supplier!.id != s.id;
     final hadChoice =
         _selection.hasAny || _extra.any((d) => d.productId != null);
@@ -222,6 +226,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   }
 
   void _goodsChanged() {
+    _changes++;
     _quoteTimer?.cancel();
     _quoteTimer = Timer(const Duration(milliseconds: 300), _quoteGoods);
     setState(() {
@@ -284,10 +289,14 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
       setState(() => _error = l.purchPickSupplier);
       return;
     }
-    // Also the prices of quantities typed just now.
+    // Also the prices of quantities typed just now, or while the prices are asked.
     setState(() => _busy = true);
-    await _quoteGoods();
-    if (!mounted) return;
+    int asked;
+    do {
+      asked = _changes;
+      await _quoteGoods();
+      if (!mounted) return;
+    } while (asked != _changes);
     setState(() => _busy = false);
     final picked = selectedGoodsLines(_entries, _selection, priceOf: _quoted);
     final (lines, problem) = buildPoLines(l, [...picked, ..._extra]);

@@ -12818,7 +12818,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutScanningPickBody =>
-      'Öffnen Sie die Pickliste, wenn Sie wollen auf einem Telefon oder Handgerät. Der Bildschirm sagt, wohin Sie gehen und was Sie nehmen. Scannen Sie den Lagerplatz, MAIN-MAIN, und dann zweimal das Förderband, 2000000000015.';
+      'Öffnen Sie die Pickliste, wenn Sie wollen auf einem Telefon oder Handgerät. Der Bildschirm sagt, wohin Sie gehen und was Sie nehmen. Scannen Sie den angezeigten Lagerplatz, meist MAIN-MAIN, und dann zweimal das Förderband, 2000000000015.';
 
   @override
   String get tutScanningPickHint =>
@@ -12886,7 +12886,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCalendarPlanBody =>
-      'Öffnen Sie Mayas Ticket und drücken Sie oben den Kalenderknopf. Tippen Sie einen Titel ein, etwa Installation bei Brightwheel. Drücken Sie Kollegen hinzufügen und wählen Sie jemanden. Haken Sie den Besprechungsraum an. Drücken Sie dann Termin finden, wählen Sie eine der Zeiten und speichern Sie.';
+      'Öffnen Sie Mayas Ticket und drücken Sie oben den Kalenderknopf. Tippen Sie einen Titel ein, etwa Installation bei Brightwheel. Drücken Sie Kollegen hinzufügen und wählen Sie jemanden. Haken Sie den Besprechungsraum oder einen anderen Raum an. Drücken Sie dann Termin finden, wählen Sie eine der Zeiten und speichern Sie.';
 
   @override
   String get tutCalendarPlanHint =>
@@ -12901,14 +12901,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCalendarLookHint =>
-      'Nicht auf dem Bildschirm? Drücken Sie den Pfeil für die nächste Woche oder wählen Sie Monat. Alle Eingeladenen bekommen eine Nachricht und können antworten.';
+      'Nicht auf dem Bildschirm? Drücken Sie den Pfeil für die nächste Woche oder wählen Sie Monat. Im echten Betrieb bekommen alle Eingeladenen eine Nachricht, sofern sie das nicht ausgeschaltet haben, und können antworten.';
 
   @override
   String get tutCalendarMoveTitle => 'Maya ruft an: Geht es auch später?';
 
   @override
   String get tutCalendarMoveBody =>
-      'Öffnen Sie den Termin, drücken Sie Ändern, wählen Sie mit Termin finden eine andere Zeit und speichern Sie. Alle Eingeladenen erfahren es von selbst.';
+      'Öffnen Sie den Termin, drücken Sie Ändern, wählen Sie mit Termin finden eine andere Zeit und speichern Sie. Im echten Betrieb bekommen alle Eingeladenen von selbst eine Nachricht, sofern sie das nicht ausgeschaltet haben.';
 
   @override
   String get tutCalendarMoveHint =>
@@ -12923,7 +12923,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCalendarPeopleHint =>
-      'Sie sehen, dass jemand mit einem privaten Termin belegt ist, aber nicht womit. In den Kalendereinstellungen können Sie diesen Kalender auch auf Ihrem Telefon abonnieren.';
+      'Haben Sie nur eine E-Mail-Adresse eingeladen? Dann drücken Sie einfach Weiter. Sie sehen, dass jemand mit einem privaten Termin belegt ist, aber nicht womit. In den Kalendereinstellungen können Sie diesen Kalender auch auf Ihrem Telefon abonnieren.';
 
   @override
   String get tutCalendarDoneTitle => 'Was Sie gelernt haben';
@@ -12988,7 +12988,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutOffersOrderHint =>
-      'Für 24 Antriebe zahlen Sie 1.104 Euro, für 25 nur 1.025. Der eine zusätzliche Antrieb spart Ihnen also Geld.';
+      'Für 24 Antriebe zahlen Sie 1.104 Euro, für 25 nur 1.025. Der eine zusätzliche Antrieb spart Ihnen also Geld. Gelten die Preise des nächsten Monats schon? Dann sehen Sie 48 und 43.';
 
   @override
   String get tutOffersReadTitle => 'Sehen Sie sich die Bestellung an';

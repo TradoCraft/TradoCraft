@@ -12785,7 +12785,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutScanningPickBody =>
-      'Abra la lista, si quiere en un teléfono o en un terminal de mano. La pantalla dice adónde ir y qué coger. Escanee la ubicación, MAIN-MAIN, y después dos veces la cinta, 2000000000015.';
+      'Abra la lista, si quiere en un teléfono o en un terminal de mano. La pantalla dice adónde ir y qué coger. Escanee la ubicación que aparece, normalmente MAIN-MAIN, y después dos veces la cinta, 2000000000015.';
 
   @override
   String get tutScanningPickHint =>
@@ -12853,7 +12853,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCalendarPlanBody =>
-      'Abra el ticket de Maya y pulse el botón de calendario de arriba. Escriba un título, por ejemplo Instalación en Brightwheel. Pulse Añadir compañero y elija a alguien. Marque la Sala de reuniones. Después pulse Buscar un hueco, elija una de las horas y guarde.';
+      'Abra el ticket de Maya y pulse el botón de calendario de arriba. Escriba un título, por ejemplo Instalación en Brightwheel. Pulse Añadir compañero y elija a alguien. Marque la Sala de reuniones u otra sala. Después pulse Buscar un hueco, elija una de las horas y guarde.';
 
   @override
   String get tutCalendarPlanHint =>
@@ -12868,14 +12868,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCalendarLookHint =>
-      '¿No está en pantalla? Pulse la flecha para ver la semana siguiente, o elija Mes. Cada persona invitada recibe un mensaje y puede responder.';
+      '¿No está en pantalla? Pulse la flecha para ver la semana siguiente, o elija Mes. En el uso real, cada persona invitada recibe un mensaje, salvo que lo haya desactivado, y puede responder.';
 
   @override
   String get tutCalendarMoveTitle => 'Llama Maya: ¿puede ser más tarde?';
 
   @override
   String get tutCalendarMoveBody =>
-      'Abra la reunión, pulse Cambiar, elija otra hora con Buscar un hueco y guarde. Todas las personas invitadas reciben el aviso solas.';
+      'Abra la reunión, pulse Cambiar, elija otra hora con Buscar un hueco y guarde. En el uso real, las personas invitadas reciben el aviso automáticamente, salvo que lo hayan desactivado.';
 
   @override
   String get tutCalendarMoveHint =>
@@ -12890,7 +12890,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCalendarPeopleHint =>
-      'Ve que alguien está ocupado con una reunión privada, pero no con qué. En Ajustes del calendario también puede suscribirse a este calendario en su teléfono.';
+      '¿Solo ha invitado una dirección de correo? Entonces pulse simplemente Siguiente. Ve que alguien está ocupado con una reunión privada, pero no con qué. En Ajustes del calendario también puede suscribirse a este calendario en su teléfono.';
 
   @override
   String get tutCalendarDoneTitle => 'Lo que ha aprendido';
@@ -12955,7 +12955,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutOffersOrderHint =>
-      'Por 24 variadores paga 1.104 euros, por 25 solo 1.025. Ese variador de más le ahorra dinero.';
+      'Por 24 variadores paga 1.104 euros, por 25 solo 1.025. Ese variador de más le ahorra dinero. ¿Ya han entrado en vigor los precios del mes que viene? Entonces verá 48 y 43.';
 
   @override
   String get tutOffersReadTitle => 'Mire el pedido';
