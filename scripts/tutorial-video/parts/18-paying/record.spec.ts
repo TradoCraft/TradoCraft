@@ -1,5 +1,5 @@
 import { type Page, test } from '@playwright/test';
-import { expectStep, field, overviewTab, railTo, searchPick, typeInto } from '../../../../e2e/tests/flutter';
+import { expectStep, field, overviewTab, pickLaterMonth, railTo, searchPick, typeInto } from '../../../../e2e/tests/flutter';
 import { Recorder } from '../../recorder';
 
 const segment = (page: Page, name: string) =>
@@ -46,8 +46,7 @@ test('chapter 18: paying suppliers', async () => {
     await page.getByRole('button', { name: 'New payment run' }).click();
     await page.waitForTimeout(1000);
     await page.getByRole('button', { name: /^Invoices due by/ }).click();
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next month' }).click();
-    await page.getByRole('button', { name: /^15, / }).click();
+    await pickLaterMonth(page, 2);
     await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'OK', exact: true }).click();
     await page.waitForTimeout(1500);

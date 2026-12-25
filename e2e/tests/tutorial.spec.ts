@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickLaterMonth, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -764,8 +764,7 @@ test('the tutorial from chapter 15: delivering, the books, paying and the figure
     await page.getByRole('button', { name: 'New payment run' }).click();
     await page.getByRole('button', { name: /^Invoices due by/ }).click();
     // The invoice is due in 30 days: two months ahead is late enough in any month.
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next month' }).click();
-    await page.getByRole('button', { name: /^15, / }).click();
+    await pickLaterMonth(page, 2);
     await page.getByRole('button', { name: 'OK', exact: true }).click();
     await page.getByRole('button', { name: 'Prepare', exact: true }).click();
     await expectStep(page, 'paying', 'approve');
