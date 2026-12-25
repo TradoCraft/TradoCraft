@@ -164,6 +164,8 @@ abstract class AccountingClient {
   /// [analyticAccountId] - Only the lines on this analytic account.
   ///
   /// [withoutDimensionId] - Only the lines without a value of this dimension.
+  ///
+  /// [withoutClosing] - Leaves out the entries of closing journals, as the budget report does.
   @GET('/api/v1/accounting/accounts/{id}/ledger')
   Future<AccountLedger> accountLedger({
     @Path('id') required String id,
@@ -172,6 +174,7 @@ abstract class AccountingClient {
     @Query('partner_id') String? partnerId,
     @Query('analytic_account_id') String? analyticAccountId,
     @Query('without_dimension_id') String? withoutDimensionId,
+    @Query('without_closing') bool? withoutClosing,
   });
 
   /// What customers owe, or what is owed to suppliers, at the end of a day, per partner and by how.

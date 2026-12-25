@@ -560,6 +560,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                       FinancialReportName.generalLedger,
                       FinancialReportName.journals,
                       FinancialReportName.fixedAssets,
+                      FinancialReportName.budget,
                     ])
                       DropdownMenuItem(
                         value: r,

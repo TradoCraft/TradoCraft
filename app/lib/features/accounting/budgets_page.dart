@@ -91,7 +91,11 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
             createTargetId: 'acc-budget-create',
             createLabel: l.accNewBudget,
             onCreate: permissions.contains('accounting.write') ? _create : null,
-            onOpen: (b) => context.push('/accounting/budgets/${b.id}'),
+            // It may have been changed or deleted there.
+            onOpen: (b) async {
+              await context.push('/accounting/budgets/${b.id}');
+              return true;
+            },
           ),
         ),
       ],
@@ -104,6 +108,8 @@ typedef _Options = ({List<FiscalYear> years, List<Budget> budgets});
 final _optionsProvider = FutureProvider.autoDispose<_Options>((ref) async {
   final api = ref.watch(apiProvider).accounting;
   final all = (api.listYears(), api.listBudgets());
+  // Listens to both, so that a second failure is not left unhandled.
+  await Future.wait<Object>([all.$1, all.$2]);
   return (years: await all.$1, budgets: await all.$2);
 });
 

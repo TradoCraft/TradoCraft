@@ -15240,6 +15240,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get impEntityBudgetLines => _m('impEntityBudgetLines', const {}) ?? this.base.impEntityBudgetLines;
+
+  @override
+  String get accLedgerNoClosing => _m('accLedgerNoClosing', const {}) ?? this.base.accLedgerNoClosing;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -20107,4 +20110,5 @@ const runtimeMessageKeys = <String>[
   'accLedgerAnalyticOnly',
   'accLedgerWithoutOnly',
   'impEntityBudgetLines',
+  'accLedgerNoClosing',
 ];

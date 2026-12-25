@@ -14,7 +14,7 @@ class BudgetStatusInput {
   
   factory BudgetStatusInput.fromJson(Map<String, Object?> json) => _$BudgetStatusInputFromJson(json);
   
-  /// The version that was read.
+  /// The version that was read; a change of the lines moves it on as well.
   @JsonKey(includeIfNull: false)
   final int? version;
 

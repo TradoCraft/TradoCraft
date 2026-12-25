@@ -253,6 +253,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
     final generic = layouts.every((x) => x.id == null);
     final dimensions = ref.watch(_dimensionsProvider).value ?? const [];
     final analytics = ref.watch(_analyticsProvider).value ?? const [];
+    final budgets = [
+      if (_report == 'budget')
+        for (final b in ref.watch(_budgetsProvider).value ?? const <Budget>[])
+          if (b.fiscalYearId == year?.id) b,
+    ];
     return Wrap(
       spacing: 12,
       runSpacing: 12,
@@ -310,10 +315,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
         if (_report == 'budget')
           _choice<String?>('acc-report-budget', l.accBudget, _budget, [
             (null, l.accReportLatestBudget),
-            for (final b
-                in ref.watch(_budgetsProvider).value ?? const <Budget>[])
-              if (b.fiscalYearId == year?.id)
-                (b.id, '${b.name} (${budgetStatusLabel(l, b.status)})'),
+            for (final b in budgets)
+              (b.id, '${b.name} (${budgetStatusLabel(l, b.status)})'),
+            // While the list is read, or when the budget is gone.
+            if (_budget != null && budgets.every((b) => b.id != _budget))
+              (_budget, '…'),
           ], (v) => setState(() => _budget = v)),
         if (_perAnalytic && analytics.isNotEmpty)
           _choice<String?>(
@@ -456,6 +462,7 @@ void _openLedger(
   required DateTime to,
   String? analytic,
   String? withoutDimension,
+  bool withoutClosing = false,
 }) => context.push(
   Uri(
     path: '/accounting/accounts/$account/ledger',
@@ -464,6 +471,7 @@ void _openLedger(
       'to': _day(to),
       'analytic': ?analytic,
       'without': ?withoutDimension,
+      if (withoutClosing) 'closing': '0',
     },
   ).toString(),
 );
@@ -751,6 +759,7 @@ class _BudgetTable extends StatelessWidget {
                     from: report.fromDate,
                     to: report.toDate,
                     analytic: g.analyticAccountId,
+                    withoutClosing: true,
                     withoutDimension: g.analyticAccountId == null
                         ? report.dimensionId
                         : null,

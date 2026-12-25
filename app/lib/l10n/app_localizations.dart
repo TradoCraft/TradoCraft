@@ -29127,7 +29127,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBudgetApproveAsk.
   ///
   /// In en, this message translates to:
-  /// **'Approve budget {name}? It can no longer change, and the reports of its year use it.'**
+  /// **'Approve budget {name}? It can no longer change, and the reports of its year use it unless you choose another one.'**
   String accBudgetApproveAsk(String name);
 
   /// No description provided for @accBudgetToDraft.
@@ -29291,6 +29291,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Budget lines'**
   String get impEntityBudgetLines;
+
+  /// No description provided for @accLedgerNoClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Without closing entries'**
+  String get accLedgerNoClosing;
 }
 
 class _AppLocalizationsDelegate

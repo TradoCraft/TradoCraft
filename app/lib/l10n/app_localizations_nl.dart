@@ -16771,7 +16771,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String accBudgetApproveAsk(String name) {
-    return 'Budget $name goedkeuren? Het kan niet meer wijzigen en de rapporten van dat jaar gebruiken het.';
+    return 'Budget $name goedkeuren? Het kan niet meer wijzigen, en de rapporten van dat jaar gebruiken het tenzij je een ander kiest.';
   }
 
   @override
@@ -16859,4 +16859,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impEntityBudgetLines => 'Budgetlijnen';
+
+  @override
+  String get accLedgerNoClosing => 'Zonder afsluitboekingen';
 }

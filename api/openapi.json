@@ -590,6 +590,15 @@
               ],
               "format": "uuid"
             }
+          },
+          {
+            "name": "without_closing",
+            "in": "query",
+            "description": "Leaves out the entries of closing journals, as the budget report does.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -57195,7 +57204,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "The version that was read."
+            "description": "The version that was read; a change of the lines moves it on as well."
           }
         }
       },

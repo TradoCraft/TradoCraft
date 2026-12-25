@@ -387,6 +387,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               to: DateTime.tryParse(s.uri.queryParameters['to'] ?? ''),
               analytic: s.uri.queryParameters['analytic'],
               withoutDimension: s.uri.queryParameters['without'],
+              withoutClosing: s.uri.queryParameters['closing'] == '0',
             ),
           ),
           GoRoute(

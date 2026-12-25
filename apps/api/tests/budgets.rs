@@ -377,6 +377,18 @@ async fn a_draft_budget_is_filled_approved_and_reopened(db: PgPool) {
         .await;
     assert_eq!(s, StatusCode::CONFLICT);
 
+    // A change of the lines after the budget was read stops the approval.
+    let read = b.get(&uri).await["budget"]["version"].clone();
+    let extra = b.add(&budget, "6100", &[], "9").await;
+    b.post(
+        &format!("{uri}/approve"),
+        json!({ "version": read }),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    let extra = format!("{lines_uri}/{}", id(&extra));
+    let (s, _) = b.req(ADMIN, Method::DELETE, &extra, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
     let approved = b.approve(&budget).await;
     assert_eq!(approved["status"], "approved");
     assert_eq!(dec(&approved["expense"]), d("130.5"));
@@ -421,6 +433,8 @@ async fn a_draft_budget_is_filled_approved_and_reopened(db: PgPool) {
             "line_added",
             "line_added",
             "line_changed",
+            "line_added",
+            "line_deleted",
             "approved",
             "reopened",
             "line_deleted",
@@ -585,6 +599,19 @@ async fn the_report_compares_the_budget_with_what_was_booked(db: PgPool) {
     let r = b.get(&format!("{ledger}&analytic_account_id={p1}")).await;
     assert_eq!(r["lines"].as_array().unwrap().len(), 1);
     assert_eq!(dec(&r["closing"]), d("80"));
+    // Closing entries are on the ledger, but not among those behind the report.
+    let year_ledger = format!(
+        "/accounting/accounts/{}/ledger?from={}&to={}&analytic_account_id={}",
+        b.accounts["6000"],
+        day("01-01"),
+        day("12-31"),
+        b.values["C1"]
+    );
+    let r = b.get(&year_ledger).await;
+    assert_eq!(r["lines"].as_array().unwrap().len(), 2);
+    let r = b.get(&format!("{year_ledger}&without_closing=true")).await;
+    assert_eq!(r["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(dec(&r["closing"]), d("80"));
     let r = b.get(&format!("{ledger}&without_dimension_id={cc}")).await;
     assert_eq!(r["lines"].as_array().unwrap().len(), 1);
     assert_eq!(dec(&r["closing"]), d("5"));
@@ -688,6 +715,37 @@ async fn budget_lines_are_imported(db: PgPool) {
          {y},First,6100,cost_centre=C2,1.234,,\n"
     );
     let job = b.import(&wrong, true).await;
+    // A code with a sign of the notation in it is another code, and big periods come back too.
+    let odd = b
+        .post(
+            "/accounting/analytic-accounts",
+            json!({ "dimension_id": b.dimensions["project"], "code": "P1|", "name": "Odd" }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let mut big = vec!["0"; 12];
+    big[0] = "600000000000";
+    big[1] = "600000000000";
+    b.post(
+        &format!("/accounting/budgets/{budget}/lines"),
+        json!({ "account_id": b.accounts["6100"], "analytics": [id(&odd)], "amounts": big }),
+        StatusCode::CREATED,
+    )
+    .await;
+    let version =
+        b.get(&format!("/accounting/budgets/{budget}")).await["budget"]["version"].clone();
+    let file = export(b.file("/imports/entities/budget_lines/export").await.1);
+    assert_eq!(counts(&b.import(&file, false).await), [0, 0, 3], "{file}");
+    let p1 =
+        format!("fiscal_year,budget,account,analytics,year_amount\n{y},First,6100,project=P1,5\n");
+    assert_eq!(counts(&b.import(&p1, false).await), [1, 0, 0]);
+    b.post(
+        &format!("/accounting/budgets/{budget}/approve"),
+        json!({ "version": version }),
+        StatusCode::CONFLICT,
+    )
+    .await;
+
     // The first line of the file is the header.
     let errors: Vec<(i64, &str)> = job["errors"]
         .as_array()

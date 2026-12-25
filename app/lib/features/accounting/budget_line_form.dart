@@ -23,6 +23,8 @@ final _optionsProvider = FutureProvider.autoDispose<_Options>((ref) async {
     api.listDimensions(),
     api.listAnalyticAccounts(),
   );
+  // Listens to all of them, so that a second failure is not left unhandled.
+  await Future.wait<Object>([all.$1, all.$2, all.$3]);
   return (
     accounts: await all.$1,
     dimensions: await all.$2,
@@ -33,9 +35,18 @@ final _optionsProvider = FutureProvider.autoDispose<_Options>((ref) async {
 /// The amount of a year in [parts] that differ at most a cent and add up to it.
 List<Decimal> spreadYear(Decimal amount, int parts) {
   final cents = (amount * Decimal.fromInt(100)).round().toBigInt();
-  Decimal until(int i) =>
-      Decimal.fromBigInt(cents * BigInt.from(i) ~/ BigInt.from(parts))
-          .shift(-2);
+  // Rounded as the server does it: half to the even cent.
+  Decimal until(int i) {
+    final whole = cents * BigInt.from(i);
+    final by = BigInt.from(parts);
+    var part = whole ~/ by;
+    final twice = whole.remainder(by).abs() * BigInt.two;
+    if (twice > by || (twice == by && part.isOdd)) {
+      part += BigInt.from(whole.sign);
+    }
+    return Decimal.fromBigInt(part).shift(-2);
+  }
+
   return [for (var i = 1; i <= parts; i++) until(i) - until(i - 1)];
 }
 

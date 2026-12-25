@@ -143,6 +143,7 @@ Future<void> _app(
           accountId: s.pathParameters['id']!,
           analytic: s.uri.queryParameters['analytic'],
           withoutDimension: s.uri.queryParameters['without'],
+          withoutClosing: s.uri.queryParameters['closing'] == '0',
         ),
       ),
     ],
@@ -167,6 +168,9 @@ void main() {
   test('a year amount is spread to the cent', () {
     Decimal d(String s) => Decimal.parse(s);
     expect(spreadYear(d('1200'), 12), List.filled(12, d('100')));
+    // As the server divides it.
+    expect(spreadYear(d('100'), 3), [d('33.33'), d('33.34'), d('33.33')]);
+    expect(spreadYear(d('0.05'), 2), [d('0.02'), d('0.03')]);
     for (final amount in [d('100'), d('-1000.01'), d('0.05')]) {
       final parts = spreadYear(amount, 7);
       expect(parts.reduce((a, b) => a + b), amount);
@@ -381,6 +385,7 @@ void main() {
     await tester.tap(find.text('600000  Purchases').first);
     await tester.pumpAndSettle();
     expect(http.queries.last['analytic_account_id'], 'c1');
+    expect(http.queries.last['without_closing'], true);
     await tester.tap(
       find.descendant(
         of: _key('acc-ledger-analytic'),

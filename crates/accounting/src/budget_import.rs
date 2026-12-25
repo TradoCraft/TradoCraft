@@ -15,7 +15,8 @@ use tradocraft_core::{AppResult, CurrentUser, Permission};
 use uuid::Uuid;
 
 use crate::budgets::{
-    check_amount, insert_line, lines_of, periods_of, save_amounts, spread, BudgetLine, LineKey,
+    check_amount, insert_line, lines_changed, lines_of, periods_of, save_amounts, spread,
+    BudgetLine, LineKey,
 };
 use crate::periods::FiscalPeriod;
 
@@ -66,18 +67,63 @@ const COLUMNS: [Column; FIXED + PERIODS.len()] = {
     columns
 };
 
-/// `project=P1|cost_centre=C1` with its parts in order, so that a combination is one key.
-fn sorted(analytics: &str) -> String {
-    let mut parts: Vec<String> = analytics
-        .split('|')
-        .filter(|p| !p.trim().is_empty())
-        .map(|p| match p.split_once('=') {
-            Some((dimension, code)) => format!("{}={}", dimension.trim(), code.trim()),
-            None => p.trim().to_string(),
+/// The `dimension=code` parts of a cell, with `|` between two. A backslash before a `|`, `=` or
+/// backslash makes it part of a code. A part without `=` has no code.
+fn parts(cell: &str) -> Vec<(String, Option<String>)> {
+    let mut all = Vec::new();
+    let mut part = (String::new(), None::<String>);
+    let mut chars = cell.chars();
+    let mut done = |part: &mut (String, Option<String>)| {
+        let (dimension, code) = std::mem::take(part);
+        let (dimension, code) = (dimension.trim().to_string(), code.map(|c| c.trim().into()));
+        if !dimension.is_empty() || code.is_some() {
+            all.push((dimension, code));
+        }
+    };
+    while let Some(c) = chars.next() {
+        let c = match c {
+            '|' => {
+                done(&mut part);
+                continue;
+            }
+            '=' if part.1.is_none() => {
+                part.1 = Some(String::new());
+                continue;
+            }
+            '\\' => chars.next().unwrap_or(c),
+            c => c,
+        };
+        part.1.as_mut().unwrap_or(&mut part.0).push(c);
+    }
+    done(&mut part);
+    all
+}
+
+/// The parts in one cell, in order, so that a combination is one key.
+fn joined(parts: Vec<(String, Option<String>)>) -> String {
+    let escaped = |s: &str| {
+        let mut out = String::new();
+        for c in s.chars() {
+            if matches!(c, '|' | '=' | '\\') {
+                out.push('\\');
+            }
+            out.push(c);
+        }
+        out
+    };
+    let mut cells: Vec<String> = parts
+        .iter()
+        .map(|(dimension, code)| match code {
+            Some(code) => format!("{}={}", escaped(dimension), escaped(code)),
+            None => escaped(dimension),
         })
         .collect();
-    parts.sort();
-    parts.join("|")
+    cells.sort();
+    cells.join("|")
+}
+
+fn sorted(analytics: &str) -> String {
+    joined(parts(analytics))
 }
 
 fn key(year: &str, budget: &str, account: &str, analytics: &str) -> String {
@@ -90,15 +136,11 @@ fn key_parts(key: &str) -> Option<[String; 4]> {
 
 /// The analytic accounts of a stored line as a file writes them.
 fn written(line: &BudgetLine, dimensions: &HashMap<Uuid, String>) -> String {
-    let parts: Vec<String> = line
-        .analytics
-        .iter()
-        .map(|a| {
-            let dimension = dimensions.get(&a.dimension_id).map_or("", String::as_str);
-            format!("{dimension}={}", a.code)
-        })
-        .collect();
-    sorted(&parts.join("|"))
+    let analytics = line.analytics.iter().map(|a| {
+        let dimension = dimensions.get(&a.dimension_id).cloned();
+        (dimension.unwrap_or_default(), Some(a.code.clone()))
+    });
+    joined(analytics.collect())
 }
 
 pub struct BudgetOf {
@@ -200,10 +242,18 @@ impl Importable for BudgetLines {
                 known.insert((year, name), BudgetOf { id, draft, periods });
             }
         }
+        let codes: Vec<&str> = table
+            .rows
+            .iter()
+            .filter_map(|r| r.get_trimmed("account"))
+            .collect();
+        // Locked, so that they keep their kind until the lines are written.
         let accounts: Vec<(String, Uuid, String, bool)> = sqlx::query_as(
-            "SELECT code, id, kind, active FROM accounting.accounts WHERE company_id = $1",
+            "SELECT code, id, kind, active FROM accounting.accounts
+              WHERE company_id = $1 AND code = ANY($2) ORDER BY id FOR SHARE",
         )
         .bind(company)
+        .bind(&codes)
         .fetch_all(&mut *conn)
         .await?;
         let analytics: Vec<(String, String, Uuid, Uuid, bool)> = sqlx::query_as(
@@ -316,10 +366,9 @@ impl Importable for BudgetLines {
             }
             Some((id, ..)) => change.key.account_id = *id,
         }
-        for part in analytics.split('|').filter(|p| !p.is_empty()) {
-            let found = part
-                .split_once('=')
-                .and_then(|(d, code)| context.analytics.get(&(d.to_string(), code.to_string())));
+        for (dimension, code) in parts(&analytics) {
+            let part = joined(vec![(dimension.clone(), code.clone())]);
+            let found = code.and_then(|code| context.analytics.get(&(dimension, code)));
             match found {
                 None => cells.error(
                     Some("analytics"),
@@ -412,7 +461,15 @@ impl Importable for BudgetLines {
             &change.notes,
         )
         .await?;
-        save_amounts(conn, user.company_id, id, &change.periods, &change.amounts).await
+        save_amounts(
+            &mut *conn,
+            user.company_id,
+            id,
+            &change.periods,
+            &change.amounts,
+        )
+        .await?;
+        lines_changed(conn, user.company_id, change.budget_id).await
     }
 
     async fn update(
@@ -430,7 +487,15 @@ impl Importable for BudgetLines {
         .bind(&change.notes)
         .execute(&mut *conn)
         .await?;
-        save_amounts(conn, user.company_id, id, &change.periods, &change.amounts).await
+        save_amounts(
+            &mut *conn,
+            user.company_id,
+            id,
+            &change.periods,
+            &change.amounts,
+        )
+        .await?;
+        lines_changed(conn, user.company_id, change.budget_id).await
     }
 
     /// On the budget, as for a line that is changed by hand.
@@ -468,7 +533,11 @@ impl Importable for BudgetLines {
                     CellValue::text(&line.account_code),
                     CellValue::text(written(&line, &dimensions)),
                     CellValue::text(&line.notes),
-                    CellValue::Number(line.total.normalize()),
+                    // The periods can add up to more than one amount may be.
+                    match check_amount(line.total) {
+                        Ok(()) => CellValue::Number(line.total.normalize()),
+                        Err(_) => CellValue::Empty,
+                    },
                 ];
                 row.extend(
                     line.amounts
@@ -499,6 +568,20 @@ mod tests {
         assert_eq!(BudgetLines::normalize_key(a.clone()), a);
         assert_eq!(key_parts(&a).unwrap()[3], "cost_centre=C1|project=P1");
         assert_eq!(sorted(" "), "");
+    }
+
+    #[test]
+    fn a_code_keeps_its_own_signs() {
+        let of = |code: &str| joined(vec![("project".into(), Some(code.into()))]);
+        assert_ne!(of("P1"), of("P1|"));
+        for code in ["P1|", "a=b", r"a\b", r"\|=", "P1"] {
+            assert_eq!(
+                parts(&of(code)),
+                [("project".to_string(), Some(code.to_string()))]
+            );
+            assert_eq!(sorted(&of(code)), of(code));
+        }
+        assert_eq!(parts("project"), [("project".to_string(), None)]);
     }
 
     #[test]

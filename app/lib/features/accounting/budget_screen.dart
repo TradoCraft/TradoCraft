@@ -90,11 +90,9 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   }
 
   Future<void> _open(Widget dialog) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => dialog,
-    );
-    if (saved == true && mounted) ref.invalidate(_budgetProvider(widget.id));
+    await showDialog<bool>(context: context, builder: (_) => dialog);
+    // Also when it was cancelled after a refusal: somebody else may have changed it.
+    if (mounted) ref.invalidate(_budgetProvider(widget.id));
   }
 
   @override

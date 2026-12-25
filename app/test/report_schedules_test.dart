@@ -196,6 +196,7 @@ void main() {
     expect(find.text('Excel'), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('schedule-name')), 'Cash');
     await choose('schedule-source', 'Financial report');
+    await choose('schedule-financial', 'Budget against actual');
     await choose('schedule-financial', 'Cash flow');
     await choose('schedule-fiscal', 'The fiscal year up to that period');
     await choose('schedule-compare', 'The same periods last year');

@@ -16807,7 +16807,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String accBudgetApproveAsk(String name) {
-    return 'Budget $name genehmigen? Es kann nicht mehr geändert werden, und die Berichte des Jahres verwenden es.';
+    return 'Budget $name genehmigen? Es kann nicht mehr geändert werden, und die Berichte des Jahres verwenden es, wenn kein anderes gewählt ist.';
   }
 
   @override
@@ -16894,4 +16894,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get impEntityBudgetLines => 'Budgetzeilen';
+
+  @override
+  String get accLedgerNoClosing => 'Ohne Abschlussbuchungen';
 }

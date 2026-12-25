@@ -264,6 +264,7 @@ class _AccountingClient implements AccountingClient {
     String? partnerId,
     String? analyticAccountId,
     String? withoutDimensionId,
+    bool? withoutClosing,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -272,6 +273,7 @@ class _AccountingClient implements AccountingClient {
       r'partner_id': partnerId,
       r'analytic_account_id': analyticAccountId,
       r'without_dimension_id': withoutDimensionId,
+      r'without_closing': withoutClosing,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

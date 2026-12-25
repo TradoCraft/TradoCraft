@@ -16683,7 +16683,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accBudgetApproveAsk(String name) {
-    return 'Approve budget $name? It can no longer change, and the reports of its year use it.';
+    return 'Approve budget $name? It can no longer change, and the reports of its year use it unless you choose another one.';
   }
 
   @override
@@ -16770,4 +16770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impEntityBudgetLines => 'Budget lines';
+
+  @override
+  String get accLedgerNoClosing => 'Without closing entries';
 }

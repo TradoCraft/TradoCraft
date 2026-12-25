@@ -8499,7 +8499,7 @@
   "accNewBudget": "New budget",
   "accBudgetApproved": "Approved",
   "accBudgetApprove": "Approve",
-  "accBudgetApproveAsk": "Approve budget {name}? It can no longer change, and the reports of its year use it.",
+  "accBudgetApproveAsk": "Approve budget {name}? It can no longer change, and the reports of its year use it unless you choose another one.",
   "@accBudgetApproveAsk": {"placeholders": {"name": {"type": "String"}}},
   "accBudgetToDraft": "Back to draft",
   "accBudgetToDraftAsk": "Take budget {name} back to draft? The reports then no longer use it by themselves.",
@@ -8529,5 +8529,6 @@
   "accReportLatestBudget": "Approved last",
   "accLedgerAnalyticOnly": "Only the chosen analytic value",
   "accLedgerWithoutOnly": "Only without an analytic value",
-  "impEntityBudgetLines": "Budget lines"
+  "impEntityBudgetLines": "Budget lines",
+  "accLedgerNoClosing": "Without closing entries"
 }

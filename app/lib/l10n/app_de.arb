@@ -5424,7 +5424,7 @@
   "accNewBudget": "Neues Budget",
   "accBudgetApproved": "Genehmigt",
   "accBudgetApprove": "Genehmigen",
-  "accBudgetApproveAsk": "Budget {name} genehmigen? Es kann nicht mehr geändert werden, und die Berichte des Jahres verwenden es.",
+  "accBudgetApproveAsk": "Budget {name} genehmigen? Es kann nicht mehr geändert werden, und die Berichte des Jahres verwenden es, wenn kein anderes gewählt ist.",
   "accBudgetToDraft": "Zurück zum Entwurf",
   "accBudgetToDraftAsk": "Budget {name} zurück zum Entwurf? Die Berichte verwenden es dann nicht mehr von selbst.",
   "accBudgetDeleteAsk": "Budget {name} mit allen Zeilen löschen?",
@@ -5451,5 +5451,6 @@
   "accReportLatestBudget": "Zuletzt genehmigt",
   "accLedgerAnalyticOnly": "Nur der gewählte analytische Wert",
   "accLedgerWithoutOnly": "Nur ohne analytischen Wert",
-  "impEntityBudgetLines": "Budgetzeilen"
+  "impEntityBudgetLines": "Budgetzeilen",
+  "accLedgerNoClosing": "Ohne Abschlussbuchungen"
 }

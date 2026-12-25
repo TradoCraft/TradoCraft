@@ -14,6 +14,7 @@ typedef _LedgerKey = ({
   DateTime? to,
   String? analytic,
   String? without,
+  bool noClosing,
 });
 
 final _ledgerProvider = FutureProvider.autoDispose
@@ -26,6 +27,7 @@ final _ledgerProvider = FutureProvider.autoDispose
             to: key.to,
             analytic: key.analytic,
             withoutDimension: key.without,
+            withoutClosing: key.noClosing,
           ),
     );
 
@@ -39,6 +41,7 @@ class AccountLedgerPage extends ConsumerStatefulWidget {
     this.to,
     this.analytic,
     this.withoutDimension,
+    this.withoutClosing = false,
   });
   final String accountId;
 
@@ -50,6 +53,9 @@ class AccountLedgerPage extends ConsumerStatefulWidget {
   final String? analytic;
   final String? withoutDimension;
 
+  /// Leaves out closing entries, for a report that does not count them.
+  final bool withoutClosing;
+
   @override
   ConsumerState<AccountLedgerPage> createState() => _AccountLedgerPageState();
 }
@@ -60,6 +66,7 @@ class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
   late DateTime? _to = widget.to;
   late String? _analytic = widget.analytic;
   late String? _without = widget.withoutDimension;
+  late bool _noClosing = widget.withoutClosing;
 
   _LedgerKey get _key => (
     id: widget.accountId,
@@ -67,6 +74,7 @@ class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
     to: _to,
     analytic: _analytic,
     without: _without,
+    noClosing: _noClosing,
   );
 
   Future<void> _pick({required bool from}) async {
@@ -111,6 +119,12 @@ class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
                 _to = null;
               }),
               child: Text(l.clear),
+            ),
+          if (_noClosing)
+            InputChip(
+              key: const ValueKey('acc-ledger-no-closing'),
+              label: Text(l.accLedgerNoClosing),
+              onDeleted: () => setState(() => _noClosing = false),
             ),
           if (_analytic != null || _without != null)
             InputChip(

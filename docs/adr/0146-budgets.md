@@ -12,7 +12,7 @@ the company and per cost centre, project or division.
 
 1. **A budget belongs to one fiscal year** and is a draft or approved. A year can have several, for example a first one and a
    revision. An approved budget does not change. Someone with `accounting.admin` approves it and can take it back to draft; both
-   are in the audit log. Reports use the budget of the year that was approved last, unless another one is chosen.
+   are in the audit log. A change of the lines also moves the version of the budget on, so nobody approves lines they have not seen. Reports use the budget of the year that was approved last, unless another one is chosen.
 
 2. **Only income and expense accounts have a budget.** An amount is positive for a revenue on an income account and for a cost on
    an expense account, so nobody types minus signs for normal amounts. An account in a budget keeps its kind.
@@ -31,7 +31,7 @@ the company and per cost centre, project or division.
    percent of the budget, over whole periods. It is for the company, for one analytic account, or in a group per value of a
    dimension with a last group for what has none, so that the groups add up to the company. Entries of closing journals do not
    count. An account opens its ledger over the same days, and the ledger can now be limited to one analytic account, or to
-   the lines without a value of a dimension.
+   the lines without a value of a dimension, and leaves out the closing entries when it is opened from this report.
 
 7. **The report is also a file**, `budget`, in PDF, Excel and CSV, and by e-mail on a schedule.
 

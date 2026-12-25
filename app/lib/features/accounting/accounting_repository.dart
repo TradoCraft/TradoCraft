@@ -46,19 +46,21 @@ class AccountRepository
 
   /// The posted lines of the account with the running balance.
   /// With [analytic] only those on that analytic account, with [withoutDimension] only those
-  /// without a value of that dimension.
+  /// without a value of that dimension; closing entries can be left out.
   Future<AccountLedger> ledger(
     String id, {
     DateTime? from,
     DateTime? to,
     String? analytic,
     String? withoutDimension,
+    bool withoutClosing = false,
   }) => _client.accountLedger(
     id: id,
     from: from,
     to: to,
     analyticAccountId: analytic,
     withoutDimensionId: withoutDimension,
+    withoutClosing: withoutClosing ? true : null,
   );
 }
 

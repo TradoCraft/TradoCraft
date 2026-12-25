@@ -379,9 +379,9 @@ One row per budget, account and combination of analytic accounts. Key: `fiscal_y
 | `fiscal_year` | yes (key) | the name of the fiscal year, such as `2027` |
 | `budget` | yes (key) | the name of the budget |
 | `account` | yes (key) | the code of an income or expense account |
-| `analytics` | no (key) | `dimension=code`, with a vertical bar between two: `cost_centre=C1\|project=P1`, in any order |
+| `analytics` | no (key) | `dimension=code`, with a vertical bar between two; put a backslash before a vertical bar, an equals sign or a backslash that is part of a code: `cost_centre=C1\|project=P1`, in any order |
 | `notes` | no | at most 2000 characters |
-| `year_amount` | one of the two | spread evenly over the periods; at most 2 decimals |
+| `year_amount` | one of the two | spread evenly over the periods; at most 2 decimals. A line that already has this total keeps its amounts per period: give the periods to divide it in another way |
 | `period_1` to `period_24` | one of the two | the amount per period of the year; an empty one is zero. With `year_amount` as well, they have to add up to it |
 
 Amounts are positive for a revenue on an income account and for a cost on an expense account. The file has `year_amount` or `period_1`, or both.

@@ -16801,7 +16801,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String accBudgetApproveAsk(String name) {
-    return 'Approuver le budget $name ? Il ne peut plus changer et les rapports de son exercice l’utilisent.';
+    return 'Approuver le budget $name ? Il ne peut plus changer, et les rapports de son exercice l’utilisent sauf si vous en choisissez un autre.';
   }
 
   @override
@@ -16889,4 +16889,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get impEntityBudgetLines => 'Lignes de budget';
+
+  @override
+  String get accLedgerNoClosing => 'Sans écritures de clôture';
 }

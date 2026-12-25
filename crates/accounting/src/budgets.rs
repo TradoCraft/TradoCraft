@@ -101,7 +101,7 @@ pub struct BudgetInput {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct BudgetStatusInput {
-    /// The version that was read.
+    /// The version that was read; a change of the lines moves it on as well.
     pub version: Option<i64>,
 }
 
@@ -364,6 +364,24 @@ fn amounts_of(input: &BudgetLineInput, periods: usize) -> AppResult<Vec<Decimal>
         check_amount(*a).map_err(|m| AppError::Validation(m.into()))?;
     }
     Ok(amounts)
+}
+
+/// Moves the version of a budget on (its trigger does) after a change of its lines, so that an
+/// approval of what was read before is refused. Once per transaction is enough.
+pub(crate) async fn lines_changed(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    budget_id: Uuid,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE accounting.budgets SET updated_at = now()
+          WHERE company_id = $1 AND id = $2 AND updated_at <> now()",
+    )
+    .bind(company_id)
+    .bind(budget_id)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Writes the amounts of a line, one per period; a zero is not kept.
@@ -792,6 +810,7 @@ pub(crate) async fn create_budget_line(
     .await?;
     save_amounts(&mut tx, user.company_id, line_id, &periods, &amounts).await?;
     let line = load_line(&mut tx, user.company_id, id, line_id).await?;
+    lines_changed(&mut tx, user.company_id, id).await?;
     audit::record(
         &mut tx,
         &user,
@@ -841,6 +860,7 @@ pub(crate) async fn update_budget_line(
     save_analytics(&mut tx, user.company_id, line_id, &key).await?;
     save_amounts(&mut tx, user.company_id, line_id, &periods, &amounts).await?;
     let new = load_line(&mut tx, user.company_id, id, line_id).await?;
+    lines_changed(&mut tx, user.company_id, id).await?;
     audit::record(
         &mut tx,
         &user,
@@ -873,6 +893,7 @@ pub(crate) async fn delete_budget_line(
         .bind(line_id)
         .execute(&mut *tx)
         .await?;
+    lines_changed(&mut tx, user.company_id, id).await?;
     audit::record(
         &mut tx,
         &user,
