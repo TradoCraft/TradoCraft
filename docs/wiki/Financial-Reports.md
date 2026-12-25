@@ -23,6 +23,10 @@ It shows what your company owns and owes at the end of the last period you picke
 - **Result of this year** is the profit or loss so far.
 - **Results of earlier years, not closed yet** is what has not been moved to an equity account. Your accountant does that when a year is closed.
 
+## Did we stay within the budget?
+
+Choose **Budget against actual**. See [[Budgets]].
+
 ## Where did the money go?
 
 Choose **Cash flow** and the periods. The statement starts with your result and works towards the change in your bank and cash accounts:

@@ -17196,4 +17196,113 @@ class AppLocalizationsNl extends AppLocalizations {
   String whWrongProduct(String product) {
     return 'Verkeerd product: neem $product.';
   }
+
+  @override
+  String get accBudget => 'Budget';
+
+  @override
+  String get accBudgets => 'Budgetten';
+
+  @override
+  String get accNewBudget => 'Nieuw budget';
+
+  @override
+  String get accBudgetApproved => 'Goedgekeurd';
+
+  @override
+  String get accBudgetApprove => 'Goedkeuren';
+
+  @override
+  String accBudgetApproveAsk(String name) {
+    return 'Budget $name goedkeuren? Het kan niet meer wijzigen, en de rapporten van dat jaar gebruiken het tenzij je een ander kiest.';
+  }
+
+  @override
+  String get accBudgetToDraft => 'Terug naar ontwerp';
+
+  @override
+  String accBudgetToDraftAsk(String name) {
+    return 'Budget $name terugzetten naar ontwerp? De rapporten gebruiken het dan niet meer vanzelf.';
+  }
+
+  @override
+  String accBudgetDeleteAsk(String name) {
+    return 'Budget $name met alle lijnen verwijderen?';
+  }
+
+  @override
+  String get accBudgetCopy => 'Kopiëren';
+
+  @override
+  String get accBudgetCopyFrom => 'Lijnen kopiëren van';
+
+  @override
+  String get accBudgetRaise => 'Bedragen verhogen met';
+
+  @override
+  String get accBudgetRaiseHint =>
+      'Negatief om ze te verlagen; leeg houdt ze gelijk.';
+
+  @override
+  String get accBudgetIncome => 'Opbrengsten';
+
+  @override
+  String get accBudgetExpense => 'Kosten';
+
+  @override
+  String get accBudgetResult => 'Resultaat';
+
+  @override
+  String get accBudgetActual => 'Werkelijk';
+
+  @override
+  String get accBudgetDifference => 'Verschil';
+
+  @override
+  String get accBudgetPercentage => '% van budget';
+
+  @override
+  String get accBudgetAddLine => 'Lijn toevoegen';
+
+  @override
+  String get accBudgetLine => 'Budgetlijn';
+
+  @override
+  String get accBudgetNoLines => 'Dit budget heeft nog geen lijnen.';
+
+  @override
+  String get accBudgetAnalytics => 'Analytische rekeningen';
+
+  @override
+  String get accBudgetPerYear => 'Per jaar';
+
+  @override
+  String get accBudgetPerPeriod => 'Per periode';
+
+  @override
+  String get accBudgetYearAmount => 'Bedrag van het jaar';
+
+  @override
+  String get accBudgetYearHint => 'Gelijk verdeeld over de periodes.';
+
+  @override
+  String get accBudgetImport => 'Budgetlijnen importeren';
+
+  @override
+  String get accReportBudget => 'Budget tegenover werkelijk';
+
+  @override
+  String get accReportLatestBudget => 'Laatst goedgekeurd';
+
+  @override
+  String get accLedgerAnalyticOnly => 'Alleen de gekozen analytische waarde';
+
+  @override
+  String get accLedgerWithoutOnly => 'Alleen zonder analytische waarde';
+
+  @override
+  String get impEntityBudgetLines => 'Budgetlijnen';
+
+  @override
+  String get accLedgerNoClosing => 'Zonder afsluitboekingen';
 }

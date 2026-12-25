@@ -56,6 +56,7 @@ import '../features/products/products_page.dart';
 import '../features/accounting/accounting_page.dart';
 import '../features/accounting/account_ledger_page.dart';
 import '../features/accounting/asset_screen.dart';
+import '../features/accounting/budget_screen.dart';
 import '../features/accounting/entry_screen.dart';
 import '../features/finance/finance_page.dart';
 import '../features/purchasing/purchasing_page.dart';
@@ -384,6 +385,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               accountId: s.pathParameters['id']!,
               from: DateTime.tryParse(s.uri.queryParameters['from'] ?? ''),
               to: DateTime.tryParse(s.uri.queryParameters['to'] ?? ''),
+              analytic: s.uri.queryParameters['analytic'],
+              withoutDimension: s.uri.queryParameters['without'],
+              withoutClosing: s.uri.queryParameters['closing'] == '0',
+            ),
+          ),
+          GoRoute(
+            path: '/accounting/budgets/:id',
+            builder: (_, s) => BudgetScreen(
+              key: ValueKey(s.pathParameters['id']),
+              id: s.pathParameters['id']!,
             ),
           ),
           GoRoute(

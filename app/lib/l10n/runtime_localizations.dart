@@ -15507,6 +15507,111 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String whWrongProduct(String product) =>
       _m('whWrongProduct', {'product': product}) ?? this.base.whWrongProduct(product);
+
+  @override
+  String get accBudget => _m('accBudget', const {}) ?? this.base.accBudget;
+
+  @override
+  String get accBudgets => _m('accBudgets', const {}) ?? this.base.accBudgets;
+
+  @override
+  String get accNewBudget => _m('accNewBudget', const {}) ?? this.base.accNewBudget;
+
+  @override
+  String get accBudgetApproved => _m('accBudgetApproved', const {}) ?? this.base.accBudgetApproved;
+
+  @override
+  String get accBudgetApprove => _m('accBudgetApprove', const {}) ?? this.base.accBudgetApprove;
+
+  @override
+  String accBudgetApproveAsk(String name) =>
+      _m('accBudgetApproveAsk', {'name': name}) ?? this.base.accBudgetApproveAsk(name);
+
+  @override
+  String get accBudgetToDraft => _m('accBudgetToDraft', const {}) ?? this.base.accBudgetToDraft;
+
+  @override
+  String accBudgetToDraftAsk(String name) =>
+      _m('accBudgetToDraftAsk', {'name': name}) ?? this.base.accBudgetToDraftAsk(name);
+
+  @override
+  String accBudgetDeleteAsk(String name) =>
+      _m('accBudgetDeleteAsk', {'name': name}) ?? this.base.accBudgetDeleteAsk(name);
+
+  @override
+  String get accBudgetCopy => _m('accBudgetCopy', const {}) ?? this.base.accBudgetCopy;
+
+  @override
+  String get accBudgetCopyFrom => _m('accBudgetCopyFrom', const {}) ?? this.base.accBudgetCopyFrom;
+
+  @override
+  String get accBudgetRaise => _m('accBudgetRaise', const {}) ?? this.base.accBudgetRaise;
+
+  @override
+  String get accBudgetRaiseHint => _m('accBudgetRaiseHint', const {}) ?? this.base.accBudgetRaiseHint;
+
+  @override
+  String get accBudgetIncome => _m('accBudgetIncome', const {}) ?? this.base.accBudgetIncome;
+
+  @override
+  String get accBudgetExpense => _m('accBudgetExpense', const {}) ?? this.base.accBudgetExpense;
+
+  @override
+  String get accBudgetResult => _m('accBudgetResult', const {}) ?? this.base.accBudgetResult;
+
+  @override
+  String get accBudgetActual => _m('accBudgetActual', const {}) ?? this.base.accBudgetActual;
+
+  @override
+  String get accBudgetDifference => _m('accBudgetDifference', const {}) ?? this.base.accBudgetDifference;
+
+  @override
+  String get accBudgetPercentage => _m('accBudgetPercentage', const {}) ?? this.base.accBudgetPercentage;
+
+  @override
+  String get accBudgetAddLine => _m('accBudgetAddLine', const {}) ?? this.base.accBudgetAddLine;
+
+  @override
+  String get accBudgetLine => _m('accBudgetLine', const {}) ?? this.base.accBudgetLine;
+
+  @override
+  String get accBudgetNoLines => _m('accBudgetNoLines', const {}) ?? this.base.accBudgetNoLines;
+
+  @override
+  String get accBudgetAnalytics => _m('accBudgetAnalytics', const {}) ?? this.base.accBudgetAnalytics;
+
+  @override
+  String get accBudgetPerYear => _m('accBudgetPerYear', const {}) ?? this.base.accBudgetPerYear;
+
+  @override
+  String get accBudgetPerPeriod => _m('accBudgetPerPeriod', const {}) ?? this.base.accBudgetPerPeriod;
+
+  @override
+  String get accBudgetYearAmount => _m('accBudgetYearAmount', const {}) ?? this.base.accBudgetYearAmount;
+
+  @override
+  String get accBudgetYearHint => _m('accBudgetYearHint', const {}) ?? this.base.accBudgetYearHint;
+
+  @override
+  String get accBudgetImport => _m('accBudgetImport', const {}) ?? this.base.accBudgetImport;
+
+  @override
+  String get accReportBudget => _m('accReportBudget', const {}) ?? this.base.accReportBudget;
+
+  @override
+  String get accReportLatestBudget => _m('accReportLatestBudget', const {}) ?? this.base.accReportLatestBudget;
+
+  @override
+  String get accLedgerAnalyticOnly => _m('accLedgerAnalyticOnly', const {}) ?? this.base.accLedgerAnalyticOnly;
+
+  @override
+  String get accLedgerWithoutOnly => _m('accLedgerWithoutOnly', const {}) ?? this.base.accLedgerWithoutOnly;
+
+  @override
+  String get impEntityBudgetLines => _m('impEntityBudgetLines', const {}) ?? this.base.impEntityBudgetLines;
+
+  @override
+  String get accLedgerNoClosing => _m('accLedgerNoClosing', const {}) ?? this.base.accLedgerNoClosing;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -20464,4 +20569,38 @@ const runtimeMessageKeys = <String>[
   'tplDocPackingSlip',
   'tplDocPackageLabels',
   'whWrongProduct',
+  'accBudget',
+  'accBudgets',
+  'accNewBudget',
+  'accBudgetApproved',
+  'accBudgetApprove',
+  'accBudgetApproveAsk',
+  'accBudgetToDraft',
+  'accBudgetToDraftAsk',
+  'accBudgetDeleteAsk',
+  'accBudgetCopy',
+  'accBudgetCopyFrom',
+  'accBudgetRaise',
+  'accBudgetRaiseHint',
+  'accBudgetIncome',
+  'accBudgetExpense',
+  'accBudgetResult',
+  'accBudgetActual',
+  'accBudgetDifference',
+  'accBudgetPercentage',
+  'accBudgetAddLine',
+  'accBudgetLine',
+  'accBudgetNoLines',
+  'accBudgetAnalytics',
+  'accBudgetPerYear',
+  'accBudgetPerPeriod',
+  'accBudgetYearAmount',
+  'accBudgetYearHint',
+  'accBudgetImport',
+  'accReportBudget',
+  'accReportLatestBudget',
+  'accLedgerAnalyticOnly',
+  'accLedgerWithoutOnly',
+  'impEntityBudgetLines',
+  'accLedgerNoClosing',
 ];

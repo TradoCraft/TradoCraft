@@ -370,4 +370,26 @@ source_ticket_number,subject,status,priority,customer_code,category,contact_name
 LEGACY-T17,Pump stops after startup,pending_customer,high,C0001,service,Ada,ada@example.com,en,Awaiting diagnostic readings.
 ```
 
+## budget_lines
+
+One row per budget, account and combination of analytic accounts. Key: `fiscal_year` + `budget` + `account` + `analytics`. Permission: `accounting.write`. The budget exists already and is a draft ([[Budgets]]). A row replaces the amounts of a line that is there; lines that are not in the file stay.
+
+| Column | New needs value | Rules |
+|---|---|---|
+| `fiscal_year` | yes (key) | the name of the fiscal year, such as `2027` |
+| `budget` | yes (key) | the name of the budget |
+| `account` | yes (key) | the code of an income or expense account |
+| `analytics` | no (key) | `dimension=code`, with a vertical bar between two; put a backslash before a vertical bar, an equals sign or a backslash that is part of a code: `cost_centre=C1\|project=P1`, in any order |
+| `notes` | no | at most 2000 characters |
+| `year_amount` | one of the two | spread evenly over the periods; at most 2 decimals. A line that already has this total keeps its amounts per period: give the periods to divide it in another way |
+| `period_1` to `period_24` | one of the two | the amount per period of the year; an empty one is zero. With `year_amount` as well, they have to add up to it |
+
+Amounts are positive for a revenue on an income account and for a cost on an expense account. The file has `year_amount` or `period_1`, or both.
+
+```csv
+fiscal_year,budget,account,analytics,year_amount
+2027,First,4000,,120000
+2027,First,6000,cost_centre=C1|project=P1,2400
+```
+
 Related: [[Importing-Data]], [[Troubleshooting]].

@@ -490,6 +490,13 @@ pub struct AccountLedgerParams {
     pub to: Option<NaiveDate>,
     /// Only the lines of this partner.
     pub partner_id: Option<Uuid>,
+    /// Only the lines on this analytic account.
+    pub analytic_account_id: Option<Uuid>,
+    /// Only the lines without a value of this dimension.
+    pub without_dimension_id: Option<Uuid>,
+    /// Leaves out the entries of closing journals, as the budget report does.
+    #[serde(default)]
+    pub without_closing: bool,
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -532,6 +539,21 @@ pub struct AccountLedger {
     pub lines: Vec<AccountLedgerLine>,
 }
 
+/// The lines of an account that a ledger shows, by its partner ($5), analytic account ($6) and the
+/// dimension without a value ($7), and without closing entries ($8).
+const LEDGER_FILTER: &str = "l.company_id = $1 AND l.account_id = $2 AND e.status = 'posted'
+            AND ($4::date IS NULL OR e.entry_date <= $4)
+            AND ($5::uuid IS NULL OR l.partner_id = $5)
+            AND ($6::uuid IS NULL OR EXISTS (
+                 SELECT 1 FROM accounting.journal_line_analytics x
+                  WHERE x.company_id = l.company_id AND x.line_id = l.id AND x.analytic_account_id = $6))
+            AND ($7::uuid IS NULL OR NOT EXISTS (
+                 SELECT 1 FROM accounting.journal_line_analytics x
+                  WHERE x.company_id = l.company_id AND x.line_id = l.id AND x.dimension_id = $7))
+            AND (NOT $8 OR NOT EXISTS (
+                 SELECT 1 FROM accounting.journals c
+                  WHERE c.company_id = e.company_id AND c.id = e.journal_id AND c.kind = 'closing'))";
+
 /// The posted lines of an account in date order, with the running balance.
 #[utoipa::path(get, path = "/accounting/accounts/{id}/ledger", tag = "accounting",
     params(("id" = Uuid, Path), AccountLedgerParams),
@@ -557,42 +579,43 @@ pub(crate) async fn account_ledger(
     .fetch_optional(&mut *conn)
     .await?
     .ok_or(AppError::NotFound("account"))?;
-    let (opening, closing): (Decimal, Decimal) = sqlx::query_as(
+    let (opening, closing): (Decimal, Decimal) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT COALESCE(sum(l.debit - l.credit) FILTER (WHERE $3::date IS NOT NULL AND e.entry_date < $3), 0),
                 COALESCE(sum(l.debit - l.credit), 0)
            FROM accounting.journal_lines l
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
-          WHERE l.company_id = $1 AND l.account_id = $2 AND e.status = 'posted'
-            AND ($4::date IS NULL OR e.entry_date <= $4)
-            AND ($5::uuid IS NULL OR l.partner_id = $5)",
-    )
+          WHERE {LEDGER_FILTER}"
+    )))
     .bind(user.company_id)
     .bind(id)
     .bind(p.from)
     .bind(p.to)
     .bind(p.partner_id)
+    .bind(p.analytic_account_id)
+    .bind(p.without_dimension_id)
+    .bind(p.without_closing)
     .fetch_one(&mut *conn)
     .await?;
-    let mut lines: Vec<AccountLedgerLine> = sqlx::query_as(
+    let mut lines: Vec<AccountLedgerLine> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT e.id AS entry_id, e.number, e.entry_date, j.code AS journal_code, l.id AS line_id,
                 l.label, e.reference, l.partner_type, l.partner_id, l.debit, l.credit,
-                $6 + sum(l.debit - l.credit) OVER (ORDER BY e.entry_date, e.number, l.line_no) AS balance,
+                $9 + sum(l.debit - l.credit) OVER (ORDER BY e.entry_date, e.number, l.line_no) AS balance,
                 l.amount_currency, l.currency::text AS currency, e.source_type, e.source_id
            FROM accounting.journal_lines l
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
            JOIN accounting.journals j ON j.company_id = e.company_id AND j.id = e.journal_id
-          WHERE l.company_id = $1 AND l.account_id = $2 AND e.status = 'posted'
-            AND ($3::date IS NULL OR e.entry_date >= $3)
-            AND ($4::date IS NULL OR e.entry_date <= $4)
-            AND ($5::uuid IS NULL OR l.partner_id = $5)
+          WHERE {LEDGER_FILTER} AND ($3::date IS NULL OR e.entry_date >= $3)
           ORDER BY e.entry_date, e.number, l.line_no
-          LIMIT 5001",
-    )
+          LIMIT 5001"
+    )))
     .bind(user.company_id)
     .bind(id)
     .bind(p.from)
     .bind(p.to)
     .bind(p.partner_id)
+    .bind(p.analytic_account_id)
+    .bind(p.without_dimension_id)
+    .bind(p.without_closing)
     .bind(opening)
     .fetch_all(&mut *conn)
     .await?;

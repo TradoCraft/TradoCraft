@@ -42,6 +42,7 @@
 - [[Bank statements|Bank-Statements]]
 - [[Aged balances and statements|Aged-Balances-and-Statements]]
 - [[Fixed assets|Fixed-Assets]]
+- [[Budgets]]
 - [[Financial reports|Financial-Reports]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]

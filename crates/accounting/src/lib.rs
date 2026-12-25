@@ -11,6 +11,9 @@ pub mod analytics;
 mod asset_table;
 pub mod assets;
 pub mod balances;
+pub mod budget_import;
+pub mod budget_report;
+pub mod budgets;
 pub mod depreciation;
 pub mod disposals;
 pub mod entries;
@@ -135,4 +138,18 @@ pub fn router() -> OpenApiRouter<AppState> {
             assets::preview_depreciation,
             assets::post_depreciation
         ))
+        .routes(routes!(budgets::list_budgets, budgets::create_budget))
+        .routes(routes!(
+            budgets::get_budget,
+            budgets::update_budget,
+            budgets::delete_budget
+        ))
+        .routes(routes!(budgets::approve_budget))
+        .routes(routes!(budgets::budget_to_draft))
+        .routes(routes!(budgets::create_budget_line))
+        .routes(routes!(
+            budgets::update_budget_line,
+            budgets::delete_budget_line
+        ))
+        .routes(routes!(budget_report::budget_report))
 }
