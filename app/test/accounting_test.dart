@@ -637,7 +637,12 @@ void postingTests() {
     ..._postingRoutes(
       perms,
       settings: () => [
-        {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+        {
+          'mode': 'export',
+          'lock_date': null,
+          'automatic_posting': false,
+          'automatic_depreciation': false,
+        },
       ],
     ),
     'GET /api/v1/accounting/account-mappings': (_) =>
