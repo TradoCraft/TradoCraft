@@ -353,3 +353,43 @@ final journalRepositoryProvider = Provider<JournalRepository>(
 final journalEntryRepositoryProvider = Provider<JournalEntryRepository>(
   (ref) => JournalEntryRepository(ref.watch(apiProvider).accounting),
 );
+
+/// Cost centres, projects and the values of other dimensions. The API returns all of them, so
+/// search and paging happen here.
+class AnalyticAccountRepository
+    implements
+        CreateSink<AnalyticAccount, AnalyticAccountInput>,
+        UpdateSink<AnalyticAccount, String, AnalyticAccountInput> {
+  const AnalyticAccountRepository(this._client);
+  final AccountingClient _client;
+
+  /// Filters: `dimension_id` (one or more), `active`. The search is in the code and the name.
+  Future<Page<AnalyticAccount>> list(ListQuery query) async {
+    final dimensions = query.csv('dimension_id')?.split(',').toSet();
+    final q = query.q?.trim().toLowerCase() ?? '';
+    final all = await _client.listAnalyticAccounts(
+      active: query.flag('active'),
+    );
+    final matching = [
+      for (final a in all)
+        if ((dimensions == null || dimensions.contains(a.dimensionId)) &&
+            '${a.code} ${a.name}'.toLowerCase().contains(q))
+          a,
+    ];
+    final end = (query.offset + query.limit).clamp(0, matching.length);
+    final start = query.offset.clamp(0, end);
+    return Page(matching.sublist(start, end), total: matching.length);
+  }
+
+  @override
+  Future<AnalyticAccount> create(AnalyticAccountInput input) =>
+      _client.createAnalyticAccount(body: input);
+
+  @override
+  Future<AnalyticAccount> update(String id, AnalyticAccountInput input) =>
+      _client.updateAnalyticAccount(id: id, body: input);
+}
+
+final analyticAccountRepositoryProvider = Provider<AnalyticAccountRepository>(
+  (ref) => AnalyticAccountRepository(ref.watch(apiProvider).accounting),
+);

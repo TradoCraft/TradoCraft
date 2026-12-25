@@ -5513,5 +5513,10 @@
   "accOrderBudgetOpen": "Noch ausstehend",
   "accOrderBudgetAvailable": "Verfügbar",
   "accOrderBudgetHint": "Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand.",
-  "accOrderBudgetEmpty": "In diesem Jahr ist nichts geplant, gebucht oder bestellt."
+  "accOrderBudgetEmpty": "In diesem Jahr ist nichts geplant, gebucht oder bestellt.",
+  "accCostCentres": "Kostenstellen",
+  "accAnalyticAccounts": "Kostenstellen und Projekte",
+  "accNewAnalyticAccount": "Neue Kostenstelle oder neues Projekt",
+  "accAnalyticDimension": "Art",
+  "accAnalyticActiveHint": "Ausgeschaltet ist der Eintrag nicht mehr wählbar. Was darauf gebucht ist, bleibt."
 }

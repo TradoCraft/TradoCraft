@@ -11,6 +11,7 @@ import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 import 'accounts_page.dart';
 import 'aged_page.dart';
+import 'analytic_accounts_page.dart';
 import 'assets_page.dart';
 import 'bank_page.dart';
 import 'budgets_page.dart';
@@ -46,6 +47,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('entries', l.accEntries, (_) => const JournalEntriesList()),
       ('accounts', l.accChart, (_) => const AccountsList()),
       ('journals', l.accJournals, (_) => const JournalsList()),
+      ('analytic', l.accCostCentres, (_) => const AnalyticAccountsPage()),
       ('posting', l.accPosting, (_) => const PostingPage()),
       ('bank', l.accBank, (_) => const BankPage()),
       ('open', l.accOpenItems, (_) => const OpenItemsPage()),

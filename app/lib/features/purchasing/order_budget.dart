@@ -38,6 +38,7 @@ class OrderBudgetWarning extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (error != null) Text(l.purchBudgetCheckFailed(error!)),

@@ -4,6 +4,10 @@ Plan your revenue and costs for a year, and see during the year how far you are 
 
 This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` to look, `accounting.write` to fill in a budget and `accounting.admin` to approve it ([[Users-Roles-and-Modules]]).
 
+## How do I add a cost centre or project?
+
+Open **Accounting > Cost centres** and press **New cost centre or project** (you need `accounting.admin`). Pick the **Type**, such as cost centre or project, and give it a code and a name. Click one in the list to rename it. When a project is finished, switch off **Active**: it can no longer be chosen, and what was booked on it stays.
+
 ## How do I make a budget?
 
 1. Open **Accounting > Budgets** and press **New budget**.

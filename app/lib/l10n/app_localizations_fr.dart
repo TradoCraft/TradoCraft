@@ -17112,4 +17112,20 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accOrderBudgetEmpty =>
       'Rien de prévu, comptabilisé ou commandé cette année.';
+
+  @override
+  String get accCostCentres => 'Centres de coûts';
+
+  @override
+  String get accAnalyticAccounts => 'Centres de coûts et projets';
+
+  @override
+  String get accNewAnalyticAccount => 'Nouveau centre de coûts ou projet';
+
+  @override
+  String get accAnalyticDimension => 'Type';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Désactivé, il ne peut plus être choisi. Ce qui y est comptabilisé reste.';
 }

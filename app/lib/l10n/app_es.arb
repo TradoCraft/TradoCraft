@@ -5513,5 +5513,10 @@
   "accOrderBudgetOpen": "Pendiente de recibir",
   "accOrderBudgetAvailable": "Disponible",
   "accOrderBudgetHint": "Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales.",
-  "accOrderBudgetEmpty": "Nada previsto, contabilizado ni pedido en este año."
+  "accOrderBudgetEmpty": "Nada previsto, contabilizado ni pedido en este año.",
+  "accCostCentres": "Centros de coste",
+  "accAnalyticAccounts": "Centros de coste y proyectos",
+  "accNewAnalyticAccount": "Nuevo centro de coste o proyecto",
+  "accAnalyticDimension": "Tipo",
+  "accAnalyticActiveHint": "Desactivado ya no se puede elegir. Lo contabilizado en él se conserva."
 }

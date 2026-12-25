@@ -15429,6 +15429,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accOrderBudgetEmpty => _m('accOrderBudgetEmpty', const {}) ?? this.base.accOrderBudgetEmpty;
+
+  @override
+  String get accCostCentres => _m('accCostCentres', const {}) ?? this.base.accCostCentres;
+
+  @override
+  String get accAnalyticAccounts => _m('accAnalyticAccounts', const {}) ?? this.base.accAnalyticAccounts;
+
+  @override
+  String get accNewAnalyticAccount => _m('accNewAnalyticAccount', const {}) ?? this.base.accNewAnalyticAccount;
+
+  @override
+  String get accAnalyticDimension => _m('accAnalyticDimension', const {}) ?? this.base.accAnalyticDimension;
+
+  @override
+  String get accAnalyticActiveHint => _m('accAnalyticActiveHint', const {}) ?? this.base.accAnalyticActiveHint;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -20358,4 +20373,9 @@ const runtimeMessageKeys = <String>[
   'accOrderBudgetAvailable',
   'accOrderBudgetHint',
   'accOrderBudgetEmpty',
+  'accCostCentres',
+  'accAnalyticAccounts',
+  'accNewAnalyticAccount',
+  'accAnalyticDimension',
+  'accAnalyticActiveHint',
 ];

@@ -527,6 +527,12 @@ void main() {
       await tap('po-approve');
       // Without the right to the books only by how much.
       expect(find.textContaining('so far'), findsNothing);
+      // The dialog is as high as what it says.
+      final dialog = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(dialog.first).height, lessThan(400));
       await tap('po-budget-cancel');
       expect(http.requests, isNot(contains(approve)));
 

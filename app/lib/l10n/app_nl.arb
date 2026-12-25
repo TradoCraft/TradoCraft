@@ -5513,5 +5513,10 @@
   "accOrderBudgetOpen": "Nog te ontvangen",
   "accOrderBudgetAvailable": "Beschikbaar",
   "accOrderBudgetHint": "Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten.",
-  "accOrderBudgetEmpty": "Niets gepland, geboekt of besteld in dit jaar."
+  "accOrderBudgetEmpty": "Niets gepland, geboekt of besteld in dit jaar.",
+  "accCostCentres": "Kostenplaatsen",
+  "accAnalyticAccounts": "Kostenplaatsen en projecten",
+  "accNewAnalyticAccount": "Nieuwe kostenplaats of project",
+  "accAnalyticDimension": "Soort",
+  "accAnalyticActiveHint": "Uitgeschakeld is dit niet meer te kiezen. Wat erop geboekt is, blijft."
 }

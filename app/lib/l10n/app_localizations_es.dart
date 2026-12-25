@@ -17090,4 +17090,20 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accOrderBudgetEmpty =>
       'Nada previsto, contabilizado ni pedido en este año.';
+
+  @override
+  String get accCostCentres => 'Centros de coste';
+
+  @override
+  String get accAnalyticAccounts => 'Centros de coste y proyectos';
+
+  @override
+  String get accNewAnalyticAccount => 'Nuevo centro de coste o proyecto';
+
+  @override
+  String get accAnalyticDimension => 'Tipo';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Desactivado ya no se puede elegir. Lo contabilizado en él se conserva.';
 }

@@ -17083,4 +17083,20 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accOrderBudgetEmpty =>
       'Niets gepland, geboekt of besteld in dit jaar.';
+
+  @override
+  String get accCostCentres => 'Kostenplaatsen';
+
+  @override
+  String get accAnalyticAccounts => 'Kostenplaatsen en projecten';
+
+  @override
+  String get accNewAnalyticAccount => 'Nieuwe kostenplaats of project';
+
+  @override
+  String get accAnalyticDimension => 'Soort';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Uitgeschakeld is dit niet meer te kiezen. Wat erop geboekt is, blijft.';
 }

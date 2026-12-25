@@ -8621,5 +8621,10 @@
   "accOrderBudgetOpen": "Still to come",
   "accOrderBudgetAvailable": "Available",
   "accOrderBudgetHint": "Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses.",
-  "accOrderBudgetEmpty": "Nothing planned, booked or ordered in this year."
+  "accOrderBudgetEmpty": "Nothing planned, booked or ordered in this year.",
+  "accCostCentres": "Cost centres",
+  "accAnalyticAccounts": "Cost centres and projects",
+  "accNewAnalyticAccount": "New cost centre or project",
+  "accAnalyticDimension": "Type",
+  "accAnalyticActiveHint": "Switched off it can no longer be chosen. What was booked on it stays."
 }

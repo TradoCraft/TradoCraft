@@ -16993,4 +16993,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accOrderBudgetEmpty =>
       'Nothing planned, booked or ordered in this year.';
+
+  @override
+  String get accCostCentres => 'Cost centres';
+
+  @override
+  String get accAnalyticAccounts => 'Cost centres and projects';
+
+  @override
+  String get accNewAnalyticAccount => 'New cost centre or project';
+
+  @override
+  String get accAnalyticDimension => 'Type';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Switched off it can no longer be chosen. What was booked on it stays.';
 }

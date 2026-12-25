@@ -29663,6 +29663,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing planned, booked or ordered in this year.'**
   String get accOrderBudgetEmpty;
+
+  /// No description provided for @accCostCentres.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost centres'**
+  String get accCostCentres;
+
+  /// No description provided for @accAnalyticAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost centres and projects'**
+  String get accAnalyticAccounts;
+
+  /// No description provided for @accNewAnalyticAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New cost centre or project'**
+  String get accNewAnalyticAccount;
+
+  /// No description provided for @accAnalyticDimension.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get accAnalyticDimension;
+
+  /// No description provided for @accAnalyticActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off it can no longer be chosen. What was booked on it stays.'**
+  String get accAnalyticActiveHint;
 }
 
 class _AppLocalizationsDelegate

@@ -40,4 +40,5 @@ And a project can be over its budget long before the invoices arrive, when the o
   an expense by hand on that project count twice in what is available. Analytic accounts on stock issues would solve both.
 - A budget and the orders against it are compared per value in total, not per account.
 - Orders and invoices from before this change have no analytic accounts.
-- The app has no screen yet to add cost centres, projects or other analytic accounts: `POST /accounting/analytic-accounts` does it.
+- Cost centres, projects and the values of other dimensions are added, renamed and switched off under **Accounting > Cost centres**
+  (`accounting.admin`). New dimensions are still added through the API.

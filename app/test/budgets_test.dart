@@ -454,4 +454,84 @@ void main() {
     expect(_key('acc-report-budget'), findsOneWidget);
     expect(_key('acc-report-order_budget'), findsNothing);
   });
+
+  testWidgets('cost centres and projects are added, renamed and switched off', (
+    tester,
+  ) async {
+    const accounts = '/api/v1/accounting/analytic-accounts';
+    final routes = _routes();
+    final http = FakeHttp({
+      ...routes,
+      'GET /api/v1/accounting/analytic-dimensions': (_) => [
+        {'id': 'd1', 'code': 'cost_centre', 'name': 'Centre', 'active': true},
+        {'id': 'd2', 'code': 'project', 'name': 'Project', 'active': true},
+      ],
+      'POST $accounts': (b) => {
+        ...b! as Map<String, Object?>,
+        'id': 'p1',
+        'dimension_code': 'project',
+      },
+      'PUT $accounts/c1': (b) => {
+        ...b! as Map<String, Object?>,
+        'id': 'c1',
+        'dimension_code': 'cost_centre',
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Cost centres'));
+    await tester.pumpAndSettle();
+    expect(find.text('Workshop'), findsOneWidget);
+
+    await tester.tap(find.text('New cost centre or project'));
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget(_key('acc-analytic-save'));
+    await tester.enterText(_key('acc-analytic-code'), 'P1');
+    await tester.enterText(_key('acc-analytic-name'), 'Hall');
+    await tester.pump();
+    // It has to be of a type.
+    expect(save().onPressed, isNull);
+    await tester.tap(_key('acc-analytic-dimension'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Project').last);
+    await tester.pumpAndSettle();
+    await tester.tap(_key('acc-analytic-save'));
+    await tester.pumpAndSettle();
+    expect(http.bodies['POST $accounts'], {
+      'dimension_id': 'd2',
+      'code': 'P1',
+      'name': 'Hall',
+      'active': true,
+    });
+
+    await tester.tap(find.text('Workshop'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_key('acc-analytic-name'), 'Old workshop');
+    await tester.tap(_key('acc-analytic-active'));
+    await tester.pump();
+    await tester.tap(_key('acc-analytic-save'));
+    await tester.pumpAndSettle();
+    expect(http.bodies['PUT $accounts/c1'], {
+      'dimension_id': 'd1',
+      'code': 'C1',
+      'name': 'Old workshop',
+      'active': false,
+    });
+  });
+
+  testWidgets('cost centres are read-only without accounting.admin', (
+    tester,
+  ) async {
+    final http = FakeHttp(_routes(perms: ['accounting.read']));
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Cost centres'));
+    await tester.pumpAndSettle();
+    expect(find.text('New cost centre or project'), findsNothing);
+    await tester.tap(find.text('Workshop'));
+    await tester.pumpAndSettle();
+    expect(_key('acc-analytic-save'), findsNothing);
+    expect(
+      tester.widget<TextField>(_key('acc-analytic-name')).enabled,
+      isFalse,
+    );
+  });
 }

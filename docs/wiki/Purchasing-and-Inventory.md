@@ -68,7 +68,7 @@ If you change the supplier, the ticked goods are cleared: "The selected goods we
 
 ### How do I order for a cost centre or project?
 
-Choose it under **Cost centre** or **Project** when you make the order, or later with **Edit** while it is a draft. The fields appear when your company has cost centres or projects. The supplier invoice of the order takes the same ones. The app has no screen yet to add cost centres and projects: someone with `accounting.admin` adds them through the API (`POST /accounting/analytic-accounts`).
+Choose it under **Cost centre** or **Project** when you make the order, or later with **Edit** while it is a draft. The fields appear when your company has cost centres or projects. The supplier invoice of the order takes the same ones. You add them under **Accounting > Cost centres** ([[Budgets]]).
 
 If there is an approved budget for it this year ([[Budgets]]), a draft order that goes over what is left says by how much. **Approve** then asks whether you want to approve it anyway.
 

@@ -5513,5 +5513,10 @@
   "accOrderBudgetOpen": "Reste à recevoir",
   "accOrderBudgetAvailable": "Disponible",
   "accOrderBudgetHint": "Charges de toute l’année, avec les commandes de cette année à leurs prix hors TVA. Les marchandises reçues sont en stock, pas dans les charges réelles.",
-  "accOrderBudgetEmpty": "Rien de prévu, comptabilisé ou commandé cette année."
+  "accOrderBudgetEmpty": "Rien de prévu, comptabilisé ou commandé cette année.",
+  "accCostCentres": "Centres de coûts",
+  "accAnalyticAccounts": "Centres de coûts et projets",
+  "accNewAnalyticAccount": "Nouveau centre de coûts ou projet",
+  "accAnalyticDimension": "Type",
+  "accAnalyticActiveHint": "Désactivé, il ne peut plus être choisi. Ce qui y est comptabilisé reste."
 }
