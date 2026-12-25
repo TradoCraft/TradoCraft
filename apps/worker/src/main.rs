@@ -14,6 +14,8 @@
 //!   every COOCCURRENCE_SECONDS).
 //! * Runs the scheduled report mails that are due (saved reports and helpdesk reports, as CSV or
 //!   PDF, ADR 0065).
+//! * Posts the monthly depreciation of fixed assets for the companies that switched it on (ADR
+//!   0143).
 //! * Queues one digest e-mail per user for to-do items that are due or overdue (once per item).
 //! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0124).
 //! * Writes meetings to the organizers' Microsoft 365 and Google calendars and reads the answers and
@@ -358,6 +360,13 @@ async fn main() -> anyhow::Result<()> {
                 "maintenance contracts processed"
             ),
             Err(e) => tracing::error!(error = ?e, "generating contract visits failed"),
+        }
+        // The depreciation of the months that have ended (ADR 0143), for the companies that have
+        // it automatic; each is tried once a day.
+        match tradocraft_accounting::assets::run_due(&db, tradocraft_core::today()).await {
+            Ok(0) => {}
+            Ok(n) => tracing::info!(n, "depreciation posted"),
+            Err(e) => tracing::error!(error = ?e, "posting depreciation failed"),
         }
         // One digest mail per recipient for to-dos that are due (ADR 0061). Only queues mail: the
         // outbox below applies the outbound policy (files outside a live environment).

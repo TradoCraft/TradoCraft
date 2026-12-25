@@ -105,7 +105,7 @@ pub(crate) async fn lock_settings(
     .execute(&mut *conn)
     .await?;
     Ok(sqlx::query_as(
-        "SELECT mode, lock_date, automatic_posting FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
+        "SELECT mode, lock_date, automatic_posting, automatic_depreciation FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
     )
     .bind(company_id)
     .fetch_one(conn)
@@ -352,6 +352,9 @@ pub struct AccountingSettings {
     /// Whether documents post to the ledger when they are posted, approved or moved (L2). It can
     /// only be switched on when every posting role has an account for the company.
     pub automatic_posting: bool,
+    /// Whether the worker posts the depreciation of each month that has ended, in the name of
+    /// who switched this on.
+    pub automatic_depreciation: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -364,6 +367,8 @@ pub struct AccountingSettingsInput {
     pub lock_date: Option<Option<NaiveDate>>,
     /// Left as it is when not given.
     pub automatic_posting: Option<bool>,
+    /// Left as it is when not given.
+    pub automatic_depreciation: Option<bool>,
 }
 
 /// A field that was sent, possibly `null` (`Some(None)`); one left out stays `None` (by
@@ -382,7 +387,7 @@ pub(crate) async fn get_settings(
 ) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingRead)?;
     let s: Option<AccountingSettings> = sqlx::query_as(
-        "SELECT mode, lock_date, automatic_posting FROM accounting.settings WHERE company_id = $1",
+        "SELECT mode, lock_date, automatic_posting, automatic_depreciation FROM accounting.settings WHERE company_id = $1",
     )
     .bind(user.company_id)
     .fetch_optional(&state.db)
@@ -391,6 +396,7 @@ pub(crate) async fn get_settings(
         mode: "export".into(),
         lock_date: None,
         automatic_posting: false,
+        automatic_depreciation: false,
     })))
 }
 
@@ -417,6 +423,12 @@ pub(crate) async fn put_settings(
     let mode = input.mode.unwrap_or_else(|| old.mode.clone());
     let lock_date = input.lock_date.unwrap_or(old.lock_date);
     let automatic_posting = input.automatic_posting.unwrap_or(old.automatic_posting);
+    let automatic_depreciation = input
+        .automatic_depreciation
+        .unwrap_or(old.automatic_depreciation);
+    if automatic_depreciation && !old.automatic_depreciation {
+        user.require(Permission::AccountingPost)?;
+    }
     if automatic_posting && !old.automatic_posting {
         let missing = crate::mappings::missing_company_roles(&mut tx, user.company_id).await?;
         if !missing.is_empty() {
@@ -427,13 +439,24 @@ pub(crate) async fn put_settings(
         }
     }
     let saved: AccountingSettings = sqlx::query_as(
-        "UPDATE accounting.settings SET mode = $2, lock_date = $3, automatic_posting = $4, updated_at = now()
-          WHERE company_id = $1 RETURNING mode, lock_date, automatic_posting",
+        "UPDATE accounting.settings SET mode = $2, lock_date = $3, automatic_posting = $4,
+                automatic_depreciation = $5,
+                depreciation_user_id = CASE WHEN NOT $5 THEN NULL
+                                            WHEN automatic_depreciation THEN depreciation_user_id
+                                            ELSE $6 END,
+                depreciation_checked_on = CASE WHEN $5 AND automatic_depreciation
+                                               THEN depreciation_checked_on END,
+                depreciation_problem = CASE WHEN $5 THEN depreciation_problem ELSE '' END,
+                updated_at = now()
+          WHERE company_id = $1
+      RETURNING mode, lock_date, automatic_posting, automatic_depreciation",
     )
     .bind(user.company_id)
     .bind(&mode)
     .bind(lock_date)
     .bind(automatic_posting)
+    .bind(automatic_depreciation)
+    .bind(user.user_id)
     .fetch_one(&mut *tx)
     .await?;
     audit::record(

@@ -15940,4 +15940,187 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rsPeriodLastYear => 'Le dernier exercice terminé';
+
+  @override
+  String get accAssets => 'Immobilisations';
+
+  @override
+  String get accNewAsset => 'Nouvelle immobilisation';
+
+  @override
+  String get accAssetCategories => 'Catégories d\'immobilisations';
+
+  @override
+  String get accNewAssetCategory => 'Nouvelle catégorie';
+
+  @override
+  String get accAssetNoCategory =>
+      'Il n\'y a pas encore de catégorie d\'immobilisations. Ajoutez-en une sous Comptabilité > Immobilisations > Catégories d\'immobilisations.';
+
+  @override
+  String get accAssetAccount => 'Compte d\'immobilisation';
+
+  @override
+  String get accDepreciationAccount => 'Compte d\'amortissements cumulés';
+
+  @override
+  String get accDepreciationExpense => 'Compte de charges';
+
+  @override
+  String get accAssetStart => 'En service depuis';
+
+  @override
+  String get accSalvageValue => 'Valeur résiduelle';
+
+  @override
+  String get accAssetMethod => 'Méthode';
+
+  @override
+  String get accMethodStraight => 'Linéaire';
+
+  @override
+  String get accMethodDeclining => 'Dégressif';
+
+  @override
+  String get accLifeMonths => 'Durée d\'utilisation en mois';
+
+  @override
+  String get accDecliningRate => 'Taux par an (%)';
+
+  @override
+  String get accDecliningRateHint => 'Vide : deux fois le taux linéaire';
+
+  @override
+  String get accProration => 'Premier mois';
+
+  @override
+  String get accProrationMonth => 'Compte en entier';
+
+  @override
+  String get accProrationDay => 'Compte par jour';
+
+  @override
+  String get accAssetFromAccount => 'Acheté sur le compte';
+
+  @override
+  String get accAssetFromAccountHint =>
+      'L\'activation transfère la valeur de ce compte vers le compte d\'immobilisation. Laissez vide si elle s\'y trouve déjà.';
+
+  @override
+  String get accPriorDepreciation => 'Amorti auparavant, hors de TradoCraft';
+
+  @override
+  String get accPriorUntil => 'Amorti auparavant jusqu\'au';
+
+  @override
+  String get accDepreciated => 'Amorti';
+
+  @override
+  String get accBookValue => 'Valeur comptable';
+
+  @override
+  String get accAssetEntry => 'Écriture';
+
+  @override
+  String get accAssetActivate => 'Activer';
+
+  @override
+  String accAssetActivateAsk(String number) {
+    return 'Activer $number ? Sa valeur et sa date de début sont alors fixées et ses amortissements peuvent être comptabilisés.';
+  }
+
+  @override
+  String get accAssetToDraft => 'Remettre en brouillon';
+
+  @override
+  String accAssetToDraftAsk(String number) {
+    return 'Remettre $number en brouillon ? L\'écriture qui a transféré sa valeur, s\'il y en a une, est extournée.';
+  }
+
+  @override
+  String get accAssetUndo => 'Annuler le dernier mois';
+
+  @override
+  String accAssetUndoAsk(String date) {
+    return 'Annuler l\'amortissement du $date ? L\'écriture est extournée.';
+  }
+
+  @override
+  String accAssetDeleteAsk(String number) {
+    return 'Supprimer $number ?';
+  }
+
+  @override
+  String get accAssetOtherDate => 'Autre date pour l\'écriture';
+
+  @override
+  String get accDepreciation => 'Amortissement';
+
+  @override
+  String get accDepreciationHint =>
+      'Comptabilise une écriture par immobilisation et par mois, pour chaque mois qui ne l\'est pas encore.';
+
+  @override
+  String accDepreciationThrough(String date) {
+    return 'Jusqu\'au $date inclus';
+  }
+
+  @override
+  String get accDepreciationMonth => 'Mois se terminant le';
+
+  @override
+  String accDepreciationMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mois',
+      one: '1 mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String accDepreciationTotal(String amount) {
+    return 'Total : $amount';
+  }
+
+  @override
+  String get accDepreciationNothing => 'Il n\'y a rien à comptabiliser.';
+
+  @override
+  String accDepreciationDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count écritures comptabilisées',
+      one: '1 écriture comptabilisée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accDepreciationPlanned => 'Prévu';
+
+  @override
+  String get accDepreciationAutomatic =>
+      'Comptabiliser automatiquement chaque mois';
+
+  @override
+  String get accDepreciationAutomaticHint =>
+      'À la fin d\'un mois, son amortissement est comptabilisé au nom de la personne qui active ceci.';
+
+  @override
+  String get accDepreciationProblem =>
+      'La dernière exécution automatique n\'a pas pu tout faire :';
+
+  @override
+  String get accAssetFromLine => 'Créer une immobilisation';
+
+  @override
+  String get accAssetPerUnit => 'Une immobilisation par unité';
+
+  @override
+  String accAssetsMade(String numbers) {
+    return 'Ajoutées comme brouillons : $numbers';
+  }
 }

@@ -218,7 +218,98 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+Map<String, Object?> _asset(int n) => {
+  'id': 'as$n',
+  'number': 'FA2027-0000$n',
+  'name': 'Motor 2 ($n/10)',
+  'notes': '',
+  'category_id': 'c1',
+  'category_name': 'Machines',
+  'status': 'draft',
+  'value': '10.00',
+  'salvage_value': '0',
+  'start_date': '2027-02-01',
+  'method': 'straight_line',
+  'life_months': 60,
+  'declining_rate': null,
+  'proration': 'month',
+  'prior_depreciation': '0',
+  'prior_until': null,
+  'source_type': 'supplier_invoice',
+  'source_id': 'i1',
+  'source_line_id': 'il2',
+  'from_account_id': 'a1',
+  'acquisition_entry_id': null,
+  'depreciated': '0',
+  'book_value': '10.00',
+  'depreciated_until': null,
+  'asset_account_id': 'a1',
+  'depreciation_account_id': 'a2',
+  'expense_account_id': 'a3',
+  'version': 1,
+  'analytics': <Object>[],
+  'posted': <Object>[],
+  'planned': <Object>[],
+};
+
 void main() {
+  testWidgets('a line without an order becomes a fixed asset', (tester) async {
+    Map<String, Object?> detail(String status) => {
+      ..._detail(status: status, lineStatuses: ['ok', 'ok']),
+      'lines': [_line(1), _line(2, poLine: null)],
+    };
+    var status = 'draft';
+    final http = FakeHttp({
+      ..._routes([..._read, 'accounting.write'], detail: () => detail(status)),
+      'GET /api/v1/accounting/asset-categories': (_) => [
+        for (final (id, name, active) in [
+          ('c1', 'Machines', true),
+          ('c2', 'Horses', false),
+        ])
+          {
+            'id': id,
+            'name': name,
+            'asset_account_id': 'a1',
+            'depreciation_account_id': 'a2',
+            'expense_account_id': 'a3',
+            'method': 'straight_line',
+            'life_months': 60,
+            'declining_rate': null,
+            'proration': 'month',
+            'active': active,
+            'version': 1,
+          },
+      ],
+      'POST /api/v1/supplier-invoices/i1/lines/il2/assets': (_) => [
+        for (var n = 1; n <= 9; n++) _asset(n),
+      ],
+    });
+    await _app(tester, http, initial: '/supplier-invoices/i1');
+    // Only once the invoice is approved.
+    expect(find.byKey(const ValueKey('inv-line-asset-2')), findsNothing);
+    status = 'approved';
+    await _app(tester, http, initial: '/supplier-invoices/i1');
+    // Goods of a purchase order are stock.
+    expect(find.byKey(const ValueKey('inv-line-asset-1')), findsNothing);
+    await _tapKey(tester, 'inv-line-asset-2');
+    final create = find.byKey(const ValueKey('inv-asset-create'));
+    expect(tester.widget<FilledButton>(create).onPressed, isNull);
+    await _tapKey(tester, 'inv-asset-category');
+    expect(find.text('Horses'), findsNothing);
+    await tester.tap(find.text('Machines').last);
+    await tester.pumpAndSettle();
+    await _tapKey(tester, 'inv-asset-per-unit');
+    await _tapKey(tester, 'inv-asset-create');
+    final sent =
+        http.bodies['POST /api/v1/supplier-invoices/i1/lines/il2/assets']!
+            as Map;
+    expect(sent, {'category_id': 'c1', 'per_unit': true});
+    expect(
+      find.text('Added as drafts: FA2027-00001 - FA2027-00009'),
+      findsOneWidget,
+    );
+  });
+
   group('list', () {
     testWidgets('shows invoices with text status, paging and filters', (
       tester,

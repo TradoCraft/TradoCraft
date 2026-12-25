@@ -16,6 +16,7 @@ import '../models/account_mapping.dart';
 import '../models/account_mapping_input.dart';
 import '../models/accounting_settings.dart';
 import '../models/accounting_settings_input.dart';
+import '../models/activate_asset_input.dart';
 import '../models/aged_balances.dart';
 import '../models/aged_item.dart';
 import '../models/analytic_account.dart';
@@ -25,6 +26,11 @@ import '../models/analytic_dimension.dart';
 import '../models/analytic_dimension_input.dart';
 import '../models/analytic_requirement.dart';
 import '../models/analytic_requirement_input.dart';
+import '../models/asset_category.dart';
+import '../models/asset_category_input.dart';
+import '../models/asset_detail.dart';
+import '../models/asset_input.dart';
+import '../models/asset_list.dart';
 import '../models/backfill_input.dart';
 import '../models/backfill_report.dart';
 import '../models/bank_account.dart';
@@ -34,6 +40,9 @@ import '../models/bank_statement_detail.dart';
 import '../models/book_bank_line.dart';
 import '../models/confirm_bank_statement.dart';
 import '../models/customer_statement.dart';
+import '../models/depreciation_input.dart';
+import '../models/depreciation_preview.dart';
+import '../models/depreciation_run.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/financial_report_format.dart';
@@ -71,6 +80,7 @@ import '../models/setup_result.dart';
 import '../models/tax_mapping.dart';
 import '../models/tax_mapping_input.dart';
 import '../models/trial_balance.dart';
+import '../models/undo_asset_input.dart';
 import '../models/undo_bank_line.dart';
 import '../models/vat_report.dart';
 import '../models/vat_report_lines.dart';
@@ -242,6 +252,96 @@ abstract class AccountingClient {
     @Path('id') required String id,
   });
 
+  /// The asset categories, by name.
+  @GET('/api/v1/accounting/asset-categories')
+  Future<List<AssetCategory>> listAssetCategories();
+
+  /// Adds an asset category (audited).
+  @POST('/api/v1/accounting/asset-categories')
+  Future<AssetCategory> createAssetCategory({
+    @Body() required AssetCategoryInput body,
+  });
+
+  /// Changes an asset category (audited). Assets that are active keep their accounts and terms.
+  @PUT('/api/v1/accounting/asset-categories/{id}')
+  Future<AssetCategory> updateAssetCategory({
+    @Path('id') required String id,
+    @Body() required AssetCategoryInput body,
+  });
+
+  /// Deletes an asset category that no asset has (audited).
+  @DELETE('/api/v1/accounting/asset-categories/{id}')
+  Future<void> deleteAssetCategory({
+    @Path('id') required String id,
+  });
+
+  /// The assets, newest first.
+  ///
+  /// [status] - draft | active, or both comma separated.
+  ///
+  /// [categoryId] - One or more category ids, comma separated.
+  ///
+  /// [q] - Number or name contains this.
+  @GET('/api/v1/accounting/assets')
+  Future<AssetList> listAssets({
+    @Query('status') String? status,
+    @Query('category_id') String? categoryId,
+    @Query('source_type') String? sourceType,
+    @Query('source_id') String? sourceId,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Adds a draft asset.
+  @POST('/api/v1/accounting/assets')
+  Future<AssetDetail> createAsset({
+    @Body() required AssetInput body,
+  });
+
+  /// An asset with its depreciation, posted and still to come.
+  @GET('/api/v1/accounting/assets/{id}')
+  Future<AssetDetail> getAsset({
+    @Path('id') required String id,
+  });
+
+  /// Changes an asset (audited). Once it is active, what it cost and when it started are fixed; a.
+  /// change of its life, method, rate or salvage value counts for the months not posted yet.
+  @PUT('/api/v1/accounting/assets/{id}')
+  Future<AssetDetail> updateAsset({
+    @Path('id') required String id,
+    @Body() required AssetInput body,
+  });
+
+  /// Deletes a draft asset (audited). Entries that were undone stay in the ledger.
+  @DELETE('/api/v1/accounting/assets/{id}')
+  Future<void> deleteAsset({
+    @Path('id') required String id,
+  });
+
+  /// Activates a draft: its depreciation can be posted from now on. When it comes from another.
+  /// account, an entry moves its value to the asset account.
+  @POST('/api/v1/accounting/assets/{id}/activate')
+  Future<AssetDetail> activateAsset({
+    @Path('id') required String id,
+    @Body() required ActivateAssetInput body,
+  });
+
+  /// Takes an active asset without depreciation back to draft, and reverses the entry that moved.
+  /// its value.
+  @POST('/api/v1/accounting/assets/{id}/draft')
+  Future<AssetDetail> assetToDraft({
+    @Path('id') required String id,
+    @Body() required UndoAssetInput body,
+  });
+
+  /// Undoes the last month of depreciation of an asset with a reversal.
+  @POST('/api/v1/accounting/assets/{id}/undo-depreciation')
+  Future<AssetDetail> undoAssetDepreciation({
+    @Path('id') required String id,
+    @Body() required UndoAssetInput body,
+  });
+
   /// Posts the documents booked while automatic posting was off (ADR 0129).
   ///
   /// Needs `accounting.admin` and automatic posting on.
@@ -361,6 +461,20 @@ abstract class AccountingClient {
   Future<SentStatement> sendStatement({
     @Path('customer_id') required String customerId,
     @Body() required SendStatementInput body,
+  });
+
+  /// The depreciation that is due up to a day. Books nothing.
+  ///
+  /// [through] - Months that end on or before this day, at most the end of the current month.
+  @GET('/api/v1/accounting/depreciation')
+  Future<DepreciationPreview> previewDepreciation({
+    @Query('through') required DateTime through,
+  });
+
+  /// Posts the depreciation that is due up to a day: one entry per asset and month.
+  @POST('/api/v1/accounting/depreciation')
+  Future<DepreciationRun> postDepreciation({
+    @Body() required DepreciationInput body,
   });
 
   /// Entries, newest first.

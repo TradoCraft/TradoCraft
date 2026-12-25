@@ -8,6 +8,7 @@ part of 'accounting_settings.dart';
 
 AccountingSettings _$AccountingSettingsFromJson(Map<String, dynamic> json) =>
     AccountingSettings(
+      automaticDepreciation: json['automatic_depreciation'] as bool,
       automaticPosting: json['automatic_posting'] as bool,
       mode: json['mode'] as String,
       lockDate: json['lock_date'] == null
@@ -17,6 +18,7 @@ AccountingSettings _$AccountingSettingsFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$AccountingSettingsToJson(AccountingSettings instance) =>
     <String, dynamic>{
+      'automatic_depreciation': instance.automaticDepreciation,
       'automatic_posting': instance.automaticPosting,
       'lock_date': ?instance.lockDate?.toIso8601String(),
       'mode': instance.mode,

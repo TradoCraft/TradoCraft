@@ -15948,4 +15948,187 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rsPeriodLastYear => 'Das letzte abgelaufene Geschäftsjahr';
+
+  @override
+  String get accAssets => 'Anlagevermögen';
+
+  @override
+  String get accNewAsset => 'Neue Anlage';
+
+  @override
+  String get accAssetCategories => 'Anlagenkategorien';
+
+  @override
+  String get accNewAssetCategory => 'Neue Kategorie';
+
+  @override
+  String get accAssetNoCategory =>
+      'Es gibt noch keine Anlagenkategorie. Fügen Sie eine unter Buchhaltung > Anlagevermögen > Anlagenkategorien hinzu.';
+
+  @override
+  String get accAssetAccount => 'Anlagenkonto';
+
+  @override
+  String get accDepreciationAccount => 'Konto der kumulierten Abschreibungen';
+
+  @override
+  String get accDepreciationExpense => 'Aufwandskonto';
+
+  @override
+  String get accAssetStart => 'In Gebrauch ab';
+
+  @override
+  String get accSalvageValue => 'Restwert';
+
+  @override
+  String get accAssetMethod => 'Methode';
+
+  @override
+  String get accMethodStraight => 'Linear';
+
+  @override
+  String get accMethodDeclining => 'Degressiv';
+
+  @override
+  String get accLifeMonths => 'Nutzungsdauer in Monaten';
+
+  @override
+  String get accDecliningRate => 'Satz pro Jahr (%)';
+
+  @override
+  String get accDecliningRateHint => 'Leer: das Doppelte des linearen Satzes';
+
+  @override
+  String get accProration => 'Erster Monat';
+
+  @override
+  String get accProrationMonth => 'Zählt ganz';
+
+  @override
+  String get accProrationDay => 'Zählt nach Tagen';
+
+  @override
+  String get accAssetFromAccount => 'Gekauft auf Konto';
+
+  @override
+  String get accAssetFromAccountHint =>
+      'Beim Aktivieren wird der Wert von diesem Konto auf das Anlagenkonto umgebucht. Leer lassen, wenn er schon dort steht.';
+
+  @override
+  String get accPriorDepreciation =>
+      'Früher abgeschrieben, außerhalb von TradoCraft';
+
+  @override
+  String get accPriorUntil => 'Früher abgeschrieben bis';
+
+  @override
+  String get accDepreciated => 'Abgeschrieben';
+
+  @override
+  String get accBookValue => 'Buchwert';
+
+  @override
+  String get accAssetEntry => 'Buchung';
+
+  @override
+  String get accAssetActivate => 'Aktivieren';
+
+  @override
+  String accAssetActivateAsk(String number) {
+    return '$number aktivieren? Danach stehen Wert und Anfangsdatum fest und die Abschreibung kann gebucht werden.';
+  }
+
+  @override
+  String get accAssetToDraft => 'Zurück zum Entwurf';
+
+  @override
+  String accAssetToDraftAsk(String number) {
+    return '$number auf Entwurf zurücksetzen? Die Buchung, die den Wert umgebucht hat, wird storniert, falls es sie gibt.';
+  }
+
+  @override
+  String get accAssetUndo => 'Letzten Monat rückgängig machen';
+
+  @override
+  String accAssetUndoAsk(String date) {
+    return 'Die Abschreibung vom $date rückgängig machen? Die Buchung wird storniert.';
+  }
+
+  @override
+  String accAssetDeleteAsk(String number) {
+    return '$number löschen?';
+  }
+
+  @override
+  String get accAssetOtherDate => 'Anderes Datum für die Buchung';
+
+  @override
+  String get accDepreciation => 'Abschreibung';
+
+  @override
+  String get accDepreciationHint =>
+      'Bucht eine Buchung je Anlage und Monat, für jeden noch nicht gebuchten Monat.';
+
+  @override
+  String accDepreciationThrough(String date) {
+    return 'Bis einschließlich $date';
+  }
+
+  @override
+  String get accDepreciationMonth => 'Monat bis';
+
+  @override
+  String accDepreciationMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Monate',
+      one: '1 Monat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String accDepreciationTotal(String amount) {
+    return 'Summe: $amount';
+  }
+
+  @override
+  String get accDepreciationNothing => 'Es ist nichts zu buchen.';
+
+  @override
+  String accDepreciationDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Buchungen gebucht',
+      one: '1 Buchung gebucht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accDepreciationPlanned => 'Geplant';
+
+  @override
+  String get accDepreciationAutomatic => 'Jeden Monat automatisch buchen';
+
+  @override
+  String get accDepreciationAutomaticHint =>
+      'Ist ein Monat vorbei, wird seine Abschreibung im Namen der Person gebucht, die dies einschaltet.';
+
+  @override
+  String get accDepreciationProblem =>
+      'Der letzte automatische Lauf konnte nicht alles erledigen:';
+
+  @override
+  String get accAssetFromLine => 'Anlage erstellen';
+
+  @override
+  String get accAssetPerUnit => 'Eine Anlage je Stück';
+
+  @override
+  String accAssetsMade(String numbers) {
+    return 'Als Entwürfe hinzugefügt: $numbers';
+  }
 }
