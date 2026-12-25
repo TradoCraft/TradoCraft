@@ -776,27 +776,31 @@ async fn same_lines(
         }))
 }
 
-/// Fails while lines of the note are still to be picked on an open pick list.
+/// Fails while lines of the note are still to be picked on an open pick list; with `whole_list`
+/// also when its own lines are picked but the list is not done yet.
 async fn refuse_while_picking(
     conn: &mut PgConnection,
     company_id: Uuid,
     note: &NoteRow,
+    whole_list: bool,
 ) -> AppResult<()> {
     let list: Option<String> = sqlx::query_scalar(
         "SELECT p.number FROM delivery.pick_list_lines l
          JOIN delivery.pick_lists p ON p.id = l.pick_list_id
-         WHERE l.company_id = $1 AND l.delivery_note_id = $2 AND l.status = 'open'
+         WHERE l.company_id = $1 AND l.delivery_note_id = $2
+           AND (l.status = 'open' OR ($3 AND p.status = 'open' AND l.status <> 'released'))
          ORDER BY p.number LIMIT 1",
     )
     .bind(company_id)
     .bind(note.id)
+    .bind(whole_list)
     .fetch_optional(conn)
     .await?;
     match list {
         Some(list) => Err(AppError::ConflictCode(
             "delivery_note_being_picked",
             format!(
-                "delivery note {} is still being picked on {list}; finish or close that pick list first",
+                "delivery note {} is on pick list {list}; finish or close that list first",
                 note.number
             ),
         )),
@@ -975,7 +979,7 @@ async fn update_note(
     if let Some(lines) = &input.lines
         && !same_lines(&mut tx, id, lines).await?
     {
-        refuse_while_picking(&mut tx, user.company_id, &note).await?;
+        refuse_while_picking(&mut tx, user.company_id, &note, true).await?;
         if crate::packing::has_packages(&mut tx, user.company_id, id).await? {
             return Err(AppError::ConflictCode(
                 "delivery_note_packed",
@@ -1134,7 +1138,7 @@ async fn ship_note(
     let head = tradocraft_sales::orders::lock_for_delivery(&mut tx, user.company_id, note.order_id)
         .await?;
     check_deliverable(&head.number, &head.status)?;
-    refuse_while_picking(&mut tx, user.company_id, &note).await?;
+    refuse_while_picking(&mut tx, user.company_id, &note, false).await?;
     crate::packing::refuse_half_packed(&mut tx, user.company_id, &note).await?;
     let lines: Vec<ShipLine> = sqlx::query_as(
         "SELECT id, position, order_line_id, product_id, quantity, location_id, lot_id, serial_unit_id

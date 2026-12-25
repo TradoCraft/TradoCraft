@@ -497,16 +497,24 @@ async fn create_package(
         return Ok((StatusCode::CREATED, Json(out)));
     }
     let (kind, sscc) = check_package(&mut tx, user.company_id, id, &input).await?;
+    // Numbers are not used again: the label of a removed package may still be on a box.
     let position: i32 = sqlx::query_scalar(
+        "UPDATE delivery.delivery_notes SET last_package = last_package + 1
+         WHERE id = $1 AND company_id = $2 RETURNING last_package",
+    )
+    .bind(note_id)
+    .bind(user.company_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query(
         "INSERT INTO delivery.packages (id, company_id, delivery_note_id, position, package_type,
              weight_kg, length_cm, width_cm, height_cm, sscc, created_by)
-         SELECT $1, $2, $3, COALESCE(max(position), 0) + 1, $4, $5, $6, $7, $8, $9, $10
-         FROM delivery.packages WHERE company_id = $2 AND delivery_note_id = $3
-         RETURNING position",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(id)
     .bind(user.company_id)
     .bind(note_id)
+    .bind(position)
     .bind(&kind)
     .bind(input.weight_kg)
     .bind(input.length_cm)
@@ -514,7 +522,7 @@ async fn create_package(
     .bind(input.height_cm)
     .bind(&sscc)
     .bind(user.user_id)
-    .fetch_one(&mut *tx)
+    .execute(&mut *tx)
     .await?;
     audit::record(
         &mut tx,
@@ -663,6 +671,18 @@ async fn pack_line(
         if line.to_pick {
             return Err(AppError::Conflict(format!(
                 "{} still has to be picked before it can be packed",
+                line.product_code
+            )));
+        }
+        // It could not ship, and a packed line cannot be changed any more.
+        let missing = match line.tracking.as_str() {
+            "lot" if line.lot_id.is_none() => Some("lot"),
+            "serial" if line.serial_unit_id.is_none() => Some("serial number"),
+            _ => None,
+        };
+        if let Some(missing) = missing {
+            return Err(AppError::Conflict(format!(
+                "choose the {missing} of {} on the delivery note, or pick it with a pick list, before packing it",
                 line.product_code
             )));
         }

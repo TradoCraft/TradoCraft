@@ -26,7 +26,8 @@ afterwards. Nothing recorded which goods went into which box.
 
 5. **Confirming a pick writes it to the note**: the quantity, the lot and the serial unit that were scanned. A pick of
    nothing removes the line. When a line names a lot or unit, another one is refused. Sending the same confirmation
-   again changes nothing, so a handheld with a bad connection can repeat it; a different one is refused.
+   again changes nothing, so a handheld with a bad connection can repeat it; a different one is refused,
+   also when only what to do with the rest of a short pick differs.
 
 6. **A short pick gives a reason** (`not_found`, `too_few`, `damaged`, `other`) and says what happens to the rest:
    * `back_order`: the rest stays open on the order. Its reservation stays where it was, so stock that was not found
@@ -44,11 +45,12 @@ afterwards. Nothing recorded which goods went into which box.
 ### Packages
 
 9. **Packing is optional.** A note without packages ships as before. Once it has packages, everything on it must be
-   packed and no package may be empty before it ships.
+   packed and no package may be empty before it ships. A line whose lot or serial number is not known yet cannot be packed.
 
 10. **An SSCC is scanned, typed, or made here** from the GS1 company prefix in the delivery settings and a running number. It is
     checked (18 digits with a check digit) and unique in the company. A package without one gets a label with the note
-    number and the package number, and that code scans as well.
+    number and the package number, and that code scans as well. The number of a removed package is not used again, because its label may
+    still be on a box.
 
 11. **Packing slips and package labels** are Typst templates like the other documents: a page per package, and labels of
     100 × 150 or 100 × 50 mm.
@@ -70,7 +72,7 @@ afterwards. Nothing recorded which goods went into which box.
 ## Consequences
 
 * The scan endpoint answers with packages and pick lists too.
-* Changing the lines of a note that is on an open list, or packed, is refused (`delivery_note_being_picked`,
+* Changing the lines of a note that is on an open list, also when its own picks are done, or packed, is refused (`delivery_note_being_picked`,
   `delivery_note_packed`). Clients that send unchanged lines with other changes keep working.
 * The carrier and tracking number are typed or scanned. Carrier integration stays out of scope.
 * There is no printed pick list; the picking list of a delivery note still exists.

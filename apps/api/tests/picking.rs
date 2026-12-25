@@ -512,6 +512,25 @@ async fn a_short_pick_is_back_ordered_or_found_elsewhere(db: PgPool) {
         .await;
     assert_eq!(status, StatusCode::OK, "{l}");
     let short = line_of(&l, &a, "short");
+    // The same confirmation again is fine; asking for something else with the rest is not.
+    let mut again =
+        json!({ "quantity": "4", "short_reason": "too_few", "short_note": "two are missing" });
+    let (status, err) = e.pick(&list, &short, again.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{err}");
+    again["short_action"] = json!("reallocate");
+    let (status, err) = e.pick(&list, &short, again).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "pick_already_confirmed", "{err}");
+    // Its own picks are done, but the list is not: the lines stay as they were picked.
+    let (status, err) = e
+        .put(
+            LOGISTICS,
+            &format!("/deliveries/{}", id(&a)),
+            json!({ "lines": [{ "order_line_id": a["lines"][0]["order_line_id"], "quantity": "1", "location_id": e.front }] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "delivery_note_being_picked", "{err}");
     assert_eq!(dec(&short["quantity"]), q("6"), "what was asked is kept");
     assert_eq!(dec(&short["picked_quantity"]), q("4"));
     assert_eq!(short["short_note"], "two are missing");
@@ -668,7 +687,7 @@ async fn lots_and_serial_numbers_are_checked_while_picking(db: PgPool) {
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn two_pickers_cannot_take_the_same_unit(db: PgPool) {
     let e = env(db).await;
-    for sn in ["SN-1", "SN-2"] {
+    for sn in ["SN-1", "SN-2", "SN-3"] {
         e.receive(
             &e.back,
             json!({ "product_id": PUMP, "quantity": "1", "serial_number": sn }),
@@ -680,6 +699,24 @@ async fn two_pickers_cannot_take_the_same_unit(db: PgPool) {
     let (a, b) = (e.list_of(&[&one]).await, e.list_of(&[&two]).await);
     let r = e.get(STORES, "/inventory/scan?code=SN-1").await;
     let unit = &r["matches"][0]["serial_unit_id"];
+
+    // Not known yet which unit it is: it cannot be packed.
+    let three = e.note(PUMP, "1", "", "2030-03-01").await;
+    let packages = format!("/deliveries/{}/packages", id(&three));
+    let p = e.created(STORES, &packages, json!({})).await;
+    let (status, err) = e
+        .put(
+            STORES,
+            &format!(
+                "{packages}/{}/lines/{}",
+                id(&p["packages"][0]),
+                id(&three["lines"][0])
+            ),
+            json!({ "quantity": "1" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert!(text(&err["message"]).contains("serial number"), "{err}");
 
     // Half a unit does not exist.
     let (status, err) = e
@@ -997,6 +1034,18 @@ async fn packages_can_be_emptied_and_removed_again(db: PgPool) {
     let (status, p) = e.api(STORES, Method::DELETE, &package, None).await;
     assert_eq!(status, StatusCode::OK, "{p}");
     assert_eq!(p["packages"], json!([]));
+    // The label of the removed package does not become that of the next one.
+    let p = e.created(STORES, &packages, json!({})).await;
+    assert_eq!(p["packages"][0]["position"], 2, "{p}");
+    let scan = async |number: u8| {
+        let code = format!("{}-P{number}", text(&note["number"]));
+        let r = e.get(STORES, &format!("/inventory/scan?code={code}")).await;
+        r["matches"].as_array().unwrap().len()
+    };
+    assert_eq!((scan(1).await, scan(2).await), (0, 1));
+    let package = format!("{packages}/{}", id(&p["packages"][0]));
+    let (status, p) = e.api(STORES, Method::DELETE, &package, None).await;
+    assert_eq!(status, StatusCode::OK, "{p}");
     // Without packages the note ships as it always did.
     let (status, s) = e.ship(&note).await;
     assert_eq!(status, StatusCode::OK, "{s}");

@@ -499,7 +499,13 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           if (x.toPick) l.whStillToPick,
         ].join(' · '),
       ),
-      trailing: canPack && left > Decimal.zero && !x.toPick
+      trailing:
+          canPack &&
+              left > Decimal.zero &&
+              !x.toPick &&
+              // Without its lot or unit it could not ship.
+              (x.tracking != 'lot' || x.lotId != null) &&
+              (x.tracking != 'serial' || x.serialUnitId != null)
           ? FilledButton.tonal(
               key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
               onPressed: _busy ? null : () => _pack(x, left),

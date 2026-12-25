@@ -36,6 +36,7 @@
   "count": 2,
   "labels": [
     {
+      "number": 1,
       "index": 1,
       "weight": "245,5 kg",
       "human": "(00)054123456700000018",
@@ -43,6 +44,7 @@
       "module_mm": 0.5
     },
     {
+      "number": 2,
       "index": 2,
       "weight": "12 kg",
       "human": "DN2026-00001-P2",

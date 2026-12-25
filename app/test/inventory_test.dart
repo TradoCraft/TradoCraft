@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -446,6 +448,35 @@ void main() {
     expect(find.text('A-01 · Shelf A'), findsOneWidget);
     expect(find.text('New warehouse'), findsNothing);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('a saved location is shown, also when its dialog was closed '
+      'before the answer', (tester) async {
+    final answer = Completer<void>();
+    final http = _http(_admin, {
+      'PUT /api/v1/inventory/locations/l2': (_) =>
+          answer.future.then((_) => (_warehouses()['locations']! as List).last),
+    });
+    await _pump(tester, http, const WarehousesPage());
+    int reads() => http.requests
+        .where((r) => r == 'GET /api/v1/inventory/warehouses')
+        .length;
+    final before = reads();
+    await tester.tap(find.text('A-01 · Shelf A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(reads(), before);
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(reads(), before + 1);
+    expect(
+      http.bodies['PUT /api/v1/inventory/locations/l2'],
+      isNot(contains('active')),
+    );
   });
 
   testWidgets('the admin adds a warehouse', (tester) async {

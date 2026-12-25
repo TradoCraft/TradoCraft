@@ -127,6 +127,13 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       if (mounted) setState(() => _show(list));
       return true;
     } catch (e) {
+      // Somebody else may have picked, or the answer got lost: show the list as it is really.
+      try {
+        final list = await _repo.list(widget.id);
+        if (mounted) setState(() => _show(list));
+      } catch (_) {
+        // No connection: confirming the same again is harmless.
+      }
       if (mounted) {
         setState(() => _message = ScanMessage.error(errorMessage(e)).play());
       }
@@ -329,7 +336,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
   /// to take.
   static bool _fits(PickListLine line, ScanMatch m) {
     if (m.productId != line.productId) return false;
-    if (m.kind == 'serial_unit' &&
+    // Also a GS1 code of the product that names the unit.
+    if (m.serialUnitId != null &&
         line.serialUnitId != null &&
         m.serialUnitId != line.serialUnitId) {
       return false;
@@ -366,7 +374,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
   Future<void> _scannedGoods(PickListLine line, ScanMatch m) async {
     final l = context.l10n;
     if (line.tracking == 'serial') {
-      if (m.kind != 'serial_unit') {
+      if (m.serialUnitId == null) {
         _fail(l.whScanSerial);
         return;
       }

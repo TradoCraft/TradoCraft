@@ -206,13 +206,10 @@ class _WarehouseCard extends ConsumerWidget {
                 ),
                 onTap: canAdmin
                     ? () async {
-                        if (await showDialog<bool>(
-                              context: context,
-                              builder: (_) => _LocationDialog(location: loc),
-                            ) ==
-                            true) {
-                          ref.invalidate(warehousesProvider);
-                        }
+                        await showDialog<void>(
+                          context: context,
+                          builder: (_) => _LocationDialog(location: loc),
+                        );
                       }
                     : null,
                 trailing: canAdmin
@@ -433,6 +430,8 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
       _saving = true;
       _error = null;
     });
+    // The dialog may be closed before the answer comes; the list is read again all the same.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref
           .read(apiProvider)
@@ -446,7 +445,8 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
               pickSequence: sequence,
             ),
           );
-      if (mounted) Navigator.pop(context, true);
+      container.invalidate(warehousesProvider);
+      if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
         setState(() {

@@ -41,6 +41,7 @@ Map<String, Object?> _line(
   String location = 'l1',
   String tracking = 'none',
   String? lotId,
+  String? serialId,
   String status = 'open',
   String? picked,
   String? reason,
@@ -61,8 +62,8 @@ Map<String, Object?> _line(
   'zone': '',
   'lot_id': lotId,
   'lot_number': lotId == null ? null : 'L-$lotId',
-  'serial_unit_id': null,
-  'serial_number': null,
+  'serial_unit_id': serialId,
+  'serial_number': serialId == null ? null : 'SN-$serialId',
   'status': status,
   'picked_quantity': picked,
   'short_reason': reason,
@@ -91,6 +92,7 @@ Map<String, Object?> _product(
   String id, {
   String quantity = '1',
   String? lotId,
+  String? serialId,
 }) => {
   'code': 'x',
   'matches': [
@@ -103,6 +105,8 @@ Map<String, Object?> _product(
       'quantity': quantity,
       'lot_id': lotId,
       'lot_number': lotId == null ? null : 'L-$lotId',
+      'serial_unit_id': serialId,
+      'serial_number': serialId == null ? null : 'SN-$serialId',
     },
   ],
 };
@@ -295,6 +299,55 @@ void main() {
       expect(find.text('pack n1'), findsOneWidget);
     });
 
+    testWidgets('a GS1 code of the product with its serial number', (
+      tester,
+    ) async {
+      lines = [_line('a', quantity: '1', tracking: 'serial')];
+      final http = server();
+      container = await _pump(tester, http, const PickScreen(id: 'pl1'));
+      await scan(tester, _location('l1', 'WH1-A-01'));
+      await scan(tester, _product('p1'));
+      expect(http.requests.where((r) => r.endsWith('/confirm')), isEmpty);
+      await scan(tester, _product('p1', serialId: 's2'));
+      expect(sent(http, 'a'), {
+        'quantity': '1',
+        'location_id': 'l1',
+        'serial_unit_id': 's2',
+      });
+    });
+
+    testWidgets('a GS1 code with another serial number is refused', (
+      tester,
+    ) async {
+      lines = [_line('a', quantity: '1', tracking: 'serial', serialId: 's1')];
+      final http = server();
+      container = await _pump(tester, http, const PickScreen(id: 'pl1'));
+      await scan(tester, _location('l1', 'WH1-A-01'));
+      await scan(tester, _product('p1', serialId: 's2'));
+      expect(http.requests.where((r) => r.endsWith('/confirm')), isEmpty);
+      await scan(tester, _product('p1', serialId: 's1'));
+      expect(sent(http, 'a')['serial_unit_id'], 's1');
+    });
+
+    testWidgets('a pick somebody else confirmed is shown as it is', (
+      tester,
+    ) async {
+      lines = [lines.first];
+      final http = server();
+      http.routes['POST /api/v1/pick-lists/pl1/lines/a/confirm'] = (_) =>
+          const FakeStatus(409, {
+            'error': 'conflict',
+            'code': 'pick_already_confirmed',
+            'message': 'this pick was already confirmed in another way',
+          });
+      container = await _pump(tester, http, const PickScreen(id: 'pl1'));
+      lines = [_line('a', status: 'short', picked: '4', reason: 'too_few')];
+      await tester.tap(find.byKey(const ValueKey('pick-all')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pick-done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-all')), findsNothing);
+    });
+
     testWidgets('works by hand, with buttons a thumb can hit', (tester) async {
       final http = server();
       container = await _pump(tester, http, const PickScreen(id: 'pl1'));
@@ -402,6 +455,7 @@ void main() {
     late List<Map<String, Object?>> packages;
     late num packed;
     late String status;
+    late String tracking;
 
     Map<String, Object?> packing() => {
       'delivery_note_id': 'n1',
@@ -435,7 +489,7 @@ void main() {
           'product_id': 'p1',
           'product_code': 'FRAME',
           'product_name': 'Frame',
-          'tracking': 'none',
+          'tracking': tracking,
           'unit': 'pcs',
           'quantity': '5',
           'packed': '$packed',
@@ -481,6 +535,7 @@ void main() {
       ];
       packed = 0;
       status = 'planned';
+      tracking = 'none';
     });
 
     testWidgets('scans go into the package, together with what is in it', (
@@ -509,15 +564,35 @@ void main() {
     testWidgets('the first scan makes the first package', (tester) async {
       packages = [];
       final http = server();
+      const k1 = 'PUT /api/v1/deliveries/n1/packages/k1/lines/x';
+      final create = http.routes['POST /api/v1/deliveries/n1/packages']!;
+      http.routes['POST /api/v1/deliveries/n1/packages'] = (b) {
+        final id = (b! as Map)['id'];
+        http.routes['PUT /api/v1/deliveries/n1/packages/$id/lines/x'] =
+            http.routes[k1]!;
+        return create(b);
+      };
       container = await _pump(tester, http, const PackScreen(id: 'n1'));
       await scan(tester, _product('p1'));
       final id =
           (http.bodies['POST /api/v1/deliveries/n1/packages']! as Map)['id'];
       expect(id, matches(RegExp(r'^[0-9a-f-]{36}$')));
-      expect(
-        http.requests,
-        contains('PUT /api/v1/deliveries/n1/packages/$id/lines/x'),
-      );
+      expect(http.bodies['PUT /api/v1/deliveries/n1/packages/$id/lines/x'], {
+        'quantity': '1',
+        'expected_quantity': '0',
+      });
+      expect(packed, 1);
+      expect(find.textContaining('1 of 5 pcs packed'), findsOneWidget);
+      expect(find.textContaining('not_found'), findsNothing);
+    });
+
+    testWidgets('goods without their lot or serial number are not packed by '
+        'hand', (tester) async {
+      for (tracking in ['lot', 'serial']) {
+        await _pump(tester, server(), PackScreen(key: UniqueKey(), id: 'n1'));
+        expect(find.textContaining('0 of 5 pcs packed'), findsOneWidget);
+        expect(find.byKey(const ValueKey('pack-rest-x')), findsNothing);
+      }
     });
 
     testWidgets('weight, size and a scanned SSCC', (tester) async {
