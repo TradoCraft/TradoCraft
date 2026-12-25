@@ -1,0 +1,208 @@
+import 'package:decimal/decimal.dart';
+
+import 'model.dart';
+
+/// The demo data of the picking chapter: a small warehouse with three places, three products in it,
+/// and two confirmed orders whose delivery notes wait to be picked. It is made through the API, by
+/// the button of the chapter, so the earlier chapters still start from an empty stock.
+
+/// The warehouse of the demo orders. Its locations get the barcodes `TUT-A-01`, `TUT-A-02` and
+/// `TUT-B-01`, because a barcode is the warehouse and the location unless one is given.
+const tutorialPickWarehouse = 'TUT';
+
+/// The carrier of both delivery notes, to find them by in the wave planner.
+const tutorialPickCarrier = 'Demo Express';
+
+/// The customer references of the two demo orders; the first is packed first.
+const tutorialPickReferences = ['TUT-PICK-1', 'TUT-PICK-2'];
+
+typedef _Goods = ({
+  String product,
+  String name,
+  String price,
+  String location,
+  String zone,
+  int sequence,
+  int stock,
+});
+
+const _rollers = (
+  product: 'TUT-ROLLER',
+  name: 'Conveyor roller 50 mm',
+  price: '18.50',
+  location: 'A-01',
+  zone: 'FRONT',
+  sequence: 10,
+  stock: 2,
+);
+const _bearings = (
+  product: 'TUT-BEARING',
+  name: 'Ball bearing 6204',
+  price: '6.40',
+  location: 'A-02',
+  zone: 'FRONT',
+  sequence: 20,
+  stock: 4,
+);
+const _belts = (
+  product: 'TUT-BELT',
+  name: 'Drive belt 1200 mm',
+  price: '32.00',
+  location: 'B-01',
+  zone: 'BACK',
+  sequence: 30,
+  stock: 3,
+);
+
+/// Who orders what: customers of the demo data, by their codes. Every order takes all there is.
+const List<({String reference, String customer, List<_Goods> goods})> _orders =
+    [
+      (reference: 'TUT-PICK-1', customer: 'C0001', goods: [_rollers]),
+      (reference: 'TUT-PICK-2', customer: 'C0002', goods: [_bearings, _belts]),
+    ];
+
+/// The records of [json], a page or a list.
+List<Map> tutorialRecords(Object? json) {
+  final items = json is Map ? json['items'] : json;
+  return items is List ? items.whereType<Map>().toList() : const [];
+}
+
+/// The demo order with [reference] in a page of orders, unless it was cancelled.
+Map? tutorialPickOrder(Object? json, String reference) => tutorialRecords(json)
+    .where(
+      (o) => o['customer_reference'] == reference && o['status'] != 'cancelled',
+    )
+    .firstOrNull;
+
+/// The delivery note of an order that counts, in the list of its delivery notes.
+Map? tutorialPickNote(Object? json) => tutorialRecords(json)
+    .where(
+      (n) => n['status'] != 'cancelled' && ((n['line_count'] as num?) ?? 0) > 0,
+    )
+    .firstOrNull;
+
+/// Makes the demo data. What is there already is kept, so the button can be pressed again after a
+/// failure, and it goes on where it stopped.
+Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
+  final dio = host.dio;
+  Future<Object?> read(String path, [Map<String, Object?>? query]) async =>
+      (await dio.get<Object?>('/api/v1$path', queryParameters: query)).data;
+  Future<Map> post(String path, [Object data = const {}]) async =>
+      (await dio.post<Object?>('/api/v1$path', data: data)).data as Map;
+
+  final products = <String, String>{};
+  final locations = <String, String>{};
+  Future<void> stock() async {
+    if (locations.isNotEmpty) return;
+    final warehouses = tutorialRecords(await read('/inventory/warehouses'));
+    final warehouse =
+        warehouses
+            .where((w) => w['code'] == tutorialPickWarehouse)
+            .firstOrNull ??
+        await post('/inventory/warehouses', {
+          'code': tutorialPickWarehouse,
+          'name': 'Spare parts',
+        });
+    for (final o in _orders) {
+      for (final g in o.goods) {
+        final product =
+            tutorialRecords(
+              await read('/products', {'q': g.product, 'limit': 20}),
+            ).where((p) => p['code'] == g.product).firstOrNull ??
+            await post('/products', {
+              'code': g.product,
+              'name': g.name,
+              'product_type': 'purchased',
+              'vat_rate': '21',
+              // The price is given per order, so that no price zone needs one.
+              'price_on_request': true,
+            });
+        final location =
+            tutorialRecords(warehouse['locations'])
+                .where((l) => l['code'] == g.location)
+                .firstOrNull ??
+            await post('/inventory/locations', {
+              'warehouse_id': warehouse['id'],
+              'code': g.location,
+              'zone': g.zone,
+              'pick_sequence': g.sequence,
+            });
+        // The place gets its stock once: the server knows a receipt by its id.
+        await post('/inventory/receipts', {
+          'id': location['id'],
+          'location_id': location['id'],
+          'product_id': product['id'],
+          'quantity': '${g.stock}',
+          'unit_cost': (Decimal.parse(g.price) * Decimal.parse('0.5'))
+              .toString(),
+        });
+        products[g.product] = '${product['id']}';
+        locations[g.product] = '${location['id']}';
+      }
+    }
+  }
+
+  final values = <String, String>{};
+  for (final (i, o) in _orders.indexed) {
+    var id = tutorialPickOrder(
+      await read('/orders', {'q': o.reference, 'limit': 20}),
+      o.reference,
+    )?['id'];
+    var note = id == null
+        ? null
+        : tutorialPickNote(await read('/orders/$id/deliveries'));
+    if (note == null) {
+      await stock();
+      if (id == null) {
+        final customer = tutorialRecords(
+          await read('/customers', {'q': o.customer, 'limit': 20}),
+        ).where((c) => c['code'] == o.customer).firstOrNull;
+        if (customer == null) {
+          throw StateError(
+            'Customer ${o.customer} of the demo data is missing.',
+          );
+        }
+        final quotation = await post('/quotations', {
+          'customer_id': customer['id'],
+          'lines': [
+            for (final g in o.goods)
+              {
+                'product_id': products[g.product],
+                'quantity': '${g.stock}',
+                'unit_price': g.price,
+              },
+          ],
+        });
+        await post('/quotations/${quotation['id']}/send');
+        final made = await post('/quotations/${quotation['id']}/convert', {
+          'customer_reference': o.reference,
+        });
+        id = (made['order'] as Map)['id'];
+      }
+      var order = await read('/orders/$id') as Map;
+      if ((order['order'] as Map)['status'] == 'draft') {
+        order = await post('/orders/$id/send');
+      }
+      if ((order['order'] as Map)['status'] == 'sent') {
+        order = await post('/orders/$id/confirm');
+      }
+      for (final line in tutorialRecords(order['lines'])) {
+        final code = products.entries
+            .where((p) => p.value == line['product_id'])
+            .firstOrNull
+            ?.key;
+        if (code == null) continue;
+        await dio.put<Object?>(
+          '/api/v1/inventory/order-lines/${line['id']}/reservation',
+          data: {'quantity': line['quantity'], 'location_id': locations[code]},
+        );
+      }
+      note = await post('/orders/$id/deliveries', {
+        'carrier': tutorialPickCarrier,
+      });
+    }
+    values['pickOrder${i + 1}Id'] = '$id';
+    values['pickNote${i + 1}Id'] = '${note['id']}';
+  }
+  return values;
+}

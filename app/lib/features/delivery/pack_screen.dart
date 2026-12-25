@@ -18,6 +18,7 @@ import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
+import '../tutorial/targets.dart';
 import 'pick_pack_repository.dart';
 
 /// Packing a delivery note (ADR 0144): scan its goods into packages, give those a weight, a size
@@ -429,11 +430,14 @@ class _PackScreenState extends ConsumerState<PackScreen> {
                     onPressed: _busy ? null : () => _labels(packageId: p.id),
                   ),
                   if (canPack) ...[
-                    IconButton(
-                      key: ValueKey('package-edit-${p.id}'),
-                      tooltip: l.edit,
-                      icon: const Icon(AppIcons.edit),
-                      onPressed: _busy ? null : () => _edit(p),
+                    TutorialTarget(
+                      id: 'package-edit',
+                      child: IconButton(
+                        key: ValueKey('package-edit-${p.id}'),
+                        tooltip: l.edit,
+                        icon: const Icon(AppIcons.edit),
+                        onPressed: _busy ? null : () => _edit(p),
+                      ),
                     ),
                     IconButton(
                       key: ValueKey('package-remove-${p.id}'),
@@ -586,12 +590,15 @@ class _PackScreenState extends ConsumerState<PackScreen> {
             label: Text(l.whNewPackage),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const ValueKey('pack-ship'),
-            style: big,
-            onPressed: _busy || !canShip ? null : _ship,
-            icon: const Icon(AppIcons.outbox),
-            label: Text(l.deliveryShip),
+          TutorialTarget(
+            id: 'pack-ship',
+            child: FilledButton.icon(
+              key: const ValueKey('pack-ship'),
+              style: big,
+              onPressed: _busy || !canShip ? null : _ship,
+              icon: const Icon(AppIcons.outbox),
+              label: Text(l.deliveryShip),
+            ),
           ),
         ],
       ],
@@ -605,16 +612,19 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           ),
           actions: [
             if (p.packages.isNotEmpty) ...[
-              IconButton(
-                key: const ValueKey('packing-slips'),
-                tooltip: l.whPackingSlips,
-                icon: const Icon(AppIcons.pictureAsPdf),
-                onPressed: _busy
-                    ? null
-                    : () => _export(
-                        'packing',
-                        () => _repo.packingSlips(widget.id),
-                      ),
+              TutorialTarget(
+                id: 'packing-slips',
+                child: IconButton(
+                  key: const ValueKey('packing-slips'),
+                  tooltip: l.whPackingSlips,
+                  icon: const Icon(AppIcons.pictureAsPdf),
+                  onPressed: _busy
+                      ? null
+                      : () => _export(
+                          'packing',
+                          () => _repo.packingSlips(widget.id),
+                        ),
+                ),
               ),
               IconButton(
                 key: const ValueKey('package-labels'),
@@ -639,10 +649,13 @@ class _PackScreenState extends ConsumerState<PackScreen> {
               ),
               if (canPack) ...[
                 const SizedBox(height: 12),
-                ScanField(
-                  label: l.whPackingInto(_package?.position ?? 1),
-                  message: _message?.error == false ? _message!.text : null,
-                  error: _message?.error == true ? _message!.text : null,
+                TutorialTarget(
+                  id: 'pack-scan',
+                  child: ScanField(
+                    label: l.whPackingInto(_package?.position ?? 1),
+                    message: _message?.error == false ? _message!.text : null,
+                    error: _message?.error == true ? _message!.text : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -811,10 +824,13 @@ class _PackageDialogState extends State<_PackageDialog> {
             onPressed: () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('package-save'),
-            onPressed: _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'package-save',
+            child: FilledButton(
+              key: const ValueKey('package-save'),
+              onPressed: _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),
@@ -883,13 +899,16 @@ class _ShipDialogState extends State<_ShipDialog> {
             onPressed: () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('ship-confirm'),
-            onPressed: () => Navigator.pop(context, (
-              carrier: _carrier.text.trim(),
-              tracking: _tracking.text.trim(),
-            )),
-            child: Text(l.deliveryShip),
+          TutorialTarget(
+            id: 'pack-ship-confirm',
+            child: FilledButton(
+              key: const ValueKey('ship-confirm'),
+              onPressed: () => Navigator.pop(context, (
+                carrier: _carrier.text.trim(),
+                tracking: _tracking.text.trim(),
+              )),
+              child: Text(l.deliveryShip),
+            ),
           ),
         ],
       ),

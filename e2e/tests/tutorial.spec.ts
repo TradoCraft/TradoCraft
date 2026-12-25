@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickLaterMonth, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -645,7 +645,7 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
   await page.context().storageState({ path: browserState(), indexedDB: true });
 });
 
-test('the tutorial from chapter 15: delivering, the books, paying and the figures', async ({ browser, request }) => {
+test('the tutorial from chapter 15: delivering, the books, paying, the figures and picking', async ({ browser, request }) => {
   test.skip(!fs.existsSync(browserState()), 'goes on where the test of the first chapters ends');
   const context = await browser.newContext({ storageState: browserState() });
   const page = await context.newPage();
@@ -810,6 +810,85 @@ test('the tutorial from chapter 15: delivering, the books, paying and the figure
     await expectStep(page, 'figures', 'done');
     await next(page);
     await expect(page.getByText('Chapter Reading the figures complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 20: picking, packing and shipping', async () => {
+    await expectStep(page, 'picking', 'orders');
+    await page.getByRole('button', { name: 'Prepare two orders' }).click();
+    await expectStep(page, 'picking', 'plan');
+    await railTo(page, 'Deliveries');
+    await page.getByRole('button', { name: 'Pick lists', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan picking', exact: true }).click();
+    await typeInto(field(page, 'Carrier'), 'Demo Express');
+    await page.keyboard.press('Enter');
+    const candidates = await (await request.get(`${api}/pick-lists/candidates`, { headers })).json();
+    expect(candidates).toHaveLength(2);
+    for (const c of candidates) {
+      expect(c).toMatchObject({ carrier: 'Demo Express', warehouses: ['TUT'] });
+      await page.getByRole('checkbox', { name: `Select ${c.delivery_note_number}` }).click();
+    }
+    await page.getByRole('button', { name: 'Make pick lists (2)', exact: true }).click();
+    const made = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/pick-lists'));
+    await page.getByRole('button', { name: 'Make pick lists', exact: true }).last().click();
+    const [list] = await (await made).json();
+    await expectStep(page, 'picking', 'open');
+    await page.getByRole('button', { name: list.number }).click();
+    await expectStep(page, 'picking', 'place');
+    await scan(page, 'Scan location TUT/A-01', 'TUT-A-01');
+    await expectStep(page, 'picking', 'goods');
+    await scan(page, 'Scan TUT-ROLLER', 'TUT-ROLLER');
+    await seen(page, '1 of 2 pcs scanned');
+    await scan(page, 'Scan TUT-ROLLER', 'TUT-ROLLER');
+    await expectStep(page, 'picking', 'button');
+    await page.getByRole('button', { name: '4 pcs picked', exact: true }).click();
+    await expectStep(page, 'picking', 'short');
+    await page.getByRole('button', { name: 'Less found', exact: true }).click();
+    await typeInto(field(page, 'How much did you pick?'), '2');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expectStep(page, 'picking', 'pack');
+    await dump(page, 'picking-done');
+    const order = async (ref: string) =>
+      (await (await request.get(`${api}/orders`, { headers, params: { q: ref } })).json()).items[0];
+    const note = async (ref: string) =>
+      (await (await request.get(`${api}/orders/${(await order(ref)).id}/deliveries`, { headers })).json())[0];
+    await page.getByRole('button', { name: `Pack ${(await note('TUT-PICK-1')).number}` }).click();
+    await scan(page, 'Scan into package 1', 'TUT-ROLLER');
+    await seen(page, '1 of 2 pcs packed');
+    await scan(page, 'Scan into package 1', 'TUT-ROLLER');
+    await expectStep(page, 'picking', 'weight');
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await typeInto(field(page, 'Weight (kg)'), '3.5');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'picking', 'papers');
+    await dump(page, 'picking-packed');
+    await next(page);
+    await expectStep(page, 'picking', 'ship');
+    await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    await typeInto(field(page, 'Tracking number'), 'DEMO-0001');
+    await page.getByRole('button', { name: 'Ship', exact: true }).last().click();
+    await expectStep(page, 'picking', 'second');
+    await takeMeThere(page);
+    await seen(page, '0 of 4 pcs packed');
+    await scan(page, 'Scan into package 1', 'TUT-BELT');
+    await seen(page, '1 of 2 pcs packed');
+    for (const done of ['4 of 4 pcs packed', '2 of 2 pcs packed']) {
+      await page.getByRole('button', { name: 'Rest in package 1', exact: true }).first().click();
+      await seen(page, done);
+    }
+    await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    await page.getByRole('button', { name: 'Ship', exact: true }).last().click();
+    await expectStep(page, 'picking', 'rest');
+    await takeMeThere(page);
+    await expect(page.getByRole('button', { name: 'New delivery' })).toBeVisible();
+    await dump(page, 'picking-rest');
+    expect(await order('TUT-PICK-1')).toMatchObject({ status: 'shipped' });
+    expect(await order('TUT-PICK-2')).toMatchObject({ status: 'partially_shipped' });
+    expect(await note('TUT-PICK-1')).toMatchObject({ status: 'shipped', tracking_number: 'DEMO-0001', carrier: 'Demo Express' });
+    await next(page);
+    await expectStep(page, 'picking', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Picking, packing and shipping complete', { exact: true }).first()).toBeVisible();
   });
   await context.close();
 });

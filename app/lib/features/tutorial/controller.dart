@@ -790,6 +790,9 @@ class TutorialController extends Notifier<TutorialState> {
     if (missionId == 'bank' && s.id == 'statement') {
       ref.invalidate(bankStatementsProvider);
     }
+    if (missionId == 'picking' && s.id == 'orders') {
+      ref.invalidate(warehousesProvider);
+    }
     if (assist != null) {
       if (missionId == 'prices' && s.id == 'zone') {
         ref.invalidate(priceZonesProvider);

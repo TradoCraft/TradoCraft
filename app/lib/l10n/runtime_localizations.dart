@@ -11526,6 +11526,132 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutFiguresDoneBody => _m('tutFiguresDoneBody', const {}) ?? this.base.tutFiguresDoneBody;
 
   @override
+  String get tutPickingTitle => _m('tutPickingTitle', const {}) ?? this.base.tutPickingTitle;
+
+  @override
+  String get tutPickingSummary => _m('tutPickingSummary', const {}) ?? this.base.tutPickingSummary;
+
+  @override
+  String get tutPickingOrdersTitle => _m('tutPickingOrdersTitle', const {}) ?? this.base.tutPickingOrdersTitle;
+
+  @override
+  String get tutPickingOrdersBody => _m('tutPickingOrdersBody', const {}) ?? this.base.tutPickingOrdersBody;
+
+  @override
+  String get tutPickingOrdersHint => _m('tutPickingOrdersHint', const {}) ?? this.base.tutPickingOrdersHint;
+
+  @override
+  String get tutPickingOrdersAction => _m('tutPickingOrdersAction', const {}) ?? this.base.tutPickingOrdersAction;
+
+  @override
+  String get tutPickingPlanTitle => _m('tutPickingPlanTitle', const {}) ?? this.base.tutPickingPlanTitle;
+
+  @override
+  String get tutPickingPlanBody => _m('tutPickingPlanBody', const {}) ?? this.base.tutPickingPlanBody;
+
+  @override
+  String get tutPickingPlanHint => _m('tutPickingPlanHint', const {}) ?? this.base.tutPickingPlanHint;
+
+  @override
+  String get tutPickingOpenTitle => _m('tutPickingOpenTitle', const {}) ?? this.base.tutPickingOpenTitle;
+
+  @override
+  String get tutPickingOpenBody => _m('tutPickingOpenBody', const {}) ?? this.base.tutPickingOpenBody;
+
+  @override
+  String get tutPickingPlaceTitle => _m('tutPickingPlaceTitle', const {}) ?? this.base.tutPickingPlaceTitle;
+
+  @override
+  String get tutPickingPlaceBody => _m('tutPickingPlaceBody', const {}) ?? this.base.tutPickingPlaceBody;
+
+  @override
+  String get tutPickingPlaceHint => _m('tutPickingPlaceHint', const {}) ?? this.base.tutPickingPlaceHint;
+
+  @override
+  String get tutPickingGoodsTitle => _m('tutPickingGoodsTitle', const {}) ?? this.base.tutPickingGoodsTitle;
+
+  @override
+  String get tutPickingGoodsBody => _m('tutPickingGoodsBody', const {}) ?? this.base.tutPickingGoodsBody;
+
+  @override
+  String get tutPickingGoodsHint => _m('tutPickingGoodsHint', const {}) ?? this.base.tutPickingGoodsHint;
+
+  @override
+  String get tutPickingButtonTitle => _m('tutPickingButtonTitle', const {}) ?? this.base.tutPickingButtonTitle;
+
+  @override
+  String get tutPickingButtonBody => _m('tutPickingButtonBody', const {}) ?? this.base.tutPickingButtonBody;
+
+  @override
+  String get tutPickingButtonHint => _m('tutPickingButtonHint', const {}) ?? this.base.tutPickingButtonHint;
+
+  @override
+  String get tutPickingShortTitle => _m('tutPickingShortTitle', const {}) ?? this.base.tutPickingShortTitle;
+
+  @override
+  String get tutPickingShortBody => _m('tutPickingShortBody', const {}) ?? this.base.tutPickingShortBody;
+
+  @override
+  String get tutPickingShortHint => _m('tutPickingShortHint', const {}) ?? this.base.tutPickingShortHint;
+
+  @override
+  String get tutPickingPackTitle => _m('tutPickingPackTitle', const {}) ?? this.base.tutPickingPackTitle;
+
+  @override
+  String get tutPickingPackBody => _m('tutPickingPackBody', const {}) ?? this.base.tutPickingPackBody;
+
+  @override
+  String get tutPickingPackHint => _m('tutPickingPackHint', const {}) ?? this.base.tutPickingPackHint;
+
+  @override
+  String get tutPickingWeightTitle => _m('tutPickingWeightTitle', const {}) ?? this.base.tutPickingWeightTitle;
+
+  @override
+  String get tutPickingWeightBody => _m('tutPickingWeightBody', const {}) ?? this.base.tutPickingWeightBody;
+
+  @override
+  String get tutPickingWeightHint => _m('tutPickingWeightHint', const {}) ?? this.base.tutPickingWeightHint;
+
+  @override
+  String get tutPickingPapersTitle => _m('tutPickingPapersTitle', const {}) ?? this.base.tutPickingPapersTitle;
+
+  @override
+  String get tutPickingPapersBody => _m('tutPickingPapersBody', const {}) ?? this.base.tutPickingPapersBody;
+
+  @override
+  String get tutPickingShipTitle => _m('tutPickingShipTitle', const {}) ?? this.base.tutPickingShipTitle;
+
+  @override
+  String get tutPickingShipBody => _m('tutPickingShipBody', const {}) ?? this.base.tutPickingShipBody;
+
+  @override
+  String get tutPickingShipHint => _m('tutPickingShipHint', const {}) ?? this.base.tutPickingShipHint;
+
+  @override
+  String get tutPickingSecondTitle => _m('tutPickingSecondTitle', const {}) ?? this.base.tutPickingSecondTitle;
+
+  @override
+  String get tutPickingSecondBody => _m('tutPickingSecondBody', const {}) ?? this.base.tutPickingSecondBody;
+
+  @override
+  String get tutPickingSecondHint => _m('tutPickingSecondHint', const {}) ?? this.base.tutPickingSecondHint;
+
+  @override
+  String get tutPickingRestTitle => _m('tutPickingRestTitle', const {}) ?? this.base.tutPickingRestTitle;
+
+  @override
+  String get tutPickingRestBody => _m('tutPickingRestBody', const {}) ?? this.base.tutPickingRestBody;
+
+  @override
+  String get tutPickingRestHint => _m('tutPickingRestHint', const {}) ?? this.base.tutPickingRestHint;
+
+  @override
+  String get tutPickingDoneTitle => _m('tutPickingDoneTitle', const {}) ?? this.base.tutPickingDoneTitle;
+
+  @override
+  String get tutPickingDoneBody => _m('tutPickingDoneBody', const {}) ?? this.base.tutPickingDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -18979,6 +19105,48 @@ const runtimeMessageKeys = <String>[
   'tutFiguresAgedHint',
   'tutFiguresDoneTitle',
   'tutFiguresDoneBody',
+  'tutPickingTitle',
+  'tutPickingSummary',
+  'tutPickingOrdersTitle',
+  'tutPickingOrdersBody',
+  'tutPickingOrdersHint',
+  'tutPickingOrdersAction',
+  'tutPickingPlanTitle',
+  'tutPickingPlanBody',
+  'tutPickingPlanHint',
+  'tutPickingOpenTitle',
+  'tutPickingOpenBody',
+  'tutPickingPlaceTitle',
+  'tutPickingPlaceBody',
+  'tutPickingPlaceHint',
+  'tutPickingGoodsTitle',
+  'tutPickingGoodsBody',
+  'tutPickingGoodsHint',
+  'tutPickingButtonTitle',
+  'tutPickingButtonBody',
+  'tutPickingButtonHint',
+  'tutPickingShortTitle',
+  'tutPickingShortBody',
+  'tutPickingShortHint',
+  'tutPickingPackTitle',
+  'tutPickingPackBody',
+  'tutPickingPackHint',
+  'tutPickingWeightTitle',
+  'tutPickingWeightBody',
+  'tutPickingWeightHint',
+  'tutPickingPapersTitle',
+  'tutPickingPapersBody',
+  'tutPickingShipTitle',
+  'tutPickingShipBody',
+  'tutPickingShipHint',
+  'tutPickingSecondTitle',
+  'tutPickingSecondBody',
+  'tutPickingSecondHint',
+  'tutPickingRestTitle',
+  'tutPickingRestBody',
+  'tutPickingRestHint',
+  'tutPickingDoneTitle',
+  'tutPickingDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

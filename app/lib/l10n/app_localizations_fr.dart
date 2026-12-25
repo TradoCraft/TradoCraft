@@ -12732,7 +12732,159 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFiguresDoneBody =>
-      'Le compte de résultats montre ce que vous avez gagné, le bilan où vous en êtes, et le flux de trésorerie où est allé l\'argent. PDF ou Excel donne le même rapport sous forme de fichier, par exemple pour votre comptable. Du premier e-mail de Maya aux chiffres de l\'entreprise : voilà toute l\'histoire.';
+      'Le compte de résultats montre ce que vous avez gagné, le bilan où vous en êtes, et le flux de trésorerie où est allé l\'argent. PDF ou Excel donne le même rapport sous forme de fichier, par exemple pour votre comptable. Du premier e-mail de Maya aux chiffres de l\'entreprise : voilà toute l\'histoire d\'une commande. Dans le dernier chapitre, vous retournez à l\'entrepôt, un jour plus chargé.';
+
+  @override
+  String get tutPickingTitle => 'Prélever, emballer et expédier';
+
+  @override
+  String get tutPickingSummary =>
+      'Casquette : entrepôt. Prélevez les articles de deux commandes en une seule tournée, emballez-les et expédiez-les.';
+
+  @override
+  String get tutPickingOrdersTitle => 'Deux commandes à la fois';
+
+  @override
+  String get tutPickingOrdersBody =>
+      'Au chapitre 15, vous avez expédié une commande directement. Dans un entrepôt chargé, vous prélevez les articles de plusieurs commandes en une seule tournée. Le bouton ci-dessous prépare deux commandes de pièces : des rouleaux pour Alpha Installaties, des roulements et des courroies pour Bêta Industrie.';
+
+  @override
+  String get tutPickingOrdersHint =>
+      'Le bouton crée l\'entrepôt TUT avec trois emplacements, y met les pièces et les réserve pour deux commandes confirmées. Chaque commande reçoit une livraison avec le transporteur Demo Express.';
+
+  @override
+  String get tutPickingOrdersAction => 'Préparer deux commandes';
+
+  @override
+  String get tutPickingPlanTitle => 'Planifiez la tournée';
+
+  @override
+  String get tutPickingPlanBody =>
+      'Ouvrez Livraisons, appuyez sur Listes de prélèvement, puis sur Planifier le prélèvement. Sélectionnez les deux livraisons de Demo Express, appuyez sur Créer les listes, puis encore une fois dans la fenêtre. Laissez Une liste par zone désactivé.';
+
+  @override
+  String get tutPickingPlanHint =>
+      'Il vous faut une seule liste avec les deux livraisons. Vous en avez créé une autre ? Ouvrez-la, appuyez sur Clôturer la liste et planifiez à nouveau.';
+
+  @override
+  String get tutPickingOpenTitle => 'Ouvrez la liste de prélèvement';
+
+  @override
+  String get tutPickingOpenBody =>
+      'Ouvrez la nouvelle liste. Elle montre un prélèvement à la fois, dans l\'ordre du parcours : d\'abord A-01, puis A-02, puis B-01. Sur un téléphone ou un terminal portable, l\'écran est le même.';
+
+  @override
+  String get tutPickingPlaceTitle => 'Scannez l\'emplacement';
+
+  @override
+  String get tutPickingPlaceBody =>
+      'Vous êtes devant A-01. Scannez son étiquette, pour que TradoCraft sache que vous êtes au bon endroit. Pas de scanner ? Tapez TUT-A-01 dans le champ de scan et appuyez sur Entrée.';
+
+  @override
+  String get tutPickingPlaceHint =>
+      'Un scanner fait exactement la même chose : il tape le code et appuie sur Entrée. Si vous scannez un autre emplacement, l\'écran le dit.';
+
+  @override
+  String get tutPickingGoodsTitle => 'Scannez les articles';
+
+  @override
+  String get tutPickingGoodsBody =>
+      'Prenez deux rouleaux et scannez-les tous les deux : tapez TUT-ROLLER et appuyez sur Entrée, deux fois. Après le second, le prélèvement est confirmé et le suivant apparaît.';
+
+  @override
+  String get tutPickingGoodsHint =>
+      'Chaque scan compte une pièce. Un mauvais produit est refusé : il ne finit donc jamais dans le carton.';
+
+  @override
+  String get tutPickingButtonTitle => 'Ou utilisez le bouton';
+
+  @override
+  String get tutPickingButtonBody =>
+      'L\'étiquette des roulements en A-02 est abîmée. Cela arrive. Comptez quatre roulements et appuyez sur le grand bouton qui les indique comme prélevés.';
+
+  @override
+  String get tutPickingButtonHint =>
+      'Tout peut se faire sans scanner. Un scan est plus sûr, car il vérifie l\'emplacement et le produit.';
+
+  @override
+  String get tutPickingShortTitle => 'Il manque une courroie';
+
+  @override
+  String get tutPickingShortBody =>
+      'En B-01, vous devez prendre trois courroies, mais il n\'y en a que deux. Appuyez sur Moins trouvé, indiquez 2, laissez Pas assez sur place et Livrer plus tard, et appuyez sur Confirmer.';
+
+  @override
+  String get tutPickingShortHint =>
+      'Avec Chercher ailleurs, TradoCraft cherche la courroie manquante à un autre emplacement et l\'ajoute à votre tournée. Ces courroies ne se trouvent qu\'à un seul emplacement.';
+
+  @override
+  String get tutPickingPackTitle => 'Emballez la première livraison';
+
+  @override
+  String get tutPickingPackBody =>
+      'Tous les articles sont sur votre chariot. Appuyez sur Emballer pour la livraison d\'Alpha Installaties, celle des rouleaux. Scannez TUT-ROLLER, ou appuyez sur Le reste dans le colis 1, jusqu\'à ce que les deux rouleaux soient emballés.';
+
+  @override
+  String get tutPickingPackHint =>
+      'Le premier scan crée le colis 1. Pour un deuxième carton, appuyez sur Nouveau colis. M\'y emmener ouvre la bonne livraison.';
+
+  @override
+  String get tutPickingWeightTitle => 'Pesez le colis';
+
+  @override
+  String get tutPickingWeightBody =>
+      'Appuyez sur Modifier au colis 1, indiquez le poids, par exemple 3,5 kg, et enregistrez.';
+
+  @override
+  String get tutPickingWeightHint =>
+      'Le transporteur demande souvent le poids et les dimensions. Le SSCC est un numéro qui identifie un colis dans le monde entier. Vous pouvez le laisser vide.';
+
+  @override
+  String get tutPickingPapersTitle => 'Les papiers';
+
+  @override
+  String get tutPickingPapersBody =>
+      'En haut à droite, vous créez les listes de colisage et les étiquettes de colis en PDF. La liste va dans le carton et l\'étiquette dessus. Jetez-y un œil si vous voulez, puis appuyez sur Suivant.';
+
+  @override
+  String get tutPickingShipTitle => 'Expédiez';
+
+  @override
+  String get tutPickingShipBody =>
+      'Tout est emballé. Appuyez sur Expédier, indiquez le numéro de suivi du transporteur, par exemple DEMO-0001, et appuyez encore sur Expédier. Les rouleaux quittent maintenant le stock.';
+
+  @override
+  String get tutPickingShipHint =>
+      'Expédier reste désactivé tant qu\'un article n\'est pas emballé ou qu\'un colis est vide.';
+
+  @override
+  String get tutPickingSecondTitle => 'À vous, tout seul';
+
+  @override
+  String get tutPickingSecondBody =>
+      'Faites de même pour Bêta Industrie : emballez les quatre roulements et les deux courroies, et expédiez la livraison. M\'y emmener l\'ouvre.';
+
+  @override
+  String get tutPickingSecondHint =>
+      'Scannez TUT-BEARING et TUT-BELT, ou utilisez le bouton qui met le reste dans le colis 1. Les deux produits peuvent aller dans un même colis.';
+
+  @override
+  String get tutPickingRestTitle => 'La troisième courroie';
+
+  @override
+  String get tutPickingRestBody =>
+      'Ouvrez la commande de Bêta Industrie. Elle est partiellement expédiée : il manque encore une courroie. Quand vous l\'aurez, Nouvelle livraison planifie le reste. Rien n\'est à ressaisir. Appuyez sur Suivant.';
+
+  @override
+  String get tutPickingRestHint =>
+      'Le stock compte encore la courroie manquante en B-01, car un prélèvement incomplet ne corrige pas le stock. Comptez l\'emplacement pour le rectifier.';
+
+  @override
+  String get tutPickingDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutPickingDoneBody =>
+      'Une tournée pour plusieurs commandes, un contrôle à chaque scan, un motif quand il manque quelque chose, et une livraison qui contient ce qui était vraiment dans le carton. Le reste demeure sur la commande jusqu\'à sa livraison.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
