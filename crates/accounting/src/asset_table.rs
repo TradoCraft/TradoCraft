@@ -55,17 +55,25 @@ pub(crate) async fn load(
 ) -> AppResult<Vec<AssetYear>> {
     Ok(sqlx::query_as(
         "WITH moves AS (
-             -- An asset without an entry of its own was on its account from the start.
-             SELECT a.id AS asset_id, COALESCE(e.entry_date, a.start_date) AS day,
-                    a.value AS added, 0::numeric AS gone, 0::numeric AS depreciation,
-                    0::numeric AS depreciated_gone
-               FROM accounting.assets a
-               LEFT JOIN accounting.journal_entries e
-                 ON e.company_id = a.company_id AND e.id = a.acquisition_entry_id
-              WHERE a.company_id = $1
+             -- What moved to the account of the asset, each time it was activated, and back when it
+             -- went back to draft.
+             SELECT o.source_id AS asset_id, e.entry_date AS day,
+                    CASE WHEN e.id = o.id THEN t.total ELSE -t.total END AS added,
+                    0::numeric AS gone, 0::numeric AS depreciation, 0::numeric AS depreciated_gone
+               FROM accounting.journal_entries o
+               JOIN accounting.journal_entries e
+                 ON e.company_id = o.company_id AND (e.id = o.id OR e.reversed_of = o.id)
+               CROSS JOIN LATERAL (SELECT sum(l.debit) AS total FROM accounting.journal_lines l
+                                    WHERE l.company_id = o.company_id AND l.entry_id = o.id) t
+              WHERE o.company_id = $1 AND o.source_type = 'asset'
+                AND o.purpose LIKE 'acquisition %'
+             UNION ALL
+             -- An asset without such an entry was on its account from the start.
+             SELECT id, start_date, value, 0, 0, 0 FROM accounting.assets
+              WHERE company_id = $1 AND status <> 'draft' AND acquisition_entry_id IS NULL
              UNION ALL
              SELECT id, prior_until, 0, 0, prior_depreciation, 0 FROM accounting.assets
-              WHERE company_id = $1 AND prior_until IS NOT NULL
+              WHERE company_id = $1 AND status <> 'draft' AND prior_until IS NOT NULL
              UNION ALL
              SELECT x.asset_id, e.entry_date, 0, 0, m.sign * x.amount, 0
                FROM accounting.asset_depreciations x
@@ -77,7 +85,7 @@ pub(crate) async fn load(
                FROM accounting.asset_disposals d
                CROSS JOIN LATERAL (VALUES (d.entry_id, 1), (d.undone_entry_id, -1)) m (entry_id, sign)
                JOIN accounting.journal_entries e ON e.company_id = d.company_id AND e.id = m.entry_id
-              WHERE d.company_id = $1
+              WHERE d.company_id = $1 AND d.asset_id IS NOT NULL
          ), sums AS (
              SELECT asset_id,
                     COALESCE(sum(added - gone) FILTER (WHERE day < $2), 0) AS cost_opening,
@@ -95,8 +103,7 @@ pub(crate) async fn load(
            FROM sums s
            JOIN accounting.assets a ON a.company_id = $1 AND a.id = s.asset_id
            JOIN accounting.asset_categories c ON c.company_id = a.company_id AND c.id = a.category_id
-          WHERE a.status <> 'draft'
-            AND (s.cost_opening <> 0 OR s.cost_added <> 0 OR s.cost_gone <> 0
+          WHERE (s.cost_opening <> 0 OR s.cost_added <> 0 OR s.cost_gone <> 0
                  OR s.depreciated_opening <> 0 OR s.depreciation <> 0 OR s.depreciated_gone <> 0)
           ORDER BY c.name, a.number LIMIT $4",
     )
@@ -108,8 +115,8 @@ pub(crate) async fn load(
     .await?)
 }
 
-/// The accounts of these assets whose balance at the end of a day is not what the assets add up to:
-/// (code and name, by the assets, in the ledger), debit less credit.
+/// The accounts of the assets and their categories whose balance at the end of a day is not what the
+/// assets add up to: (code and name, by the assets, in the ledger), debit less credit.
 pub(crate) async fn differences(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -122,25 +129,32 @@ pub(crate) async fn differences(
         *expected.entry(a.asset_account_id).or_default() += amounts[3];
         *expected.entry(a.depreciation_account_id).or_default() -= amounts[7];
     }
-    let ids: Vec<Uuid> = expected.keys().copied().collect();
+    // Also the accounts without an asset in the table: something can be booked on them.
     let rows: Vec<(Uuid, String, Decimal)> = sqlx::query_as(
         "SELECT a.id, a.code || ' ' || a.name, COALESCE(sum(b.debit - b.credit), 0)
            FROM accounting.accounts a
            LEFT JOIN (accounting.account_balances b
                       JOIN accounting.fiscal_periods p
-                        ON p.company_id = b.company_id AND p.id = b.period_id AND p.end_date <= $3)
+                        ON p.company_id = b.company_id AND p.id = b.period_id AND p.end_date <= $2)
              ON b.company_id = a.company_id AND b.account_id = a.id
-          WHERE a.company_id = $1 AND a.id = ANY($2)
+          WHERE a.company_id = $1 AND a.id IN (
+                SELECT asset_account_id FROM accounting.assets WHERE company_id = $1
+                UNION SELECT depreciation_account_id FROM accounting.assets WHERE company_id = $1
+                UNION SELECT asset_account_id FROM accounting.asset_categories WHERE company_id = $1
+                UNION SELECT depreciation_account_id FROM accounting.asset_categories
+                       WHERE company_id = $1)
           GROUP BY a.id, a.code, a.name ORDER BY a.code",
     )
     .bind(company_id)
-    .bind(&ids)
     .bind(to)
     .fetch_all(conn)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(id, name, ledger)| (name, expected[&id], ledger))
+        .map(|(id, name, ledger)| {
+            let register = expected.get(&id).copied().unwrap_or_default();
+            (name, register, ledger)
+        })
         .filter(|(_, register, ledger)| register != ledger)
         .collect())
 }

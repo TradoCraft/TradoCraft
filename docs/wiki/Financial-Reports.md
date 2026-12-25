@@ -28,7 +28,7 @@ It shows what your company owns and owes at the end of the last period you picke
 Choose **Cash flow** and the periods. The statement starts with your result and works towards the change in your bank and cash accounts:
 
 - **Operating activities**: customers who have not paid yet and stock you bought take money. Suppliers you have not paid yet leave you money.
-- **Investing activities**: what you bought and sold in fixed assets. The profit on something you sold is taken off the operating activities, because the whole price is here.
+- **Investing activities**: what you bought and sold in fixed assets. The profit on something you sold is taken off the operating activities, because the whole price is here. If your company has its own layout without the two lines for sold assets, that profit stays in the operating activities.
 - **Financing activities**: loans, and capital paid in or out.
 
 The last lines show the cash at the start and at the end. Balances you brought in from another program count as cash at the start.

@@ -43,11 +43,13 @@ class AssetCategoryInput {
   @JsonKey(name: 'expense_account_id')
   final String expenseAccountId;
 
-  /// Where the profit and the loss on a sale or disposal go; needed once there is one.
+  /// Where the profit on a sale goes; needed once there is one.
   @JsonKey(includeIfNull: false,name: 'gain_account_id')
   final String? gainAccountId;
   @JsonKey(name: 'life_months')
   final int lifeMonths;
+
+  /// Where the loss on a sale or disposal goes; needed once there is one.
   @JsonKey(includeIfNull: false,name: 'loss_account_id')
   final String? lossAccountId;
   final DepreciationMethod method;

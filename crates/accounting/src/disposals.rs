@@ -15,8 +15,9 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::assets::{self, Asset, AssetDetail, UndoAssetInput};
-use crate::depreciation::{month_end, PlannedDepreciation};
+use crate::depreciation::PlannedDepreciation;
 use crate::posting::{self, LineInput, Source};
+use crate::statements::snapshot;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -134,7 +135,7 @@ async fn months(
             a.number
         )));
     }
-    if a.prior_until.is_some_and(|until| until > month_end(day)) {
+    if a.prior_until.is_some_and(|until| until > day) {
         return Err(AppError::Validation(format!(
             "the earlier depreciation of {} goes beyond {day}",
             a.number
@@ -158,7 +159,8 @@ pub(crate) async fn preview_asset_disposal(
     Query(p): Query<DisposalParams>,
 ) -> AppResult<Json<DisposalPreview>> {
     user.require(Permission::AccountingRead)?;
-    let mut conn = state.db.acquire().await?;
+    // The asset and its months as they are at one moment.
+    let mut conn = snapshot(&state.db).await?;
     let a = assets::load(&mut conn, user.company_id, id).await?;
     let proceeds = p.proceeds.unwrap_or_default();
     let plan = months(&mut conn, user.company_id, &a, p.disposed_on, proceeds).await?;
@@ -282,8 +284,9 @@ pub(crate) async fn dispose_asset(
     sqlx::query(
         "INSERT INTO accounting.asset_disposals
                 (id, company_id, asset_id, disposed_on, value, depreciated, proceeds,
-                 proceeds_account_id, entry_id, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+                 proceeds_account_id, entry_id, created_by, asset_account_id,
+                 depreciation_account_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(disposal_id)
     .bind(company_id)
@@ -295,6 +298,8 @@ pub(crate) async fn dispose_asset(
     .bind(input.proceeds_account_id)
     .bind(entry_id)
     .bind(user.user_id)
+    .bind(a.asset_account_id)
+    .bind(a.depreciation_account_id)
     .execute(&mut *tx)
     .await?;
     assets::set_status(&mut tx, company_id, id, "disposed").await?;
@@ -396,14 +401,13 @@ pub(crate) async fn totals(
 ) -> AppResult<Totals> {
     type Row = (Uuid, Uuid, Decimal, Decimal, Decimal);
     let rows: Vec<Row> = sqlx::query_as(
-        "SELECT a.asset_account_id, a.depreciation_account_id,
+        "SELECT d.asset_account_id, d.depreciation_account_id,
                 sum(m.sign * d.value), sum(m.sign * d.depreciated), sum(m.sign * d.proceeds)
            FROM accounting.asset_disposals d
-           JOIN accounting.assets a ON a.company_id = d.company_id AND a.id = d.asset_id
            CROSS JOIN LATERAL (VALUES (d.entry_id, 1), (d.undone_entry_id, -1)) m (entry_id, sign)
            JOIN accounting.journal_entries e ON e.company_id = d.company_id AND e.id = m.entry_id
           WHERE d.company_id = $1 AND e.entry_date BETWEEN $2 AND $3
-          GROUP BY a.asset_account_id, a.depreciation_account_id",
+          GROUP BY d.asset_account_id, d.depreciation_account_id",
     )
     .bind(company_id)
     .bind(from)

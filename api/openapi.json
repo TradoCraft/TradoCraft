@@ -53535,7 +53535,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "Where the profit and the loss on a sale or disposal go."
+            "description": "Where the profit on a sale goes."
           },
           "id": {
             "type": "string",
@@ -53550,7 +53550,8 @@
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Where the loss on a sale or disposal goes."
           },
           "method": {
             "$ref": "#/components/schemas/DepreciationMethod"
@@ -53609,7 +53610,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "Where the profit and the loss on a sale or disposal go; needed once there is one."
+            "description": "Where the profit on a sale goes; needed once there is one."
           },
           "life_months": {
             "type": "integer",
@@ -53620,7 +53621,8 @@
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Where the loss on a sale or disposal goes; needed once there is one."
           },
           "method": {
             "$ref": "#/components/schemas/DepreciationMethod"

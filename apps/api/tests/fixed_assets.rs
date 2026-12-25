@@ -1010,9 +1010,98 @@ async fn a_sold_asset_leaves_the_books_with_its_profit(db: PgPool) {
         StatusCode::CONFLICT,
     )
     .await;
+    // The entries that undid the disposal are not reversed by hand either.
+    let undoing: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT undone_entry_id FROM accounting.asset_disposals
+          UNION ALL SELECT undone_entry_id FROM accounting.asset_depreciations
+                     WHERE undone_entry_id IS NOT NULL",
+    )
+    .fetch_all(&l.db)
+    .await
+    .unwrap();
+    assert_eq!(undoing.len(), 5);
+    for entry in undoing {
+        l.post(
+            &format!("/accounting/entries/{entry}/reverse"),
+            json!({}),
+            StatusCode::CONFLICT,
+        )
+        .await;
+    }
     assert_eq!(l.run("12-31").await["posted"], 10);
     let check = l.get("/accounting/integrity").await;
     assert_eq!(check["ok"], json!(true), "{check}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn earlier_reports_stay_as_they_were(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let a = l
+        .asset(json!({ "from_account_id": l.accounts["1000"] }))
+        .await;
+    l.dispose(&a, json!({ "disposed_on": l.day("01-15") }), StatusCode::OK)
+        .await;
+    let statement = format!(
+        "/accounting/reports/statement?kind=cash_flow&to_period=1&fiscal_year_id={}",
+        l.year_id().await
+    );
+    let undo = json!({ "date": l.day("02-10") });
+    for uri in ["undo-disposal", "draft"] {
+        l.post(
+            &format!("/accounting/assets/{a}/{uri}"),
+            undo.clone(),
+            StatusCode::OK,
+        )
+        .await;
+    }
+    // A draft now, but in January it was bought and thrown away.
+    let january = l.table("&to_period=1").await;
+    let row = january.iter().find(|r| r[1] == "Lathe").unwrap();
+    assert_eq!(row[2..6], ["0", "1200", "1200", "0"]);
+    let february = l.table("&from_period=2&to_period=2").await;
+    let row = february.iter().find(|r| r[1] == "Lathe").unwrap();
+    assert_eq!(row[2..6], ["0", "-1200", "-1200", "0"]);
+    assert_eq!(february.last().unwrap()[1], "Total");
+
+    let before = l.get(&statement).await;
+    assert_eq!(amount(&before, "disposal_result"), q("1200"));
+    let (s, _) = l
+        .req(
+            ADMIN,
+            Method::DELETE,
+            &format!("/accounting/assets/{a}"),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(l.get(&statement).await["lines"], before["lines"]);
+
+    // What is booked on the account without an asset is named, also without any asset.
+    let journals = l.get("/accounting/journals").await;
+    let general = journals
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|j| j["kind"] == "general")
+        .unwrap();
+    let entry = l
+        .post(
+            "/accounting/entries",
+            json!({ "journal_id": id(general), "entry_date": l.day("05-01"), "memo": "By hand",
+                    "lines": [{ "account_id": l.accounts["1500"], "debit": "70" },
+                              { "account_id": l.accounts["1000"], "credit": "70" }] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    l.post(
+        &format!("/accounting/entries/{}/post", id(&entry)),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    let table = l.table("&from_period=5").await;
+    let note = &table.last().unwrap()[1];
+    assert!(note.starts_with("1500 Fixed assets"), "{table:?}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -1060,6 +1149,15 @@ async fn a_disposal_that_cannot_be_is_refused(db: PgPool) {
     for body in refused {
         l.dispose(&a, body, StatusCode::UNPROCESSABLE_ENTITY).await;
     }
+    // Depreciated elsewhere until the end of June: it cannot leave in the middle of that month.
+    let brought = l
+        .asset(json!({ "prior_depreciation": "600", "prior_until": l.day("06-30") }))
+        .await;
+    l.dispose(&brought, on("06-15"), StatusCode::UNPROCESSABLE_ENTITY)
+        .await;
+    let gone = l.dispose(&brought, on("06-30"), StatusCode::OK).await;
+    assert_eq!(dec(&gone["disposal"]["book_value"]), q("600"));
+
     // Without an account for losses there is no loss; nothing is left half done.
     let mut category = l.category_input("Machines");
     category["loss_account_id"] = Value::Null;

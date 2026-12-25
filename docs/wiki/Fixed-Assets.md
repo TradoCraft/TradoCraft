@@ -50,6 +50,8 @@ An entry of an asset cannot be reversed from the entry itself.
 3. Fill in the day it left. For a sale, also fill in the price without VAT and the account the sale is booked on, usually the revenue account of that invoice.
 4. Check the profit or loss, then press **Post**.
 
+Is the month it left in closed already? Fill in a later day under **Another date for the entry**. The disposal is booked on that day.
+
 TradoCraft first posts the depreciation up to that day. Then it takes the asset out of your books with the profit or loss.
 
 The category needs an account for profits and one for losses. Someone with `accounting.admin` fills them in under **Asset categories**.
@@ -62,4 +64,4 @@ You cannot sell or dispose of a part of an asset yet.
 
 Open **Accounting > Financial reports**, choose **Depreciation table** and the year, and press **PDF**, **Excel** or **CSV**. It has every asset with its cost, its depreciation and its book value at the end.
 
-If a note below the table says that an account differs from the ledger, something was booked on that account without the asset, or the other way around. Show it to your accountant.
+If a note at the end of the table says that an account differs from the ledger, something was booked on that account without the asset, or the other way around. Show it to your accountant.

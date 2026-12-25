@@ -16,11 +16,16 @@ ALTER TABLE accounting.assets ADD CONSTRAINT assets_status_check
 CREATE TABLE accounting.asset_disposals (
     id                   uuid PRIMARY KEY,
     company_id           uuid NOT NULL REFERENCES core.companies(id),
-    asset_id             uuid NOT NULL,
+    -- Empty once the asset is deleted, which its draft can be after the disposal was undone: the
+    -- entries stay, and the cash flow statement of their periods needs this row.
+    asset_id             uuid,
     disposed_on          date NOT NULL,
     value                numeric(18,2) NOT NULL CHECK (value > 0),
     depreciated          numeric(18,2) NOT NULL CHECK (depreciated >= 0 AND depreciated <= value),
     proceeds             numeric(18,2) NOT NULL CHECK (proceeds >= 0),
+    -- The accounts of the asset at that time; it can get others after it went back to draft.
+    asset_account_id     uuid NOT NULL,
+    depreciation_account_id uuid NOT NULL,
     -- The account the sale was booked on.
     proceeds_account_id  uuid,
     entry_id             uuid NOT NULL,
@@ -31,9 +36,12 @@ CREATE TABLE accounting.asset_disposals (
     undone_at            timestamptz,
     UNIQUE (company_id, id),
     CHECK ((proceeds > 0) = (proceeds_account_id IS NOT NULL)),
+    CHECK (asset_id IS NOT NULL OR undone_at IS NOT NULL),
     CHECK ((undone_at IS NULL) = (undone_entry_id IS NULL)),
     CHECK ((undone_at IS NULL) = (undone_by IS NULL)),
     FOREIGN KEY (company_id, asset_id) REFERENCES accounting.assets (company_id, id),
+    FOREIGN KEY (company_id, asset_account_id) REFERENCES accounting.accounts (company_id, id),
+    FOREIGN KEY (company_id, depreciation_account_id) REFERENCES accounting.accounts (company_id, id),
     FOREIGN KEY (company_id, proceeds_account_id) REFERENCES accounting.accounts (company_id, id),
     FOREIGN KEY (company_id, entry_id) REFERENCES accounting.journal_entries (company_id, id),
     FOREIGN KEY (company_id, undone_entry_id) REFERENCES accounting.journal_entries (company_id, id)

@@ -815,7 +815,7 @@ pub async fn make_file(
     let labels = document_labels(&mut *conn, company_id, &language).await?;
     let l = Labels(labels.clone());
     use FinancialReportName as R;
-    let table = match report {
+    let mut table = match report {
         R::TrialBalance => trial_balance(&mut *conn, company_id, p, &l).await?,
         R::ProfitLoss | R::BalanceSheet | R::CashFlow => {
             statement(&mut *conn, company_id, report.code(), p, &l).await?
@@ -831,6 +831,13 @@ pub async fn make_file(
     }
     let stem = report.code().replace('_', "-");
     if !pdf {
+        // The other notes repeat what the rows show; this one is only there.
+        if report == R::FixedAssets {
+            for note in &table.notes {
+                let cells = vec![CellValue::Empty, text(note)];
+                table.rows.push(Row::new(Style::Plain, 0, cells));
+            }
+        }
         let format = if p.format == FinancialReportFormat::Csv {
             Format::Csv
         } else {

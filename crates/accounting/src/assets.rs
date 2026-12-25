@@ -42,8 +42,9 @@ pub struct AssetCategory {
     pub asset_account_id: Uuid,
     pub depreciation_account_id: Uuid,
     pub expense_account_id: Uuid,
-    /// Where the profit and the loss on a sale or disposal go.
+    /// Where the profit on a sale goes.
     pub gain_account_id: Option<Uuid>,
+    /// Where the loss on a sale or disposal goes.
     pub loss_account_id: Option<Uuid>,
     pub method: DepreciationMethod,
     pub life_months: i32,
@@ -63,8 +64,9 @@ pub struct AssetCategoryInput {
     /// Holds what was depreciated so far.
     pub depreciation_account_id: Uuid,
     pub expense_account_id: Uuid,
-    /// Where the profit and the loss on a sale or disposal go; needed once there is one.
+    /// Where the profit on a sale goes; needed once there is one.
     pub gain_account_id: Option<Uuid>,
+    /// Where the loss on a sale or disposal goes; needed once there is one.
     pub loss_account_id: Option<Uuid>,
     pub method: DepreciationMethod,
     pub life_months: i32,
@@ -1133,14 +1135,16 @@ pub(crate) async fn delete_asset(
         )));
     }
     // Those of a draft were all undone; the entries and their reversals stay in the ledger.
-    for table in ["asset_depreciations", "asset_disposals"] {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "DELETE FROM accounting.{table} WHERE company_id = $1 AND asset_id = $2"
-        )))
-        .bind(user.company_id)
-        .bind(id)
-        .execute(&mut *tx)
-        .await?;
+    for sql in [
+        "DELETE FROM accounting.asset_depreciations WHERE company_id = $1 AND asset_id = $2",
+        "UPDATE accounting.asset_disposals SET asset_id = NULL
+          WHERE company_id = $1 AND asset_id = $2",
+    ] {
+        sqlx::query(sql)
+            .bind(user.company_id)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
     }
     sqlx::query("DELETE FROM accounting.assets WHERE company_id = $1 AND id = $2")
         .bind(user.company_id)
@@ -1378,31 +1382,38 @@ pub(crate) async fn undo_asset_depreciation(
     Ok(Json(made))
 }
 
-/// Refuses to reverse an entry of an asset by hand: the register would not know about it.
+/// Refuses to reverse an entry of an asset by hand, or the entry that undid one: the register would
+/// not know about it.
 pub(crate) async fn refuse_reversal(
     conn: &mut PgConnection,
     company_id: Uuid,
     entry_id: Uuid,
 ) -> AppResult<()> {
-    let number: Option<String> = sqlx::query_scalar(
-        "SELECT a.number FROM accounting.assets a
-          WHERE a.company_id = $1
-            AND (a.acquisition_entry_id = $2
-                 OR EXISTS (SELECT 1 FROM accounting.asset_depreciations x
-                             WHERE x.company_id = a.company_id AND x.asset_id = a.id
-                               AND x.entry_id = $2 AND x.undone_at IS NULL)
-                 OR EXISTS (SELECT 1 FROM accounting.asset_disposals d
-                             WHERE d.company_id = a.company_id AND d.asset_id = a.id
-                               AND d.entry_id = $2 AND d.undone_at IS NULL))",
+    // The number is empty when the asset is deleted.
+    let of_asset: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT a.number
+           FROM accounting.journal_entries e
+           JOIN accounting.journal_entries o
+             ON o.company_id = e.company_id AND o.id = COALESCE(e.reversed_of, e.id)
+           LEFT JOIN accounting.asset_depreciations x
+             ON x.company_id = o.company_id AND x.id = o.source_id AND o.source_type = $4
+           LEFT JOIN accounting.assets a
+             ON a.company_id = o.company_id AND a.id = COALESCE(x.asset_id, o.source_id)
+          WHERE e.company_id = $1 AND e.id = $2 AND o.source_type IN ($3, $4)",
     )
     .bind(company_id)
     .bind(entry_id)
+    .bind(ASSET_SOURCE)
+    .bind(DEPRECIATION_SOURCE)
     .fetch_optional(conn)
     .await?;
-    match number {
-        Some(n) => Err(AppError::Conflict(format!(
+    match of_asset {
+        Some(Some(n)) => Err(AppError::Conflict(format!(
             "the entry belongs to the asset {n}: undo it there"
         ))),
+        Some(None) => Err(AppError::Conflict(
+            "the entry belongs to an asset that is deleted".into(),
+        )),
         None => Ok(()),
     }
 }
