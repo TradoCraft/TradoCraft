@@ -1,4 +1,4 @@
-// Labels for the packages of a delivery note (ADR 0143), one per page. Data comes from data.json
+// Labels for the packages of a delivery note (ADR 0144), one per page. Data comes from data.json
 // (see crates/delivery/src/packing_docs.rs): the label size, the addresses, and per package the
 // widths of the bars and spaces of its symbol, in modules.
 #let d = json("data.json")

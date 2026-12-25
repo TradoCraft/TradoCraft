@@ -11,7 +11,7 @@ import '../../shared/format.dart';
 import '../inventory/inventory_common.dart';
 import 'pick_pack_repository.dart';
 
-/// The wave planner (ADR 0143): choose the planned delivery notes that are picked together, by
+/// The wave planner (ADR 0144): choose the planned delivery notes that are picked together, by
 /// carrier, date and zone, and make their pick lists.
 class WavePage extends ConsumerStatefulWidget {
   const WavePage({super.key});

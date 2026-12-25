@@ -476,7 +476,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     final planned = n.status == 'planned';
     final canWrite = planned && perms.contains('delivery.write');
     final canShip = planned && perms.contains('delivery.ship');
-    // What is being picked from a list, or is in a package already, stays as it is (ADR 0143).
+    // What is being picked from a list, or is in a package already, stays as it is (ADR 0144).
     final linesOpen = n.openPicks == 0 && n.packageCount == 0;
     const gap = SizedBox(height: 12);
     return Scaffold(

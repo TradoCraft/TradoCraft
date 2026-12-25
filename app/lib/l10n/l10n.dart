@@ -276,7 +276,7 @@ extension CodeLabels on AppLocalizations {
     _ => s,
   };
 
-  /// The status of a pick list (ADR 0143).
+  /// The status of a pick list (ADR 0144).
   String pickListStatus(String s) => switch (s) {
     'open' => whStatusOpen,
     'completed' => whStatusCompleted,

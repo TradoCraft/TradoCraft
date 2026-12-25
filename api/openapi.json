@@ -58725,7 +58725,7 @@
           "open_picks": {
             "type": "integer",
             "format": "int64",
-            "description": "Lines still to pick on an open pick list (ADR 0143). While there are any the lines cannot\nbe changed and the note cannot ship."
+            "description": "Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot\nbe changed and the note cannot ship."
           },
           "order_id": {
             "type": "string",

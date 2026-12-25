@@ -396,7 +396,7 @@ class _WarehouseDialogState extends ConsumerState<_WarehouseDialog> {
   }
 }
 
-/// The name of a location, its zone, and its place in the walk of a pick list (ADR 0143).
+/// The name of a location, its zone, and its place in the walk of a pick list (ADR 0144).
 class _LocationDialog extends ConsumerStatefulWidget {
   const _LocationDialog({required this.location});
   final Location location;

@@ -1,4 +1,4 @@
-//! Pick lists (ADR 0143): the picks of several planned delivery notes, walked once through the
+//! Pick lists (ADR 0144): the picks of several planned delivery notes, walked once through the
 //! warehouse and confirmed by scanning.
 //!
 //! * A pick list does not decide what is delivered: it takes the lines the delivery notes already

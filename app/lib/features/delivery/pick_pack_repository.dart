@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../shared/photos.dart' show newClientId;
 
-/// Pick lists and packages (ADR 0143) as the screens need them. Online only: every confirmation
+/// Pick lists and packages (ADR 0144) as the screens need them. Online only: every confirmation
 /// goes to the server at once, which answers with the list or the packages as they are then.
 /// Sending the same confirmation again is harmless, so a request whose answer got lost can be
 /// repeated.

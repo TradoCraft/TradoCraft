@@ -1,4 +1,4 @@
-//! Packing (ADR 0143): the packages a delivery note leaves in, with their type, weight, size and
+//! Packing (ADR 0144): the packages a delivery note leaves in, with their type, weight, size and
 //! SSCC, and what is in each of them.
 //!
 //! Packing is optional: a note without packages ships as before. Once a note has packages,

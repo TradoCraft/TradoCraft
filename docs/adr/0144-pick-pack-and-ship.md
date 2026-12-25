@@ -1,4 +1,4 @@
-# 0143 — Pick lists, short picks and packages
+# 0144 — Pick lists, short picks and packages
 
 **Status:** Accepted (implemented; not yet tried on a dedicated handheld). Phase WH3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md). Builds on

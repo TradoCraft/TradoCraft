@@ -75,7 +75,7 @@ the stock ledger could only post a bare `shipment` issue by hand, and the custom
   Deliveries section on the order screen.
 
 **Later.** Pick lists over several notes, picking by barcode, packages and package labels:
-[ADR 0143](0143-pick-pack-and-ship.md).
+[ADR 0144](0144-pick-pack-and-ship.md).
 
 **Not done yet.** Availability (ATP) still counts the full order line as demand after goods were
 picked from free stock rather than from the reservation, because inventory only knows consumed

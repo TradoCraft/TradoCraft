@@ -1,4 +1,4 @@
-// Packing slips of a delivery note (ADR 0143), one package per page. Data comes from data.json
+// Packing slips of a delivery note (ADR 0144), one package per page. Data comes from data.json
 // (see crates/delivery/src/packing_docs.rs).
 #let d = json("data.json")
 

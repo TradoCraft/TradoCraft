@@ -19,7 +19,7 @@ import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
 import 'pick_pack_repository.dart';
 
-/// Packing a delivery note (ADR 0143): scan its goods into packages, give those a weight, a size
+/// Packing a delivery note (ADR 0144): scan its goods into packages, give those a weight, a size
 /// and an SSCC, print the slips and labels, and ship. Everything can be done by hand as well.
 class PackScreen extends ConsumerStatefulWidget {
   const PackScreen({super.key, required this.id});

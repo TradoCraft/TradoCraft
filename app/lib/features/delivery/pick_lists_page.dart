@@ -9,7 +9,7 @@ import '../../shared/format.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
 import 'pick_pack_repository.dart';
 
-/// The pick lists (ADR 0143): open ones first in mind, so the filter starts there.
+/// The pick lists (ADR 0144): open ones first in mind, so the filter starts there.
 class PickListsPage extends ConsumerStatefulWidget {
   const PickListsPage({super.key});
 

@@ -1,4 +1,4 @@
-//! Pick, pack and ship (ADR 0143): pick lists over several delivery notes, confirming by
+//! Pick, pack and ship (ADR 0144): pick lists over several delivery notes, confirming by
 //! scanning, short picks, packages with their SSCC and documents, and what all of that means for
 //! the delivery note.
 
@@ -24,7 +24,7 @@ const FRAME: &str = "00000000-0000-7000-8000-000000000307"; // pcs, no tracking
 const BOLT: &str = "00000000-0000-7000-8000-000000000309"; // pcs, made lot-tracked in tests
 const PUMP: &str = "00000000-0000-7000-8000-000000000303"; // serial
 
-fn uid() -> String {
+fn fresh_id() -> String {
     Uuid::now_v7().to_string()
 }
 
@@ -139,7 +139,7 @@ impl Env {
     }
 
     async fn receive(&self, at: &str, mut body: Value) {
-        body["id"] = json!(uid());
+        body["id"] = json!(fresh_id());
         body["location_id"] = json!(at);
         self.created(STORES, "/inventory/receipts", body).await;
     }
@@ -309,7 +309,7 @@ async fn a_wave_is_walked_once_and_updates_the_delivery_notes(db: PgPool) {
         [number(&second)]
     );
     assert_eq!(on("?zone=BACK").await, [number(&first)]);
-    assert!(on(&format!("?warehouse_id={}", uid())).await.is_empty());
+    assert!(on(&format!("?warehouse_id={}", fresh_id())).await.is_empty());
 
     let list = e.list_of(&[&last, &second, &first]).await;
     assert!(text(&list["number"]).starts_with("PL"), "{list}");
@@ -455,7 +455,7 @@ async fn a_wave_can_be_split_by_zone(db: PgPool) {
     let (status, l) = e.put(STORES, &uri, json!({ "user_id": null })).await;
     assert_eq!(status, StatusCode::OK, "{l}");
     assert_eq!(l["assigned_to"], Value::Null);
-    let (status, _) = e.put(STORES, &uri, json!({ "user_id": uid() })).await;
+    let (status, _) = e.put(STORES, &uri, json!({ "user_id": fresh_id() })).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 
     // One zone at a time leaves the rest of the wave for another list.
@@ -715,7 +715,7 @@ async fn packages_hold_everything_before_the_note_ships(db: PgPool) {
     let n = id(&note);
     let line = id(&note["lines"][0]);
     let packages = format!("/deliveries/{n}/packages");
-    let first = uid();
+    let first = fresh_id();
     // Creating it twice gives one package.
     for _ in 0..2 {
         let p = e
@@ -842,7 +842,7 @@ async fn packages_hold_everything_before_the_note_ships(db: PgPool) {
     assert_eq!(status, StatusCode::OK);
     let (status, _, _) = pdf("package-labels?size=a4".into()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    let (status, _, _) = pdf(format!("packing-slips?package_id={}", uid())).await;
+    let (status, _, _) = pdf(format!("packing-slips?package_id={}", fresh_id())).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // It ships, and then nothing about the packages changes any more.

@@ -141,7 +141,7 @@ pub struct DeliveryNote {
     pub created_at: DateTime<Utc>,
     /// Send it back as `expected_updated_at` when saving: a note someone else changed meanwhile is refused.
     pub updated_at: DateTime<Utc>,
-    /// Lines still to pick on an open pick list (ADR 0143). While there are any the lines cannot
+    /// Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot
     /// be changed and the note cannot ship.
     pub open_picks: i64,
     /// Packages made for the note. A note with packages ships once everything is packed.

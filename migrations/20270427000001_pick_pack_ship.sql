@@ -1,4 +1,4 @@
--- Pick, pack and ship (ADR 0143, phase WH3): pick lists over several delivery notes, confirmed
+-- Pick, pack and ship (ADR 0144, phase WH3): pick lists over several delivery notes, confirmed
 -- by scanning, and the packages a delivery note leaves in.
 
 -- Where a location is on the walk through the warehouse, and the zone it is in. A pick list is

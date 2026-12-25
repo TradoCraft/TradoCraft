@@ -16,7 +16,7 @@ import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
 import 'pick_pack_repository.dart';
 
-/// Picking a list (ADR 0143), one pick at a time and in walking order: scan the location, then
+/// Picking a list (ADR 0144), one pick at a time and in walking order: scan the location, then
 /// the product, lot or serial number, until the quantity is there. Made for a phone and for a
 /// handheld with its own scanner: large text and buttons, and nothing that needs a camera or a
 /// scanner. Every pick can be confirmed by hand and every code typed.

@@ -135,7 +135,7 @@ separator character, intent action and extras) are kept per device.
 **Consequences.**
 
 - Every phase of the warehouse plan uses this endpoint and stream (put-away, picking, packing,
-  cycle counts). An SSCC is parsed but resolves to the package that has it since phase WH3 (ADR 0143).
+  cycle counts). An SSCC is parsed but resolves to the package that has it since phase WH3 (ADR 0144).
 - `products.barcode` is gone from the API, the CSV files keep one `barcode` column. The migration
   first checks the data and stops, naming the products, when one GTIN is on several products or a
   barcode holds control characters; those barcodes are corrected and the migrations run again. Clients that

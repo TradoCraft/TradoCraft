@@ -1,4 +1,4 @@
-//! The documents of the packages of a delivery note (ADR 0143): a packing slip per package
+//! The documents of the packages of a delivery note (ADR 0144): a packing slip per package
 //! (`templates/packing_slip.typ`) and a label with the address and the code to scan
 //! (`templates/package_labels.typ`), in the language of the customer unless another one is asked
 //! for.

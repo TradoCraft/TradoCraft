@@ -7,7 +7,7 @@
 //! policy (see [`settings`]).
 //!
 //! In between, the notes can be picked together from pick lists ([`picking`]) and packed in
-//! packages ([`packing`]), both confirmed by scanning (ADR 0143).
+//! packages ([`packing`]), both confirmed by scanning (ADR 0144).
 
 pub mod notes;
 pub mod packing;

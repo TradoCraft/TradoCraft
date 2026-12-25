@@ -60,7 +60,7 @@ class DeliveryNote {
   final String notes;
   final String number;
 
-  /// Lines still to pick on an open pick list (ADR 0143). While there are any the lines cannot.
+  /// Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot.
   /// be changed and the note cannot ship.
   @JsonKey(name: 'open_picks')
   final int openPicks;
