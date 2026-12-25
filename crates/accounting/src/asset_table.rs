@@ -68,9 +68,17 @@ pub(crate) async fn load(
               WHERE o.company_id = $1 AND o.source_type = 'asset'
                 AND o.purpose LIKE 'acquisition %'
              UNION ALL
-             -- An asset without such an entry was on its account from the start.
-             SELECT id, start_date, value, 0, 0, 0 FROM accounting.assets
-              WHERE company_id = $1 AND status <> 'draft' AND acquisition_entry_id IS NULL
+             -- An asset without such an entry was on its account from the start, or since an earlier
+             -- entry was taken back.
+             SELECT a.id, GREATEST(a.start_date, (
+                        SELECT max(e.entry_date) FROM accounting.journal_entries o
+                          JOIN accounting.journal_entries e
+                            ON e.company_id = o.company_id AND e.reversed_of = o.id
+                         WHERE o.company_id = a.company_id AND o.source_type = 'asset'
+                           AND o.source_id = a.id AND o.purpose LIKE 'acquisition %')),
+                    a.value, 0, 0, 0
+               FROM accounting.assets a
+              WHERE a.company_id = $1 AND a.status <> 'draft' AND a.acquisition_entry_id IS NULL
              UNION ALL
              SELECT id, prior_until, 0, 0, prior_depreciation, 0 FROM accounting.assets
               WHERE company_id = $1 AND status <> 'draft' AND prior_until IS NOT NULL

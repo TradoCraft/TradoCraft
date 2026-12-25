@@ -1063,6 +1063,24 @@ async fn earlier_reports_stay_as_they_were(db: PgPool) {
     assert_eq!(row[2..6], ["0", "-1200", "-1200", "0"]);
     assert_eq!(february.last().unwrap()[1], "Total");
 
+    // Active again, with a value that is on the account already: January does not count it twice.
+    let uri = format!("/accounting/assets/{a}");
+    l.send(Method::PUT, &uri, l.asset_input(json!({})), StatusCode::OK)
+        .await;
+    l.post(&format!("{uri}/activate"), json!({}), StatusCode::OK)
+        .await;
+    for (periods, cost) in [
+        ("&to_period=1", ["0", "1200", "1200", "0"]),
+        ("&from_period=2&to_period=2", ["0", "0", "-1200", "1200"]),
+        ("&from_period=3", ["1200", "0", "0", "1200"]),
+    ] {
+        let table = l.table(periods).await;
+        let row = table.iter().find(|r| r[1] == "Lathe").unwrap();
+        assert_eq!(row[2..6], cost, "{periods}");
+    }
+    l.post(&format!("{uri}/draft"), json!({}), StatusCode::OK)
+        .await;
+
     let before = l.get(&statement).await;
     assert_eq!(amount(&before, "disposal_result"), q("1200"));
     let (s, _) = l
