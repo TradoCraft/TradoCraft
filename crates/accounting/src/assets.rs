@@ -1218,8 +1218,6 @@ pub(crate) async fn activate_asset(
         None => None,
         Some(from) => {
             let tags = analytic_ids(&mut tx, user.company_id, id).await?;
-            // Those of the asset have to be active; those it leaves the expense with may be closed.
-            tags::check_tags(&mut tx, user.company_id, &tags, &[]).await?;
             let source_tags: Vec<Uuid> = sqlx::query_scalar(
                 "SELECT analytic_account_id FROM accounting.asset_source_analytics
                   WHERE company_id = $1 AND asset_id = $2",
@@ -1228,6 +1226,8 @@ pub(crate) async fn activate_asset(
             .bind(id)
             .fetch_all(&mut *tx)
             .await?;
+            // Those of the invoice line may be closed by now; others chosen for the asset may not.
+            tags::check_tags(&mut tx, user.company_id, &tags, &source_tags).await?;
             let journal_id = journal_of_kind(&mut tx, user.company_id, "general").await?;
             let line = |account_id, debit, credit| LineInput {
                 account_id,

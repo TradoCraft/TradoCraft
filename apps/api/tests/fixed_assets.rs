@@ -678,6 +678,8 @@ async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool
             json!({ "supplier_id": supplier["id"], "invoice_number": "P-1",
                     "invoice_date": l.day("03-10"),
                     "lines": [{ "description": "Lathe", "quantity": "1", "unit_price": "900",
+                                "vat_rate": "21", "analytics": [made[0]] },
+                              { "description": "Drill", "quantity": "1", "unit_price": "100",
                                 "vat_rate": "21", "analytics": [made[0]] }] }),
             StatusCode::CREATED,
         )
@@ -689,20 +691,16 @@ async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool
         StatusCode::OK,
     )
     .await;
-    let asset = l
-        .post(
-            &format!(
-                "/supplier-invoices/{i}/lines/{}/assets",
-                id(&invoice["lines"][0])
-            ),
-            json!({ "category_id": l.category }),
-            StatusCode::CREATED,
-        )
-        .await[0]
-        .clone();
-    // The asset is for the second project, and the first one is closed.
-    sqlx::query("UPDATE accounting.asset_analytics SET analytic_account_id = $1::uuid")
+    let mut assets = vec![];
+    for line in invoice["lines"].as_array().unwrap() {
+        let uri = format!("/supplier-invoices/{i}/lines/{}/assets", id(line));
+        let input = json!({ "category_id": l.category });
+        assets.push(id(&l.post(&uri, input, StatusCode::CREATED).await[0]));
+    }
+    // The lathe is for the second project, the drill stays on the first, which is closed.
+    sqlx::query("UPDATE accounting.asset_analytics SET analytic_account_id = $1::uuid WHERE asset_id = $2::uuid")
         .bind(&made[1])
+        .bind(&assets[0])
         .execute(&l.db)
         .await
         .unwrap();
@@ -711,12 +709,10 @@ async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool
         .execute(&l.db)
         .await
         .unwrap();
-    l.post(
-        &format!("/accounting/assets/{}/activate", id(&asset)),
-        json!({}),
-        StatusCode::OK,
-    )
-    .await;
+    for a in &assets {
+        let uri = format!("/accounting/assets/{a}/activate");
+        l.post(&uri, json!({}), StatusCode::OK).await;
+    }
     let sums: Vec<(String, String, Decimal)> = sqlx::query_as(
         "SELECT v.code, a.code, sum(l.debit - l.credit)
            FROM accounting.journal_lines l
@@ -731,6 +727,7 @@ async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool
     assert_eq!(
         sums,
         [
+            ("P1".into(), "1500".into(), q("100")),
             ("P1".into(), "6000".into(), Decimal::ZERO),
             ("P2".into(), "1500".into(), q("900")),
         ]
