@@ -8,6 +8,7 @@ import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
 import '../finance/invoice_form.dart' show InvoiceDateField;
 import 'accounting_repository.dart';
+import 'asset_disposal_dialog.dart';
 import 'asset_form.dart';
 import 'asset_terms.dart';
 import 'assets_page.dart';
@@ -66,7 +67,11 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
 
   Future<void> _delete(AssetDetail a) async {
     final l = context.l10n;
-    final go = await _ask(l.accAssetDeleteAsk(a.number), l.delete, dated: false);
+    final go = await _ask(
+      l.accAssetDeleteAsk(a.number),
+      l.delete,
+      dated: false,
+    );
     if (go == null || !mounted) return;
     final ok = await _run((repo) => repo.delete(a.id));
     if (!ok || !mounted) return;
@@ -79,6 +84,22 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
       builder: (_) => AssetForm(asset: a),
     );
     if (saved != null && mounted) ref.invalidate(_assetProvider(widget.id));
+  }
+
+  Future<void> _dispose(AssetDetail a) async {
+    final accounts = ref.read(accountRepositoryProvider);
+    List<Account>? all;
+    setState(() => _busy = true);
+    await runAction(context, () async => all = await accounts.all());
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (all == null) return;
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => AssetDisposalDialog(asset: a, accounts: all!),
+    );
+    // Also after a refusal: somebody else may have changed it.
+    if (mounted) ref.invalidate(_assetProvider(widget.id));
   }
 
   @override
@@ -113,6 +134,8 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
     final canPost = permissions.contains('accounting.post');
     final canWrite = permissions.contains('accounting.write');
     final draft = a.status == 'draft';
+    final active = a.status == 'active';
+    final disposal = a.disposal;
     final source = sourceOpener(context, a.sourceType, a.sourceId);
     final facts = <(String, String)>[
       (l.category, a.categoryName),
@@ -125,6 +148,11 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
         (l.accDecliningRate, fmt.number(a.decliningRate)),
       (l.accDepreciated, fmt.number(a.depreciated)),
       (l.accBookValue, fmt.number(a.bookValue)),
+      if (disposal != null) ...[
+        (l.accAssetDisposedOn, fmt.date(disposal.disposedOn)),
+        (l.accAssetProceeds, fmt.number(disposal.proceeds)),
+        (l.accAssetResult, fmt.number(disposal.result)),
+      ],
       for (final x in a.analytics) (x.code, x.name),
       if (a.notes.isNotEmpty) (l.notes, a.notes),
     ];
@@ -156,9 +184,8 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
               ActionChip(
                 key: const ValueKey('acc-asset-entry'),
                 label: Text(l.accAssetEntry),
-                onPressed: () => context.push(
-                  '/accounting/entries/${a.acquisitionEntryId}',
-                ),
+                onPressed: () =>
+                    context.push('/accounting/entries/${a.acquisitionEntryId}'),
               ),
             if (draft && canPost)
               FilledButton(
@@ -174,7 +201,32 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                       ),
                 child: Text(l.accAssetActivate),
               ),
-            if (canWrite && (draft || canPost))
+            if (disposal != null)
+              ActionChip(
+                key: const ValueKey('acc-asset-disposal-entry'),
+                label: Text(l.accAssetDisposalEntry),
+                onPressed: () =>
+                    context.push('/accounting/entries/${disposal.entryId}'),
+              ),
+            if (active && canPost)
+              OutlinedButton(
+                key: const ValueKey('acc-asset-dispose'),
+                onPressed: _busy ? null : () => _dispose(a),
+                child: Text(l.accAssetDispose),
+              ),
+            if (disposal != null && canPost)
+              OutlinedButton(
+                key: const ValueKey('acc-asset-undo-disposal'),
+                onPressed: _busy
+                    ? null
+                    : () => _change(
+                        l.accAssetDisposalUndoAsk(a.number),
+                        l.accUndo,
+                        (repo, date) => repo.undoDisposal(a.id, date: date),
+                      ),
+                child: Text(l.accAssetDisposalUndo),
+              ),
+            if (canWrite && (draft || (active && canPost)))
               OutlinedButton(
                 key: const ValueKey('acc-asset-edit'),
                 onPressed: _busy ? null : () => _edit(a),
@@ -186,7 +238,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                 onPressed: _busy ? null : () => _delete(a),
                 child: Text(l.delete),
               ),
-            if (!draft && canPost && a.posted.isEmpty)
+            if (active && canPost && a.posted.isEmpty)
               OutlinedButton(
                 key: const ValueKey('acc-asset-to-draft'),
                 onPressed: _busy
@@ -199,7 +251,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                       ),
                 child: Text(l.accAssetToDraft),
               ),
-            if (canPost && a.posted.isNotEmpty)
+            if (active && canPost && a.posted.isNotEmpty)
               OutlinedButton(
                 key: const ValueKey('acc-asset-undo'),
                 onPressed: _busy

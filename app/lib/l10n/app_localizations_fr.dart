@@ -16123,4 +16123,70 @@ class AppLocalizationsFr extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Ajoutées comme brouillons : $numbers';
   }
+
+  @override
+  String get accAssetDispose => 'Vendre ou sortir';
+
+  @override
+  String get accAssetDisposed => 'Vendue ou sortie';
+
+  @override
+  String get accAssetDisposedOn => 'Jour de sortie';
+
+  @override
+  String get accAssetProceeds => 'Vendue pour, hors TVA';
+
+  @override
+  String get accAssetProceedsHint =>
+      'Laissez ce champ vide si elle a été mise au rebut.';
+
+  @override
+  String get accAssetProceedsAccount => 'La vente est comptabilisée sur';
+
+  @override
+  String get accAssetProceedsAccountHint =>
+      'En général le compte de produits de la facture de vente. Le prix passe de là au bénéfice ou à la perte sur l\'immobilisation.';
+
+  @override
+  String accAssetDisposalDepreciation(String amount) {
+    return 'Amortissement comptabilisé d\'abord : $amount';
+  }
+
+  @override
+  String accAssetDisposalBookValue(String amount) {
+    return 'Valeur comptable alors : $amount';
+  }
+
+  @override
+  String accAssetDisposalGain(String amount) {
+    return 'Bénéfice : $amount';
+  }
+
+  @override
+  String accAssetDisposalLoss(String amount) {
+    return 'Perte : $amount';
+  }
+
+  @override
+  String get accAssetResult => 'Bénéfice ou perte';
+
+  @override
+  String get accAssetDisposalEntry => 'Écriture de sortie';
+
+  @override
+  String get accAssetDisposalUndo => 'Annuler la sortie';
+
+  @override
+  String accAssetDisposalUndoAsk(String number) {
+    return 'Annuler la sortie de $number ? Son écriture et l\'amortissement comptabilisé avec elle sont extournés, et l\'immobilisation redevient active.';
+  }
+
+  @override
+  String get accAssetGainAccount => 'Compte de bénéfice sur cession';
+
+  @override
+  String get accAssetLossAccount => 'Compte de perte sur sortie';
+
+  @override
+  String get accReportFixedAssets => 'Tableau d\'amortissement';
 }

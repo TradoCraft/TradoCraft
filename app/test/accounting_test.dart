@@ -633,7 +633,12 @@ void postingTests() {
   testWidgets('the posting settings show the roles, overrides and taxes and '
       'switch automatic posting on', (tester) async {
     final settings = [
-      {'mode': 'export', 'lock_date': '2027-01-31', 'automatic_posting': false, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': '2027-01-31',
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+      },
     ];
     final http = FakeHttp(
       _postingRoutes(
@@ -680,7 +685,12 @@ void postingTests() {
 
   testWidgets('a company mapping changes its account', (tester) async {
     final settings = [
-      {'mode': 'export', 'lock_date': null, 'automatic_posting': false, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+      },
     ];
     final http = FakeHttp({
       ..._postingRoutes(_all, settings: () => settings),
@@ -714,7 +724,12 @@ void postingTests() {
     tester,
   ) async {
     final settings = [
-      {'mode': 'export', 'lock_date': null, 'automatic_posting': true, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': true,
+        'automatic_depreciation': false,
+      },
     ];
     final http = FakeHttp(
       _postingRoutes(['accounting.read'], settings: () => settings),
@@ -742,7 +757,12 @@ void postingTests() {
 
   testWidgets('earlier documents are posted after a preview', (tester) async {
     final settings = [
-      {'mode': 'export', 'lock_date': null, 'automatic_posting': true, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': true,
+        'automatic_depreciation': false,
+      },
     ];
     final runs = <bool>[];
     final http = FakeHttp({
@@ -813,7 +833,12 @@ void postingTests() {
     tester,
   ) async {
     final settings = [
-      {'mode': 'export', 'lock_date': null, 'automatic_posting': false, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+      },
     ];
     final http = FakeHttp({
       ..._postingRoutes(_all, settings: () => settings),
@@ -832,7 +857,12 @@ void postingTests() {
     tester,
   ) async {
     final settings = [
-      {'mode': 'export', 'lock_date': null, 'automatic_posting': false, 'automatic_depreciation': false},
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+      },
     ];
     final http = FakeHttp({
       ..._postingRoutes(_all, settings: () => settings),
@@ -2463,6 +2493,17 @@ Map<String, Object?> _asset({
         'entry_date': '2027-0$m-28',
       },
   ],
+  'disposal': status == 'disposed'
+      ? {
+          'id': 'x1',
+          'disposed_on': '2027-03-10',
+          'proceeds': '500.00',
+          'book_value': '600.00',
+          'result': '-100.00',
+          'entry_id': 'e9',
+          'entry_number': 'GEN/2027/0009',
+        }
+      : null,
   'planned': [
     {'month_end': '2027-09-30', 'amount': '40.00', 'book_value': '1160.00'},
   ],
@@ -2579,11 +2620,72 @@ void assetTests() {
     expect(find.text('GEN/2027/0001'), findsOneWidget);
   });
 
+  testWidgets('an asset is sold with its loss, and that is undone', (
+    tester,
+  ) async {
+    var asset = _asset(status: 'active', months: 2);
+    late final FakeHttp http;
+    http = FakeHttp({
+      ...routes(_all, asset: () => asset),
+      'GET /api/v1/accounting/assets/as1/disposal': (_) {
+        final proceeds = http.queries.last['proceeds'];
+        return {
+          'depreciation': '20.00',
+          'book_value': '600.00',
+          'result': proceeds == '500' ? '-100.00' : '-600.00',
+        };
+      },
+      'POST /api/v1/accounting/assets/as1/disposal': (_) =>
+          asset = _asset(status: 'disposed', months: 2),
+      'POST /api/v1/accounting/assets/as1/undo-disposal': (_) =>
+          asset = _asset(status: 'active', months: 2),
+    });
+    await _app(tester, http, initial: '/accounting/assets/as1');
+    await tester.tap(find.byKey(const ValueKey('acc-asset-dispose')));
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('acc-disposal-save'));
+    // Thrown away needs no account; a price does.
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    final price = find.byKey(const ValueKey('acc-disposal-proceeds'));
+    await tester.enterText(price, 'x');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.enterText(price, '500');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    final account = find.byKey(const ValueKey('acc-disposal-account'));
+    await tester.enterText(
+      find.descendant(of: account, matching: find.byType(TextField)),
+      '550000',
+    );
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['POST /api/v1/accounting/assets/as1/disposal']! as Map;
+    expect(sent['proceeds'], '500');
+    expect(sent['proceeds_account_id'], isNotNull);
+    expect(sent['version'], 3);
+
+    // Nothing but undoing is left.
+    expect(find.text('Sold or disposed of'), findsOneWidget);
+    for (final key in ['dispose', 'edit', 'undo', 'to-draft']) {
+      expect(find.byKey(ValueKey('acc-asset-$key')), findsNothing);
+    }
+    await tester.tap(find.byKey(const ValueKey('acc-asset-undo-disposal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-asset-ask-yes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-asset-dispose')), findsOneWidget);
+  });
+
   testWidgets('a reader sees an asset without its actions', (tester) async {
     final http = FakeHttp(routes(['accounting.read']));
     await _app(tester, http, initial: '/accounting/assets/as1');
     expect(find.textContaining('Lathe'), findsOneWidget);
-    for (final key in ['activate', 'edit', 'delete']) {
+    for (final key in ['activate', 'edit', 'delete', 'dispose']) {
       expect(find.byKey(ValueKey('acc-asset-$key')), findsNothing);
     }
   });

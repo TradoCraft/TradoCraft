@@ -6,7 +6,7 @@ This works when your company keeps its ledger in TradoCraft. You need the permis
 
 ## Before you start
 
-Someone with the permission `accounting.admin` adds the categories: open **Accounting > Fixed assets > Asset categories**. A category has three accounts (what the assets cost, what was depreciated, and the expense), a method and a useful life. Ask your accountant which ones to use.
+Someone with the permission `accounting.admin` adds the categories: open **Accounting > Fixed assets > Asset categories**. A category has three accounts (what the assets cost, what was depreciated, and the expense), two more for the profit or loss when you sell something, a method and a useful life. Ask your accountant which ones to use.
 
 ## How do I add an asset?
 
@@ -45,4 +45,21 @@ An entry of an asset cannot be reversed from the entry itself.
 
 ## I sold an asset or threw it away
 
-TradoCraft cannot do that for you yet. Ask your accountant for the entry.
+1. For a sale, make the customer invoice first, as for any other sale.
+2. Open the asset and press **Sell or dispose of**.
+3. Fill in the day it left. For a sale, also fill in the price without VAT and the account the sale is booked on, usually the revenue account of that invoice.
+4. Check the profit or loss, then press **Post**.
+
+TradoCraft first posts the depreciation up to that day. Then it takes the asset out of your books with the profit or loss.
+
+The category needs an account for profits and one for losses. Someone with `accounting.admin` fills them in under **Asset categories**.
+
+Did you make a mistake? Press **Undo disposal** on the asset. It is active again after that.
+
+You cannot sell or dispose of a part of an asset yet.
+
+## I need the depreciation table for my accountant
+
+Open **Accounting > Financial reports**, choose **Depreciation table** and the year, and press **PDF**, **Excel** or **CSV**. It has every asset with its cost, its depreciation and its book value at the end.
+
+If a note below the table says that an account differs from the ledger, something was booked on that account without the asset, or the other way around. Show it to your accountant.

@@ -138,6 +138,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   straight-line or by declining balance, and is posted per asset and month, by hand or every month by
   the worker (`automatic_depreciation` in the accounting settings). The app has a new page **Accounting >
   Fixed assets**.
+- Accounting: **sale and disposal of fixed assets** (ADR 0144, second part of phase L4). An asset that
+  is sold or thrown away is depreciated up to that day and taken out of the books with its profit or
+  loss, and that can be undone. A new report, the **depreciation table**, lists per asset the cost, the
+  depreciation and the book value over a year, as a PDF, Excel or CSV file or by e-mail. The cash flow
+  statement shows what sold assets brought in under the investing activities.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less

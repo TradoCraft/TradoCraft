@@ -76,7 +76,9 @@ class _AssetCategoriesDialogState extends ConsumerState<AssetCategoriesDialog> {
                       onTap: admin && !_busy ? () => _edit(c) : null,
                       trailing: admin
                           ? IconButton(
-                              key: ValueKey('acc-asset-category-delete-${c.id}'),
+                              key: ValueKey(
+                                'acc-asset-category-delete-${c.id}',
+                              ),
                               tooltip: l.delete,
                               icon: const Icon(Icons.delete_outline),
                               onPressed: _busy ? null : () => _delete(c),
@@ -122,8 +124,10 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
   late Account? _asset = _find(widget.category?.assetAccountId);
   late Account? _depreciation = _find(widget.category?.depreciationAccountId);
   late Account? _expense = _find(widget.category?.expenseAccountId);
+  late Account? _gain = _find(widget.category?.gainAccountId);
+  late Account? _loss = _find(widget.category?.lossAccountId);
   late bool _active = widget.category?.active ?? true;
-  final _nodes = [FocusNode(), FocusNode(), FocusNode()];
+  final _nodes = List.generate(5, (_) => FocusNode());
   bool _saving = false;
 
   Account? _find(String? id) =>
@@ -155,6 +159,8 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
       assetAccountId: _asset!.id,
       depreciationAccountId: _depreciation!.id,
       expenseAccountId: _expense!.id,
+      gainAccountId: _gain?.id,
+      lossAccountId: _loss?.id,
       method: _terms.method,
       lifeMonths: _terms.lifeMonths!,
       decliningRate: _terms.decliningRate,
@@ -234,6 +240,22 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
               'expense',
               _expense,
               (a) => _expense = a,
+            ),
+            _account(
+              3,
+              'acc-asset-gain-account',
+              l.accAssetGainAccount,
+              'income',
+              _gain,
+              (a) => _gain = a,
+            ),
+            _account(
+              4,
+              'acc-asset-loss-account',
+              l.accAssetLossAccount,
+              'expense',
+              _loss,
+              (a) => _loss = a,
             ),
             const SizedBox(height: 12),
             AssetTermsFields(terms: _terms, onChanged: () => setState(() {})),

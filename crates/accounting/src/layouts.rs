@@ -19,7 +19,7 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 
 pub const LAYOUT_KINDS: [&str; 3] = ["profit_loss", "balance_sheet", "cash_flow"];
 pub(crate) const KINDS_ERROR: &str = "the kind is profit_loss, balance_sheet or cash_flow";
-const LINE_TYPES: [&str; 7] = [
+const LINE_TYPES: [&str; 9] = [
     "heading",
     "accounts",
     "total",
@@ -27,6 +27,8 @@ const LINE_TYPES: [&str; 7] = [
     "result_earlier",
     "cash_opening",
     "cash_closing",
+    "disposal_result",
+    "disposal_proceeds",
 ];
 const MAX_LINES: usize = 300;
 
@@ -76,7 +78,9 @@ pub struct LayoutLine {
     /// heading (text only) | accounts | total | result_year and result_earlier (a balance sheet
     /// has both: the profit of this year and of earlier years that is not in an equity account
     /// yet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for
-    /// the profit of its periods: the cash before and after them)
+    /// the profit of its periods: the cash before and after them; and, together or not at all,
+    /// disposal_result, which takes the profit on sold and disposed assets out of the result, and
+    /// disposal_proceeds, what they brought in: the accounts then leave those entries out)
     pub line_type: String,
     /// How far it is indented, 0 to 5.
     #[serde(default)]
@@ -212,8 +216,16 @@ fn check(input: &ReportLayoutInput) -> AppResult<()> {
         "cash_flow" => &["result_year", "cash_opening", "cash_closing"],
         _ => &[],
     };
-    for t in &LINE_TYPES[3..] {
-        let n = input.lines.iter().filter(|l| l.line_type == *t).count();
+    let of_type = |t: &str| input.lines.iter().filter(|l| l.line_type == t).count();
+    let disposals = (of_type("disposal_result"), of_type("disposal_proceeds"));
+    if disposals != (0, 0) && (input.kind != "cash_flow" || disposals != (1, 1)) {
+        return bad(
+            "disposal_result and disposal_proceeds go together, once each, on a cash flow statement"
+                .into(),
+        );
+    }
+    for t in &LINE_TYPES[3..7] {
+        let n = of_type(t);
         if n != usize::from(computed.contains(t)) {
             return bad(format!(
                 "a balance sheet has one line of type result_year and result_earlier, a cash flow statement \
@@ -372,6 +384,7 @@ pub fn generic(kind: &str) -> ReportLayout {
                 "depreciation",
                 vec![sel("151", "151", "asset", "fixed_asset")],
             ),
+            line("disposal_result", "disposal_result", 1, "credit"),
             change("change_stock", vec![sel("", "", "asset", "stock")]),
             change(
                 "change_receivables",
@@ -389,6 +402,7 @@ pub fn generic(kind: &str) -> ReportLayout {
                 &[
                     "result",
                     "depreciation",
+                    "disposal_result",
                     "change_stock",
                     "change_receivables",
                     "change_payables",
@@ -402,7 +416,13 @@ pub fn generic(kind: &str) -> ReportLayout {
                 "change_fixed_assets",
                 vec![sel("", "", "asset", "fixed_asset")],
             ),
-            total("total_investing", "credit", &["change_fixed_assets"], &[]),
+            line("disposal_proceeds", "disposal_proceeds", 1, "credit"),
+            total(
+                "total_investing",
+                "credit",
+                &["change_fixed_assets", "disposal_proceeds"],
+                &[],
+            ),
             line("heading", "financing", 0, "credit"),
             change(
                 "change_loans",

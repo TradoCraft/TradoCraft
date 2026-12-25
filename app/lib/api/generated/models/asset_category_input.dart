@@ -21,6 +21,8 @@ class AssetCategoryInput {
     required this.proration,
     this.active,
     this.decliningRate,
+    this.gainAccountId,
+    this.lossAccountId,
     this.version,
   });
   
@@ -40,8 +42,14 @@ class AssetCategoryInput {
   final String depreciationAccountId;
   @JsonKey(name: 'expense_account_id')
   final String expenseAccountId;
+
+  /// Where the profit and the loss on a sale or disposal go; needed once there is one.
+  @JsonKey(includeIfNull: false,name: 'gain_account_id')
+  final String? gainAccountId;
   @JsonKey(name: 'life_months')
   final int lifeMonths;
+  @JsonKey(includeIfNull: false,name: 'loss_account_id')
+  final String? lossAccountId;
   final DepreciationMethod method;
   final String name;
   final Proration proration;

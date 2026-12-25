@@ -214,11 +214,35 @@ class AssetRepository
       );
 
   Future<AssetDetail> toDraft(String id, {DateTime? date}) =>
-      _client.assetToDraft(id: id, body: UndoAssetInput(date: date));
+      _client.assetToDraft(
+        id: id,
+        body: UndoAssetInput(date: date),
+      );
 
   /// Takes back the last month that is posted.
   Future<AssetDetail> undoDepreciation(String id, {DateTime? date}) =>
-      _client.undoAssetDepreciation(id: id, body: UndoAssetInput(date: date));
+      _client.undoAssetDepreciation(
+        id: id,
+        body: UndoAssetInput(date: date),
+      );
+
+  /// What a sale or disposal would book.
+  Future<DisposalPreview> previewDisposal(
+    String id,
+    DateTime day, {
+    required String proceeds,
+  }) =>
+      _client.previewAssetDisposal(id: id, disposedOn: day, proceeds: proceeds);
+
+  /// Takes the asset out of the books with its profit or loss.
+  Future<AssetDetail> dispose(String id, DisposeAssetInput input) =>
+      _client.disposeAsset(id: id, body: input);
+
+  Future<AssetDetail> undoDisposal(String id, {DateTime? date}) =>
+      _client.undoAssetDisposal(
+        id: id,
+        body: UndoAssetInput(date: date),
+      );
 }
 
 final assetCategoryRepositoryProvider = Provider<AssetCategoryRepository>(

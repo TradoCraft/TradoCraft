@@ -956,6 +956,7 @@ async fn the_reports_are_files(db: PgPool) {
         "vat",
         "general_ledger",
         "journals",
+        "fixed_assets",
     ];
     for report in reports {
         let (kind, bytes) = b.file(&export(report, "xlsx")).await;

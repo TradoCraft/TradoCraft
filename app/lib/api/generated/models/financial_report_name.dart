@@ -20,6 +20,8 @@ enum FinancialReportName {
   generalLedger('general_ledger'),
   @JsonValue('journals')
   journals('journals'),
+  @JsonValue('fixed_assets')
+  fixedAssets('fixed_assets'),
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);
 

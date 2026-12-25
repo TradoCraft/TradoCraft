@@ -18,11 +18,12 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::depreciation::{month_end, DepreciationMethod, PlannedDepreciation, Proration, Terms};
+use crate::disposals::{self, AssetDisposal};
 use crate::posting::{self, journal_of_kind, LineInput, NewEntry, Source};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
-/// The source kind of the entry that moves the value of an asset to its account.
+/// The source kind of the entries that bring an asset into the books and take it out.
 pub const ASSET_SOURCE: &str = "asset";
 /// The source kind of a depreciation entry.
 pub const DEPRECIATION_SOURCE: &str = "asset_depreciation";
@@ -41,6 +42,9 @@ pub struct AssetCategory {
     pub asset_account_id: Uuid,
     pub depreciation_account_id: Uuid,
     pub expense_account_id: Uuid,
+    /// Where the profit and the loss on a sale or disposal go.
+    pub gain_account_id: Option<Uuid>,
+    pub loss_account_id: Option<Uuid>,
     pub method: DepreciationMethod,
     pub life_months: i32,
     /// Percent per year of the book value; without it, twice the straight-line rate.
@@ -59,6 +63,9 @@ pub struct AssetCategoryInput {
     /// Holds what was depreciated so far.
     pub depreciation_account_id: Uuid,
     pub expense_account_id: Uuid,
+    /// Where the profit and the loss on a sale or disposal go; needed once there is one.
+    pub gain_account_id: Option<Uuid>,
+    pub loss_account_id: Option<Uuid>,
     pub method: DepreciationMethod,
     pub life_months: i32,
     #[schema(value_type = Option<String>, example = "40")]
@@ -105,10 +112,17 @@ async fn check_category(
     }
     check_method(i.method, i.life_months, i.declining_rate)?;
     for (id, kind, what) in [
-        (i.asset_account_id, "asset", "asset account"),
-        (i.depreciation_account_id, "asset", "depreciation account"),
-        (i.expense_account_id, "expense", "expense account"),
+        (Some(i.asset_account_id), "asset", "asset account"),
+        (
+            Some(i.depreciation_account_id),
+            "asset",
+            "depreciation account",
+        ),
+        (Some(i.expense_account_id), "expense", "expense account"),
+        (i.gain_account_id, "income", "account for profits"),
+        (i.loss_account_id, "expense", "account for losses"),
     ] {
+        let Some(id) = id else { continue };
         // Shared until the save commits, so the kind of the account cannot change meanwhile.
         let found: Option<(String, bool)> = sqlx::query_as(
             "SELECT kind, active FROM accounting.accounts
@@ -135,7 +149,8 @@ async fn check_category(
 }
 
 const CATEGORY: &str = "SELECT id, name, asset_account_id, depreciation_account_id,
-        expense_account_id, method, life_months, declining_rate, proration, active, version
+        expense_account_id, gain_account_id, loss_account_id, method, life_months, declining_rate,
+        proration, active, version
    FROM accounting.asset_categories WHERE company_id = $1";
 
 /// A category of the company.
@@ -185,8 +200,9 @@ pub(crate) async fn create_asset_category(
     sqlx::query(
         "INSERT INTO accounting.asset_categories
                 (id, company_id, name, asset_account_id, depreciation_account_id,
-                 expense_account_id, method, life_months, declining_rate, proration, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                 expense_account_id, method, life_months, declining_rate, proration, active,
+                 gain_account_id, loss_account_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -199,6 +215,8 @@ pub(crate) async fn create_asset_category(
     .bind(input.declining_rate)
     .bind(input.proration)
     .bind(input.active)
+    .bind(input.gain_account_id)
+    .bind(input.loss_account_id)
     .execute(&mut *tx)
     .await?;
     let made = load_category(&mut tx, user.company_id, id).await?;
@@ -243,7 +261,8 @@ pub(crate) async fn update_asset_category(
         "UPDATE accounting.asset_categories
             SET name = $3, asset_account_id = $4, depreciation_account_id = $5,
                 expense_account_id = $6, method = $7, life_months = $8, declining_rate = $9,
-                proration = $10, active = $11, updated_at = now()
+                proration = $10, active = $11, gain_account_id = $12, loss_account_id = $13,
+                updated_at = now()
           WHERE company_id = $1 AND id = $2",
     )
     .bind(user.company_id)
@@ -257,6 +276,8 @@ pub(crate) async fn update_asset_category(
     .bind(input.declining_rate)
     .bind(input.proration)
     .bind(input.active)
+    .bind(input.gain_account_id)
+    .bind(input.loss_account_id)
     .execute(&mut *tx)
     .await?;
     let new = load_category(&mut tx, user.company_id, id).await?;
@@ -338,7 +359,7 @@ pub struct Asset {
     pub notes: String,
     pub category_id: Uuid,
     pub category_name: String,
-    /// draft | active
+    /// draft | active | disposed
     pub status: String,
     /// What it cost, in the company currency as every amount here.
     #[schema(value_type = String)]
@@ -414,6 +435,8 @@ pub struct AssetDetail {
     pub posted: Vec<PostedDepreciation>,
     /// The months still to come, as the asset is now.
     pub planned: Vec<PlannedDepreciation>,
+    /// How it left the company.
+    pub disposal: Option<AssetDisposal>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -467,7 +490,7 @@ pub struct AssetSource<'a> {
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct AssetParams {
-    /// draft | active, or both comma separated.
+    /// One or more of draft, active and disposed, comma separated.
     pub status: Option<String>,
     /// One or more category ids, comma separated.
     pub category_id: Option<String>,
@@ -501,7 +524,8 @@ const ASSET_COLUMNS: &str = "a.id, a.number, a.name, a.notes, a.category_id,
         a.life_months, a.declining_rate, a.proration, a.prior_depreciation, a.prior_until,
         a.source_type, a.source_id, a.source_line_id, a.from_account_id, a.acquisition_entry_id,
         a.prior_depreciation + d.amount AS depreciated,
-        a.value - a.prior_depreciation - d.amount AS book_value,
+        CASE WHEN a.status = 'disposed' THEN 0
+             ELSE a.value - a.prior_depreciation - d.amount END AS book_value,
         COALESCE(d.last, a.prior_until) AS depreciated_until, a.version,
         a.asset_account_id, a.depreciation_account_id, a.expense_account_id, a.activations";
 const ASSET_FROM: &str = "accounting.assets a
@@ -511,7 +535,7 @@ const ASSET_FROM: &str = "accounting.assets a
                         WHERE x.company_id = a.company_id AND x.asset_id = a.id
                           AND x.undone_at IS NULL) d";
 
-async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Asset> {
+pub(crate) async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Asset> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {ASSET_COLUMNS} FROM {ASSET_FROM} WHERE a.company_id = $1 AND a.id = $2"
     )))
@@ -523,7 +547,7 @@ async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<
 }
 
 /// Locks an asset for the rest of the transaction, then reads it with what is posted.
-async fn lock(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Asset> {
+pub(crate) async fn lock(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Asset> {
     sqlx::query("SELECT 1 FROM accounting.assets WHERE company_id = $1 AND id = $2 FOR UPDATE")
         .bind(company_id)
         .bind(id)
@@ -532,7 +556,7 @@ async fn lock(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<
     load(conn, company_id, id).await
 }
 
-async fn posted(
+pub(crate) async fn posted(
     conn: &mut PgConnection,
     company_id: Uuid,
     asset_id: Uuid,
@@ -568,9 +592,40 @@ async fn analytics(
     .await?)
 }
 
+/// The analytic accounts of an asset, for the lines of its entries.
+pub(crate) async fn analytic_ids(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    asset_id: Uuid,
+) -> AppResult<Vec<Uuid>> {
+    Ok(analytics(conn, company_id, asset_id)
+        .await?
+        .iter()
+        .map(|t| t.analytic_account_id)
+        .collect())
+}
+
+pub(crate) async fn set_status(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+    status: &str,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE accounting.assets SET status = $3, updated_at = now()
+          WHERE company_id = $1 AND id = $2",
+    )
+    .bind(company_id)
+    .bind(id)
+    .bind(status)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// The first month of the company's fiscal years: the one after its last year ends. January when
 /// it has none.
-async fn year_start_month(conn: &mut PgConnection, company_id: Uuid) -> AppResult<u32> {
+pub(crate) async fn year_start_month(conn: &mut PgConnection, company_id: Uuid) -> AppResult<u32> {
     let end: Option<NaiveDate> = sqlx::query_scalar(
         "SELECT max(end_date) FROM accounting.fiscal_years WHERE company_id = $1",
     )
@@ -580,7 +635,7 @@ async fn year_start_month(conn: &mut PgConnection, company_id: Uuid) -> AppResul
     Ok(end.and_then(|d| d.succ_opt()).map_or(1, |d| d.month()))
 }
 
-fn terms(a: &Asset, year_start_month: u32) -> Terms {
+pub(crate) fn terms(a: &Asset, year_start_month: u32) -> Terms {
     Terms {
         value: a.value,
         salvage_value: a.salvage_value,
@@ -595,7 +650,7 @@ fn terms(a: &Asset, year_start_month: u32) -> Terms {
     }
 }
 
-fn amounts(posted: &[PostedDepreciation]) -> Vec<(NaiveDate, Decimal)> {
+pub(crate) fn amounts(posted: &[PostedDepreciation]) -> Vec<(NaiveDate, Decimal)> {
     posted.iter().map(|p| (p.month_end, p.amount)).collect()
 }
 
@@ -604,8 +659,13 @@ pub async fn detail(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppR
     let asset = load(&mut *conn, company_id, id).await?;
     let posted = posted(&mut *conn, company_id, id).await?;
     let start = year_start_month(&mut *conn, company_id).await?;
-    let planned = terms(&asset, start).plan(&amounts(&posted));
+    let planned = if asset.status == "disposed" {
+        vec![]
+    } else {
+        terms(&asset, start).plan(&amounts(&posted))
+    };
     Ok(AssetDetail {
+        disposal: disposals::live(&mut *conn, company_id, id).await?,
         analytics: analytics(conn, company_id, id).await?,
         asset,
         posted,
@@ -613,7 +673,7 @@ pub async fn detail(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppR
     })
 }
 
-fn check_money(what: &str, v: Decimal) -> AppResult<()> {
+pub(crate) fn check_money(what: &str, v: Decimal) -> AppResult<()> {
     if v < Decimal::ZERO || v.normalize().scale() > 2 || v > Decimal::new(999_999_999_999, 2) {
         return Err(AppError::Validation(format!(
             "the {what} is 0 to 9999999999.99, with at most 2 decimals"
@@ -972,6 +1032,12 @@ pub(crate) async fn update_asset(
     let old = lock(&mut tx, user.company_id, id).await?;
     concurrency::check_version(input.version, old.version, "the asset")?;
     check_input(&input)?;
+    if old.status == "disposed" {
+        return Err(AppError::Conflict(format!(
+            "{} is sold or disposed of: undo that to change it",
+            old.number
+        )));
+    }
     if old.status == "active" {
         // It changes what the coming entries post.
         user.require(Permission::AccountingPost)?;
@@ -1062,18 +1128,20 @@ pub(crate) async fn delete_asset(
     let old = lock(&mut tx, user.company_id, id).await?;
     if old.status != "draft" {
         return Err(AppError::Conflict(format!(
-            "{} is active: take it back to draft first",
+            "{} is not a draft: take it back to draft first",
             old.number
         )));
     }
     // Those of a draft were all undone; the entries and their reversals stay in the ledger.
-    sqlx::query(
-        "DELETE FROM accounting.asset_depreciations WHERE company_id = $1 AND asset_id = $2",
-    )
-    .bind(user.company_id)
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
+    for table in ["asset_depreciations", "asset_disposals"] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM accounting.{table} WHERE company_id = $1 AND asset_id = $2"
+        )))
+        .bind(user.company_id)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    }
     sqlx::query("DELETE FROM accounting.assets WHERE company_id = $1 AND id = $2")
         .bind(user.company_id)
         .bind(id)
@@ -1111,10 +1179,7 @@ pub(crate) async fn activate_asset(
     let a = lock(&mut tx, user.company_id, id).await?;
     concurrency::check_version(input.version, a.version, "the asset")?;
     if a.status != "draft" {
-        return Err(AppError::Conflict(format!(
-            "{} is active already",
-            a.number
-        )));
+        return Err(AppError::Conflict(format!("{} is not a draft", a.number)));
     }
     let next = terms(&a, 1).next_month(None);
     let first: Option<NaiveDate> = sqlx::query_scalar(
@@ -1247,6 +1312,29 @@ pub(crate) async fn asset_to_draft(
     Ok(Json(made))
 }
 
+/// Reverses the entry of a month of depreciation; returns the reversal.
+pub(crate) async fn undo_month(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    entry_id: Uuid,
+    date: Option<NaiveDate>,
+) -> AppResult<Uuid> {
+    let reversal = posting::reverse_entry(&mut *conn, user, entry_id, date, None).await?;
+    sqlx::query(
+        "UPDATE accounting.asset_depreciations
+            SET undone_entry_id = $3, undone_by = $4, undone_at = now()
+          WHERE company_id = $1 AND id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .bind(reversal)
+    .bind(user.user_id)
+    .execute(conn)
+    .await?;
+    Ok(reversal)
+}
+
 /// Undoes the last month of depreciation of an asset with a reversal.
 #[utoipa::path(post, path = "/accounting/assets/{id}/undo-depreciation", tag = "accounting",
     params(("id" = Uuid, Path)), request_body = UndoAssetInput,
@@ -1262,24 +1350,19 @@ pub(crate) async fn undo_asset_depreciation(
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
     let a = lock(&mut tx, user.company_id, id).await?;
+    if a.status == "disposed" {
+        return Err(AppError::Conflict(format!(
+            "{} is sold or disposed of: undo that first",
+            a.number
+        )));
+    }
     let Some(last) = posted(&mut tx, user.company_id, id).await?.pop() else {
         return Err(AppError::Conflict(format!(
             "{} has no depreciation to undo",
             a.number
         )));
     };
-    let reversal = posting::reverse_entry(&mut tx, &user, last.entry_id, input.date, None).await?;
-    sqlx::query(
-        "UPDATE accounting.asset_depreciations
-            SET undone_entry_id = $3, undone_by = $4, undone_at = now()
-          WHERE company_id = $1 AND id = $2",
-    )
-    .bind(user.company_id)
-    .bind(last.id)
-    .bind(reversal)
-    .bind(user.user_id)
-    .execute(&mut *tx)
-    .await?;
+    let reversal = undo_month(&mut tx, &user, last.id, last.entry_id, input.date).await?;
     audit::record(
         &mut tx,
         &user,
@@ -1307,7 +1390,10 @@ pub(crate) async fn refuse_reversal(
             AND (a.acquisition_entry_id = $2
                  OR EXISTS (SELECT 1 FROM accounting.asset_depreciations x
                              WHERE x.company_id = a.company_id AND x.asset_id = a.id
-                               AND x.entry_id = $2 AND x.undone_at IS NULL))",
+                               AND x.entry_id = $2 AND x.undone_at IS NULL)
+                 OR EXISTS (SELECT 1 FROM accounting.asset_disposals d
+                             WHERE d.company_id = a.company_id AND d.asset_id = a.id
+                               AND d.entry_id = $2 AND d.undone_at IS NULL))",
     )
     .bind(company_id)
     .bind(entry_id)
@@ -1424,14 +1510,14 @@ async fn due(
 }
 
 /// The day a month is booked on: its last day, or the end of the first month after it that is
-/// open when it is closed itself. The last day when there is none, which posting then refuses.
+/// open when it is closed itself. None when no month up to `through` is.
 async fn booking_day(
     conn: &mut PgConnection,
     company_id: Uuid,
     month: NaiveDate,
     through: NaiveDate,
-) -> AppResult<NaiveDate> {
-    let open: Option<NaiveDate> = sqlx::query_scalar(
+) -> AppResult<Option<NaiveDate>> {
+    Ok(sqlx::query_scalar(
         "SELECT min(m.day)
            FROM (SELECT (g + interval '1 month' - interval '1 day')::date AS day
                    FROM generate_series(date_trunc('month', $2::date::timestamp),
@@ -1445,12 +1531,11 @@ async fn booking_day(
     .bind(month)
     .bind(through)
     .fetch_one(conn)
-    .await?;
-    Ok(open.unwrap_or(month))
+    .await?)
 }
 
 /// Posts an entry of an asset in the general journal; returns its id.
-async fn post(
+pub(crate) async fn post(
     conn: &mut PgConnection,
     user: &CurrentUser,
     asset: &Asset,
@@ -1494,16 +1579,30 @@ async fn depreciate(
     if plan.is_empty() {
         return Ok((vec![], false));
     }
-    let tags: Vec<Uuid> = analytics(&mut *conn, user.company_id, asset_id)
-        .await?
-        .iter()
-        .map(|t| t.analytic_account_id)
-        .collect();
     let more = plan.len() > limit;
+    let plan = plan.into_iter().take(limit).collect();
+    let made = post_months(&mut *conn, user, &a, plan, through, None).await?;
+    Ok((made, more))
+}
+
+/// Posts months of an asset, one entry each; returns the amounts. A disposal gives the date of its
+/// own entry, for a month that has no open day up to `through`, and its id.
+pub(crate) async fn post_months(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    a: &Asset,
+    plan: Vec<PlannedDepreciation>,
+    through: NaiveDate,
+    disposal: Option<(NaiveDate, Uuid)>,
+) -> AppResult<Vec<Decimal>> {
+    let tags = analytic_ids(&mut *conn, user.company_id, a.id).await?;
     let mut made = Vec::new();
-    for month in plan.into_iter().take(limit) {
+    for month in plan {
         let id = new_id();
-        let day = booking_day(&mut *conn, user.company_id, month.month_end, through).await?;
+        // Without an open day, posting refuses the last day of the month.
+        let day = booking_day(&mut *conn, user.company_id, month.month_end, through)
+            .await?
+            .unwrap_or(disposal.map_or(month.month_end, |d| d.0));
         let label = format!("Depreciation {}", month.month_end.format("%Y-%m"));
         let line = |account_id, debit, credit| LineInput {
             account_id,
@@ -1516,7 +1615,7 @@ async fn depreciate(
         let entry = post(
             &mut *conn,
             user,
-            &a,
+            a,
             Source {
                 kind: DEPRECIATION_SOURCE.into(),
                 id,
@@ -1532,21 +1631,22 @@ async fn depreciate(
         .await?;
         sqlx::query(
             "INSERT INTO accounting.asset_depreciations
-                    (id, company_id, asset_id, month_end, amount, entry_id, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                    (id, company_id, asset_id, month_end, amount, entry_id, created_by, disposal_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         )
         .bind(id)
         .bind(user.company_id)
-        .bind(asset_id)
+        .bind(a.id)
         .bind(month.month_end)
         .bind(month.amount)
         .bind(entry)
         .bind(user.user_id)
+        .bind(disposal.map(|d| d.1))
         .execute(&mut *conn)
         .await?;
         made.push(month.amount);
     }
-    Ok((made, more))
+    Ok(made)
 }
 
 /// Posts what is due up to a day, each asset in a transaction of its own: one that cannot be

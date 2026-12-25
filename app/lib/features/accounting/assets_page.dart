@@ -16,6 +16,7 @@ import 'depreciation_dialog.dart';
 String assetStatusLabel(AppLocalizations l, String status) => switch (status) {
   'draft' => l.accDraft,
   'active' => l.active,
+  'disposed' => l.accAssetDisposed,
   _ => status,
 };
 
@@ -88,7 +89,10 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
               FilterDef(
                 key: 'status',
                 label: l.status,
-                options: [('draft', l.accDraft), ('active', l.active)],
+                options: [
+                  for (final s in const ['draft', 'active', 'disposed'])
+                    (s, assetStatusLabel(l, s)),
+                ],
               ),
               if (categories.isNotEmpty)
                 FilterDef(
@@ -102,11 +106,7 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
               EntityColumn(l.name, (a) => a.name, flex: 3),
               EntityColumn(l.category, (a) => a.categoryName, flex: 2),
               EntityColumn(l.accAssetStart, (a) => fmt.date(a.startDate)),
-              EntityColumn(
-                l.value,
-                (a) => fmt.number(a.value),
-                numeric: true,
-              ),
+              EntityColumn(l.value, (a) => fmt.number(a.value), numeric: true),
               EntityColumn(
                 l.accBookValue,
                 (a) => fmt.number(a.bookValue),

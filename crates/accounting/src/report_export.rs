@@ -19,6 +19,7 @@ use tradocraft_documents::{format_amount, format_date};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use crate::asset_table;
 use crate::balances::{period_range, trial_balance_lines};
 use crate::statements::{self, report_language, snapshot, StatementAccount, StatementParams};
 use crate::vat_report;
@@ -50,6 +51,9 @@ pub enum FinancialReportName {
     GeneralLedger,
     /// Every entry per journal.
     Journals,
+    /// What each fixed asset cost and what was depreciated, at the start, in the periods and at
+    /// the end.
+    FixedAssets,
 }
 
 impl FinancialReportName {
@@ -62,6 +66,7 @@ impl FinancialReportName {
             Self::Vat => "vat",
             Self::GeneralLedger => "general_ledger",
             Self::Journals => "journals",
+            Self::FixedAssets => "fixed_assets",
         }
     }
 }
@@ -647,6 +652,88 @@ async fn journals(
     })
 }
 
+async fn fixed_assets(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    p: &ReportExportParams,
+    l: &Labels,
+    limit: i64,
+) -> AppResult<Table> {
+    let (_, from, to) = period_range(
+        &mut *conn,
+        company_id,
+        p.fiscal_year_id,
+        p.from_period,
+        p.to_period,
+    )
+    .await?;
+    let assets = asset_table::load(&mut *conn, company_id, from, to, limit + 1).await?;
+    if assets.len() as i64 > limit {
+        return Err(too_long(limit));
+    }
+    let total = |label: String, of: &[asset_table::AssetYear]| {
+        let mut sums = [Decimal::ZERO; 9];
+        for a in of {
+            for (sum, amount) in sums.iter_mut().zip(a.amounts()) {
+                *sum += amount;
+            }
+        }
+        let mut cells = vec![CellValue::Empty, text(&label)];
+        cells.extend(numbers(&sums));
+        Row::new(Style::Total, 0, cells)
+    };
+    let mut rows = Vec::new();
+    for of_category in assets.chunk_by(|a, b| a.category_id == b.category_id) {
+        let category = &of_category[0].category;
+        let mut cells = vec![CellValue::Empty, text(category)];
+        cells.resize(11, CellValue::Empty);
+        rows.push(Row::new(Style::Line, 0, cells));
+        for a in of_category {
+            let mut cells = vec![text(&a.number), text(&a.name)];
+            cells.extend(numbers(&a.amounts()));
+            rows.push(Row::new(Style::Plain, 1, cells));
+        }
+        rows.push(total(format!("{} {category}", l.get("total")), of_category));
+    }
+    if !assets.is_empty() {
+        rows.push(total(l.get("total"), &assets));
+    }
+    let notes = asset_table::differences(&mut *conn, company_id, &assets, to)
+        .await?
+        .into_iter()
+        .map(|(account, register, ledger)| {
+            format!(
+                "{account}: {} {}, {} {}",
+                l.get("in_register"),
+                format_amount(register),
+                l.get("in_ledger"),
+                format_amount(ledger)
+            )
+        })
+        .collect();
+    Ok(Table {
+        title: l.get("titles.fixed_assets"),
+        subtitle: vec![range(from, to)],
+        columns: l.columns(&[
+            ("number", false),
+            ("name", false),
+            ("cost_opening", true),
+            ("cost_added", true),
+            ("cost_gone", true),
+            ("cost_closing", true),
+            ("depreciated_opening", true),
+            ("depreciation", true),
+            ("depreciated_gone", true),
+            ("depreciated_closing", true),
+            ("book_value", true),
+        ]),
+        indent: 1,
+        rows,
+        notes,
+        scope: None,
+    })
+}
+
 fn print(cell: &CellValue) -> String {
     match cell {
         CellValue::Number(d) => format_amount(*d),
@@ -736,6 +823,7 @@ pub async fn make_file(
         R::Vat => vat(&mut *conn, company_id, p, &l).await?,
         R::GeneralLedger => general_ledger(&mut *conn, company_id, p, &l, limit).await?,
         R::Journals => journals(&mut *conn, company_id, p, &l, limit).await?,
+        R::FixedAssets => fixed_assets(&mut *conn, company_id, p, &l, limit).await?,
     };
     // The rows of openings, totals and headings count too.
     if table.rows.len() as i64 > limit {

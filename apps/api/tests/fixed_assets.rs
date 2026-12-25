@@ -74,7 +74,9 @@ impl Ledger {
     fn category_input(&self, name: &str) -> Value {
         json!({ "name": name, "asset_account_id": self.accounts["1500"],
                 "depreciation_account_id": self.accounts["1510"],
-                "expense_account_id": self.accounts["6100"], "method": "straight_line",
+                "expense_account_id": self.accounts["6100"],
+                "gain_account_id": self.accounts["4970"],
+                "loss_account_id": self.accounts["6150"], "method": "straight_line",
                 "life_months": 12, "proration": "month" })
     }
 
@@ -817,4 +819,267 @@ async fn as_company_b(
         status,
         serde_json::from_slice(&bytes).unwrap_or(Value::Null),
     )
+}
+
+/// The amounts of a line of the cash flow statement over the whole of last year.
+fn amount(statement: &Value, code: &str) -> Decimal {
+    let lines = statement["lines"].as_array().unwrap();
+    dec(&lines.iter().find(|x| x["code"] == code).unwrap()["amounts"][0])
+}
+
+impl Ledger {
+    async fn dispose(&self, a: &str, body: Value, expect: StatusCode) -> Value {
+        self.post(&format!("/accounting/assets/{a}/disposal"), body, expect)
+            .await
+    }
+
+    async fn year_id(&self) -> String {
+        let years = self.get("/accounting/fiscal-years").await;
+        id(years
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|y| y["start_date"] == json!(self.day("01-01")))
+            .unwrap())
+    }
+
+    /// The depreciation table of last year as rows of cells.
+    async fn table(&self, more: &str) -> Vec<Vec<String>> {
+        let uri = format!(
+            "/api/v1/accounting/reports/fixed_assets/export?format=csv&language=en&fiscal_year_id={}{more}",
+            self.year_id().await
+        );
+        let (s, _, body) = common::raw(
+            &self.app,
+            common::Who::Staff(ADMIN),
+            Method::GET,
+            &uri,
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK);
+        let text = String::from_utf8(body).unwrap();
+        text.trim_start_matches('\u{feff}')
+            .lines()
+            .map(|r| {
+                r.split([',', ';'])
+                    .map(|c| c.trim_matches('"').to_string())
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_sold_asset_leaves_the_books_with_its_profit(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let a = l
+        .asset(json!({ "from_account_id": l.accounts["1000"] }))
+        .await;
+    l.run("02-28").await;
+    // The sale itself: 1000 received, on the revenue account.
+    let sale = json!({ "disposed_on": l.day("06-30"), "proceeds": "1000",
+                       "proceeds_account_id": l.accounts["4000"] });
+    let journals = l.get("/accounting/journals").await;
+    let general = journals
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|j| j["kind"] == "general")
+        .unwrap();
+    let entry = l
+        .post(
+            "/accounting/entries",
+            json!({ "journal_id": id(general), "entry_date": l.day("06-30"), "memo": "Sale",
+                    "lines": [{ "account_id": l.accounts["1000"], "debit": "1000" },
+                              { "account_id": l.accounts["4000"], "credit": "1000" }] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    l.post(
+        &format!("/accounting/entries/{}/post", id(&entry)),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+
+    let preview = l
+        .get(&format!(
+            "/accounting/assets/{a}/disposal?disposed_on={}&proceeds=1000",
+            l.day("06-30")
+        ))
+        .await;
+    assert_eq!(dec(&preview["book_value"]), q("600"));
+    assert_eq!(dec(&preview["result"]), q("400"));
+    let sold = l.dispose(&a, sale.clone(), StatusCode::OK).await;
+    assert_eq!(sold["status"], "disposed");
+    assert_eq!(dec(&sold["book_value"]), q("0"));
+    assert_eq!(sold["planned"], json!([]));
+    assert_eq!(sold["posted"].as_array().unwrap().len(), 6);
+    assert_eq!(dec(&sold["disposal"]["result"]), q("400"));
+    for (code, expected) in [
+        ("1500", "0"),
+        ("1510", "0"),
+        ("6100", "600"),
+        ("4000", "0"),
+        ("4970", "-400"),
+        ("1000", "-200"),
+    ] {
+        assert_eq!(l.balance(code).await, q(expected), "{code}");
+    }
+
+    // The profit is no cash of the operating activities; the price is one of the investing ones.
+    let statement = l
+        .get(&format!(
+            "/accounting/reports/statement?kind=cash_flow&fiscal_year_id={}",
+            l.year_id().await
+        ))
+        .await;
+    for (code, expected) in [
+        ("result", "-200"),
+        ("depreciation", "600"),
+        ("disposal_result", "-400"),
+        ("total_operating", "0"),
+        ("change_fixed_assets", "-1200"),
+        ("disposal_proceeds", "1000"),
+        ("total_investing", "-200"),
+        ("cash_change", "-200"),
+    ] {
+        assert_eq!(amount(&statement, code), q(expected), "{code}");
+    }
+
+    let table = l.table("").await;
+    let row = table.iter().find(|r| r[1] == "Lathe").unwrap();
+    assert_eq!(
+        row[2..],
+        ["0", "1200", "1200", "0", "0", "600", "600", "0", "0"]
+    );
+    let spring = l.table("&from_period=3&to_period=5").await;
+    let row = spring.iter().find(|r| r[1] == "Lathe").unwrap();
+    assert_eq!(
+        row[2..],
+        ["1200", "0", "0", "1200", "200", "300", "0", "500", "700"]
+    );
+
+    // Nothing else happens to it until that is undone.
+    assert_eq!(l.run("12-31").await["posted"], 0);
+    l.dispose(&a, sale, StatusCode::CONFLICT).await;
+    let entry = sold["disposal"]["entry_id"].as_str().unwrap();
+    let booked = l.get(&format!("/accounting/entries/{entry}")).await;
+    assert_eq!(booked["source_type"], "asset");
+    assert_eq!(booked["source_id"], json!(a));
+    l.post(
+        &format!("/accounting/entries/{entry}/reverse"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    for uri in ["undo-depreciation", "draft"] {
+        l.post(
+            &format!("/accounting/assets/{a}/{uri}"),
+            json!({}),
+            StatusCode::CONFLICT,
+        )
+        .await;
+    }
+    l.send(
+        Method::PUT,
+        &format!("/accounting/assets/{a}"),
+        l.asset_input(json!({ "from_account_id": l.accounts["1000"], "name": "Other" })),
+        StatusCode::CONFLICT,
+    )
+    .await;
+
+    // Undone: active again with only the months that were posted before it.
+    let undone = l
+        .post(
+            &format!("/accounting/assets/{a}/undo-disposal"),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+    assert_eq!(undone["status"], "active");
+    assert_eq!(undone["disposal"], Value::Null);
+    assert_eq!(dec(&undone["book_value"]), q("1000"));
+    for (code, expected) in [("1500", "1200"), ("1510", "-200"), ("4970", "0")] {
+        assert_eq!(l.balance(code).await, q(expected), "{code}");
+    }
+    l.post(
+        &format!("/accounting/assets/{a}/undo-disposal"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    assert_eq!(l.run("12-31").await["posted"], 10);
+    let check = l.get("/accounting/integrity").await;
+    assert_eq!(check["ok"], json!(true), "{check}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_asset_that_is_thrown_away_is_a_loss(db: PgPool) {
+    let l = Ledger::new(db).await;
+    // By the day: 15 of the 30 days of April.
+    let a = l
+        .asset(json!({ "from_account_id": l.accounts["1000"], "proration": "day" }))
+        .await;
+    l.close(1).await;
+    let gone = l
+        .dispose(&a, json!({ "disposed_on": l.day("04-15") }), StatusCode::OK)
+        .await;
+    assert_eq!(gone["posted"].as_array().unwrap().len(), 4);
+    let depreciated = l.balance("6100").await;
+    assert_eq!(dec(&gone["disposal"]["result"]), depreciated - q("1200"));
+    assert_eq!(l.balance("6150").await, q("1200") - depreciated);
+    assert_eq!(l.balance("1500").await, q("0"));
+    assert_eq!(l.balance("1510").await, q("0"));
+    // The part of April is booked on the day it left.
+    assert_eq!(gone["posted"][3]["entry_date"], json!(l.day("04-15")));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_disposal_that_cannot_be_is_refused(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let made = l.draft(json!({})).await;
+    let on = |md: &str| json!({ "disposed_on": l.day(md) });
+    l.dispose(&id(&made), on("06-30"), StatusCode::CONFLICT)
+        .await;
+    let a = l.asset(json!({})).await;
+    l.run("05-31").await;
+    // Months after that day are posted already.
+    l.dispose(&a, on("04-30"), StatusCode::CONFLICT).await;
+    let refused = [
+        json!({ "disposed_on": tradocraft_core::today() + chrono::Duration::days(1) }),
+        json!({ "disposed_on": l.day("06-30"), "proceeds": "10" }),
+        json!({ "disposed_on": l.day("06-30"), "proceeds_account_id": l.accounts["4000"] }),
+        json!({ "disposed_on": l.day("06-30"), "proceeds": "-10",
+                "proceeds_account_id": l.accounts["4000"] }),
+        json!({ "disposed_on": l.day("06-30"), "proceeds": "10",
+                "proceeds_account_id": l.accounts["1500"] }),
+        json!({ "disposed_on": l.day("06-30"), "entry_date": l.day("06-29") }),
+    ];
+    for body in refused {
+        l.dispose(&a, body, StatusCode::UNPROCESSABLE_ENTITY).await;
+    }
+    // Without an account for losses there is no loss; nothing is left half done.
+    let mut category = l.category_input("Machines");
+    category["loss_account_id"] = Value::Null;
+    l.send(
+        Method::PUT,
+        &format!("/accounting/asset-categories/{}", l.category),
+        category,
+        StatusCode::OK,
+    )
+    .await;
+    l.dispose(&a, on("06-30"), StatusCode::UNPROCESSABLE_ENTITY)
+        .await;
+    let now = l.get(&format!("/accounting/assets/{a}")).await;
+    assert_eq!(now["status"], "active");
+    assert_eq!(now["posted"].as_array().unwrap().len(), 5);
+
+    // Another company does not see it, and sales may not do it.
+    let uri = format!("/accounting/assets/{a}/disposal");
+    let (s, _) = as_company_b(&l, Method::POST, &uri, Some(on("06-30"))).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = l.req(SALES, Method::POST, &uri, Some(on("06-30"))).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
 }

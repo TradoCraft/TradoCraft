@@ -16102,4 +16102,69 @@ class AppLocalizationsEs extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Añadidos como borradores: $numbers';
   }
+
+  @override
+  String get accAssetDispose => 'Vender o dar de baja';
+
+  @override
+  String get accAssetDisposed => 'Vendido o dado de baja';
+
+  @override
+  String get accAssetDisposedOn => 'Día de la baja';
+
+  @override
+  String get accAssetProceeds => 'Vendido por, sin IVA';
+
+  @override
+  String get accAssetProceedsHint => 'Déjelo vacío si se desechó.';
+
+  @override
+  String get accAssetProceedsAccount => 'La venta está contabilizada en';
+
+  @override
+  String get accAssetProceedsAccountHint =>
+      'Normalmente la cuenta de ingresos de la factura de venta. El precio pasa de ahí al beneficio o la pérdida del activo.';
+
+  @override
+  String accAssetDisposalDepreciation(String amount) {
+    return 'Amortización contabilizada primero: $amount';
+  }
+
+  @override
+  String accAssetDisposalBookValue(String amount) {
+    return 'Valor contable entonces: $amount';
+  }
+
+  @override
+  String accAssetDisposalGain(String amount) {
+    return 'Beneficio: $amount';
+  }
+
+  @override
+  String accAssetDisposalLoss(String amount) {
+    return 'Pérdida: $amount';
+  }
+
+  @override
+  String get accAssetResult => 'Beneficio o pérdida';
+
+  @override
+  String get accAssetDisposalEntry => 'Asiento de la baja';
+
+  @override
+  String get accAssetDisposalUndo => 'Deshacer la baja';
+
+  @override
+  String accAssetDisposalUndoAsk(String number) {
+    return '¿Deshacer la baja de $number? Se revierten su asiento y la amortización contabilizada con ella, y el activo vuelve a estar activo.';
+  }
+
+  @override
+  String get accAssetGainAccount => 'Cuenta de beneficio por venta';
+
+  @override
+  String get accAssetLossAccount => 'Cuenta de pérdida por baja';
+
+  @override
+  String get accReportFixedAssets => 'Cuadro de amortización';
 }

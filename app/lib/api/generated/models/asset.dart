@@ -103,7 +103,7 @@ class Asset {
   @JsonKey(name: 'start_date')
   final DateTime startDate;
 
-  /// draft | active
+  /// draft | active | disposed
   final String status;
 
   /// What it cost, in the company currency as every amount here.

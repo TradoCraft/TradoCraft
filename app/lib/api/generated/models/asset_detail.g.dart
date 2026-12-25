@@ -48,6 +48,9 @@ AssetDetail _$AssetDetailFromJson(Map<String, dynamic> json) => AssetDetail(
   sourceId: json['source_id'] as String?,
   sourceLineId: json['source_line_id'] as String?,
   sourceType: json['source_type'] as String?,
+  disposal: json['disposal'] == null
+      ? null
+      : AssetDisposal.fromJson(json['disposal'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AssetDetailToJson(AssetDetail instance) =>
@@ -81,6 +84,7 @@ Map<String, dynamic> _$AssetDetailToJson(AssetDetail instance) =>
       'value': instance.value,
       'version': instance.version,
       'analytics': instance.analytics,
+      'disposal': ?instance.disposal,
       'planned': instance.planned,
       'posted': instance.posted,
     };
