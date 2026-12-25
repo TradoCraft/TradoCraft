@@ -50,6 +50,12 @@ String? tutorialMenuPath(
     ('books', 'setup' || 'automatic' || 'earlier') => l.accPosting,
     ('books', 'entry') => l.accEntries,
     ('bank', 'account' || 'statement' || 'confirm') => l.accBank,
+    ('paying', 'account' || 'check') => l.sbaTitle,
+    ('paying', 'alone') => l.finSettings,
+    ('paying', 'prepare' || 'approve' || 'file') => l.payRuns,
+    ('paying', 'state') => l.finSupplierInvoices,
+    ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
+    ('figures', 'aged') => l.accAged,
     _ => null,
   };
   return [...module, ?tab].join(' › ');

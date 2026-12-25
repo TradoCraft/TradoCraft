@@ -24,6 +24,8 @@ saved-progress keys.
 | 15 · `delivering` | The order of chapter 12, found by customer reference `TUT-PO-1` and fully produced | A stock reservation, a shipped delivery, the rebate turnover setting of `CONV-BELT-1M`, and a posted customer invoice |
 | 16 · `books` | A posted customer invoice to Brightwheel | The generic chart of accounts, journals and account mappings, automatic posting, and entries for the earlier documents |
 | 17 · `bank` | The Brightwheel invoice posted to the ledger (it has a payment state) | The company's bank account, a simulated CAMT.053 statement, and the invoice paid by its confirmed match |
+| 18 · `paying` | `TUT-INV-001` approved and posted to the ledger, and the company's bank account to pay from | Voltaic's confirmed bank account, **One person may pay alone** switched on, and an approved payment run. It ends there: only a live environment makes the file for the bank (ADR 0135) |
+| 19 · `figures` | A posted customer invoice in the ledger | Nothing: it reads profit and loss, the ledger behind an amount, the balance sheet, the cash flow and the aged balances |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

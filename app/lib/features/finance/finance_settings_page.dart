@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 /// The Finance settings segment: the quantity and price tolerances of the three-way match, and
 /// whether one person may pay alone (payment runs and supplier bank accounts, ADR 0135).
@@ -169,7 +170,10 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
           child: SwitchListTile(
             key: const ValueKey('fin-payments-one-person'),
             contentPadding: EdgeInsets.zero,
-            title: Text(l.finPaymentsOnePerson),
+            title: TutorialTarget(
+              id: 'fin-payments-one-person',
+              child: Text(l.finPaymentsOnePerson),
+            ),
             subtitle: Text(l.finPaymentsOnePersonHelp),
             value: _onePerson,
             onChanged: _canApprovePayments
@@ -192,7 +196,10 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
           child: FilledButton(
             key: const ValueKey('fin-settings-save'),
             onPressed: _busy ? null : _save,
-            child: Text(l.save),
+            child: TutorialTarget(
+              id: 'fin-settings-save',
+              child: Text(l.save),
+            ),
           ),
         ),
       ],

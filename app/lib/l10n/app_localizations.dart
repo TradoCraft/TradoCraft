@@ -21927,8 +21927,308 @@ abstract class AppLocalizations {
   /// No description provided for @tutBankDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way.'**
+  /// **'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way. Next: paying suppliers.'**
   String get tutBankDoneBody;
+
+  /// No description provided for @tutPayingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying suppliers'**
+  String get tutPayingTitle;
+
+  /// No description provided for @tutPayingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Record your supplier\'s bank account, have it checked, and prepare a payment run for the invoices that are due.'**
+  String get tutPayingSummary;
+
+  /// No description provided for @tutPayingNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters 7 and 16 first'**
+  String get tutPayingNeedsTitle;
+
+  /// No description provided for @tutPayingNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the approved invoice TUT-INV-001 of Voltaic Drives in the books, and it is not there (yet). Finish chapters 7 and 16 first.'**
+  String get tutPayingNeedsBody;
+
+  /// No description provided for @tutPayingAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does the money go?'**
+  String get tutPayingAccountTitle;
+
+  /// No description provided for @tutPayingAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have to pay Voltaic Drives for the parts. In Finance, choose Supplier bank accounts and press Add a bank account. Search for Voltaic, type the IBAN DE89 3704 0044 0532 0130 00 and save.'**
+  String get tutPayingAccountBody;
+
+  /// No description provided for @tutPayingAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an example number. Never copy a new account number from an e-mail without checking it: false invoices work exactly that way.'**
+  String get tutPayingAccountHint;
+
+  /// No description provided for @tutPayingAloneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two people, or one'**
+  String get tutPayingAloneTitle;
+
+  /// No description provided for @tutPayingAloneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The account now waits for confirmation. Normally a colleague does that: whoever enters an account cannot confirm it. You are alone here, so choose Settings in Finance, switch on One person may pay alone, and save.'**
+  String get tutPayingAloneBody;
+
+  /// No description provided for @tutPayingAloneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only for a company with one person in finance. With two people, leave it off: it protects the company, and both of you.'**
+  String get tutPayingAloneHint;
+
+  /// No description provided for @tutPayingCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the account'**
+  String get tutPayingCheckTitle;
+
+  /// No description provided for @tutPayingCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Supplier bank accounts and press Confirm at Voltaic Drives. In your own company, compare the number with another source first, for example by calling a phone number you already had.'**
+  String get tutPayingCheckBody;
+
+  /// No description provided for @tutPayingPrepareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare the payment run'**
+  String get tutPayingPrepareTitle;
+
+  /// No description provided for @tutPayingPrepareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Payment runs and press New payment run. The invoice of Voltaic is due 30 days after its date, so change Invoices due by to a day more than a month from now. Then press Prepare.'**
+  String get tutPayingPrepareBody;
+
+  /// No description provided for @tutPayingPrepareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every approved invoice that is due by that day is collected, less credit notes, in one transfer per supplier. The disputed invoice TUT-INV-002 stays out. No bank account to pay from? Add it first in chapter 17.'**
+  String get tutPayingPrepareHint;
+
+  /// No description provided for @tutPayingApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the run'**
+  String get tutPayingApproveTitle;
+
+  /// No description provided for @tutPayingApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the supplier, the account and the amount, and press Approve. This too is normally the work of a second person.'**
+  String get tutPayingApproveBody;
+
+  /// No description provided for @tutPayingFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The file for the bank'**
+  String get tutPayingFileTitle;
+
+  /// No description provided for @tutPayingFileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In your own company you now press Make the file, and you upload that file to your bank. One file pays all suppliers at once. This is a practice environment, where TradoCraft refuses to make it, so that no exercise can ever reach a bank. Press Next.'**
+  String get tutPayingFileBody;
+
+  /// No description provided for @tutPayingFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the bank has paid, the run is on your statement as one amount. Confirm it, and all its invoices are paid.'**
+  String get tutPayingFileHint;
+
+  /// No description provided for @tutPayingStateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice is in payment'**
+  String get tutPayingStateTitle;
+
+  /// No description provided for @tutPayingStateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Supplier invoices. TUT-INV-001 now says In payment, so a second run cannot pay it again. It says paid once you confirm the payment on the bank statement. Press Next.'**
+  String get tutPayingStateBody;
+
+  /// No description provided for @tutPayingDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutPayingDoneTitle;
+
+  /// No description provided for @tutPayingDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One person enters an account and another confirms it. One person prepares a run and another approves it. That is how you pay many invoices at once, and only the right ones. Next: reading the figures.'**
+  String get tutPayingDoneBody;
+
+  /// No description provided for @tutFiguresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the figures'**
+  String get tutFiguresTitle;
+
+  /// No description provided for @tutFiguresSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: owner. See what you earned, what is behind an amount, what you own and owe, and where the money went.'**
+  String get tutFiguresSummary;
+
+  /// No description provided for @tutFiguresNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 16 first'**
+  String get tutFiguresNeedsTitle;
+
+  /// No description provided for @tutFiguresNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter reads the books, and there is no customer invoice in them (yet). Finish chapter 16 first.'**
+  String get tutFiguresNeedsBody;
+
+  /// No description provided for @tutFiguresProfitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did we earn anything?'**
+  String get tutFiguresProfitTitle;
+
+  /// No description provided for @tutFiguresProfitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Accounting, choose Financial reports. Profit and loss is the first one you see.'**
+  String get tutFiguresProfitBody;
+
+  /// No description provided for @tutFiguresMarginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it from top to bottom'**
+  String get tutFiguresMarginTitle;
+
+  /// No description provided for @tutFiguresMarginBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue is what you invoiced to Brightwheel. Below it are the costs of the conveyors that left the warehouse. What is left is your gross margin. Press Next.'**
+  String get tutFiguresMarginBody;
+
+  /// No description provided for @tutFiguresMarginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages, rent and electricity are not in these books yet. That is why the result looks so good.'**
+  String get tutFiguresMarginHint;
+
+  /// No description provided for @tutFiguresBehindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is behind an amount?'**
+  String get tutFiguresBehindTitle;
+
+  /// No description provided for @tutFiguresBehindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the amount of account 5000, Cost of goods sold. You see the entries it is made of.'**
+  String get tutFiguresBehindBody;
+
+  /// No description provided for @tutFiguresBehindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This works for every amount of an account. Every entry leads to its document, so a question about a figure always has an answer.'**
+  String get tutFiguresBehindHint;
+
+  /// No description provided for @tutFiguresBalanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do we own and owe?'**
+  String get tutFiguresBalanceTitle;
+
+  /// No description provided for @tutFiguresBalanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Financial reports and choose Balance sheet.'**
+  String get tutFiguresBalanceBody;
+
+  /// No description provided for @tutFiguresSidesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two sides, one total'**
+  String get tutFiguresSidesTitle;
+
+  /// No description provided for @tutFiguresSidesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On top is what the company owns, such as stock and money in the bank. Below is where that came from: the profit you made, and what you still owe Voltaic. Both sides have the same total. Press Next.'**
+  String get tutFiguresSidesBody;
+
+  /// No description provided for @tutFiguresSidesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltaic is still there although the invoice is in payment. It goes when the bank has really paid.'**
+  String get tutFiguresSidesHint;
+
+  /// No description provided for @tutFiguresCashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where did the money go?'**
+  String get tutFiguresCashTitle;
+
+  /// No description provided for @tutFiguresCashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit is not the same as money in the bank. Choose Cash flow to see the difference.'**
+  String get tutFiguresCashBody;
+
+  /// No description provided for @tutFiguresMovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From profit to cash'**
+  String get tutFiguresMovedTitle;
+
+  /// No description provided for @tutFiguresMovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It starts with your result and ends with your bank account. Stock that you bought takes money. An invoice that you have not paid yet leaves you with more of it. So a company can make a profit and still run out of money. Press Next.'**
+  String get tutFiguresMovedBody;
+
+  /// No description provided for @tutFiguresAgedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What must we pay, and when?'**
+  String get tutFiguresAgedTitle;
+
+  /// No description provided for @tutFiguresAgedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Aged balances, and then Suppliers. Voltaic Drives is under Not due. If you wait too long, the amount moves to the columns on the right.'**
+  String get tutFiguresAgedBody;
+
+  /// No description provided for @tutFiguresAgedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same list for Customers shows who still has to pay you. Select a customer there to send a statement.'**
+  String get tutFiguresAgedHint;
+
+  /// No description provided for @tutFiguresDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutFiguresDoneTitle;
+
+  /// No description provided for @tutFiguresDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story.'**
+  String get tutFiguresDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

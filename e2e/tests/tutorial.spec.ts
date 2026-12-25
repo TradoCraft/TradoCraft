@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickLaterMonth, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -36,6 +36,10 @@ async function addSupplierPrice(page: Page, code: string, price: number, leadDay
 
 /** Picks a view in the segmented control at the top of a page. */
 const segment = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).or(page.getByRole('button', { name, exact: true })).first().click();
+
+/** Picks a financial report. */
+const reportChip = (page: Page, name: string) =>
+  page.getByRole('checkbox', { name }).or(page.getByRole('radio', { name })).or(page.getByRole('button', { name })).first().click();
 
 /** Books a goods receipt on the open purchase order into warehouse location MAIN: `qty` of every line. */
 async function receiveGoods(page: Page, qty: number) {
@@ -641,7 +645,7 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
   await page.context().storageState({ path: browserState(), indexedDB: true });
 });
 
-test('the tutorial from chapter 15: delivering, the books and the bank', async ({ browser, request }) => {
+test('the tutorial from chapter 15: delivering, the books, paying and the figures', async ({ browser, request }) => {
   test.skip(!fs.existsSync(browserState()), 'goes on where the test of the first chapters ends');
   const context = await browser.newContext({ storageState: browserState() });
   const page = await context.newPage();
@@ -734,7 +738,78 @@ test('the tutorial from chapter 15: delivering, the books and the bank', async (
     await next(page);
     await expectStep(page, 'bank', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Getting paid complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 18: paying suppliers', async () => {
+    // The approved invoice of the supplier is in the books, so `needs` is skipped automatically.
+    await expectStep(page, 'paying', 'account');
+    await railTo(page, 'Finance');
+    await overviewTab(page);
+    await segment(page, 'Supplier bank accounts');
+    await page.getByRole('button', { name: 'Add a bank account' }).click();
+    await searchPick(page, 'Supplier', 'Voltaic', /Voltaic Drives/);
+    await typeInto(field(page, 'IBAN'), 'DE89 3704 0044 0532 0130 00');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'paying', 'alone');
+    await segment(page, 'Settings');
+    await page.getByRole('switch', { name: /^One person may pay alone/ }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'paying', 'check');
+    await segment(page, 'Supplier bank accounts');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expectStep(page, 'paying', 'prepare');
+    await segment(page, 'Payment runs');
+    await page.getByRole('button', { name: 'New payment run' }).click();
+    await page.getByRole('button', { name: /^Invoices due by/ }).click();
+    // The invoice is due in 30 days: two months ahead is late enough in any month.
+    await pickLaterMonth(page, 2);
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await page.getByRole('button', { name: 'Prepare', exact: true }).click();
+    await expectStep(page, 'paying', 'approve');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expectStep(page, 'paying', 'file');
+    // Outside a live environment no file is made for the bank, and the run stays approved.
+    await page.getByRole('button', { name: 'Make the file' }).click();
+    await expect(page.getByText(/only in a live environment/).first()).toBeVisible();
+    await next(page);
+    await expectStep(page, 'paying', 'state');
+    await segment(page, 'Supplier invoices');
+    const invoices = await request.get(`${api}/supplier-invoices`, { headers, params: { q: 'TUT-INV-001' } });
+    await expect(invoices).toBeOK();
+    expect((await invoices.json()).items[0]).toMatchObject({ payment_state: 'in_payment', amount_due: '7078.50' });
+    await next(page);
+    await expectStep(page, 'paying', 'done');
+    await next(page);
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 19: reading the figures', async () => {
+    await expectStep(page, 'figures', 'profit');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Financial reports');
+    await expectStep(page, 'figures', 'margin');
+    await next(page);
+    await expectStep(page, 'figures', 'behind');
+    await page.getByRole('cell', { name: /^5000/ }).first().click();
+    await expectStep(page, 'figures', 'balance');
+    // The arrow of the ledger; the narrator card has a Back button as well.
+    await page.getByRole('button', { name: 'Back', exact: true }).first().click();
+    await reportChip(page, 'Balance sheet');
+    await expectStep(page, 'figures', 'sides');
+    await next(page);
+    await expectStep(page, 'figures', 'cash');
+    await reportChip(page, 'Cash flow');
+    await expectStep(page, 'figures', 'moved');
+    await next(page);
+    await expectStep(page, 'figures', 'aged');
+    await segment(page, 'Aged balances');
+    await segment(page, 'Suppliers');
+    await expectStep(page, 'figures', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Reading the figures complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });
