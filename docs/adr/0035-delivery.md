@@ -74,11 +74,14 @@ the stock ledger could only post a bare `shipment` issue by hand, and the custom
   reason field in override mode, serial number picker, quantities, ship, cancel, PDF) and a
   Deliveries section on the order screen.
 
+**Later.** Pick lists over several notes, picking by barcode, packages and package labels:
+[ADR 0143](0143-pick-pack-and-ship.md).
+
 **Not done yet.** Availability (ATP) still counts the full order line as demand after goods were
 picked from free stock rather than from the reservation, because inventory only knows consumed
 reservations and plain issues naming the order line; a delivery-aware demand figure is a follow-up.
-Also: Carrier integrations and label printing, returns and credit notes, a
-warehouse per delivery note, picking by barcode, portal visibility of the tracking reference,
+Also: Carrier integrations and carrier labels, returns and credit notes, a
+warehouse per delivery note, portal visibility of the tracking reference,
 invoicing from a shipped note (finance), `ready_for_shipping` driven by production, picking
 unreserved stock from the Flutter screen (the API supports it), and weekends and public holidays
 in the closure check (ADR 0032).

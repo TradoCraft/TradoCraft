@@ -45,6 +45,8 @@ Map<String, Object?> _note({
   String? plannedDate,
   List<Map<String, Object?>>? lines,
   Map<String, Object?>? closureWarning,
+  int openPicks = 0,
+  int packageCount = 0,
 }) => {
   'id': 'n1',
   'number': 'DN2099-00001',
@@ -71,6 +73,8 @@ Map<String, Object?> _note({
   'shipped_at': status == 'shipped' ? '2099-01-02T10:00:00Z' : null,
   'created_at': '2099-01-01T10:00:00Z',
   'updated_at': '2099-01-01T10:00:00.000000Z',
+  'open_picks': openPicks,
+  'package_count': packageCount,
   'lines': lines ?? [_line()],
 };
 
@@ -253,13 +257,38 @@ void main() {
     });
     await _pump(tester, http, const DeliverySettingsPage());
     expect(find.text('Warn only'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('gs1-prefix')),
+      '541234567',
+    );
     await tester.tap(find.byKey(const ValueKey('policy-block')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-settings')));
     await tester.pumpAndSettle();
     expect(http.bodies['PUT /api/v1/delivery/settings'], {
       'closure_policy': 'block',
+      'gs1_company_prefix': '541234567',
     });
+  });
+
+  testWidgets('lines stay as they are while a note is picked or packed', (
+    tester,
+  ) async {
+    const rights = ['delivery.read', 'delivery.write', 'delivery.ship'];
+    var http = _screenHttp(perms: rights, note: _note(openPicks: 1));
+    await _pump(tester, http, const DeliveryScreen(id: 'n1'));
+    expect(find.byKey(const ValueKey('being-picked')), findsOneWidget);
+    expect(find.byKey(const ValueKey('remove-l1')), findsNothing);
+    final ship = find.byKey(const ValueKey('ship-delivery'));
+    expect(tester.widget<FilledButton>(ship).onPressed, isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    http = _screenHttp(perms: rights, note: _note(packageCount: 2));
+    await _pump(tester, http, const DeliveryScreen(id: 'n1'));
+    expect(find.byKey(const ValueKey('being-picked')), findsNothing);
+    expect(find.byKey(const ValueKey('remove-l1')), findsNothing);
+    expect(find.text('Packages (2)'), findsOneWidget);
+    expect(tester.widget<FilledButton>(ship).onPressed, isNotNull);
   });
 
   testWidgets('others cannot change the settings', (tester) async {

@@ -301,6 +301,12 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     }
   }
 
+  /// Opens the packages of the note; what is packed or shipped there shows here afterwards.
+  Future<void> _pack() async {
+    await context.push<bool>('/delivery/${widget.id}/pack');
+    if (mounted) await _load();
+  }
+
   void _snack(String text, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -470,6 +476,8 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     final planned = n.status == 'planned';
     final canWrite = planned && perms.contains('delivery.write');
     final canShip = planned && perms.contains('delivery.ship');
+    // What is being picked from a list, or is in a package already, stays as it is (ADR 0143).
+    final linesOpen = n.openPicks == 0 && n.packageCount == 0;
     const gap = SizedBox(height: 12);
     return Scaffold(
       appBar: AppBar(
@@ -604,7 +612,15 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
             l.deliveryPicking,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          _lines(n, canWrite),
+          if (n.openPicks > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                l.whBeingPicked(n.openPicks),
+                key: const ValueKey('being-picked'),
+              ),
+            ),
+          _lines(n, canWrite && linesOpen),
           gap,
           Wrap(
             spacing: 8,
@@ -618,10 +634,22 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
                       : () => _save(success: l.saved),
                   child: Text(l.save),
                 ),
+              if (canShip || n.packageCount > 0)
+                OutlinedButton.icon(
+                  key: const ValueKey('pack-delivery'),
+                  onPressed: _busy ? null : _pack,
+                  icon: const Icon(AppIcons.inventory2),
+                  label: Text(
+                    n.packageCount == 0
+                        ? l.whPack
+                        : '${l.whPackages} (${n.packageCount})',
+                  ),
+                ),
               if (canShip)
                 FilledButton.icon(
                   key: const ValueKey('ship-delivery'),
-                  onPressed: _busy || _saveBlocked || _picks.isEmpty
+                  onPressed:
+                      _busy || _saveBlocked || _picks.isEmpty || n.openPicks > 0
                       ? null
                       : _ship,
                   icon: const Icon(AppIcons.outbox),

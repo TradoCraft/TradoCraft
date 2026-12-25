@@ -276,6 +276,31 @@ extension CodeLabels on AppLocalizations {
     _ => s,
   };
 
+  /// The status of a pick list (ADR 0143).
+  String pickListStatus(String s) => switch (s) {
+    'open' => whStatusOpen,
+    'completed' => whStatusCompleted,
+    'cancelled' => cancelled,
+    _ => s,
+  };
+
+  /// Why less was picked than asked.
+  String shortReason(String s) => switch (s) {
+    'not_found' => whReasonNotFound,
+    'too_few' => whReasonTooFew,
+    'damaged' => whReasonDamaged,
+    _ => whReasonOther,
+  };
+
+  /// The kind of a package of a delivery.
+  String packageType(String s) => switch (s) {
+    'box' => whTypeBox,
+    'pallet' => whTypePallet,
+    'crate' => whTypeCrate,
+    'envelope' => whTypeEnvelope,
+    _ => whTypeOther,
+  };
+
   /// What happens when a delivery is planned on a day the customer is closed.
   String closurePolicy(String s) => switch (s) {
     'override' => closurePolicyOverride,

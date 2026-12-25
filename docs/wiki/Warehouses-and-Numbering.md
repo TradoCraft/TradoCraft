@@ -41,6 +41,10 @@ A new warehouse gets one default location (`MAIN`, for a van `VAN`).
 **Add a location:** on the warehouse row press **+ Location**, enter the **Code** (required) and
 optionally a **Name**, **Save location**.
 
+**Pick order and zone:** click a location to edit its name, **Zone** and **Pick order**. Pick lists go through the
+locations from the lowest pick order to the highest; 0 means none and comes last. A zone lets the planner make
+one pick list per part of the warehouse.
+
 **Deactivate:** use **Deactivate** on the warehouse or location (and **Activate** to bring it back).
 Nothing is deleted. It is refused with "the warehouse still holds stock; move it out first" (or "the
 location still holds stock...") until the stock is moved out. **Show inactive** lists deactivated ones.
@@ -108,6 +112,9 @@ date that was already accepted is not refused again, and shipping does not check
 entered on the customer (the "Closed days" in the customer form) by people with `closures.write`.
 Background: [ADR 0032](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0032-customer-closures.md)
 and [ADR 0035](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0035-delivery.md).
+
+**GS1 company prefix.** On the same page. Fill it in (4 to 12 digits, from your GS1 membership) if TradoCraft should make
+SSCCs for the labels of your packages. Leave it empty if you scan the SSCCs of your carrier or use none.
 
 ## Common problems
 

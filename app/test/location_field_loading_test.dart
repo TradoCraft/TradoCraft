@@ -21,6 +21,8 @@ Warehouse _main() => Warehouse.fromJson({
       'warehouse_id': 'w1',
       'code': 'MAIN',
       'barcode': 'MAIN-MAIN',
+      'pick_sequence': 0,
+      'zone': '',
       'name': 'Main warehouse',
       'active': true,
     },
