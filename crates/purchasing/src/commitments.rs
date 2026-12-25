@@ -96,7 +96,8 @@ pub struct OrderBudgetCheck {
     /// as nothing is checked then.
     #[schema(value_type = String)]
     pub amount: Decimal,
-    /// The analytic accounts of the order with a budget in the approved budget of its year.
+    /// The analytic accounts of the order with a budget in the approved budget of its year;
+    /// without `accounting.read` only those that the order goes over.
     pub values: Vec<OrderBudgetValue>,
 }
 
@@ -301,6 +302,10 @@ pub(crate) async fn order_budget_check(
         let over = (used + check.amount - planned)
             .min(check.amount)
             .max(Decimal::ZERO);
+        // Without the books only an excess is told, not that there is a budget.
+        if !amounts && over.is_zero() {
+            continue;
+        }
         check.values.push(OrderBudgetValue {
             analytic_account_id: tag.analytic_account_id,
             dimension_name: tag.dimension_name,

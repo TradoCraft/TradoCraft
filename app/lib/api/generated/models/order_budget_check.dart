@@ -23,7 +23,8 @@ class OrderBudgetCheck {
   final String amount;
   final String currency;
 
-  /// The analytic accounts of the order with a budget in the approved budget of its year.
+  /// The analytic accounts of the order with a budget in the approved budget of its year;.
+  /// without `accounting.read` only those that the order goes over.
   final List<OrderBudgetValue> values;
 
   Map<String, Object?> toJson() => _$OrderBudgetCheckToJson(this);

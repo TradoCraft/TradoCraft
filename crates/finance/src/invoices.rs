@@ -195,7 +195,7 @@ pub struct InvoiceLineInput {
     #[schema(value_type = Option<String>)]
     pub vat_rate: Option<Decimal>,
     /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase
-    /// order.
+    /// order. When a change gives them for no line at all, the lines it leaves in place keep theirs.
     pub analytics: Option<Vec<Uuid>>,
 }
 
@@ -1268,6 +1268,25 @@ pub(crate) async fn lock(
     load_summary(conn, company_id, id, true).await
 }
 
+/// A program that does not know analytic accounts sends the lines without any. That is not a choice:
+/// the lines that are still there keep those they have.
+fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
+    if lines.iter().any(|l| l.analytics.is_some()) {
+        return;
+    }
+    let mut left: Vec<&InvoiceLine> = old.iter().collect();
+    for l in lines {
+        let description = l.description.as_deref().unwrap_or_default().trim();
+        let same = left.iter().position(|o| {
+            o.purchase_order_line_id == l.purchase_order_line_id
+                && (l.purchase_order_line_id.is_some() || o.description == description)
+        });
+        if let Some(same) = same {
+            l.analytics = Some(tag_ids(&left.remove(same).analytics));
+        }
+    }
+}
+
 /// Changes a draft invoice and replaces its lines when given (audited); other statuses give 409.
 pub async fn update(
     conn: &mut PgConnection,
@@ -1308,7 +1327,7 @@ pub async fn update(
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
-    if let Some(lines) = input.lines {
+    if let Some(mut lines) = input.lines {
         if inv.kind == "credit_note" {
             return Err(AppError::Validation(
                 "the lines of a credit note are not replaced: delete the draft and register it again"
@@ -1321,11 +1340,9 @@ pub async fn update(
             None => None,
         };
         let supplier = suppliers::load(conn, user.company_id, inv.supplier_id).await?;
-        let kept: Vec<Uuid> = load_lines(conn, id)
-            .await?
-            .iter()
-            .flat_map(|l| tag_ids(&l.analytics))
-            .collect();
+        let old = load_lines(conn, id).await?;
+        keep_analytics(&mut lines, &old);
+        let kept: Vec<Uuid> = old.iter().flat_map(|l| tag_ids(&l.analytics)).collect();
         let invoice_date = input.invoice_date.unwrap_or(inv.invoice_date);
         let valid = validate_lines(
             conn,

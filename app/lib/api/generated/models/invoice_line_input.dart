@@ -22,7 +22,7 @@ class InvoiceLineInput {
   factory InvoiceLineInput.fromJson(Map<String, Object?> json) => _$InvoiceLineInputFromJson(json);
   
   /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase.
-  /// order.
+  /// order. When a change gives them for no line at all, the lines it leaves in place keep theirs.
   @JsonKey(includeIfNull: false)
   final List<String>? analytics;
 

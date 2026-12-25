@@ -11,7 +11,8 @@ And a project can be over its budget long before the invoices arrive, when the o
 
 1. **A purchase order has analytic accounts as a whole**, at most one per dimension, like a journal line. **A supplier invoice has
    them per line.** A line that does not say otherwise takes those of the purchase order; a credit note line has those of the line it
-   credits. Only active ones can be chosen; one that is switched off later stays on the documents that have it.
+   credits. A change that gives them for no line at all comes from a program that does not know them: the lines it leaves in place keep
+   theirs. Only active ones can be chosen; one that is switched off later stays on the documents that have it.
 
 2. **They are booked on what is an expense.** A free line posts to its expense account with its analytic accounts, and a fixed asset
    made of a line takes them over; its value leaves the expense account with those of the line, also when the asset got others. What clears goods received not invoiced, and what goes to stock, VAT or the supplier, has none. The
@@ -29,7 +30,7 @@ And a project can be over its budget long before the invoices arrive, when the o
    approved budget of that year gives no warning.
 
 5. **Who sees what.** Everyone who sees purchase orders or supplier invoices can read the list of analytic accounts, to choose from it.
-   The check needs `purchasing.read` and gives only the excess; the amounts of the budget and what was used need `accounting.read`. The
+   The check needs `purchasing.read` and gives only the excess, not whether there is a budget; the amounts of the budget and what was used need `accounting.read`. The
    report per value needs both.
 
 ## Consequences

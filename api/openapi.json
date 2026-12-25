@@ -67720,7 +67720,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Analytic accounts, at most one per dimension; omitted or null takes those of the purchase\norder."
+            "description": "Analytic accounts, at most one per dimension; omitted or null takes those of the purchase\norder. When a change gives them for no line at all, the lines it leaves in place keep theirs."
           },
           "description": {
             "type": [
@@ -73228,7 +73228,7 @@
             "items": {
               "$ref": "#/components/schemas/OrderBudgetValue"
             },
-            "description": "The analytic accounts of the order with a budget in the approved budget of its year."
+            "description": "The analytic accounts of the order with a budget in the approved budget of its year;\nwithout `accounting.read` only those that the order goes over."
           }
         }
       },

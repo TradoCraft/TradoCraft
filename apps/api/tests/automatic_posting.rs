@@ -3407,6 +3407,8 @@ async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
         ),
         (d("0"), d("500"), d("0"))
     );
+    let told = ok(get(&e.app, STORES, &check_uri).await);
+    assert_eq!(told["values"], json!([]));
     ok(post(&e.app, ADMIN, &format!("{uri}/approve"), json!({})).await);
 
     // A second order of 250 goes over by 50; without the books only that is told.
@@ -3469,6 +3471,14 @@ async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
     let expected: [&[&str]; 4] = [&["C1", "P1"], &["C1", "P1"], &["C2"], &[]];
     assert_eq!(of_lines(&invoice), expected);
     let inv_uri = format!("/supplier-invoices/{}", id(&invoice));
+    // A program that does not know them sends the lines without: they stay as they are.
+    let plain = json!({ "lines": [
+        { "purchase_order_line_id": line, "quantity": "20", "unit_price": "11", "vat_rate": "21" },
+        { "description": "Freight", "quantity": "1", "unit_price": "40", "vat_rate": "21" },
+        { "description": "Permit", "quantity": "1", "unit_price": "15", "vat_rate": "21" },
+        { "description": "Other", "quantity": "1", "unit_price": "5", "vat_rate": "21" } ] });
+    let saved = ok(put(&e.app, ADMIN, &inv_uri, plain).await);
+    assert_eq!(of_lines(&saved), expected);
     refused(
         put(
             &e.app,
