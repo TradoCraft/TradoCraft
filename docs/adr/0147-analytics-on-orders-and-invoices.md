@@ -17,7 +17,8 @@ And a project can be over its budget long before the invoices arrive, when the o
 2. **They are booked on what is an expense.** A free line posts to its expense account with its analytic accounts, and a fixed asset
    made of a line takes them over; its value leaves the expense account with those of the line, also when the asset got others. What clears goods received not invoiced, and what goes to stock, VAT or the supplier, has none. The
    price difference of an invoice takes those of the order lines when they are the same on all of them, else none. A dispute takes back
-   the entry with the same analytic accounts. Closing a cost centre or project later does not keep its invoices from being approved, credited or disputed.
+   the entry with the same analytic accounts. Closing a cost centre or project later does not keep its invoices from being approved, credited or disputed,
+   nor its assets from being activated, depreciated or sold.
 
 3. **An order counts with its whole net amount.** Order lines are products for stock, and stock is no expense: what is received goes to
    a balance account and does not appear in the expenses of a budget. If only open orders counted, a project would look cheaper as soon

@@ -732,6 +732,42 @@ async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool
             ("P2".into(), "1500".into(), q("900")),
         ]
     );
+    // The closed project stays on the asset when something else changes; another closed one cannot
+    // be chosen.
+    sqlx::query("UPDATE accounting.analytic_accounts SET active = false WHERE id = $1::uuid")
+        .bind(&made[1])
+        .execute(&l.db)
+        .await
+        .unwrap();
+    let change = |a: &Value, analytics: Value| {
+        let mut body = a.clone();
+        body["notes"] = json!("changed");
+        body["analytics"] = analytics;
+        body
+    };
+    for (n, status) in [(0, StatusCode::OK), (1, StatusCode::UNPROCESSABLE_ENTITY)] {
+        let uri = format!("/accounting/assets/{}", assets[1]);
+        let body = change(&l.get(&uri).await, json!([made[n]]));
+        l.send(Method::PUT, &uri, body, status).await;
+    }
+    // The asset outlives its project: it is depreciated and scrapped as any other.
+    let drill = &assets[1];
+    l.post(
+        "/accounting/depreciation",
+        json!({ "through": l.day("04-30") }),
+        StatusCode::OK,
+    )
+    .await;
+    let a = l.get(&format!("/accounting/assets/{drill}")).await;
+    assert!(dec(&a["depreciated"]) > Decimal::ZERO, "{a}");
+    l.post(
+        &format!("/accounting/assets/{drill}/disposal"),
+        json!({ "disposed_on": l.day("05-15") }),
+        StatusCode::OK,
+    )
+    .await;
+    let a = l.get(&format!("/accounting/assets/{drill}")).await;
+    assert_eq!(a["status"], "disposed");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

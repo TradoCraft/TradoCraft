@@ -725,37 +725,32 @@ fn check_input(i: &AssetInput) -> AppResult<()> {
     check_method(i.method, i.life_months, i.declining_rate)
 }
 
-/// Replaces the analytic accounts of an asset.
+/// Replaces the analytic accounts of an asset. New ones have to be active; those it has already, or
+/// of the invoice line it was made of, can be closed since.
 async fn save_analytics(
     conn: &mut PgConnection,
     company_id: Uuid,
     asset_id: Uuid,
     ids: &[Uuid],
 ) -> AppResult<()> {
+    let kept: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT analytic_account_id FROM accounting.asset_analytics
+          WHERE company_id = $1 AND asset_id = $2
+         UNION
+         SELECT analytic_account_id FROM accounting.asset_source_analytics
+          WHERE company_id = $1 AND asset_id = $2",
+    )
+    .bind(company_id)
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let tags = tags::check_tags(&mut *conn, company_id, ids, &kept).await?;
     sqlx::query("DELETE FROM accounting.asset_analytics WHERE company_id = $1 AND asset_id = $2")
         .bind(company_id)
         .bind(asset_id)
         .execute(&mut *conn)
         .await?;
-    let found: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT id, dimension_id FROM accounting.analytic_accounts
-          WHERE company_id = $1 AND id = ANY($2)",
-    )
-    .bind(company_id)
-    .bind(ids)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut dimensions = Vec::new();
-    for id in ids {
-        let Some((_, dimension)) = found.iter().find(|f| f.0 == *id) else {
-            return Err(AppError::Validation("unknown analytic account".into()));
-        };
-        if dimensions.contains(dimension) {
-            return Err(AppError::Validation(
-                "at most one analytic account per dimension".into(),
-            ));
-        }
-        dimensions.push(*dimension);
+    for tag in tags {
         sqlx::query(
             "INSERT INTO accounting.asset_analytics
                     (company_id, asset_id, dimension_id, analytic_account_id)
@@ -763,8 +758,8 @@ async fn save_analytics(
         )
         .bind(company_id)
         .bind(asset_id)
-        .bind(dimension)
-        .bind(id)
+        .bind(tag.dimension_id)
+        .bind(tag.analytic_account_id)
         .execute(&mut *conn)
         .await?;
     }
@@ -856,7 +851,6 @@ pub async fn create(
     .bind(user.user_id)
     .execute(&mut *conn)
     .await?;
-    save_analytics(&mut *conn, user.company_id, id, &input.analytics).await?;
     sqlx::query(
         "INSERT INTO accounting.asset_source_analytics
                 (company_id, asset_id, dimension_id, analytic_account_id)
@@ -868,6 +862,7 @@ pub async fn create(
     .bind(source.map_or(&[][..], |s| s.analytics))
     .execute(&mut *conn)
     .await?;
+    save_analytics(&mut *conn, user.company_id, id, &input.analytics).await?;
     let made = load(&mut *conn, user.company_id, id).await?;
     audit::record(
         conn,
@@ -1226,9 +1221,6 @@ pub(crate) async fn activate_asset(
             .bind(id)
             .fetch_all(&mut *tx)
             .await?;
-            // Those of the invoice line may be closed by now; others chosen for the asset may not.
-            tags::check_tags(&mut tx, user.company_id, &tags, &source_tags).await?;
-            let journal_id = journal_of_kind(&mut tx, user.company_id, "general").await?;
             let line = |account_id, debit, credit| LineInput {
                 account_id,
                 label: a.name.clone(),
@@ -1236,31 +1228,30 @@ pub(crate) async fn activate_asset(
                 credit,
                 ..Default::default()
             };
-            let entry = NewEntry {
-                journal_id,
-                entry_date: input.entry_date.unwrap_or(a.start_date),
-                reference: a.number.clone(),
-                memo: format!("Asset {} {}", a.number, a.name),
-                source: Some(Source {
-                    kind: ASSET_SOURCE.into(),
-                    id,
-                    purpose: format!("acquisition {}", a.activations + 1),
-                }),
-                lines: vec![
-                    LineInput {
-                        analytics: tags,
-                        ..line(category.asset_account_id, a.value, Decimal::ZERO)
-                    },
-                    LineInput {
-                        analytics: source_tags,
-                        ..line(from, Decimal::ZERO, a.value)
-                    },
-                ],
-            };
             Some(
-                posting::post_document_entry(&mut tx, &user, entry)
-                    .await?
-                    .id,
+                post(
+                    &mut tx,
+                    &user,
+                    &a,
+                    Source {
+                        kind: ASSET_SOURCE.into(),
+                        id,
+                        purpose: format!("acquisition {}", a.activations + 1),
+                    },
+                    input.entry_date.unwrap_or(a.start_date),
+                    format!("Asset {} {}", a.number, a.name),
+                    vec![
+                        LineInput {
+                            analytics: tags,
+                            ..line(category.asset_account_id, a.value, Decimal::ZERO)
+                        },
+                        LineInput {
+                            analytics: source_tags,
+                            ..line(from, Decimal::ZERO, a.value)
+                        },
+                    ],
+                )
+                .await?,
             )
         }
     };
@@ -1574,7 +1565,8 @@ async fn booking_day(
     .await?)
 }
 
-/// Posts an entry of an asset in the general journal; returns its id.
+/// Posts an entry of an asset in the general journal; returns its id. A project that was closed
+/// since does not keep the asset from being depreciated or sold.
 pub(crate) async fn post(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1585,7 +1577,7 @@ pub(crate) async fn post(
     lines: Vec<LineInput>,
 ) -> AppResult<Uuid> {
     let journal_id = journal_of_kind(&mut *conn, user.company_id, "general").await?;
-    let entry = posting::post_entry(
+    let entry = posting::post_document_entry(
         conn,
         user,
         NewEntry {
