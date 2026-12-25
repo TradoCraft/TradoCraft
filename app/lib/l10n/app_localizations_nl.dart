@@ -12714,18 +12714,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'De resultatenrekening toont wat je verdiend hebt, de balans waar je staat, en de kasstroom waar het geld naartoe ging. Met PDF of Excel krijg je hetzelfde rapport als bestand, bijvoorbeeld voor je accountant. Van Maya\'s eerste e-mail tot de cijfers van het bedrijf: dit is het hele verhaal. Hierna: het dagelijkse werk, om te beginnen met de scanner in het magazijn.';
 
   @override
-  String get tutScanningTitle => 'Scannen in het magazijn';
+  String get tutScanningTitle => 'Barcodes en tellen';
 
   @override
   String get tutScanningSummary =>
-      'Hoed: magazijn. Geef de transportband een barcode, tel ze met een scanner, en pick, verpak en verzend daarna een order.';
+      'Hoed: magazijn. Geef de transportband een barcode en tel ze met een scanner.';
 
   @override
   String get tutScanningNeedsTitle => 'Eerst hoofdstukken 1 tot 15';
 
   @override
   String get tutScanningNeedsBody =>
-      'Dit hoofdstuk telt en verzendt CONV-BELT-1M en vond dat product niet. Rond eerst hoofdstukken 1 tot 15 af.';
+      'Dit hoofdstuk telt CONV-BELT-1M en vond dat product niet. Rond eerst hoofdstukken 1 tot 15 af.';
 
   @override
   String get tutScanningBarcodeTitle => 'Geef de transportband een barcode';
@@ -12761,61 +12761,163 @@ class AppLocalizationsNl extends AppLocalizations {
       'Liever niet scannen? Typ het aantal bij Geteld. Verplaats geen goederen terwijl je telt: zodra de inventarisatie geboekt is, is wat je geteld hebt de voorraad.';
 
   @override
-  String get tutScanningOrderTitle => 'Er komt een nieuwe order binnen';
-
-  @override
-  String get tutScanningOrderBody =>
-      'Brightwheel wil snel nog twee transportbanden. Hoe een offerte een order en een levering wordt, weet je al. Druk dus op de knop: de order is bevestigd, de goederen zijn gereserveerd en de levering is gepland.';
-
-  @override
-  String get tutScanningOrderAction => 'Neem de nabestelling aan';
-
-  @override
-  String get tutScanningListTitle => 'Maak een picklijst';
-
-  @override
-  String get tutScanningListBody =>
-      'Open Leveringen, kies Picklijsten en druk op Picken plannen. Vink de levering van Brightwheel aan, druk op Picklijsten maken en bevestig.';
-
-  @override
-  String get tutScanningListHint =>
-      'Op één lijst kunnen meerdere leveringen staan: je loopt dan één keer door het magazijn voor allemaal samen.';
-
-  @override
-  String get tutScanningPickTitle => 'Pick de goederen';
-
-  @override
-  String get tutScanningPickBody =>
-      'Open de picklijst, als je wilt op een telefoon of een handscanner. Het scherm zegt waar je heen moet en wat je pakt. Scan de locatie die er staat, meestal MAIN-MAIN, en daarna twee keer de transportband, 2000000000015.';
-
-  @override
-  String get tutScanningPickHint =>
-      'Sta je bij het verkeerde rek of heb je de verkeerde goederen vast, dan zegt het scherm dat meteen. Geen labels? Met de grote knop bevestig je zonder te scannen. Te weinig gevonden? Druk op Minder gevonden en zeg waarom.';
-
-  @override
-  String get tutScanningPackTitle => 'Pak de doos in';
-
-  @override
-  String get tutScanningPackBody =>
-      'De lijst is klaar. Druk op Inpakken en dan op Rest in colli 1: beide transportbanden gaan in de eerste doos.';
-
-  @override
-  String get tutScanningPackHint =>
-      'Je kunt de goederen ook in de doos scannen, en dozen toevoegen met Nieuw colli. Met Bewerken geef je een doos haar gewicht, haar afmetingen en de code van haar label.';
-
-  @override
-  String get tutScanningShipTitle => 'Weg ermee';
-
-  @override
-  String get tutScanningShipBody =>
-      'Druk op Verzenden. Vul het trackingnummer van de vervoerder in als je dat hebt, en druk nog eens op Verzenden. De voorraad daalt en de order is verzonden.';
-
-  @override
   String get tutScanningDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutScanningDoneBody =>
-      'Een barcode vindt het product, een inventarisatie corrigeert de voorraad en een picklijst brengt je naar het juiste rek. Wat de deur uitgaat, is wat de klant besteld heeft. Hierna: een afspraak met Maya.';
+      'Een barcode vindt het product en een inventarisatie zet de voorraad recht. Scannen gaat sneller dan typen, en je maakt geen typfouten. Hierna: met de scanner langs de rekken, voor twee orders tegelijk.';
+
+  @override
+  String get tutPickingTitle => 'Picken, inpakken en verzenden';
+
+  @override
+  String get tutPickingSummary =>
+      'Hoed: magazijn. Haal de goederen van twee orders in één ronde op, pak ze in en stuur ze op weg.';
+
+  @override
+  String get tutPickingOrdersTitle => 'Twee orders tegelijk';
+
+  @override
+  String get tutPickingOrdersBody =>
+      'In hoofdstuk 15 verzond je één order meteen. In een druk magazijn haal je de goederen van meerdere orders in één ronde op. De knop hieronder zet twee orders met onderdelen klaar: rollen voor Alpha Installaties, en lagers en riemen voor Bêta Industrie.';
+
+  @override
+  String get tutPickingOrdersHint =>
+      'De knop maakt het magazijn TUT met drie plaatsen, legt de onderdelen daar en reserveert ze voor twee bevestigde orders. Elke order krijgt een levering met vervoerder Demo Express.';
+
+  @override
+  String get tutPickingOrdersAction => 'Twee orders klaarzetten';
+
+  @override
+  String get tutPickingPlanTitle => 'Plan de ronde';
+
+  @override
+  String get tutPickingPlanBody =>
+      'Open Leveringen, druk op Picklijsten en dan op Picken plannen. Selecteer de twee leveringen van Demo Express, druk op Picklijsten maken en druk er in het venster nog eens op. Laat Eén lijst per zone uit.';
+
+  @override
+  String get tutPickingPlanHint =>
+      'Je hebt één lijst nodig met beide leveringen erop. Heb je een andere gemaakt? Open ze, druk op Lijst sluiten en plan opnieuw.';
+
+  @override
+  String get tutPickingOpenTitle => 'Open de picklijst';
+
+  @override
+  String get tutPickingOpenBody =>
+      'Open de nieuwe picklijst. Ze toont één pick tegelijk, in looproute: eerst A-01, dan A-02, dan B-01. Op een telefoon of handscanner zie je hetzelfde scherm.';
+
+  @override
+  String get tutPickingPlaceTitle => 'Scan de plaats';
+
+  @override
+  String get tutPickingPlaceBody =>
+      'Je staat voor A-01. Scan het etiket van de plaats, zodat TradoCraft weet dat je juist staat. Geen scanner? Typ TUT-A-01 in het scanveld en druk op Enter.';
+
+  @override
+  String get tutPickingPlaceHint =>
+      'Een scanner doet precies hetzelfde: hij typt de code en drukt op Enter. Scan je een andere plaats, dan zegt het scherm dat.';
+
+  @override
+  String get tutPickingGoodsTitle => 'Scan de goederen';
+
+  @override
+  String get tutPickingGoodsBody =>
+      'Neem twee rollen en scan ze allebei: typ TUT-ROLLER en druk op Enter, twee keer. Na de tweede is de pick bevestigd en verschijnt de volgende.';
+
+  @override
+  String get tutPickingGoodsHint =>
+      'Elke scan telt één stuk. Een verkeerd product wordt geweigerd, zodat er nooit verkeerde goederen in de doos belanden.';
+
+  @override
+  String get tutPickingButtonTitle => 'Of gebruik de knop';
+
+  @override
+  String get tutPickingButtonBody =>
+      'Het etiket van de lagers op A-02 is beschadigd. Dat gebeurt. Tel vier lagers en druk op de grote knop die zegt dat ze gepickt zijn.';
+
+  @override
+  String get tutPickingButtonHint =>
+      'Alles kan zonder te scannen. Een scan is veiliger, want die controleert de plaats en het product.';
+
+  @override
+  String get tutPickingShortTitle => 'Eén riem te weinig';
+
+  @override
+  String get tutPickingShortBody =>
+      'Op B-01 moet je drie aandrijfriemen nemen, maar er liggen er maar twee. Druk op Minder gevonden, vul 2 in, laat Te weinig aanwezig en Later leveren staan en druk op Bevestigen.';
+
+  @override
+  String get tutPickingShortHint =>
+      'Met Elders zoeken zoekt TradoCraft de ontbrekende riem op een andere plaats en voegt die toe aan je ronde. Deze riemen liggen maar op één plaats.';
+
+  @override
+  String get tutPickingPackTitle => 'Pak de eerste levering in';
+
+  @override
+  String get tutPickingPackBody =>
+      'Alle goederen liggen op je kar. Druk op Inpakken bij de levering van Alpha Installaties, die met de rollen. Scan TUT-ROLLER, of druk op Rest in colli 1, tot beide rollen ingepakt zijn.';
+
+  @override
+  String get tutPickingPackHint =>
+      'De eerste scan maakt colli 1. Voor een tweede doos druk je op Nieuw colli. Breng me erheen opent de juiste levering.';
+
+  @override
+  String get tutPickingWeightTitle => 'Weeg het colli';
+
+  @override
+  String get tutPickingWeightBody =>
+      'Druk op Bewerken bij colli 1, vul het gewicht in, bijvoorbeeld 3,5 kg, en sla op.';
+
+  @override
+  String get tutPickingWeightHint =>
+      'De vervoerder vraagt vaak het gewicht en de afmetingen. De SSCC is een nummer dat één colli wereldwijd herkenbaar maakt. Je mag het leeg laten.';
+
+  @override
+  String get tutPickingPapersTitle => 'De papieren';
+
+  @override
+  String get tutPickingPapersBody =>
+      'Rechtsboven maak je de paklijsten en de colli-etiketten als PDF. De paklijst gaat in de doos en het etiket erop. Kijk gerust even en druk op Volgende.';
+
+  @override
+  String get tutPickingShipTitle => 'Verzend de levering';
+
+  @override
+  String get tutPickingShipBody =>
+      'Alles is ingepakt. Druk op Verzenden, vul het trackingnummer van de vervoerder in, bijvoorbeeld DEMO-0001, en druk nog eens op Verzenden. Nu gaan de rollen uit de voorraad.';
+
+  @override
+  String get tutPickingShipHint =>
+      'Verzenden blijft uit zolang iets niet ingepakt is, of zolang een colli leeg is.';
+
+  @override
+  String get tutPickingSecondTitle => 'Nu jij alleen';
+
+  @override
+  String get tutPickingSecondBody =>
+      'Doe hetzelfde voor Bêta Industrie: pak de vier lagers en de twee riemen in en verzend de levering. Breng me erheen opent ze.';
+
+  @override
+  String get tutPickingSecondHint =>
+      'Scan TUT-BEARING en TUT-BELT, of gebruik de knop die de rest in colli 1 stopt. Beide producten mogen in één colli.';
+
+  @override
+  String get tutPickingRestTitle => 'De derde riem';
+
+  @override
+  String get tutPickingRestBody =>
+      'Open de order van Bêta Industrie. Hij is gedeeltelijk verzonden: er moet nog één riem komen. Heb je die, dan plant Nieuwe levering de rest. Je hoeft niets opnieuw in te typen. Druk op Volgende.';
+
+  @override
+  String get tutPickingRestHint =>
+      'De voorraad telt de ontbrekende riem op B-01 nog mee, want een onvolledige pick corrigeert de voorraad niet. Tel de plaats om dat recht te zetten.';
+
+  @override
+  String get tutPickingDoneTitle => 'Wat je leerde';
+
+  @override
+  String get tutPickingDoneBody =>
+      'Eén ronde voor meerdere orders, een controle bij elke scan, een reden als er iets ontbreekt, en een levering met wat echt in de doos zat. De rest blijft op de order staan tot je die levert. Hierna: een afspraak met Maya.';
 
   @override
   String get tutCalendarTitle => 'De agenda';

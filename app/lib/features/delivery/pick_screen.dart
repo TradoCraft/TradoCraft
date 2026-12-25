@@ -16,6 +16,7 @@ import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
+import '../tutorial/targets.dart';
 import 'pick_pack_repository.dart';
 
 /// Picking a list (ADR 0144), one pick at a time and in walking order: scan the location, then
@@ -515,21 +516,27 @@ class _PickScreenState extends ConsumerState<PickScreen> {
         ),
         if (canPick) ...[
           const SizedBox(height: 12),
-          FilledButton(
-            key: const ValueKey('pick-all'),
-            style: big,
-            onPressed: _busy ? null : () => _pickAll(line),
-            child: Text(l.whPickedAll(_amount(line, _asked(line)))),
+          TutorialTarget(
+            id: 'pick-all',
+            child: FilledButton(
+              key: const ValueKey('pick-all'),
+              style: big,
+              onPressed: _busy ? null : () => _pickAll(line),
+              child: Text(l.whPickedAll(_amount(line, _asked(line)))),
+            ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  key: const ValueKey('pick-less'),
-                  style: other,
-                  onPressed: _busy ? null : () => _pickLess(line),
-                  child: Text(l.whPickLess),
+                child: TutorialTarget(
+                  id: 'pick-less',
+                  child: OutlinedButton(
+                    key: const ValueKey('pick-less'),
+                    style: other,
+                    onPressed: _busy ? null : () => _pickLess(line),
+                    child: Text(l.whPickLess),
+                  ),
                 ),
               ),
               if (_list!.openCount > 1) ...[
@@ -658,10 +665,13 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (line != null && canPick) ...[
-          ScanField(
-            label: _prompt(line),
-            message: _message?.error == false ? _message!.text : null,
-            error: _message?.error == true ? _message!.text : null,
+          TutorialTarget(
+            id: 'pick-scan',
+            child: ScanField(
+              label: _prompt(line),
+              message: _message?.error == false ? _message!.text : null,
+              error: _message?.error == true ? _message!.text : null,
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -874,10 +884,13 @@ class _ShortDialogState extends State<_ShortDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('short-save'),
-          onPressed: _save,
-          child: Text(l.listConfirm),
+        TutorialTarget(
+          id: 'pick-short-save',
+          child: FilledButton(
+            key: const ValueKey('short-save'),
+            onPressed: _save,
+            child: Text(l.listConfirm),
+          ),
         ),
       ],
     );

@@ -9,8 +9,8 @@ import '../../shared/app_icons.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../inventory/inventory_common.dart';
-import 'pick_pack_repository.dart';
 import '../tutorial/targets.dart';
+import 'pick_pack_repository.dart';
 
 /// The wave planner (ADR 0144): choose the planned delivery notes that are picked together, by
 /// carrier, date and zone, and make their pick lists.
@@ -200,7 +200,7 @@ class _WavePageState extends ConsumerState<WavePage> {
       actions: [
         if (hasPermission(ref, 'delivery.write'))
           TutorialTarget(
-            id: 'pick-make',
+            id: 'wave-make',
             child: FilledButton.icon(
               key: const ValueKey('wave-make'),
               onPressed: _selected.isEmpty || _busy ? null : _create,
@@ -315,7 +315,7 @@ class _WaveDialogState extends ConsumerState<_WaveDialog> {
           child: Text(l.cancel),
         ),
         TutorialTarget(
-          id: 'pick-make-save',
+          id: 'wave-create',
           child: FilledButton(
             key: const ValueKey('wave-create'),
             onPressed: () => Navigator.pop(

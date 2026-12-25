@@ -110,8 +110,8 @@ void main() {
     await pumpEventQueue(times: 200);
   }
 
-  group('chapter 20: scanning', () {
-    Map<String, Object? Function(Object?)> shop() => {
+  test('chapter 20: a barcode, and a count of that product', () async {
+    final http = FakeHttp({
       'GET /api/v1/products': (_) => {
         'items': [
           {'id': 'x', 'code': 'CONV-BELT-1M-B', 'active': true},
@@ -119,214 +119,51 @@ void main() {
         ],
       },
       'GET /api/v1/products/p1': (_) => {'barcodes': <Object>[]},
-      'GET /api/v1/inventory/counts': (_) => {'items': <Object>[]},
-      'GET /api/v1/orders': (_) => {'items': <Object>[]},
-    };
-
-    test('barcode, count, repeat order, list, pick, pack and ship', () async {
-      final sent = <String>[];
-      Object? Function(Object?) note(String name, Object? answer) => (_) {
-        sent.add(name);
-        return answer;
-      };
-      final delivery = {'id': 'd1', 'number': 'DN-2', 'status': 'planned'};
-      var listed = false;
-      late FakeHttp http;
-      http = FakeHttp({
-        ...shop(),
-        // The first order is there; the repeat order was cancelled.
-        'GET /api/v1/orders': (_) => {
-          'items': [
-            {
-              'id': 'o0',
-              'customer_reference': 'TUT-PO-2',
-              'customer_id': 'c1',
-              'status': 'cancelled',
-            },
-            {
-              'id': 'o1',
-              'customer_reference': 'TUT-PO-1',
-              'customer_id': 'c1',
-              'status': 'shipped',
-            },
-          ],
-        },
-        'PUT /api/v1/products/p1': (b) => b,
-        'POST /api/v1/inventory/counts': (b) => {
-          'count': {'id': 'k1', 'status': 'counting', ...b! as Map},
-          'lines': <Object>[],
-        },
-        'GET /api/v1/inventory/counts/k1': (_) => {
-          'count': {'id': 'k1', 'status': 'counting'},
-        },
-        'POST /api/v1/inventory/counts/k1/post': (_) => {
-          'count': {'id': 'k1', 'status': 'posted'},
-        },
-        'POST /api/v1/quotations': note('quotation', {'id': 'q2'}),
-        'POST /api/v1/quotations/q2/send': note('offer', {'id': 'q2'}),
-        'POST /api/v1/quotations/q2/convert': note('convert', {
-          'order': {'id': 'o2', 'status': 'draft'},
-        }),
-        'POST /api/v1/orders/o2/send': note('send', {
-          'order': {'id': 'o2', 'status': 'sent'},
-        }),
-        'POST /api/v1/orders/o2/confirm': note('confirm', {
-          'order': {'id': 'o2', 'status': 'confirmed'},
-        }),
-        'GET /api/v1/orders/o2/deliveries': (_) => <Object>[],
-        'GET /api/v1/orders/o2': (_) => {
-          'lines': [
-            {'id': 'l1', 'quantity': '2.0000'},
-          ],
-        },
-        'PUT /api/v1/inventory/order-lines/l1/reservation': note(
-          'reserve',
-          <String, Object>{},
-        ),
-        'POST /api/v1/orders/o2/deliveries': note('delivery', delivery),
-        'GET /api/v1/pick-lists': (_) => {
-          'items': [
-            if (listed && http.queries.last['q'] == 'DN-2')
-              {'id': 'w1', 'status': 'open'},
-          ],
-        },
-        // The first list of the wave is for another delivery.
-        'POST /api/v1/pick-lists': (_) {
-          listed = true;
-          return [
-            {'id': 'w0', 'status': 'open'},
-            {'id': 'w1', 'status': 'open'},
-          ];
-        },
-        'GET /api/v1/pick-lists/w1': (_) => {'status': 'open'},
-        'POST /api/v1/pick-lists/w1/lines/a/confirm': (b) => b,
-        'GET /api/v1/deliveries/d1/packing': (_) => {
-          'status': 'planned',
-          'complete': false,
-          'packages': <Object>[],
-        },
-        'PUT /api/v1/deliveries/d1/packages/b/lines/l': (b) => b,
-        'GET /api/v1/deliveries/d1': (_) => delivery,
-        'POST /api/v1/deliveries/d1/ship': (_) => {'status': 'shipped'},
-      });
-      final c = _boot(http, active: 'scanning');
-      final t = await start(c);
-      expect(step(c), 'barcode');
-      expect(c.read(tutorialProvider).values, {'cartId': 'p1'});
-
-      // Another code does not count.
-      for (final (code, after) in [
-        ('123', 'barcode'),
-        (tutorialBarcode, 'count'),
-      ]) {
-        await send(c, 'PUT', '/products/p1', {
-          'barcodes': [
-            {'code': code},
-          ],
-        });
-        expect(step(c), after);
-      }
-      // Neither does a count of everything.
-      await send(c, 'POST', '/inventory/counts', {'product_id': null});
-      expect(step(c), 'count');
-      await send(c, 'POST', '/inventory/counts', {'product_id': 'p1'});
-      expect(step(c), 'scan');
-      await send(c, 'POST', '/inventory/counts/k1/post', const {});
-      expect(step(c), 'order');
-
-      await t.runAction();
-      await pumpEventQueue(times: 200);
-      expect(sent, [
-        'quotation',
-        'offer',
-        'convert',
-        'send',
-        'confirm',
-        'reserve',
-        'delivery',
-      ]);
-      expect(http.bodies['PUT /api/v1/inventory/order-lines/l1/reservation'], {
-        'quantity': '2.0000',
-      });
-      expect(step(c), 'list');
-      expect(
-        c.read(tutorialProvider).values,
-        containsPair('packNumber', 'DN-2'),
-      );
-
-      await send(c, 'POST', '/pick-lists', const {});
-      expect(step(c), 'pick');
-      expect(c.read(tutorialProvider).values, containsPair('pickListId', 'w1'));
-      await send(c, 'POST', '/pick-lists/w1/lines/a/confirm', {
-        'status': 'open',
-      });
-      expect(step(c), 'pick');
-      await send(c, 'POST', '/pick-lists/w1/lines/a/confirm', {
-        'status': 'completed',
-      });
-      expect(step(c), 'pack');
-      await send(c, 'PUT', '/deliveries/d1/packages/b/lines/l', {
-        'complete': false,
-      });
-      expect(step(c), 'pack');
-      await send(c, 'PUT', '/deliveries/d1/packages/b/lines/l', {
-        'complete': true,
-      });
-      expect(step(c), 'ship');
-      await send(c, 'POST', '/deliveries/d1/ship', const {});
-      expect(step(c), 'done');
-    });
-
-    test(
-      'a repeat order that got halfway is finished, not made twice',
-      () async {
-        final http = FakeHttp({
-          ...shop(),
-          'GET /api/v1/products/p1': (_) => {
-            'barcodes': [
-              {'code': tutorialBarcode},
-            ],
-          },
-          'GET /api/v1/inventory/counts': (_) => {
-            'items': [
-              {'id': 'k0', 'product_id': 'p1', 'status': 'cancelled'},
-              {'id': 'k1', 'product_id': 'p1', 'status': 'posted'},
-            ],
-          },
-          'GET /api/v1/inventory/counts/k1': (_) => {
-            'count': {'id': 'k1', 'status': 'posted'},
-          },
-          'GET /api/v1/orders': (_) => {
-            'items': [
-              {
-                'id': 'o2',
-                'customer_reference': 'TUT-PO-2',
-                'status': 'confirmed',
-              },
-            ],
-          },
-          'GET /api/v1/orders/o2/deliveries': (_) => <Object>[],
-          'GET /api/v1/orders/o2': (_) => {'lines': <Object>[]},
-          'POST /api/v1/orders/o2/deliveries': (_) => {
-            'id': 'd1',
-            'number': 'DN-2',
-          },
-          'GET /api/v1/pick-lists': (_) => {'items': <Object>[]},
-        });
-        final c = _boot(http, active: 'scanning');
-        final t = await start(c);
-        // The barcode and the count were found.
-        expect(step(c), 'order');
-        await t.runAction();
-        await pumpEventQueue(times: 200);
-        expect(c.read(tutorialProvider).actionError, isNull);
-        expect(step(c), 'list');
+      'PUT /api/v1/products/p1': (b) => b,
+      'GET /api/v1/inventory/counts': (_) => {
+        'items': [
+          {'id': 'k0', 'product_id': 'p1', 'status': 'cancelled'},
+        ],
       },
-    );
+      'POST /api/v1/inventory/counts': (b) => {
+        'count': {'id': 'k1', 'status': 'counting', ...b! as Map},
+        'lines': <Object>[],
+      },
+      'GET /api/v1/inventory/counts/k1': (_) => {
+        'count': {'id': 'k1', 'status': 'counting'},
+      },
+      'POST /api/v1/inventory/counts/k1/post': (_) => {
+        'count': {'id': 'k1', 'status': 'posted'},
+      },
+    });
+    final c = _boot(http, active: 'scanning');
+    await start(c);
+    expect(step(c), 'barcode');
+    expect(c.read(tutorialProvider).values, {'cartId': 'p1'});
+
+    // Another code does not count.
+    for (final (code, after) in [
+      ('123', 'barcode'),
+      (tutorialBarcode, 'count'),
+    ]) {
+      await send(c, 'PUT', '/products/p1', {
+        'barcodes': [
+          {'code': code},
+        ],
+      });
+      expect(step(c), after);
+    }
+    // Neither does a count of everything.
+    await send(c, 'POST', '/inventory/counts', {'product_id': null});
+    expect(step(c), 'count');
+    await send(c, 'POST', '/inventory/counts', {'product_id': 'p1'});
+    expect(step(c), 'scan');
+    await send(c, 'POST', '/inventory/counts/k1/post', const {});
+    expect(step(c), 'done');
   });
 
   test(
-    'chapter 21: a meeting needs the ticket, a room and somebody else',
+    'chapter 22: a meeting needs the ticket, a room and somebody else',
     () async {
       Map<String, Object?> meeting({
         String ticket = 't1',
@@ -387,7 +224,7 @@ void main() {
     },
   );
 
-  test('chapter 22: prices now, prices later and an order of 25', () async {
+  test('chapter 23: prices now, prices later and an order of 25', () async {
     Map<String, Object?> set({required bool planned, int breaks = 2}) => {
       'in_effect': !planned,
       'planned': planned,

@@ -1,15 +1,14 @@
 import 'model.dart';
 import 'simulated_mail.dart' show tutorialCustomerMail;
-import 'simulated_order.dart';
 
-/// Chapters 20 to 22: scanning in the warehouse, a meeting from a ticket, and the prices of a
+/// Chapters 20, 22 and 23: barcodes and counting, a meeting from a ticket, and the prices of a
 /// supplier by date and quantity.
 
 /// The barcode chapter 20 gives the conveyor: a number of the range that GS1 keeps for use within
 /// a company, so that it is no real product anywhere.
 const tutorialBarcode = '2000000000015';
 
-/// The drive that chapter 22 buys, and the quantity from which it gets cheaper.
+/// The drive that chapter 23 buys, and the quantity from which it gets cheaper.
 const tutorialDriveCode = 'VFD-3P-055';
 
 /// See [tutorialDriveCode].
@@ -43,12 +42,7 @@ Map? _conveyorCount(Object? json, MissionContext ctx) => _maps(json)
     )
     .firstOrNull;
 
-/// A pick list that still counts: open or done.
-Map? _pickList(Object? json) =>
-    _maps(json).where((p) => p['status'] != 'cancelled').firstOrNull;
-
-/// Chapter 20: a barcode, a stock count by scanning, and an order that is picked, packed and
-/// shipped.
+/// Chapter 20: a barcode, and a stock count by scanning.
 final scanningMission = Mission(
   id: 'scanning',
   steps: [
@@ -112,92 +106,9 @@ final scanningMission = Mission(
         done: (json, _) => _count(json)?['status'] == 'posted',
       ),
     ),
-    MissionStep(
-      id: 'order',
-      completion: const ActionCompletion(takeRepeatOrder),
-      probe: Probe(
-        '/api/v1/orders',
-        query: const {'q': tutorialRepeatReference, 'limit': 20},
-        expand: (json, _) => [
-          for (final o in _maps(json))
-            if (o['customer_reference'] == tutorialRepeatReference &&
-                o['status'] != 'cancelled')
-              '/api/v1/orders/${o['id']}/deliveries',
-        ],
-        done: (json, _) => _repeatDelivery(json) != null,
-        capture: (json, _) => repeatDeliveryValues(_repeatDelivery(json)),
-      ),
-    ),
-    MissionStep(
-      id: 'list',
-      hasHint: true,
-      route: '/delivery/pick-lists',
-      targets: const ['pick-make-save', 'pick-make', 'pick-plan'],
-      // Several lists can be made at once, and the answer does not say which one has the delivery
-      // of the repeat order: the probe looks that up.
-      completion: OnApi('POST', '/pick-lists', predicate: (_, _) => false),
-      recheckOn: const [OnApi('POST', '/pick-lists')],
-      probe: Probe(
-        '/api/v1/pick-lists',
-        query: const {'q': '{packNumber}', 'limit': 20},
-        done: (json, _) => _pickList(json) != null,
-        capture: (json, _) {
-          final p = _pickList(json);
-          return p == null ? const {} : {'pickListId': '${p['id']}'};
-        },
-      ),
-    ),
-    MissionStep(
-      id: 'pick',
-      hasHint: true,
-      route: '/delivery/pick-lists/{pickListId}',
-      targets: const ['scan-field'],
-      completion: OnApi(
-        'POST',
-        '/pick-lists/{pickListId}/lines/[^/]+/confirm',
-        predicate: (json, _) => json is Map && json['status'] == 'completed',
-      ),
-      probe: Probe(
-        '/api/v1/pick-lists/{pickListId}',
-        done: (json, _) => json is Map && json['status'] == 'completed',
-      ),
-    ),
-    MissionStep(
-      id: 'pack',
-      hasHint: true,
-      route: '/delivery/{packDeliveryId}/pack',
-      targets: const ['pack-rest'],
-      completion: OnApi(
-        'PUT',
-        '/deliveries/{packDeliveryId}/packages/[^/]+/lines/[^/]+',
-        predicate: (json, _) => json is Map && json['complete'] == true,
-      ),
-      probe: Probe(
-        '/api/v1/deliveries/{packDeliveryId}/packing',
-        done: (json, _) =>
-            json is Map &&
-            (json['status'] == 'shipped' ||
-                json['complete'] == true && _maps(json['packages']).isNotEmpty),
-      ),
-    ),
-    MissionStep(
-      id: 'ship',
-      route: '/delivery/{packDeliveryId}/pack',
-      targets: const ['pack-ship-confirm', 'pack-ship'],
-      completion: const OnApi('POST', '/deliveries/{packDeliveryId}/ship'),
-      probe: Probe(
-        '/api/v1/deliveries/{packDeliveryId}',
-        done: (json, _) => json is Map && json['status'] == 'shipped',
-      ),
-    ),
     const MissionStep(id: 'done'),
   ],
 );
-
-/// The delivery of the repeat order among [json], the deliveries of the orders with its reference.
-Map? _repeatDelivery(Object? json) => json is List
-    ? json.expand(_maps).where((d) => d['status'] != 'cancelled').firstOrNull
-    : null;
 
 Map? _mayasTicket(Object? json) =>
     _maps(json)
@@ -212,7 +123,7 @@ bool _planned(Object? json, MissionContext ctx) =>
     _maps(json['resources']).any((r) => r['kind'] == 'room') &&
     _maps(json['attendees']).length > 1;
 
-/// Chapter 21: a meeting from the ticket, at a time that suits everybody, in a room.
+/// Chapter 22: a meeting from the ticket, at a time that suits everybody, in a room.
 final calendarMission = Mission(
   id: 'calendar',
   steps: [
@@ -319,7 +230,7 @@ bool _buysDrives(Object? json, MissionContext ctx) =>
           _number(l['quantity']) >= tutorialBreakQuantity,
     );
 
-/// Chapter 22: what a supplier asks per date and per quantity, and an order at the right price.
+/// Chapter 23: what a supplier asks per date and per quantity, and an order at the right price.
 final offersMission = Mission(
   id: 'offers',
   steps: [

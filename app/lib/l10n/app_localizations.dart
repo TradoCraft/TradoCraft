@@ -22233,13 +22233,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutScanningTitle.
   ///
   /// In en, this message translates to:
-  /// **'Scanning in the warehouse'**
+  /// **'Barcodes and counting'**
   String get tutScanningTitle;
 
   /// No description provided for @tutScanningSummary.
   ///
   /// In en, this message translates to:
-  /// **'Hat: warehouse. Give the conveyor a barcode, count it with a scanner, then pick, pack and ship an order.'**
+  /// **'Hat: warehouse. Give the conveyor a barcode, and count it with a scanner.'**
   String get tutScanningSummary;
 
   /// No description provided for @tutScanningNeedsTitle.
@@ -22251,7 +22251,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutScanningNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter counts and ships CONV-BELT-1M, and it could not find that product. Finish chapters 1 to 15 first.'**
+  /// **'This chapter counts CONV-BELT-1M, and it could not find that product. Finish chapters 1 to 15 first.'**
   String get tutScanningNeedsBody;
 
   /// No description provided for @tutScanningBarcodeTitle.
@@ -22308,90 +22308,6 @@ abstract class AppLocalizations {
   /// **'Rather not scan? Type the number under Counted. Do not move goods while you count: once the count is posted, what you counted is the stock.'**
   String get tutScanningScanHint;
 
-  /// No description provided for @tutScanningOrderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A new order comes in'**
-  String get tutScanningOrderTitle;
-
-  /// No description provided for @tutScanningOrderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Brightwheel wants two more conveyors, quickly. You know how a quotation becomes an order and a delivery, so press the button: the order is confirmed, its goods are reserved and the delivery is planned.'**
-  String get tutScanningOrderBody;
-
-  /// No description provided for @tutScanningOrderAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Take the repeat order'**
-  String get tutScanningOrderAction;
-
-  /// No description provided for @tutScanningListTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a pick list'**
-  String get tutScanningListTitle;
-
-  /// No description provided for @tutScanningListBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Deliveries, choose Pick lists and press Plan picking. Tick the delivery of Brightwheel, press Make pick lists and confirm.'**
-  String get tutScanningListBody;
-
-  /// No description provided for @tutScanningListHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One list can hold several deliveries: you then walk through the warehouse once for all of them.'**
-  String get tutScanningListHint;
-
-  /// No description provided for @tutScanningPickTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the goods'**
-  String get tutScanningPickTitle;
-
-  /// No description provided for @tutScanningPickBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location it shows, usually MAIN-MAIN, and then the conveyor, 2000000000015, twice.'**
-  String get tutScanningPickBody;
-
-  /// No description provided for @tutScanningPickHint.
-  ///
-  /// In en, this message translates to:
-  /// **'At the wrong shelf or with the wrong goods in your hand, the screen says so at once. Labels missing? The large button confirms the pick without scanning. Found too few? Press Less found and say why.'**
-  String get tutScanningPickHint;
-
-  /// No description provided for @tutScanningPackTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pack the box'**
-  String get tutScanningPackTitle;
-
-  /// No description provided for @tutScanningPackBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The list is done. Press Pack, and then Rest in package 1: both conveyors go into the first box.'**
-  String get tutScanningPackBody;
-
-  /// No description provided for @tutScanningPackHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also scan the goods into the box, and add boxes with New package. With Edit you give a box its weight, its size and the code of its label.'**
-  String get tutScanningPackHint;
-
-  /// No description provided for @tutScanningShipTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Off it goes'**
-  String get tutScanningShipTitle;
-
-  /// No description provided for @tutScanningShipBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Press Ship. Add the tracking number of the carrier if you have one, and press Ship again. The stock goes down and the order is shipped.'**
-  String get tutScanningShipBody;
-
   /// No description provided for @tutScanningDoneTitle.
   ///
   /// In en, this message translates to:
@@ -22401,8 +22317,260 @@ abstract class AppLocalizations {
   /// No description provided for @tutScanningDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'A barcode finds the product, a count corrects the stock, and a pick list brings you to the right shelf. What leaves the building is what the customer ordered. Next: a meeting with Maya.'**
+  /// **'A barcode finds the product, and a count puts the stock right. A scan is quicker than typing, and it does not make typing mistakes. Next: with the scanner to the shelves, for two orders at once.'**
   String get tutScanningDoneBody;
+
+  /// No description provided for @tutPickingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking, packing and shipping'**
+  String get tutPickingTitle;
+
+  /// No description provided for @tutPickingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: warehouse. Fetch the goods of two orders in one walk, pack them and send them on their way.'**
+  String get tutPickingSummary;
+
+  /// No description provided for @tutPickingOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two orders at once'**
+  String get tutPickingOrdersTitle;
+
+  /// No description provided for @tutPickingOrdersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In chapter 15 you shipped one order straight away. In a busy warehouse you fetch the goods of several orders in one walk. The button below prepares two orders of spare parts: rollers for Alpha Installaties, and bearings and belts for Bêta Industrie.'**
+  String get tutPickingOrdersBody;
+
+  /// No description provided for @tutPickingOrdersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button makes the warehouse TUT with three places, puts the parts there, and reserves them for two confirmed orders. Each order gets a delivery for the carrier Demo Express.'**
+  String get tutPickingOrdersHint;
+
+  /// No description provided for @tutPickingOrdersAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare two orders'**
+  String get tutPickingOrdersAction;
+
+  /// No description provided for @tutPickingPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan the walk'**
+  String get tutPickingPlanTitle;
+
+  /// No description provided for @tutPickingPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Deliveries, press Pick lists and then Plan picking. Select the two deliveries of Demo Express, press Make pick lists, and press it again in the window. Leave One list per zone off.'**
+  String get tutPickingPlanBody;
+
+  /// No description provided for @tutPickingPlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You need one list with both deliveries on it. Did you make another one? Open it, press Close list, and plan again.'**
+  String get tutPickingPlanHint;
+
+  /// No description provided for @tutPickingOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the pick list'**
+  String get tutPickingOpenTitle;
+
+  /// No description provided for @tutPickingOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the new pick list. It shows one pick at a time, in walking order: first A-01, then A-02, then B-01. On a phone or a handheld you see the same screen.'**
+  String get tutPickingOpenBody;
+
+  /// No description provided for @tutPickingPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the place'**
+  String get tutPickingPlaceTitle;
+
+  /// No description provided for @tutPickingPlaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You stand in front of A-01. Scan its label, so that TradoCraft knows you are at the right place. No scanner? Type TUT-A-01 in the scan field and press Enter.'**
+  String get tutPickingPlaceBody;
+
+  /// No description provided for @tutPickingPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A scanner does exactly the same: it types the code and presses Enter. If you scan another place, the screen says so.'**
+  String get tutPickingPlaceHint;
+
+  /// No description provided for @tutPickingGoodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the goods'**
+  String get tutPickingGoodsTitle;
+
+  /// No description provided for @tutPickingGoodsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Take two rollers and scan each of them: type TUT-ROLLER and press Enter, twice. After the second one the pick is confirmed, and the next one appears.'**
+  String get tutPickingGoodsBody;
+
+  /// No description provided for @tutPickingGoodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every scan counts one piece. A wrong product is refused, so the wrong goods never end up in the box.'**
+  String get tutPickingGoodsHint;
+
+  /// No description provided for @tutPickingButtonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or press the button'**
+  String get tutPickingButtonTitle;
+
+  /// No description provided for @tutPickingButtonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The label of the bearings at A-02 is damaged. That happens. Count four bearings and press the big button that says they are picked.'**
+  String get tutPickingButtonBody;
+
+  /// No description provided for @tutPickingButtonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything can be done without scanning. A scan is safer, because it checks the place and the product.'**
+  String get tutPickingButtonHint;
+
+  /// No description provided for @tutPickingShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One belt too few'**
+  String get tutPickingShortTitle;
+
+  /// No description provided for @tutPickingShortBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At B-01 you should take three drive belts, but only two are there. Press Less found, fill in 2, keep Not enough there and Deliver it later, and press Confirm.'**
+  String get tutPickingShortBody;
+
+  /// No description provided for @tutPickingShortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With Look for it elsewhere, TradoCraft looks for the missing belt at another place and adds it to your walk. These belts are at one place only.'**
+  String get tutPickingShortHint;
+
+  /// No description provided for @tutPickingPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack the first delivery'**
+  String get tutPickingPackTitle;
+
+  /// No description provided for @tutPickingPackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All goods are on your cart. Press Pack at the delivery of Alpha Installaties, the one with the rollers. Scan TUT-ROLLER, or press Rest in package 1, until both rollers are packed.'**
+  String get tutPickingPackBody;
+
+  /// No description provided for @tutPickingPackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first scan makes package 1. For a second box, press New package. Take me there opens the right delivery.'**
+  String get tutPickingPackHint;
+
+  /// No description provided for @tutPickingWeightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh the package'**
+  String get tutPickingWeightTitle;
+
+  /// No description provided for @tutPickingWeightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Edit at package 1, fill in the weight, for example 3.5 kg, and save.'**
+  String get tutPickingWeightBody;
+
+  /// No description provided for @tutPickingWeightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The carrier often asks for the weight and the size. The SSCC is a number that identifies one package worldwide. You can leave it empty.'**
+  String get tutPickingWeightHint;
+
+  /// No description provided for @tutPickingPapersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The papers'**
+  String get tutPickingPapersTitle;
+
+  /// No description provided for @tutPickingPapersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At the top right you make the packing slips and the package labels as a PDF. The slip goes in the box and the label on it. Have a look if you like, and press Next.'**
+  String get tutPickingPapersBody;
+
+  /// No description provided for @tutPickingShipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship it'**
+  String get tutPickingShipTitle;
+
+  /// No description provided for @tutPickingShipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is packed. Press Ship, fill in the tracking number of the carrier, for example DEMO-0001, and press Ship again. Now the rollers leave the stock.'**
+  String get tutPickingShipBody;
+
+  /// No description provided for @tutPickingShipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship stays off while something is not packed yet, or while a package is empty.'**
+  String get tutPickingShipHint;
+
+  /// No description provided for @tutPickingSecondTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now you alone'**
+  String get tutPickingSecondTitle;
+
+  /// No description provided for @tutPickingSecondBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the same for Bêta Industrie: pack the four bearings and the two belts, and ship the delivery. Take me there opens it.'**
+  String get tutPickingSecondBody;
+
+  /// No description provided for @tutPickingSecondHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan TUT-BEARING and TUT-BELT, or use the button that puts the rest in package 1. Both products can go in one package.'**
+  String get tutPickingSecondHint;
+
+  /// No description provided for @tutPickingRestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The third belt'**
+  String get tutPickingRestTitle;
+
+  /// No description provided for @tutPickingRestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the order of Bêta Industrie. It is partially shipped: one belt is still to come. When you have it, New delivery plans the rest. Nothing has to be typed again. Press Next.'**
+  String get tutPickingRestBody;
+
+  /// No description provided for @tutPickingRestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock still counts the missing belt at B-01, because a short pick does not correct the stock. Count the place to put it right.'**
+  String get tutPickingRestHint;
+
+  /// No description provided for @tutPickingDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutPickingDoneTitle;
+
+  /// No description provided for @tutPickingDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One walk for several orders, a check at every scan, a reason when something is missing, and a delivery that contains what really was in the box. The rest stays on the order until you deliver it. Next: a meeting with Maya.'**
+  String get tutPickingDoneBody;
 
   /// No description provided for @tutCalendarTitle.
   ///

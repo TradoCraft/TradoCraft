@@ -57,9 +57,10 @@ String? tutorialMenuPath(
     ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
     ('figures', 'aged') => l.accAged,
     ('scanning', 'count' || 'scan') => l.stockCounts,
-    ('scanning', 'list' || 'pick') => l.whPickLists,
     ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,
     ('offers', 'order') => l.purchOrders,
+    ('picking', _) when route.startsWith('/delivery/pick-lists') =>
+      l.whPickLists,
     _ => null,
   };
   return [...module, ?tab].join(' › ');

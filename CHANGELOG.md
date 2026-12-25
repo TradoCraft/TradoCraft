@@ -21,9 +21,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
 - Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)
   and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
-- Tutorial: three chapters about daily work: **Scanning in the warehouse** (a barcode, a stock count, and
-  picking, packing and shipping an order), **The calendar** (a meeting from a ticket, with suggested times and
-  a room) and **Buying at the right price** (supplier prices per quantity and from a date).
+- Tutorial: three chapters about daily work: **Barcodes and counting** (a barcode and a stock count with a
+  scanner), **The calendar** (a meeting from a ticket, with suggested times and a room) and **Buying at the right price** (supplier prices per quantity and from a date).
+- Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
+  warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
   (`POST /accounting/setup` had no screen). Accounting is now listed under **Back office** in the
   application switcher.
@@ -295,6 +296,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
   `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
   fields of a product and its supply record.
+- Configurator formulas (ADR 0034): `let a = ..., b = ...; formula` names parts of a formula,
+  `join(list, separator)` writes a list as text, and `label` gives the label of an item in every formula
+  (it was empty outside outputs and validations).
 - Alternative solutions in configurators (ADR 0113): a definition can list `solutions`, each with a
   condition and a score. Every solution is evaluated with the same inputs (formulas read its id as
   `solution`), the best applicable one is recommended, and the user can choose another, which is saved

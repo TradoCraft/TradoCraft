@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 /// The states a delivery note can be filtered on.
 const deliveryStatuses = ['planned', 'shipped', 'cancelled'];
@@ -56,11 +57,14 @@ class _DeliveriesPageState extends ConsumerState<DeliveriesPage> {
         },
       ),
       actions: [
-        OutlinedButton.icon(
-          key: const ValueKey('pick-lists'),
-          icon: const Icon(AppIcons.checklist),
-          label: Text(l.whPickLists),
-          onPressed: () => context.push('/delivery/pick-lists'),
+        TutorialTarget(
+          id: 'pick-lists',
+          child: OutlinedButton.icon(
+            key: const ValueKey('pick-lists'),
+            icon: const Icon(AppIcons.checklist),
+            label: Text(l.whPickLists),
+            onPressed: () => context.push('/delivery/pick-lists'),
+          ),
         ),
         if (admin)
           IconButton(

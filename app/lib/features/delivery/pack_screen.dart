@@ -18,8 +18,8 @@ import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
-import 'pick_pack_repository.dart';
 import '../tutorial/targets.dart';
+import 'pick_pack_repository.dart';
 
 /// Packing a delivery note (ADR 0144): scan its goods into packages, give those a weight, a size
 /// and an SSCC, print the slips and labels, and ship. Everything can be done by hand as well.
@@ -398,6 +398,12 @@ class _PackScreenState extends ConsumerState<PackScreen> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final size = [p.lengthCm, p.widthCm, p.heightCm];
+    final edit = IconButton(
+      key: ValueKey('package-edit-${p.id}'),
+      tooltip: l.edit,
+      icon: const Icon(AppIcons.edit),
+      onPressed: _busy ? null : () => _edit(p),
+    );
     return Card(
       key: ValueKey('package-${p.id}'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -430,12 +436,10 @@ class _PackScreenState extends ConsumerState<PackScreen> {
                     onPressed: _busy ? null : () => _labels(packageId: p.id),
                   ),
                   if (canPack) ...[
-                    IconButton(
-                      key: ValueKey('package-edit-${p.id}'),
-                      tooltip: l.edit,
-                      icon: const Icon(AppIcons.edit),
-                      onPressed: _busy ? null : () => _edit(p),
-                    ),
+                    if (p.id == _packing!.packages.first.id)
+                      TutorialTarget(id: 'package-edit', child: edit)
+                    else
+                      edit,
                     IconButton(
                       key: ValueKey('package-remove-${p.id}'),
                       tooltip: l.whPackageRemove,
@@ -521,13 +525,10 @@ class _PackScreenState extends ConsumerState<PackScreen> {
               // Without its lot or unit it could not ship.
               (x.tracking != 'lot' || x.lotId != null) &&
               (x.tracking != 'serial' || x.serialUnitId != null)
-          ? TutorialTarget(
-              id: 'pack-rest',
-              child: FilledButton.tonal(
-                key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
-                onPressed: _busy ? null : () => _pack(x, left),
-                child: Text(l.whPackRest(_package?.position ?? 1)),
-              ),
+          ? FilledButton.tonal(
+              key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
+              onPressed: _busy ? null : () => _pack(x, left),
+              child: Text(l.whPackRest(_package?.position ?? 1)),
             )
           : null,
     );
@@ -612,16 +613,19 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           ),
           actions: [
             if (p.packages.isNotEmpty) ...[
-              IconButton(
-                key: const ValueKey('packing-slips'),
-                tooltip: l.whPackingSlips,
-                icon: const Icon(AppIcons.pictureAsPdf),
-                onPressed: _busy
-                    ? null
-                    : () => _export(
-                        'packing',
-                        () => _repo.packingSlips(widget.id),
-                      ),
+              TutorialTarget(
+                id: 'packing-slips',
+                child: IconButton(
+                  key: const ValueKey('packing-slips'),
+                  tooltip: l.whPackingSlips,
+                  icon: const Icon(AppIcons.pictureAsPdf),
+                  onPressed: _busy
+                      ? null
+                      : () => _export(
+                          'packing',
+                          () => _repo.packingSlips(widget.id),
+                        ),
+                ),
               ),
               IconButton(
                 key: const ValueKey('package-labels'),
@@ -646,10 +650,13 @@ class _PackScreenState extends ConsumerState<PackScreen> {
               ),
               if (canPack) ...[
                 const SizedBox(height: 12),
-                ScanField(
-                  label: l.whPackingInto(_package?.position ?? 1),
-                  message: _message?.error == false ? _message!.text : null,
-                  error: _message?.error == true ? _message!.text : null,
+                TutorialTarget(
+                  id: 'pack-scan',
+                  child: ScanField(
+                    label: l.whPackingInto(_package?.position ?? 1),
+                    message: _message?.error == false ? _message!.text : null,
+                    error: _message?.error == true ? _message!.text : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -818,10 +825,13 @@ class _PackageDialogState extends State<_PackageDialog> {
             onPressed: () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('package-save'),
-            onPressed: _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'package-save',
+            child: FilledButton(
+              key: const ValueKey('package-save'),
+              onPressed: _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),

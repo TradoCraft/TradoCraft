@@ -39,6 +39,8 @@ pub enum Tok {
     LBrace,
     RBrace,
     Arrow,
+    Assign,
+    Semicolon,
     Eof,
 }
 
@@ -78,6 +80,8 @@ impl Tok {
             Tok::LBrace => "{".into(),
             Tok::RBrace => "}".into(),
             Tok::Arrow => "=>".into(),
+            Tok::Assign => "'='; use '==' to compare".into(),
+            Tok::Semicolon => ";".into(),
             Tok::Eof => "end of formula".into(),
         }
     }
@@ -213,12 +217,8 @@ pub fn lex(src: &str, offset: usize) -> Result<Vec<Token>, ExprError> {
             (']', _) => (Tok::RBracket, 1),
             ('{', _) => (Tok::LBrace, 1),
             ('}', _) => (Tok::RBrace, 1),
-            ('=', _) => {
-                return Err(ExprError::new(
-                    "unexpected '='; use '==' to compare",
-                    span(start, start + 1),
-                ))
-            }
+            ('=', _) => (Tok::Assign, 1),
+            (';', _) => (Tok::Semicolon, 1),
             _ => {
                 return Err(ExprError::new(
                     format!("unexpected character '{c}'"),
@@ -276,6 +276,5 @@ mod tests {
         assert_eq!((e.start, e.end), (4, 5));
         let e = lex("'open", 3).unwrap_err();
         assert_eq!(e.start, 3);
-        assert!(lex("a = b", 0).unwrap_err().message.contains("=="));
     }
 }

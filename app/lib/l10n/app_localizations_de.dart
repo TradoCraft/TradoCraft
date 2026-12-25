@@ -12745,18 +12745,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gewinn und Verlust zeigt, was Sie verdient haben, die Bilanz, wo Sie stehen, und der Kapitalfluss, wohin das Geld ging. Mit PDF oder Excel bekommen Sie denselben Bericht als Datei, zum Beispiel für Ihre Steuerberatung. Von Mayas erster E-Mail bis zu den Zahlen des Unternehmens: Das ist die ganze Geschichte. Weiter geht es mit der täglichen Arbeit, zuerst mit dem Scanner im Lager.';
 
   @override
-  String get tutScanningTitle => 'Scannen im Lager';
+  String get tutScanningTitle => 'Barcodes und Inventur';
 
   @override
   String get tutScanningSummary =>
-      'Hut: Lager. Geben Sie dem Förderband einen Barcode, zählen Sie es mit einem Scanner, und kommissionieren, verpacken und versenden Sie dann einen Auftrag.';
+      'Hut: Lager. Geben Sie dem Förderband einen Barcode und zählen Sie es mit einem Scanner.';
 
   @override
   String get tutScanningNeedsTitle => 'Zuerst Kapitel 1 bis 15';
 
   @override
   String get tutScanningNeedsBody =>
-      'Dieses Kapitel zählt und versendet CONV-BELT-1M und hat dieses Produkt nicht gefunden. Schließen Sie zuerst Kapitel 1 bis 15 ab.';
+      'Dieses Kapitel zählt CONV-BELT-1M und hat dieses Produkt nicht gefunden. Schließen Sie zuerst Kapitel 1 bis 15 ab.';
 
   @override
   String get tutScanningBarcodeTitle =>
@@ -12793,61 +12793,163 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lieber nicht scannen? Tippen Sie die Zahl unter Gezählt ein. Bewegen Sie keine Ware, während Sie zählen: Sobald die Inventur gebucht ist, gilt das Gezählte als Bestand.';
 
   @override
-  String get tutScanningOrderTitle => 'Ein neuer Auftrag kommt herein';
-
-  @override
-  String get tutScanningOrderBody =>
-      'Brightwheel will schnell noch zwei Förderbänder. Wie aus einem Angebot ein Auftrag und eine Lieferung wird, wissen Sie schon. Drücken Sie also den Knopf: Der Auftrag ist bestätigt, die Ware reserviert und die Lieferung geplant.';
-
-  @override
-  String get tutScanningOrderAction => 'Nachbestellung annehmen';
-
-  @override
-  String get tutScanningListTitle => 'Erstellen Sie eine Pickliste';
-
-  @override
-  String get tutScanningListBody =>
-      'Öffnen Sie Lieferungen, wählen Sie Picklisten und drücken Sie Kommissionierung planen. Haken Sie die Lieferung von Brightwheel an, drücken Sie Picklisten erstellen und bestätigen Sie.';
-
-  @override
-  String get tutScanningListHint =>
-      'Auf einer Liste können mehrere Lieferungen stehen: Dann gehen Sie für alle zusammen nur einmal durch das Lager.';
-
-  @override
-  String get tutScanningPickTitle => 'Kommissionieren Sie die Ware';
-
-  @override
-  String get tutScanningPickBody =>
-      'Öffnen Sie die Pickliste, wenn Sie wollen auf einem Telefon oder Handgerät. Der Bildschirm sagt, wohin Sie gehen und was Sie nehmen. Scannen Sie den angezeigten Lagerplatz, meist MAIN-MAIN, und dann zweimal das Förderband, 2000000000015.';
-
-  @override
-  String get tutScanningPickHint =>
-      'Am falschen Regal oder mit der falschen Ware in der Hand sagt der Bildschirm das sofort. Etiketten fehlen? Der große Knopf bestätigt ohne Scannen. Zu wenig gefunden? Drücken Sie Weniger gefunden und geben Sie den Grund an.';
-
-  @override
-  String get tutScanningPackTitle => 'Packen Sie das Paket';
-
-  @override
-  String get tutScanningPackBody =>
-      'Die Liste ist erledigt. Drücken Sie Verpacken und dann Rest in Packstück 1: Beide Förderbänder kommen in das erste Paket.';
-
-  @override
-  String get tutScanningPackHint =>
-      'Sie können die Ware auch in das Paket scannen und mit Neues Packstück weitere anlegen. Mit Bearbeiten geben Sie einem Paket sein Gewicht, seine Maße und den Code seines Etiketts.';
-
-  @override
-  String get tutScanningShipTitle => 'Ab die Post';
-
-  @override
-  String get tutScanningShipBody =>
-      'Drücken Sie Versenden. Tragen Sie die Sendungsnummer des Spediteurs ein, wenn Sie eine haben, und drücken Sie noch einmal Versenden. Der Bestand sinkt und der Auftrag ist versandt.';
-
-  @override
   String get tutScanningDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutScanningDoneBody =>
-      'Ein Barcode findet das Produkt, eine Inventur berichtigt den Bestand und eine Pickliste führt Sie zum richtigen Regal. Was das Haus verlässt, ist das, was der Kunde bestellt hat. Weiter geht es mit einem Termin mit Maya.';
+      'Ein Barcode findet das Produkt, und eine Inventur berichtigt den Bestand. Scannen geht schneller als Tippen, und Tippfehler gibt es nicht. Weiter geht es mit dem Scanner zu den Regalen, für zwei Aufträge zugleich.';
+
+  @override
+  String get tutPickingTitle => 'Kommissionieren, verpacken und versenden';
+
+  @override
+  String get tutPickingSummary =>
+      'Hut: Lager. Holen Sie die Ware von zwei Aufträgen in einem Rundgang, verpacken Sie sie und schicken Sie sie auf den Weg.';
+
+  @override
+  String get tutPickingOrdersTitle => 'Zwei Aufträge zugleich';
+
+  @override
+  String get tutPickingOrdersBody =>
+      'In Kapitel 15 haben Sie einen Auftrag direkt versandt. In einem vollen Lager holen Sie die Ware mehrerer Aufträge in einem Rundgang. Die Schaltfläche unten bereitet zwei Aufträge mit Ersatzteilen vor: Rollen für Alpha Installaties sowie Kugellager und Riemen für Bêta Industrie.';
+
+  @override
+  String get tutPickingOrdersHint =>
+      'Die Schaltfläche legt das Lager TUT mit drei Plätzen an, bringt die Teile dorthin und reserviert sie für zwei bestätigte Aufträge. Jeder Auftrag bekommt eine Lieferung mit dem Spediteur Demo Express.';
+
+  @override
+  String get tutPickingOrdersAction => 'Zwei Aufträge vorbereiten';
+
+  @override
+  String get tutPickingPlanTitle => 'Den Rundgang planen';
+
+  @override
+  String get tutPickingPlanBody =>
+      'Öffnen Sie Lieferungen, drücken Sie Picklisten und dann Kommissionierung planen. Wählen Sie die zwei Lieferungen von Demo Express, drücken Sie Picklisten erstellen und im Fenster noch einmal. Lassen Sie Eine Liste pro Zone aus.';
+
+  @override
+  String get tutPickingPlanHint =>
+      'Sie brauchen eine Liste mit beiden Lieferungen. Haben Sie eine andere erstellt? Öffnen Sie sie, drücken Sie Liste schließen und planen Sie neu.';
+
+  @override
+  String get tutPickingOpenTitle => 'Die Pickliste öffnen';
+
+  @override
+  String get tutPickingOpenBody =>
+      'Öffnen Sie die neue Pickliste. Sie zeigt immer eine Entnahme, in der Reihenfolge des Weges: zuerst A-01, dann A-02, dann B-01. Auf einem Telefon oder Handscanner sehen Sie denselben Bildschirm.';
+
+  @override
+  String get tutPickingPlaceTitle => 'Den Platz scannen';
+
+  @override
+  String get tutPickingPlaceBody =>
+      'Sie stehen vor A-01. Scannen Sie das Etikett des Platzes, damit TradoCraft weiß, dass Sie richtig stehen. Kein Scanner? Tippen Sie TUT-A-01 in das Scanfeld und drücken Sie die Eingabetaste.';
+
+  @override
+  String get tutPickingPlaceHint =>
+      'Ein Scanner macht genau dasselbe: Er tippt den Code und drückt die Eingabetaste. Scannen Sie einen anderen Platz, sagt der Bildschirm das.';
+
+  @override
+  String get tutPickingGoodsTitle => 'Die Ware scannen';
+
+  @override
+  String get tutPickingGoodsBody =>
+      'Nehmen Sie zwei Rollen und scannen Sie jede: Tippen Sie zweimal TUT-ROLLER und drücken Sie die Eingabetaste. Nach der zweiten ist die Entnahme bestätigt, und die nächste erscheint.';
+
+  @override
+  String get tutPickingGoodsHint =>
+      'Jeder Scan zählt ein Stück. Ein falsches Produkt wird abgelehnt, so kommt nie die falsche Ware in den Karton.';
+
+  @override
+  String get tutPickingButtonTitle => 'Oder die Schaltfläche';
+
+  @override
+  String get tutPickingButtonBody =>
+      'Das Etikett der Kugellager auf A-02 ist beschädigt. Das kommt vor. Zählen Sie vier Kugellager und drücken Sie die große Schaltfläche, die sie als gepickt meldet.';
+
+  @override
+  String get tutPickingButtonHint =>
+      'Alles geht auch ohne Scannen. Ein Scan ist sicherer, denn er prüft den Platz und das Produkt.';
+
+  @override
+  String get tutPickingShortTitle => 'Ein Riemen zu wenig';
+
+  @override
+  String get tutPickingShortBody =>
+      'Auf B-01 sollen Sie drei Antriebsriemen nehmen, aber dort liegen nur zwei. Drücken Sie Weniger gefunden, geben Sie 2 ein, lassen Sie Zu wenig vorhanden und Später liefern stehen und drücken Sie Bestätigen.';
+
+  @override
+  String get tutPickingShortHint =>
+      'Mit Woanders suchen sucht TradoCraft den fehlenden Riemen auf einem anderen Platz und fügt ihn Ihrem Rundgang hinzu. Diese Riemen liegen nur auf einem Platz.';
+
+  @override
+  String get tutPickingPackTitle => 'Die erste Lieferung verpacken';
+
+  @override
+  String get tutPickingPackBody =>
+      'Alle Ware liegt auf Ihrem Wagen. Drücken Sie Verpacken bei der Lieferung von Alpha Installaties, der mit den Rollen. Scannen Sie TUT-ROLLER oder drücken Sie Rest in Packstück 1, bis beide Rollen verpackt sind.';
+
+  @override
+  String get tutPickingPackHint =>
+      'Der erste Scan legt Packstück 1 an. Für einen zweiten Karton drücken Sie Neues Packstück. Dorthin gehen öffnet die richtige Lieferung.';
+
+  @override
+  String get tutPickingWeightTitle => 'Das Packstück wiegen';
+
+  @override
+  String get tutPickingWeightBody =>
+      'Drücken Sie Bearbeiten bei Packstück 1, geben Sie das Gewicht ein, zum Beispiel 3,5 kg, und speichern Sie.';
+
+  @override
+  String get tutPickingWeightHint =>
+      'Der Spediteur fragt oft nach Gewicht und Maßen. Die SSCC ist eine Nummer, die ein Packstück weltweit kennzeichnet. Sie können sie leer lassen.';
+
+  @override
+  String get tutPickingPapersTitle => 'Die Papiere';
+
+  @override
+  String get tutPickingPapersBody =>
+      'Oben rechts erstellen Sie die Packzettel und die Packstücketiketten als PDF. Der Packzettel kommt in den Karton, das Etikett darauf. Sehen Sie sich das gern an und drücken Sie Weiter.';
+
+  @override
+  String get tutPickingShipTitle => 'Versenden';
+
+  @override
+  String get tutPickingShipBody =>
+      'Alles ist verpackt. Drücken Sie Versenden, geben Sie die Sendungsnummer des Spediteurs ein, zum Beispiel DEMO-0001, und drücken Sie noch einmal Versenden. Jetzt verlassen die Rollen den Bestand.';
+
+  @override
+  String get tutPickingShipHint =>
+      'Versenden bleibt aus, solange etwas nicht verpackt oder ein Packstück leer ist.';
+
+  @override
+  String get tutPickingSecondTitle => 'Jetzt Sie allein';
+
+  @override
+  String get tutPickingSecondBody =>
+      'Machen Sie dasselbe für Bêta Industrie: Verpacken Sie die vier Kugellager und die zwei Riemen und versenden Sie die Lieferung. Dorthin gehen öffnet sie.';
+
+  @override
+  String get tutPickingSecondHint =>
+      'Scannen Sie TUT-BEARING und TUT-BELT oder nutzen Sie die Schaltfläche, die den Rest in Packstück 1 legt. Beide Produkte dürfen in ein Packstück.';
+
+  @override
+  String get tutPickingRestTitle => 'Der dritte Riemen';
+
+  @override
+  String get tutPickingRestBody =>
+      'Öffnen Sie den Auftrag von Bêta Industrie. Er ist teilweise versandt: Ein Riemen fehlt noch. Sobald Sie ihn haben, plant Neue Lieferung den Rest. Sie müssen nichts neu eintippen. Drücken Sie Weiter.';
+
+  @override
+  String get tutPickingRestHint =>
+      'Der Bestand zählt den fehlenden Riemen auf B-01 noch mit, denn eine unvollständige Entnahme korrigiert den Bestand nicht. Zählen Sie den Platz, um das zu berichtigen.';
+
+  @override
+  String get tutPickingDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutPickingDoneBody =>
+      'Ein Rundgang für mehrere Aufträge, eine Prüfung bei jedem Scan, ein Grund, wenn etwas fehlt, und eine Lieferung mit dem, was wirklich im Karton war. Der Rest bleibt im Auftrag, bis Sie ihn liefern. Weiter geht es mit einem Termin mit Maya.';
 
   @override
   String get tutCalendarTitle => 'Der Kalender';

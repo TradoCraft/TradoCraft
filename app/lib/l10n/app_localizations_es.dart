@@ -12713,18 +12713,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pérdidas y ganancias muestra lo que ha ganado, el balance dónde está y el flujo de efectivo adónde fue el dinero. Con PDF o Excel obtiene el mismo informe como fichero, por ejemplo para su asesoría. Desde el primer correo de Maya hasta las cifras de la empresa: esta es la historia completa. A continuación: el trabajo diario, empezando por el escáner en el almacén.';
 
   @override
-  String get tutScanningTitle => 'Escanear en el almacén';
+  String get tutScanningTitle => 'Códigos de barras e inventario';
 
   @override
   String get tutScanningSummary =>
-      'Sombrero: almacén. Dé un código de barras a la cinta transportadora, cuéntela con un escáner y después prepare, embale y envíe un pedido.';
+      'Sombrero: almacén. Dé un código de barras a la cinta transportadora y cuéntela con un escáner.';
 
   @override
   String get tutScanningNeedsTitle => 'Primero los capítulos 1 a 15';
 
   @override
   String get tutScanningNeedsBody =>
-      'Este capítulo cuenta y envía CONV-BELT-1M y no encontró ese producto. Termine primero los capítulos 1 a 15.';
+      'Este capítulo cuenta CONV-BELT-1M y no encontró ese producto. Termine primero los capítulos 1 a 15.';
 
   @override
   String get tutScanningBarcodeTitle => 'Dé un código de barras a la cinta';
@@ -12760,61 +12760,163 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Prefiere no escanear? Escriba el número en Contado. No mueva mercancía mientras cuenta: una vez contabilizado el inventario, lo contado pasa a ser la existencia.';
 
   @override
-  String get tutScanningOrderTitle => 'Llega un pedido nuevo';
-
-  @override
-  String get tutScanningOrderBody =>
-      'Brightwheel quiere dos cintas más, y rápido. Ya sabe cómo una oferta se convierte en pedido y en entrega, así que pulse el botón: el pedido queda confirmado, la mercancía reservada y la entrega planificada.';
-
-  @override
-  String get tutScanningOrderAction => 'Aceptar el nuevo pedido';
-
-  @override
-  String get tutScanningListTitle => 'Cree una lista de picking';
-
-  @override
-  String get tutScanningListBody =>
-      'Abra Entregas, elija Listas de picking y pulse Planificar picking. Marque la entrega de Brightwheel, pulse Crear listas de picking y confirme.';
-
-  @override
-  String get tutScanningListHint =>
-      'Una lista puede tener varias entregas: así recorre el almacén una sola vez para todas.';
-
-  @override
-  String get tutScanningPickTitle => 'Recoja la mercancía';
-
-  @override
-  String get tutScanningPickBody =>
-      'Abra la lista, si quiere en un teléfono o en un terminal de mano. La pantalla dice adónde ir y qué coger. Escanee la ubicación que aparece, normalmente MAIN-MAIN, y después dos veces la cinta, 2000000000015.';
-
-  @override
-  String get tutScanningPickHint =>
-      'En la estantería equivocada o con el artículo equivocado en la mano, la pantalla lo dice enseguida. ¿Faltan etiquetas? El botón grande confirma sin escanear. ¿Ha encontrado menos? Pulse Hay menos y diga por qué.';
-
-  @override
-  String get tutScanningPackTitle => 'Embale la caja';
-
-  @override
-  String get tutScanningPackBody =>
-      'La lista está hecha. Pulse Embalar y después El resto en el bulto 1: las dos cintas van en la primera caja.';
-
-  @override
-  String get tutScanningPackHint =>
-      'También puede escanear la mercancía en la caja y añadir cajas con Nuevo bulto. Con Editar le da a una caja su peso, sus medidas y el código de su etiqueta.';
-
-  @override
-  String get tutScanningShipTitle => 'Allá va';
-
-  @override
-  String get tutScanningShipBody =>
-      'Pulse Enviar. Añada el número de seguimiento del transportista si lo tiene y pulse Enviar otra vez. Las existencias bajan y el pedido queda enviado.';
-
-  @override
   String get tutScanningDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutScanningDoneBody =>
-      'Un código de barras encuentra el producto, un inventario corrige las existencias y una lista de picking le lleva a la estantería correcta. Lo que sale del edificio es lo que pidió el cliente. A continuación: una reunión con Maya.';
+      'Un código de barras encuentra el producto y un inventario corrige las existencias. Escanear es más rápido que teclear, y sin errores de tecleo. A continuación: con el escáner a las estanterías, para dos pedidos a la vez.';
+
+  @override
+  String get tutPickingTitle => 'Preparar, embalar y enviar';
+
+  @override
+  String get tutPickingSummary =>
+      'Sombrero: almacén. Recoja los artículos de dos pedidos en un solo recorrido, embálelos y envíelos.';
+
+  @override
+  String get tutPickingOrdersTitle => 'Dos pedidos a la vez';
+
+  @override
+  String get tutPickingOrdersBody =>
+      'En el capítulo 15 envió un pedido directamente. En un almacén con mucho trabajo se recogen los artículos de varios pedidos en un solo recorrido. El botón de abajo prepara dos pedidos de recambios: rodillos para Alpha Installaties, y rodamientos y correas para Bêta Industrie.';
+
+  @override
+  String get tutPickingOrdersHint =>
+      'El botón crea el almacén TUT con tres ubicaciones, coloca allí las piezas y las reserva para dos pedidos confirmados. Cada pedido recibe una entrega con el transportista Demo Express.';
+
+  @override
+  String get tutPickingOrdersAction => 'Preparar dos pedidos';
+
+  @override
+  String get tutPickingPlanTitle => 'Planifique el recorrido';
+
+  @override
+  String get tutPickingPlanBody =>
+      'Abra Entregas, pulse Listas de picking y después Planificar picking. Seleccione las dos entregas de Demo Express, pulse Crear listas de picking y púlselo otra vez en la ventana. Deje Una lista por zona desactivado.';
+
+  @override
+  String get tutPickingPlanHint =>
+      'Necesita una sola lista con las dos entregas. ¿Ha creado otra? Ábrala, pulse Cerrar la lista y planifique de nuevo.';
+
+  @override
+  String get tutPickingOpenTitle => 'Abra la lista de picking';
+
+  @override
+  String get tutPickingOpenBody =>
+      'Abra la nueva lista. Muestra una recogida cada vez, en el orden del recorrido: primero A-01, luego A-02 y luego B-01. En un teléfono o un terminal de mano verá la misma pantalla.';
+
+  @override
+  String get tutPickingPlaceTitle => 'Escanee la ubicación';
+
+  @override
+  String get tutPickingPlaceBody =>
+      'Está delante de A-01. Escanee su etiqueta, para que TradoCraft sepa que está en el lugar correcto. ¿No tiene escáner? Escriba TUT-A-01 en el campo de escaneo y pulse Intro.';
+
+  @override
+  String get tutPickingPlaceHint =>
+      'Un escáner hace exactamente lo mismo: escribe el código y pulsa Intro. Si escanea otra ubicación, la pantalla lo indica.';
+
+  @override
+  String get tutPickingGoodsTitle => 'Escanee los artículos';
+
+  @override
+  String get tutPickingGoodsBody =>
+      'Tome dos rodillos y escanee los dos: escriba TUT-ROLLER y pulse Intro, dos veces. Tras el segundo, la recogida queda confirmada y aparece la siguiente.';
+
+  @override
+  String get tutPickingGoodsHint =>
+      'Cada escaneo cuenta una pieza. Un producto equivocado se rechaza, así que nunca acaba en la caja.';
+
+  @override
+  String get tutPickingButtonTitle => 'O use el botón';
+
+  @override
+  String get tutPickingButtonBody =>
+      'La etiqueta de los rodamientos en A-02 está dañada. Eso pasa. Cuente cuatro rodamientos y pulse el botón grande que los da por preparados.';
+
+  @override
+  String get tutPickingButtonHint =>
+      'Todo se puede hacer sin escanear. Un escaneo es más seguro, porque comprueba la ubicación y el producto.';
+
+  @override
+  String get tutPickingShortTitle => 'Falta una correa';
+
+  @override
+  String get tutPickingShortBody =>
+      'En B-01 debe tomar tres correas, pero solo hay dos. Pulse Hay menos, indique 2, deje No hay suficiente y Entregar más tarde, y pulse Confirmar.';
+
+  @override
+  String get tutPickingShortHint =>
+      'Con Buscar en otro sitio, TradoCraft busca la correa que falta en otra ubicación y la añade a su recorrido. Estas correas están en una sola ubicación.';
+
+  @override
+  String get tutPickingPackTitle => 'Embale la primera entrega';
+
+  @override
+  String get tutPickingPackBody =>
+      'Todos los artículos están en su carro. Pulse Embalar en la entrega de Alpha Installaties, la de los rodillos. Escanee TUT-ROLLER, o pulse El resto en el bulto 1, hasta que los dos rodillos estén embalados.';
+
+  @override
+  String get tutPickingPackHint =>
+      'El primer escaneo crea el bulto 1. Para una segunda caja, pulse Nuevo bulto. Llévame allí abre la entrega correcta.';
+
+  @override
+  String get tutPickingWeightTitle => 'Pese el bulto';
+
+  @override
+  String get tutPickingWeightBody =>
+      'Pulse Editar en el bulto 1, indique el peso, por ejemplo 3,5 kg, y guarde.';
+
+  @override
+  String get tutPickingWeightHint =>
+      'El transportista pide a menudo el peso y las medidas. El SSCC es un número que identifica un bulto en todo el mundo. Puede dejarlo vacío.';
+
+  @override
+  String get tutPickingPapersTitle => 'Los papeles';
+
+  @override
+  String get tutPickingPapersBody =>
+      'Arriba a la derecha crea las listas de empaque y las etiquetas de bultos en PDF. La lista va dentro de la caja y la etiqueta encima. Échele un vistazo si quiere y pulse Siguiente.';
+
+  @override
+  String get tutPickingShipTitle => 'Envíela';
+
+  @override
+  String get tutPickingShipBody =>
+      'Todo está embalado. Pulse Enviar, indique el número de seguimiento del transportista, por ejemplo DEMO-0001, y pulse Enviar otra vez. Ahora los rodillos salen del stock.';
+
+  @override
+  String get tutPickingShipHint =>
+      'Enviar sigue desactivado mientras quede algo sin embalar o haya un bulto vacío.';
+
+  @override
+  String get tutPickingSecondTitle => 'Ahora usted';
+
+  @override
+  String get tutPickingSecondBody =>
+      'Haga lo mismo para Bêta Industrie: embale los cuatro rodamientos y las dos correas, y envíe la entrega. Llévame allí la abre.';
+
+  @override
+  String get tutPickingSecondHint =>
+      'Escanee TUT-BEARING y TUT-BELT, o use el botón que pone el resto en el bulto 1. Los dos productos pueden ir en un mismo bulto.';
+
+  @override
+  String get tutPickingRestTitle => 'La tercera correa';
+
+  @override
+  String get tutPickingRestBody =>
+      'Abra el pedido de Bêta Industrie. Está enviado en parte: aún falta una correa. Cuando la tenga, Nueva entrega planifica el resto. No hay que volver a escribir nada. Pulse Siguiente.';
+
+  @override
+  String get tutPickingRestHint =>
+      'El stock todavía cuenta la correa que falta en B-01, porque una recogida incompleta no corrige el stock. Cuente la ubicación para rectificarlo.';
+
+  @override
+  String get tutPickingDoneTitle => 'Lo que ha aprendido';
+
+  @override
+  String get tutPickingDoneBody =>
+      'Un recorrido para varios pedidos, un control en cada escaneo, un motivo cuando falta algo y una entrega con lo que de verdad había en la caja. El resto queda en el pedido hasta que lo entregue. A continuación: una reunión con Maya.';
 
   @override
   String get tutCalendarTitle => 'El calendario';

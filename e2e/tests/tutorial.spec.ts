@@ -857,7 +857,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await startNextChapter(page);
   });
 
-  await test.step('chapter 20: scanning in the warehouse', async () => {
+  await test.step('chapter 20: barcodes and counting', async () => {
     const barcode = '2000000000015';
     await expectStep(page, 'scanning', 'barcode');
     await takeMeThere(page);
@@ -882,36 +882,91 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     }
     await page.getByRole('button', { name: 'Post count', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Post count', exact: true }).click();
-    await expectStep(page, 'scanning', 'order');
-    await page.getByRole('button', { name: 'Take the repeat order' }).click();
-    await expectStep(page, 'scanning', 'list');
-    await railTo(page, 'Deliveries');
-    await page.getByRole('button', { name: 'Pick lists', exact: true }).click();
-    await page.getByRole('button', { name: 'Plan picking', exact: true }).click();
-    await page.getByRole('checkbox', { name: /^Select DN/ }).click();
-    await page.getByRole('button', { name: 'Make pick lists (1)', exact: true }).click();
-    await page.getByRole('button', { name: 'Make pick lists', exact: true }).last().click();
-    await expectStep(page, 'scanning', 'pick');
-    await page.getByRole('button', { name: /^PL/ }).first().click();
-    await scan(page, 'Scan location MAIN/MAIN', 'MAIN-MAIN');
-    await scan(page, 'Scan CONV-BELT-1M', barcode);
-    await seen(page, '1 of 2 pcs scanned');
-    await scan(page, 'Scan CONV-BELT-1M', barcode);
-    await expectStep(page, 'scanning', 'pack');
-    await page.getByRole('button', { name: /^Pack DN/ }).click();
-    await page.getByRole('button', { name: 'Rest in package 1', exact: true }).click();
-    await expectStep(page, 'scanning', 'ship');
-    await page.getByRole('button', { name: 'Ship', exact: true }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Ship', exact: true }).click();
     await expectStep(page, 'scanning', 'done');
-    const orders = await request.get(`${api}/orders`, { headers, params: { q: 'TUT-PO-2' } });
-    await expect(orders).toBeOK();
-    expect((await orders.json()).items).toMatchObject([{ status: 'shipped' }]);
     await next(page);
     await startNextChapter(page);
   });
 
-  await test.step('chapter 21: the calendar', async () => {
+  await test.step('chapter 21: picking, packing and shipping', async () => {
+    await expectStep(page, 'picking', 'orders');
+    await page.getByRole('button', { name: 'Prepare two orders' }).click();
+    await expectStep(page, 'picking', 'plan');
+    await railTo(page, 'Deliveries');
+    await page.getByRole('button', { name: 'Pick lists', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan picking', exact: true }).click();
+    await typeInto(field(page, 'Carrier'), 'Demo Express');
+    await page.keyboard.press('Enter');
+    const candidates = await (await request.get(`${api}/pick-lists/candidates`, { headers })).json();
+    expect(candidates).toHaveLength(2);
+    for (const c of candidates) {
+      expect(c).toMatchObject({ carrier: 'Demo Express', warehouses: ['TUT'] });
+      await page.getByRole('checkbox', { name: `Select ${c.delivery_note_number}` }).click();
+    }
+    await page.getByRole('button', { name: 'Make pick lists (2)', exact: true }).click();
+    const made = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/pick-lists'));
+    await page.getByRole('button', { name: 'Make pick lists', exact: true }).last().click();
+    const [list] = await (await made).json();
+    await expectStep(page, 'picking', 'open');
+    await page.getByRole('button', { name: list.number }).click();
+    await expectStep(page, 'picking', 'place');
+    await scan(page, 'Scan location TUT/A-01', 'TUT-A-01');
+    await expectStep(page, 'picking', 'goods');
+    await scan(page, 'Scan TUT-ROLLER', 'TUT-ROLLER');
+    await seen(page, '1 of 2 pcs scanned');
+    await scan(page, 'Scan TUT-ROLLER', 'TUT-ROLLER');
+    await expectStep(page, 'picking', 'button');
+    await page.getByRole('button', { name: '4 pcs picked', exact: true }).click();
+    await expectStep(page, 'picking', 'short');
+    await page.getByRole('button', { name: 'Less found', exact: true }).click();
+    await typeInto(field(page, 'How much did you pick?'), '2');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expectStep(page, 'picking', 'pack');
+    await dump(page, 'picking-done');
+    const order = async (ref: string) =>
+      (await (await request.get(`${api}/orders`, { headers, params: { q: ref } })).json()).items[0];
+    const note = async (ref: string) =>
+      (await (await request.get(`${api}/orders/${(await order(ref)).id}/deliveries`, { headers })).json())[0];
+    await page.getByRole('button', { name: `Pack ${(await note('TUT-PICK-1')).number}` }).click();
+    await scan(page, 'Scan into package 1', 'TUT-ROLLER');
+    await seen(page, '1 of 2 pcs packed');
+    await scan(page, 'Scan into package 1', 'TUT-ROLLER');
+    await expectStep(page, 'picking', 'weight');
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await typeInto(field(page, 'Weight (kg)'), '3.5');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'picking', 'papers');
+    await dump(page, 'picking-packed');
+    await next(page);
+    await expectStep(page, 'picking', 'ship');
+    await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    await typeInto(field(page, 'Tracking number'), 'DEMO-0001');
+    await page.getByRole('button', { name: 'Ship', exact: true }).last().click();
+    await expectStep(page, 'picking', 'second');
+    await takeMeThere(page);
+    await seen(page, '0 of 4 pcs packed');
+    await scan(page, 'Scan into package 1', 'TUT-BELT');
+    await seen(page, '1 of 2 pcs packed');
+    for (const done of ['4 of 4 pcs packed', '2 of 2 pcs packed']) {
+      await page.getByRole('button', { name: 'Rest in package 1', exact: true }).first().click();
+      await seen(page, done);
+    }
+    await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    await page.getByRole('button', { name: 'Ship', exact: true }).last().click();
+    await expectStep(page, 'picking', 'rest');
+    await takeMeThere(page);
+    await expect(page.getByRole('button', { name: 'New delivery' })).toBeVisible();
+    await dump(page, 'picking-rest');
+    expect(await order('TUT-PICK-1')).toMatchObject({ status: 'shipped' });
+    expect(await order('TUT-PICK-2')).toMatchObject({ status: 'partially_shipped' });
+    expect(await note('TUT-PICK-1')).toMatchObject({ status: 'shipped', tracking_number: 'DEMO-0001', carrier: 'Demo Express' });
+    await next(page);
+    await expectStep(page, 'picking', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Picking, packing and shipping complete', { exact: true }).first()).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 22: the calendar', async () => {
     await expectStep(page, 'calendar', 'open');
     await railTo(page, 'Calendar');
     await expectStep(page, 'calendar', 'room');
@@ -954,7 +1009,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await startNextChapter(page);
   });
 
-  await test.step('chapter 22: buying at the right price', async () => {
+  await test.step('chapter 23: buying at the right price', async () => {
     await expectStep(page, 'offers', 'product');
     await takeMeThere(page);
     await page.getByRole('button', { name: 'Add product', exact: true }).click();

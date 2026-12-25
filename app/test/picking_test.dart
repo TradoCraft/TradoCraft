@@ -9,6 +9,7 @@ import 'package:tradocraft_app/features/delivery/pack_screen.dart';
 import 'package:tradocraft_app/features/delivery/pick_lists_page.dart';
 import 'package:tradocraft_app/features/delivery/pick_screen.dart';
 import 'package:tradocraft_app/features/delivery/wave_page.dart';
+import 'package:tradocraft_app/features/tutorial/targets.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/shared/scan/scan_service.dart';
 
@@ -612,6 +613,35 @@ void main() {
         expect(find.textContaining('0 of 5 pcs packed'), findsOneWidget);
         expect(find.byKey(const ValueKey('pack-rest-x')), findsNothing);
       }
+    });
+
+    testWidgets('the tutorial points at the first of two packages', (
+      tester,
+    ) async {
+      packages = [
+        ...packages,
+        {...packages.first, 'id': 'k2', 'position': 2, 'contents': <Object>[]},
+      ];
+      await _pump(tester, server(), const PackScreen(id: 'n1'));
+      expect(find.byKey(const ValueKey('package-edit-k2')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is TutorialTarget && w.id == 'package-edit',
+          ),
+          matching: find.byType(IconButton),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('package-edit-k1')),
+          matching: find.byWidgetPredicate(
+            (w) => w is TutorialTarget && w.id == 'package-edit',
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('weight, size and a scanned SSCC', (tester) async {
