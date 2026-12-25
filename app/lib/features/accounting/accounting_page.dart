@@ -13,6 +13,7 @@ import 'accounts_page.dart';
 import 'aged_page.dart';
 import 'assets_page.dart';
 import 'bank_page.dart';
+import 'budgets_page.dart';
 import 'exports_page.dart';
 import 'financial_reports_page.dart';
 import 'open_items_page.dart';
@@ -50,6 +51,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('open', l.accOpenItems, (_) => const OpenItemsPage()),
       ('aged', l.accAged, (_) => const AgedPage()),
       ('assets', l.accAssets, (_) => const AssetsPage()),
+      ('budgets', l.accBudgets, (_) => const BudgetsPage()),
       ('reports', l.accReports, (_) => const FinancialReportsPage()),
       ('exports', l.accExports, (_) => const ExportsPage()),
     ];

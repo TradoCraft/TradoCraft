@@ -756,6 +756,30 @@ async fn books(app: &axum::Router) -> chrono::NaiveDate {
     day
 }
 
+/// An approved budget of the year of `day`: 1,000 of sales a month.
+async fn budget(app: &axum::Router, day: chrono::NaiveDate) {
+    let find = |list: Value, key: &str, value: String| {
+        let mut rows = list.as_array().unwrap().iter();
+        rows.find(|x| x[key] == value).unwrap()["id"].clone()
+    };
+    let (_, years) = api(app, ADMIN, Method::GET, "/accounting/fiscal-years", None).await;
+    let year = find(years, "name", day.format("%Y").to_string());
+    let input = json!({ "fiscal_year_id": year, "name": "First" });
+    let (status, r) = post(app, ADMIN, "/accounting/budgets", input).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let uri = format!(
+        "/accounting/budgets/{}",
+        r["budget"]["id"].as_str().unwrap()
+    );
+    let (_, accounts) = api(app, ADMIN, Method::GET, "/accounting/accounts", None).await;
+    let line = json!({ "account_id": find(accounts, "code", "4000".into()),
+                       "year_amount": "12000" });
+    let (status, r) = post(app, ADMIN, &format!("{uri}/lines"), line).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let (status, r) = post(app, ADMIN, &format!("{uri}/approve"), json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+}
+
 fn financial(report: &str, period: &str, format: &str) -> Value {
     json!({ "name": "Month", "source": "financial", "frequency": "monthly", "day_of_month": 5,
         // As the days of `books`.
@@ -776,6 +800,8 @@ async fn financial_reports_are_mailed_over_the_last_periods(db: PgPool) {
     assert_eq!(s["financial"]["report"], "profit_loss");
     schedule(&app, financial("balance_sheet", "year_to_date", "xlsx")).await;
     schedule(&app, financial("cash_flow", "year_to_date", "pdf")).await;
+    budget(&app, last).await;
+    schedule(&app, financial("budget", "last_period", "csv")).await;
     sqlx::query("UPDATE reports.schedules SET next_run_at = now() - interval '1 hour'")
         .execute(&db)
         .await
@@ -783,7 +809,7 @@ async fn financial_reports_are_mailed_over_the_last_periods(db: PgPool) {
     let runs = tradocraft_reports::schedule::run_due(&db, &blobs, &docs())
         .await
         .unwrap();
-    assert_eq!(runs, 3);
+    assert_eq!(runs, 4);
     let (_, list) = api(&app, ADMIN, Method::GET, "/report-schedules", None).await;
     for s in list.as_array().unwrap() {
         assert_eq!(s["last_status"], "sent", "{s}");
@@ -804,6 +830,11 @@ async fn financial_reports_are_mailed_over_the_last_periods(db: PgPool) {
     // In the language of the company, with the month before next to it.
     assert!(text.starts_with("Rekening,Naam,"), "{text}");
     assert!(text.contains(",Omzet,700,0\r\n"), "{text}");
+    let budget = String::from_utf8(of(format!("budget-{first}-{last}.csv")).4.clone()).unwrap();
+    assert!(
+        budget.contains(",Sales of goods,1000,700,-300,70\r\n"),
+        "{budget}"
+    );
     assert!(of(format!("balance-sheet-{last}.xlsx"))
         .4
         .starts_with(b"PK"));
@@ -829,11 +860,21 @@ async fn a_financial_schedule_is_checked_and_needs_the_permission(db: PgPool) {
     missing["financial"] = json!(null);
     for (what, body, expected) in [
         ("period", financial("vat", "tomorrow", "csv"), 422),
-        ("report", financial("budget", "last_year", "csv"), 422),
+        ("report", financial("forecast", "last_year", "csv"), 422),
         ("no choices", missing, 422),
         ("two sources", helpdesk_too, 422),
         ("helpdesk as Excel", excel, 422),
         ("comparison", with("vat", "compare", json!("periods")), 422),
+        (
+            "comparison of a budget",
+            with("budget", "compare", json!("periods")),
+            422,
+        ),
+        (
+            "unknown dimension of a budget",
+            with("budget", "dimension_id", nil.clone()),
+            404,
+        ),
         (
             "comparison",
             with("profit_loss", "compare", json!("budget")),

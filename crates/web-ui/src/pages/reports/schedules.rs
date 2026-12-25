@@ -161,6 +161,7 @@ fn schedule_editor(
                         ("general_ledger", "General ledger"),
                         ("journals", "Journals"),
                         ("fixed_assets", "Depreciation table"),
+                        ("budget", "Budget against actual"),
                     ],
                 ),
                 Field::select(
@@ -272,7 +273,7 @@ fn prepare_schedule(input: &mut Value, saved: &Value) {
         if report != saved["report"] && spec.get("layout_id") == Some(&saved["layout_id"]) {
             spec.remove("layout_id");
         }
-        if report != "profit_loss" {
+        if report != "profit_loss" && report != "budget" {
             spec.remove("dimension_id");
             spec.remove("analytic_account_id");
         }

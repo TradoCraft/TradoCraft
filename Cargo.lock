@@ -4957,6 +4957,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+ "tradocraft-accounting",
  "tradocraft-configurator",
  "tradocraft-core",
  "tradocraft-crm",
