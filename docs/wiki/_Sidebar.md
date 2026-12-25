@@ -41,6 +41,7 @@
 - [[Purchasing and inventory|Purchasing-and-Inventory]]
 - [[Bank statements|Bank-Statements]]
 - [[Aged balances and statements|Aged-Balances-and-Statements]]
+- [[Fixed assets|Fixed-Assets]]
 - [[Financial reports|Financial-Reports]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]

@@ -137,6 +137,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Accounting: a **cash flow statement** by the indirect method, financial reports in the **scheduled
   mails** (PDF, CSV or Excel, over the last fiscal period that has ended, its year so far, or the last
   year), and the object **Ledger entries** in the report builder (ADR 0142, second part of phase L6).
+- Accounting: **fixed assets and depreciation** (ADR 0143, first part of phase L4). Categories give an
+  asset its accounts, method and useful life. An asset is added by hand or from a line of an approved
+  supplier invoice, and activating it moves its value to the asset account. Depreciation is
+  straight-line or by declining balance, and is posted per asset and month, by hand or every month by
+  the worker (`automatic_depreciation` in the accounting settings). The app has a new page **Accounting >
+  Fixed assets**.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less

@@ -16154,4 +16154,187 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get rsPeriodLastYear => 'Het laatste afgelopen boekjaar';
+
+  @override
+  String get accAssets => 'Vaste activa';
+
+  @override
+  String get accNewAsset => 'Nieuw activum';
+
+  @override
+  String get accAssetCategories => 'Categorieën van activa';
+
+  @override
+  String get accNewAssetCategory => 'Nieuwe categorie';
+
+  @override
+  String get accAssetNoCategory =>
+      'Er is nog geen categorie van activa. Voeg er een toe onder Boekhouding > Vaste activa > Categorieën van activa.';
+
+  @override
+  String get accAssetAccount => 'Activarekening';
+
+  @override
+  String get accDepreciationAccount =>
+      'Rekening van de geboekte afschrijvingen';
+
+  @override
+  String get accDepreciationExpense => 'Kostenrekening';
+
+  @override
+  String get accAssetStart => 'In gebruik vanaf';
+
+  @override
+  String get accSalvageValue => 'Restwaarde';
+
+  @override
+  String get accAssetMethod => 'Methode';
+
+  @override
+  String get accMethodStraight => 'Lineair';
+
+  @override
+  String get accMethodDeclining => 'Degressief';
+
+  @override
+  String get accLifeMonths => 'Levensduur in maanden';
+
+  @override
+  String get accDecliningRate => 'Percentage per jaar (%)';
+
+  @override
+  String get accDecliningRateHint => 'Leeg: twee keer het lineaire percentage';
+
+  @override
+  String get accProration => 'Eerste maand';
+
+  @override
+  String get accProrationMonth => 'Telt volledig mee';
+
+  @override
+  String get accProrationDay => 'Telt mee per dag';
+
+  @override
+  String get accAssetFromAccount => 'Aangekocht op rekening';
+
+  @override
+  String get accAssetFromAccountHint =>
+      'Bij het activeren gaat de waarde van deze rekening naar de activarekening. Laat dit leeg als de waarde daar al staat.';
+
+  @override
+  String get accPriorDepreciation => 'Eerder afgeschreven, buiten TradoCraft';
+
+  @override
+  String get accPriorUntil => 'Eerder afgeschreven tot';
+
+  @override
+  String get accDepreciated => 'Afgeschreven';
+
+  @override
+  String get accBookValue => 'Boekwaarde';
+
+  @override
+  String get accAssetEntry => 'Boeking';
+
+  @override
+  String get accAssetActivate => 'Activeren';
+
+  @override
+  String accAssetActivateAsk(String number) {
+    return '$number activeren? Daarna liggen de waarde en de begindatum vast en kan de afschrijving geboekt worden.';
+  }
+
+  @override
+  String get accAssetToDraft => 'Terug naar concept';
+
+  @override
+  String accAssetToDraftAsk(String number) {
+    return '$number terugzetten naar concept? De boeking die de waarde verplaatste, wordt teruggedraaid als ze er is.';
+  }
+
+  @override
+  String get accAssetUndo => 'Laatste maand ongedaan maken';
+
+  @override
+  String accAssetUndoAsk(String date) {
+    return 'De afschrijving van $date ongedaan maken? De boeking wordt teruggedraaid.';
+  }
+
+  @override
+  String accAssetDeleteAsk(String number) {
+    return '$number verwijderen?';
+  }
+
+  @override
+  String get accAssetOtherDate => 'Andere datum voor de boeking';
+
+  @override
+  String get accDepreciation => 'Afschrijving';
+
+  @override
+  String get accDepreciationHint =>
+      'Boekt één boeking per activum en maand, voor elke maand die nog niet geboekt is.';
+
+  @override
+  String accDepreciationThrough(String date) {
+    return 'Tot en met $date';
+  }
+
+  @override
+  String get accDepreciationMonth => 'Maand tot';
+
+  @override
+  String accDepreciationMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count maanden',
+      one: '1 maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String accDepreciationTotal(String amount) {
+    return 'Totaal: $amount';
+  }
+
+  @override
+  String get accDepreciationNothing => 'Er is niets te boeken.';
+
+  @override
+  String accDepreciationDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count boekingen gemaakt',
+      one: '1 boeking gemaakt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accDepreciationPlanned => 'Gepland';
+
+  @override
+  String get accDepreciationAutomatic => 'Elke maand automatisch boeken';
+
+  @override
+  String get accDepreciationAutomaticHint =>
+      'Als een maand voorbij is, wordt de afschrijving geboekt op naam van wie dit aanzet.';
+
+  @override
+  String get accDepreciationProblem =>
+      'De laatste automatische run kon niet alles doen:';
+
+  @override
+  String get accAssetFromLine => 'Activum maken';
+
+  @override
+  String get accAssetPerUnit => 'Eén activum per stuk';
+
+  @override
+  String accAssetsMade(String numbers) {
+    return 'Toegevoegd als concept: $numbers';
+  }
 }

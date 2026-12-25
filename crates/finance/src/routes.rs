@@ -384,5 +384,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(approve_invoice))
         .routes(routes!(dispute_invoice))
         .routes(routes!(reopen_invoice))
+        .routes(routes!(crate::invoice_assets::create_invoice_line_assets))
         .routes(routes!(get_settings, update_settings))
 }

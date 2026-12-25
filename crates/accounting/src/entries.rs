@@ -318,6 +318,7 @@ pub(crate) async fn reverse_entry(
 ) -> AppResult<(StatusCode, Json<JournalEntry>)> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
+    crate::assets::refuse_reversal(&mut tx, user.company_id, id).await?;
     let reversal =
         posting::reverse_entry(&mut tx, &user, id, input.date, input.memo.as_deref()).await?;
     let entry = posting::load_entry(&mut tx, user.company_id, reversal).await?;

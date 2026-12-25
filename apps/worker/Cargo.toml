@@ -16,6 +16,7 @@ tradocraft-chatter.workspace = true
 tradocraft-calendar.workspace = true
 tradocraft-imports.workspace = true
 tradocraft-reports.workspace = true
+tradocraft-accounting.workspace = true
 tradocraft-core.workspace = true
 anyhow.workspace = true
 chrono.workspace = true

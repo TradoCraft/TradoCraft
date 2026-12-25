@@ -1,0 +1,35 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'asset_category_input.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+AssetCategoryInput _$AssetCategoryInputFromJson(Map<String, dynamic> json) =>
+    AssetCategoryInput(
+      assetAccountId: json['asset_account_id'] as String,
+      depreciationAccountId: json['depreciation_account_id'] as String,
+      expenseAccountId: json['expense_account_id'] as String,
+      lifeMonths: (json['life_months'] as num).toInt(),
+      method: DepreciationMethod.fromJson(json['method'] as String),
+      name: json['name'] as String,
+      proration: Proration.fromJson(json['proration'] as String),
+      active: json['active'] as bool?,
+      decliningRate: json['declining_rate'] as String?,
+      version: (json['version'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$AssetCategoryInputToJson(AssetCategoryInput instance) =>
+    <String, dynamic>{
+      'active': ?instance.active,
+      'asset_account_id': instance.assetAccountId,
+      'declining_rate': ?instance.decliningRate,
+      'depreciation_account_id': instance.depreciationAccountId,
+      'expense_account_id': instance.expenseAccountId,
+      'life_months': instance.lifeMonths,
+      'method': instance.method,
+      'name': instance.name,
+      'proration': instance.proration,
+      'version': ?instance.version,
+    };

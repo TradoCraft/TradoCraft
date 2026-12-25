@@ -6,12 +6,14 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/approve_invoice_input.dart';
+import '../models/asset_detail.dart';
 import '../models/cancel_payment_run_input.dart';
 import '../models/confirm_bank_account_input.dart';
 import '../models/dispute_invoice_input.dart';
 import '../models/execute_payment_run_input.dart';
 import '../models/finance_settings.dart';
 import '../models/invoice_detail.dart';
+import '../models/invoice_line_asset_input.dart';
 import '../models/invoice_page.dart';
 import '../models/new_credit_note_input.dart';
 import '../models/new_invoice_input.dart';
@@ -251,6 +253,14 @@ abstract class FinanceClient {
   Future<InvoiceDetail> disputeInvoice({
     @Path('id') required String id,
     @Body() required DisputeInvoiceInput body,
+  });
+
+  /// Makes a draft asset of a free line of an approved supplier invoice, or one per unit.
+  @POST('/api/v1/supplier-invoices/{id}/lines/{line_id}/assets')
+  Future<List<AssetDetail>> createInvoiceLineAssets({
+    @Path('id') required String id,
+    @Path('line_id') required String lineId,
+    @Body() required InvoiceLineAssetInput body,
   });
 
   /// Takes a disputed or matched invoice back to draft.

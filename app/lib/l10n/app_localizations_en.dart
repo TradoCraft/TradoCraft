@@ -16068,4 +16068,186 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rsPeriodLastYear => 'The last fiscal year that has ended';
+
+  @override
+  String get accAssets => 'Fixed assets';
+
+  @override
+  String get accNewAsset => 'New asset';
+
+  @override
+  String get accAssetCategories => 'Asset categories';
+
+  @override
+  String get accNewAssetCategory => 'New category';
+
+  @override
+  String get accAssetNoCategory =>
+      'There is no asset category yet. Add one under Accounting > Fixed assets > Asset categories.';
+
+  @override
+  String get accAssetAccount => 'Asset account';
+
+  @override
+  String get accDepreciationAccount => 'Account of what was depreciated';
+
+  @override
+  String get accDepreciationExpense => 'Expense account';
+
+  @override
+  String get accAssetStart => 'In use from';
+
+  @override
+  String get accSalvageValue => 'Salvage value';
+
+  @override
+  String get accAssetMethod => 'Method';
+
+  @override
+  String get accMethodStraight => 'Straight-line';
+
+  @override
+  String get accMethodDeclining => 'Declining balance';
+
+  @override
+  String get accLifeMonths => 'Useful life in months';
+
+  @override
+  String get accDecliningRate => 'Rate per year (%)';
+
+  @override
+  String get accDecliningRateHint => 'Empty: twice the straight-line rate';
+
+  @override
+  String get accProration => 'First month';
+
+  @override
+  String get accProrationMonth => 'Counts in full';
+
+  @override
+  String get accProrationDay => 'Counts by its days';
+
+  @override
+  String get accAssetFromAccount => 'Bought on account';
+
+  @override
+  String get accAssetFromAccountHint =>
+      'Activating the asset moves its value from this account to the asset account. Leave it empty when the value is there already.';
+
+  @override
+  String get accPriorDepreciation => 'Depreciated earlier, outside TradoCraft';
+
+  @override
+  String get accPriorUntil => 'Depreciated earlier until';
+
+  @override
+  String get accDepreciated => 'Depreciated';
+
+  @override
+  String get accBookValue => 'Book value';
+
+  @override
+  String get accAssetEntry => 'Entry';
+
+  @override
+  String get accAssetActivate => 'Activate';
+
+  @override
+  String accAssetActivateAsk(String number) {
+    return 'Activate $number? Its value and start date are fixed after that, and its depreciation can be posted.';
+  }
+
+  @override
+  String get accAssetToDraft => 'Back to draft';
+
+  @override
+  String accAssetToDraftAsk(String number) {
+    return 'Take $number back to draft? The entry that moved its value, if there is one, is reversed.';
+  }
+
+  @override
+  String get accAssetUndo => 'Undo last month';
+
+  @override
+  String accAssetUndoAsk(String date) {
+    return 'Undo the depreciation of $date? The entry is reversed.';
+  }
+
+  @override
+  String accAssetDeleteAsk(String number) {
+    return 'Delete $number?';
+  }
+
+  @override
+  String get accAssetOtherDate => 'Another date for the entry';
+
+  @override
+  String get accDepreciation => 'Depreciation';
+
+  @override
+  String get accDepreciationHint =>
+      'Posts one entry per asset and month, for every month that is not posted yet.';
+
+  @override
+  String accDepreciationThrough(String date) {
+    return 'Through $date';
+  }
+
+  @override
+  String get accDepreciationMonth => 'Month ending';
+
+  @override
+  String accDepreciationMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String accDepreciationTotal(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String get accDepreciationNothing => 'Nothing is due.';
+
+  @override
+  String accDepreciationDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries posted',
+      one: '1 entry posted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accDepreciationPlanned => 'Planned';
+
+  @override
+  String get accDepreciationAutomatic => 'Post every month automatically';
+
+  @override
+  String get accDepreciationAutomaticHint =>
+      'When a month is over, its depreciation is posted in the name of who switches this on.';
+
+  @override
+  String get accDepreciationProblem =>
+      'The last automatic run could not do everything:';
+
+  @override
+  String get accAssetFromLine => 'Create asset';
+
+  @override
+  String get accAssetPerUnit => 'One asset per unit';
+
+  @override
+  String accAssetsMade(String numbers) {
+    return 'Added as drafts: $numbers';
+  }
 }
