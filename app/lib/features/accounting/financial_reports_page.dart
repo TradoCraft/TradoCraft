@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/file_export.dart';
 import '../../shared/format.dart' as fmt;
+import 'budgets_page.dart' show budgetStatusLabel;
 
 /// What a report is asked for; equal choices give the same key.
 typedef ReportQuery = ({
@@ -21,6 +22,7 @@ typedef ReportQuery = ({
   String? layout,
   String? dimension,
   String? analytic,
+  String? budget,
   String language,
 });
 
@@ -93,6 +95,26 @@ final _vatLinesProvider = FutureProvider.autoDispose
           ),
     );
 
+final _budgetsProvider = FutureProvider.autoDispose<List<Budget>>(
+  (ref) => ref.watch(apiProvider).accounting.listBudgets(),
+);
+
+final _budgetReportProvider = FutureProvider.autoDispose
+    .family<BudgetReport, ReportQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .budgetReport(
+            budgetId: q.budget,
+            fiscalYearId: q.year,
+            fromPeriod: q.from,
+            toPeriod: q.to,
+            dimensionId: q.dimension,
+            analyticAccountId: q.analytic,
+            language: q.language,
+          ),
+    );
+
 /// An amount of a table: nothing for zero, so that the rest stands out.
 String _amount(String v) =>
     (Decimal.tryParse(v) ?? Decimal.zero) == Decimal.zero ? '' : fmt.number(v);
@@ -122,16 +144,22 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   /// `d:` and a dimension (a column per value) or `a:` and one analytic account.
   String? _analytic;
+
+  /// The budget compared with; none is the one of the year that was approved last.
+  String? _budget;
   bool _accounts = true;
   bool _busy = false;
 
   bool get _statement =>
       const {'profit_loss', 'balance_sheet', 'cash_flow'}.contains(_report);
+
+  /// Whether the report can be of analytic values.
+  bool get _perAnalytic => const {'profit_loss', 'budget'}.contains(_report);
   bool get _fileOnly =>
       const {'general_ledger', 'journals', 'fixed_assets'}.contains(_report);
 
   ReportQuery get _query {
-    final analytic = _report == 'profit_loss' ? _analytic : null;
+    final analytic = _perAnalytic ? _analytic : null;
     final perValue = analytic?.startsWith('d:') ?? false;
     return (
       report: _report,
@@ -143,6 +171,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       layout: _layouts[_report],
       dimension: perValue ? analytic!.substring(2) : null,
       analytic: perValue ? null : analytic?.substring(2),
+      budget: _report == 'budget' ? _budget : null,
       language: Localizations.localeOf(context).languageCode,
     );
   }
@@ -164,6 +193,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
           'layout_id': ?q.layout,
           'dimension_id': ?q.dimension,
           'analytic_account_id': ?q.analytic,
+          'budget_id': ?q.budget,
           if (_statement && !_accounts) 'lines_only': true,
         },
       );
@@ -240,6 +270,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
             _year = v;
             _from = null;
             _to = null;
+            _budget = null;
           }),
           width: 140,
         ),
@@ -276,7 +307,15 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
             ('previous_period', l.accReportPreviousPeriod),
             ('periods', l.accReportPerPeriod),
           ], (v) => setState(() => _compare = v)),
-        if (_report == 'profit_loss' && analytics.isNotEmpty)
+        if (_report == 'budget')
+          _choice<String?>('acc-report-budget', l.accBudget, _budget, [
+            (null, l.accReportLatestBudget),
+            for (final b
+                in ref.watch(_budgetsProvider).value ?? const <Budget>[])
+              if (b.fiscalYearId == year?.id)
+                (b.id, '${b.name} (${budgetStatusLabel(l, b.status)})'),
+          ], (v) => setState(() => _budget = v)),
+        if (_perAnalytic && analytics.isNotEmpty)
           _choice<String?>(
             'acc-report-analytic',
             l.accReportAnalytic,
@@ -334,6 +373,10 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
         ref
             .watch(_trialBalanceProvider(q))
             .whenData((t) => _TrialBalanceTable(balance: t)),
+      'budget' =>
+        ref
+            .watch(_budgetReportProvider(q))
+            .whenData((r) => _BudgetTable(report: r)),
       _ =>
         ref
             .watch(_statementProvider(q))
@@ -360,6 +403,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       ('general_ledger', l.accReportGeneralLedger),
       ('journals', l.accJournals),
       ('fixed_assets', l.accReportFixedAssets),
+      ('budget', l.accReportBudget),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -410,10 +454,17 @@ void _openLedger(
   String account, {
   DateTime? from,
   required DateTime to,
+  String? analytic,
+  String? withoutDimension,
 }) => context.push(
   Uri(
     path: '/accounting/accounts/$account/ledger',
-    queryParameters: {if (from != null) 'from': _day(from), 'to': _day(to)},
+    queryParameters: {
+      if (from != null) 'from': _day(from),
+      'to': _day(to),
+      'analytic': ?analytic,
+      'without': ?withoutDimension,
+    },
   ).toString(),
 );
 
@@ -612,6 +663,114 @@ class _TrialBalanceTable extends StatelessWidget {
                 DataCell(Text(_amount(v))),
             ],
           ),
+      ],
+    );
+  }
+}
+
+/// Budget against actual, with the entries behind each account.
+class _BudgetTable extends StatelessWidget {
+  const _BudgetTable({required this.report});
+
+  final BudgetReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final bold = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    final perValue = report.dimensionId != null;
+    List<DataCell> cells(BudgetAmounts a, {TextStyle? style}) => [
+      for (final v in [a.budget, a.actual, a.difference])
+        DataCell(
+          Text(style == null ? _amount(v) : fmt.number(v), style: style),
+        ),
+      DataCell(
+        Text(
+          a.percentage == null ? '' : '${fmt.number(a.percentage)} %',
+          style: style,
+        ),
+      ),
+    ];
+    List<DataRow> totals(String key, BudgetReportTotals t) => [
+      for (final (id, name, amounts) in [
+        ('income', l.accBudgetIncome, t.income),
+        ('expense', l.accBudgetExpense, t.expense),
+        ('result', l.accBudgetResult, t.result),
+      ])
+        DataRow(
+          key: ValueKey('acc-budget-report-$key-$id'),
+          color: WidgetStatePropertyAll(
+            theme.colorScheme.surfaceContainerHighest,
+          ),
+          cells: [
+            DataCell(Text(name, style: bold)),
+            ...cells(amounts, style: bold),
+          ],
+        ),
+    ];
+    DataRow heading(String text) => DataRow(
+      cells: [
+        DataCell(Text(text, style: bold)),
+        for (var i = 0; i < 4; i++) const DataCell(Text('')),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${report.budgetName} (${budgetStatusLabel(l, report.budgetStatus)})',
+          key: const ValueKey('acc-budget-report-name'),
+        ),
+        const SizedBox(height: 8),
+        _Table(
+          key: const ValueKey('acc-report-table'),
+          columns: [
+            DataColumn(label: Text(report.currency)),
+            for (final h in [
+              l.accBudget,
+              l.accBudgetActual,
+              l.accBudgetDifference,
+              l.accBudgetPercentage,
+            ])
+              DataColumn(label: Text(h), numeric: true),
+          ],
+          rows: [
+            for (final g in report.groups) ...[
+              if (perValue) heading(g.analyticName ?? l.accReportWithoutValue),
+              for (final x in g.lines)
+                DataRow(
+                  key: ValueKey(
+                    'acc-budget-report-${g.analyticAccountId ?? ''}-${x.code}',
+                  ),
+                  onSelectChanged: (_) => _openLedger(
+                    context,
+                    x.accountId,
+                    from: report.fromDate,
+                    to: report.toDate,
+                    analytic: g.analyticAccountId,
+                    withoutDimension: g.analyticAccountId == null
+                        ? report.dimensionId
+                        : null,
+                  ),
+                  cells: [
+                    DataCell(
+                      Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: Text('${x.code}  ${x.name}'),
+                      ),
+                    ),
+                    ...cells(x.amounts),
+                  ],
+                ),
+              if (perValue) ...totals(g.analyticAccountId ?? '', g.totals),
+            ],
+            if (perValue) heading(l.total),
+            ...totals('total', report.totals),
+          ],
+        ),
       ],
     );
   }

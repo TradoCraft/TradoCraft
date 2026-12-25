@@ -45,8 +45,21 @@ class AccountRepository
       _client.updateAccount(id: id, body: input);
 
   /// The posted lines of the account with the running balance.
-  Future<AccountLedger> ledger(String id, {DateTime? from, DateTime? to}) =>
-      _client.accountLedger(id: id, from: from, to: to);
+  /// With [analytic] only those on that analytic account, with [withoutDimension] only those
+  /// without a value of that dimension.
+  Future<AccountLedger> ledger(
+    String id, {
+    DateTime? from,
+    DateTime? to,
+    String? analytic,
+    String? withoutDimension,
+  }) => _client.accountLedger(
+    id: id,
+    from: from,
+    to: to,
+    analyticAccountId: analytic,
+    withoutDimensionId: withoutDimension,
+  );
 }
 
 /// Journals over the generated accounting client (the API returns all of them).
@@ -244,6 +257,76 @@ class AssetRepository
         body: UndoAssetInput(date: date),
       );
 }
+
+/// Budgets (the API returns all of them). Filter: `status`.
+class BudgetRepository
+    implements
+        ListSource<Budget>,
+        GetSource<BudgetDetail, String>,
+        CreateSink<BudgetDetail, NewBudgetInput>,
+        UpdateSink<Budget, String, BudgetInput>,
+        DeleteSink<String> {
+  const BudgetRepository(this._client);
+  final AccountingClient _client;
+
+  @override
+  Future<Page<Budget>> list(ListQuery query) async {
+    final q = query.q?.toLowerCase();
+    final status = query.csv('status')?.split(',').toSet();
+    final matching = [
+      for (final b in await _client.listBudgets())
+        if ((q == null ||
+                b.name.toLowerCase().contains(q) ||
+                b.fiscalYearName.toLowerCase().contains(q)) &&
+            (status == null || status.contains(b.status)))
+          b,
+    ];
+    final end = (query.offset + query.limit).clamp(0, matching.length);
+    final start = query.offset.clamp(0, end);
+    return Page(matching.sublist(start, end), total: matching.length);
+  }
+
+  @override
+  Future<BudgetDetail> get(String id) => _client.getBudget(id: id);
+
+  @override
+  Future<BudgetDetail> create(NewBudgetInput input) =>
+      _client.createBudget(body: input);
+
+  @override
+  Future<Budget> update(String id, BudgetInput input) =>
+      _client.updateBudget(id: id, body: input);
+
+  @override
+  Future<void> delete(String id) => _client.deleteBudget(id: id);
+
+  /// From then on it does not change, and the reports of its year use it.
+  Future<Budget> approve(String id, int version) => _client.approveBudget(
+    id: id,
+    body: BudgetStatusInput(version: version),
+  );
+
+  Future<Budget> toDraft(String id, int version) => _client.budgetToDraft(
+    id: id,
+    body: BudgetStatusInput(version: version),
+  );
+
+  Future<BudgetLine> addLine(String budget, BudgetLineInput input) =>
+      _client.createBudgetLine(id: budget, body: input);
+
+  Future<BudgetLine> updateLine(
+    String budget,
+    String line,
+    BudgetLineInput input,
+  ) => _client.updateBudgetLine(id: budget, lineId: line, body: input);
+
+  Future<void> deleteLine(String budget, String line) =>
+      _client.deleteBudgetLine(id: budget, lineId: line);
+}
+
+final budgetRepositoryProvider = Provider<BudgetRepository>(
+  (ref) => BudgetRepository(ref.watch(apiProvider).accounting),
+);
 
 final assetCategoryRepositoryProvider = Provider<AssetCategoryRepository>(
   (ref) => AssetCategoryRepository(ref.watch(apiProvider).accounting),

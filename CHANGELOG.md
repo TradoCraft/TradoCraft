@@ -148,6 +148,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   loss, and that can be undone. A new report, the **depreciation table**, lists per asset the cost, the
   depreciation and the book value over a year, as a PDF, Excel or CSV file or by e-mail. The cash flow
   statement shows what sold assets brought in under the investing activities.
+- Accounting: **budgets** (ADR 0146, first part of phase L5). A budget belongs to a fiscal year and has
+  amounts per period on income and expense accounts, optionally per cost centre, project or division. It is
+  filled in by hand, copied from another budget or imported (`budget_lines`), and no longer changes once
+  approved. The new report **Budget against actual** compares it with what was booked, on the screen, as a PDF, Excel or
+  CSV file or by e-mail. The ledger of an account can be limited to one analytic value.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
@@ -245,6 +250,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- A new database could not be set up: two migrations had the same number. A test database that already has the
+  asset disposals under their old number has to be made again.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18

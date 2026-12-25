@@ -8,13 +8,25 @@ import '../../shared/format.dart' as fmt;
 import 'accounting_repository.dart';
 import 'entry_screen.dart';
 
-typedef _LedgerKey = ({String id, DateTime? from, DateTime? to});
+typedef _LedgerKey = ({
+  String id,
+  DateTime? from,
+  DateTime? to,
+  String? analytic,
+  String? without,
+});
 
 final _ledgerProvider = FutureProvider.autoDispose
     .family<AccountLedger, _LedgerKey>(
       (ref, key) => ref
           .watch(accountRepositoryProvider)
-          .ledger(key.id, from: key.from, to: key.to),
+          .ledger(
+            key.id,
+            from: key.from,
+            to: key.to,
+            analytic: key.analytic,
+            withoutDimension: key.without,
+          ),
     );
 
 /// The posted lines of one account in date order with the running balance. A line opens its
@@ -25,12 +37,18 @@ class AccountLedgerPage extends ConsumerStatefulWidget {
     required this.accountId,
     this.from,
     this.to,
+    this.analytic,
+    this.withoutDimension,
   });
   final String accountId;
 
   /// The period it opens with (a report passes its own).
   final DateTime? from;
   final DateTime? to;
+
+  /// Only the entries on this analytic account, or without a value of this dimension.
+  final String? analytic;
+  final String? withoutDimension;
 
   @override
   ConsumerState<AccountLedgerPage> createState() => _AccountLedgerPageState();
@@ -40,8 +58,16 @@ class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
   /// The period shown; open ends show everything before or after.
   late DateTime? _from = widget.from;
   late DateTime? _to = widget.to;
+  late String? _analytic = widget.analytic;
+  late String? _without = widget.withoutDimension;
 
-  _LedgerKey get _key => (id: widget.accountId, from: _from, to: _to);
+  _LedgerKey get _key => (
+    id: widget.accountId,
+    from: _from,
+    to: _to,
+    analytic: _analytic,
+    without: _without,
+  );
 
   Future<void> _pick({required bool from}) async {
     final current = from ? _from : _to;
@@ -85,6 +111,19 @@ class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
                 _to = null;
               }),
               child: Text(l.clear),
+            ),
+          if (_analytic != null || _without != null)
+            InputChip(
+              key: const ValueKey('acc-ledger-analytic'),
+              label: Text(
+                _analytic != null
+                    ? l.accLedgerAnalyticOnly
+                    : l.accLedgerWithoutOnly,
+              ),
+              onDeleted: () => setState(() {
+                _analytic = null;
+                _without = null;
+              }),
             ),
         ],
       ),
