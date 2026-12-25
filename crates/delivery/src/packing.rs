@@ -123,6 +123,11 @@ pub struct PackQuantityInput {
     /// How much of the line is in the package, in the stock unit; 0 takes it out.
     #[schema(value_type = String, example = "2")]
     pub quantity: Decimal,
+    /// How much of the line the client believes is in the package now. When it holds something
+    /// else, because somebody else packed too, the request is refused with `package_changed`
+    /// instead of overwriting that. Omitted: not checked.
+    #[schema(value_type = Option<String>, example = "1")]
+    pub expected_quantity: Option<Decimal>,
 }
 
 #[derive(FromRow)]
@@ -229,16 +234,15 @@ pub(crate) async fn load_packing(
     })
 }
 
-/// Whether anything of a note is in a package.
-pub(crate) async fn has_packed_lines(
+/// Whether a note has packages, empty ones included.
+pub(crate) async fn has_packages(
     conn: &mut PgConnection,
     company_id: Uuid,
     note_id: Uuid,
 ) -> AppResult<bool> {
     Ok(sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM delivery.package_lines c
-                        JOIN delivery.packages k ON k.id = c.package_id
-                        WHERE c.company_id = $1 AND k.delivery_note_id = $2)",
+        "SELECT EXISTS (SELECT 1 FROM delivery.packages
+                        WHERE company_id = $1 AND delivery_note_id = $2)",
     )
     .bind(company_id)
     .bind(note_id)
@@ -430,7 +434,21 @@ async fn check_package(
             }
             Some(sscc)
         }
-        None if input.generate_sscc => Some(next_sscc(conn, company_id).await?),
+        // The one it has stays: sending the request again does not use up another number.
+        None if input.generate_sscc => {
+            let has: Option<String> = sqlx::query_scalar(
+                "SELECT sscc FROM delivery.packages WHERE id = $1 AND company_id = $2",
+            )
+            .bind(id)
+            .bind(company_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .flatten();
+            match has {
+                Some(sscc) => Some(sscc),
+                None => Some(next_sscc(conn, company_id).await?),
+            }
+        }
         None => None,
     };
     Ok((kind.to_string(), sscc))
@@ -445,8 +463,14 @@ async fn get_packing(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<Packing>> {
     user.require(Permission::DeliveryRead)?;
-    let mut conn = state.db.acquire().await?;
-    Ok(Json(load_packing(&mut conn, user.company_id, id).await?))
+    // One snapshot: packages and their contents belong together.
+    let mut tx = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    let packing = load_packing(&mut tx, user.company_id, id).await?;
+    tx.commit().await?;
+    Ok(Json(packing))
 }
 
 /// Adds an empty package to a planned delivery note.
@@ -577,8 +601,8 @@ async fn delete_package(
     Ok(Json(out))
 }
 
-/// Sets how much of a line of the delivery note is in a package. It sets, and does not add, so
-/// sending it twice is harmless. The packages together never hold more than the line.
+/// Sets how much of a line of the delivery note is in a package. It sets, and does not add; with
+/// `expected_quantity` it does not overwrite what somebody else packed meanwhile. The packages together never hold more than the line.
 #[utoipa::path(put, path = "/deliveries/{id}/packages/{package_id}/lines/{line_id}", tag = "delivery",
     params(("id" = Uuid, Path), ("package_id" = Uuid, Path),
            ("line_id" = Uuid, Path, description = "The line of the delivery note")),
@@ -606,6 +630,25 @@ async fn pack_line(
         .iter()
         .find(|l| l.delivery_note_line_id == line_id)
         .ok_or(AppError::NotFound("delivery note line"))?;
+    let here: Decimal = now
+        .packages
+        .iter()
+        .filter(|p| p.id == package_id)
+        .flat_map(|p| &p.contents)
+        .filter(|c| c.delivery_note_line_id == line_id)
+        .map(|c| c.quantity)
+        .sum();
+    if input.expected_quantity.is_some_and(|e| e != here) {
+        return Err(AppError::ConflictCode(
+            "package_changed",
+            format!(
+                "the package holds {} {} of {} by now; check it and pack again",
+                here.normalize(),
+                line.unit,
+                line.product_code
+            ),
+        ));
+    }
     if q.is_zero() {
         sqlx::query(
             "DELETE FROM delivery.package_lines
@@ -629,14 +672,6 @@ async fn pack_line(
                 line.product_code
             )));
         }
-        let here: Decimal = now
-            .packages
-            .iter()
-            .filter(|p| p.id == package_id)
-            .flat_map(|p| &p.contents)
-            .filter(|c| c.delivery_note_line_id == line_id)
-            .map(|c| c.quantity)
-            .sum();
         let left = line.quantity - (line.packed - here);
         if q > left {
             return Err(AppError::Conflict(format!(

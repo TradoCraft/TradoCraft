@@ -1,0 +1,820 @@
+//! Fixed assets and their depreciation (ADR 0143, phase L4).
+
+mod common;
+
+use std::collections::HashMap;
+
+use axum::http::{Method, StatusCode};
+use chrono::{Datelike, NaiveDate};
+use common::{call, dec, setup_test_environment};
+use rust_decimal::Decimal;
+use serde_json::{json, Value};
+use sqlx::PgPool;
+
+const ADMIN: &str = "admin@example.com";
+const SALES: &str = "sales@example.com";
+const COMPANY: &str = "00000000-0000-7000-8000-000000000001";
+const COMPANY_B: &str = "00000000-0000-7000-8000-0000000000b2";
+
+fn q(s: &str) -> Decimal {
+    s.parse().unwrap()
+}
+
+fn id(v: &Value) -> String {
+    v["id"].as_str().unwrap().to_string()
+}
+
+/// The company after the accounting setup, with last year open as well: its months have all
+/// ended, whatever today is.
+struct Ledger {
+    app: axum::Router,
+    db: PgPool,
+    accounts: HashMap<String, String>,
+    year: i32,
+    category: String,
+}
+
+impl Ledger {
+    async fn new(db: PgPool) -> Self {
+        let app = setup_test_environment(db.clone()).await;
+        let year = tradocraft_core::today().year() - 1;
+        let mut l = Ledger {
+            app,
+            db,
+            accounts: HashMap::new(),
+            year,
+            category: String::new(),
+        };
+        l.post("/accounting/setup", json!({}), StatusCode::OK).await;
+        l.post(
+            "/accounting/fiscal-years",
+            json!({ "start_date": format!("{year}-01-01") }),
+            StatusCode::CREATED,
+        )
+        .await;
+        l.accounts = l
+            .get("/accounting/accounts")
+            .await
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| (a["code"].as_str().unwrap().to_string(), id(a)))
+            .collect();
+        let made = l
+            .post(
+                "/accounting/asset-categories",
+                l.category_input("Machines"),
+                StatusCode::CREATED,
+            )
+            .await;
+        l.category = id(&made);
+        l
+    }
+
+    fn category_input(&self, name: &str) -> Value {
+        json!({ "name": name, "asset_account_id": self.accounts["1500"],
+                "depreciation_account_id": self.accounts["1510"],
+                "expense_account_id": self.accounts["6100"], "method": "straight_line",
+                "life_months": 12, "proration": "month" })
+    }
+
+    async fn req(
+        &self,
+        user: &str,
+        m: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        call(&self.app, user, m, &format!("/api/v1{uri}"), body).await
+    }
+
+    async fn get(&self, uri: &str) -> Value {
+        let (s, body) = self.req(ADMIN, Method::GET, uri, None).await;
+        assert_eq!(s, StatusCode::OK, "{uri}: {body}");
+        body
+    }
+
+    async fn send(&self, m: Method, uri: &str, body: Value, expect: StatusCode) -> Value {
+        let (s, body) = self.req(ADMIN, m, uri, Some(body)).await;
+        assert_eq!(s, expect, "{uri}: {body}");
+        body
+    }
+
+    async fn post(&self, uri: &str, body: Value, expect: StatusCode) -> Value {
+        self.send(Method::POST, uri, body, expect).await
+    }
+
+    /// A day of last year: `03-31`.
+    fn day(&self, md: &str) -> String {
+        format!("{}-{md}", self.year)
+    }
+
+    /// An asset of 1200 over 12 months from the first of January of last year.
+    fn asset_input(&self, more: Value) -> Value {
+        let mut input = json!({ "name": "Lathe", "category_id": self.category, "value": "1200",
+            "start_date": self.day("01-01"), "method": "straight_line", "life_months": 12,
+            "proration": "month" });
+        for (k, v) in more.as_object().unwrap() {
+            input[k] = v.clone();
+        }
+        input
+    }
+
+    async fn draft(&self, more: Value) -> Value {
+        self.post(
+            "/accounting/assets",
+            self.asset_input(more),
+            StatusCode::CREATED,
+        )
+        .await
+    }
+
+    /// Adds an asset and activates it; returns its id.
+    async fn asset(&self, more: Value) -> String {
+        let made = self.draft(more).await;
+        self.post(
+            &format!("/accounting/assets/{}/activate", id(&made)),
+            json!({ "version": made["version"] }),
+            StatusCode::OK,
+        )
+        .await;
+        id(&made)
+    }
+
+    async fn run(&self, md: &str) -> Value {
+        self.post(
+            "/accounting/depreciation",
+            json!({ "through": self.day(md) }),
+            StatusCode::OK,
+        )
+        .await
+    }
+
+    /// What an account holds over last year and this one, positive for a debit.
+    async fn balance(&self, code: &str) -> Decimal {
+        sqlx::query_scalar(
+            "SELECT COALESCE(sum(l.debit - l.credit), 0) FROM accounting.journal_lines l
+               JOIN accounting.journal_entries e ON e.id = l.entry_id
+               JOIN accounting.accounts a ON a.id = l.account_id
+              WHERE a.company_id = $2::uuid AND a.code = $1 AND e.status = 'posted'",
+        )
+        .bind(code)
+        .bind(COMPANY)
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+    }
+
+    async fn close(&self, month: usize) {
+        let years = self.get("/accounting/fiscal-years").await;
+        let year = years
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|y| y["start_date"] == json!(self.day("01-01")))
+            .unwrap()
+            .clone();
+        self.post(
+            &format!(
+                "/accounting/periods/{}/close",
+                id(&year["periods"][month - 1])
+            ),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_asset_is_depreciated_month_by_month(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let draft = l.draft(json!({ "salvage_value": "120" })).await;
+    let a = id(&draft);
+    assert_eq!(draft["status"], "draft");
+    assert_eq!(draft["planned"].as_array().unwrap().len(), 12);
+    assert_eq!(dec(&draft["planned"][0]["amount"]), q("90"));
+    assert_eq!(dec(&draft["planned"][11]["book_value"]), q("120"));
+
+    // A draft is not depreciated.
+    assert_eq!(l.run("03-31").await["posted"], 0);
+    l.post(
+        &format!("/accounting/assets/{a}/activate"),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    l.post(
+        &format!("/accounting/assets/{a}/activate"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+
+    // The preview says what the run then posts; a month that has not ended by then waits.
+    let due = l
+        .get(&format!(
+            "/accounting/depreciation?through={}",
+            l.day("03-30")
+        ))
+        .await;
+    assert_eq!(due["due"][0]["months"], 2);
+    assert_eq!(
+        due["due"][0]["until"],
+        json!(l.day("02-28").replace(
+            "02-28",
+            if NaiveDate::from_ymd_opt(l.year, 2, 29).is_some() {
+                "02-29"
+            } else {
+                "02-28"
+            }
+        ))
+    );
+    assert_eq!(dec(&due["amount"]), q("180"));
+    let run = l.run("03-31").await;
+    assert_eq!(
+        (run["posted"].clone(), run["more"].clone()),
+        (json!(3), json!(false))
+    );
+    assert_eq!(dec(&run["amount"]), q("270"));
+    // The same run again posts nothing.
+    assert_eq!(l.run("03-31").await["posted"], 0);
+    assert_eq!(l.balance("6100").await, q("270"));
+    assert_eq!(l.balance("1510").await, q("-270"));
+
+    let now = l.get(&format!("/accounting/assets/{a}")).await;
+    assert_eq!(dec(&now["book_value"]), q("930"));
+    assert_eq!(now["depreciated_until"], json!(l.day("03-31")));
+    assert_eq!(now["posted"][2]["entry_date"], json!(l.day("03-31")));
+    let entry = now["posted"][2]["entry_id"].as_str().unwrap().to_string();
+
+    // An entry of an asset is undone on the asset, the last month first.
+    l.post(
+        &format!("/accounting/entries/{entry}/reverse"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    l.post(
+        &format!("/accounting/assets/{a}/draft"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    let undone = l
+        .post(
+            &format!("/accounting/assets/{a}/undo-depreciation"),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+    assert_eq!(undone["posted"].as_array().unwrap().len(), 2);
+    assert_eq!(undone["planned"][0]["month_end"], json!(l.day("03-31")));
+    assert_eq!(l.balance("6100").await, q("180"));
+
+    // The rest over twice the life: the posted months stay.
+    let longer = l
+        .send(
+            Method::PUT,
+            &format!("/accounting/assets/{a}"),
+            l.asset_input(json!({ "salvage_value": "120", "life_months": 20,
+                                  "version": undone["version"] })),
+            StatusCode::OK,
+        )
+        .await;
+    assert_eq!(dec(&longer["planned"][0]["amount"]), q("50"));
+    assert_eq!(dec(&longer["posted"][0]["amount"]), q("90"));
+    // What it cost is fixed.
+    l.send(
+        Method::PUT,
+        &format!("/accounting/assets/{a}"),
+        l.asset_input(json!({ "salvage_value": "120", "value": "1300" })),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    assert_eq!(l.run("12-31").await["posted"], 10);
+    assert_eq!(l.balance("6100").await, q("680"));
+
+    let check = l.get("/accounting/integrity").await;
+    assert_eq!(check["ok"], json!(true), "{check}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_value_moves_from_the_account_it_was_bought_on(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let from = json!({ "from_account_id": l.accounts["6000"] });
+    let made = l.draft(from.clone()).await;
+    let a = id(&made);
+    l.close(1).await;
+    // January is closed: another date is needed.
+    let refused = l
+        .post(
+            &format!("/accounting/assets/{a}/activate"),
+            json!({}),
+            StatusCode::CONFLICT,
+        )
+        .await;
+    assert_eq!(refused["code"], "period_closed");
+    let active = l
+        .post(
+            &format!("/accounting/assets/{a}/activate"),
+            json!({ "entry_date": l.day("02-01") }),
+            StatusCode::OK,
+        )
+        .await;
+    assert_eq!(l.balance("1500").await, q("1200"));
+    assert_eq!(l.balance("6000").await, q("-1200"));
+    let entry = active["acquisition_entry_id"].as_str().unwrap();
+    l.post(
+        &format!("/accounting/entries/{entry}/reverse"),
+        json!({}),
+        StatusCode::CONFLICT,
+    )
+    .await;
+
+    // January is booked at the end of February, the first month that is open.
+    assert_eq!(l.run("03-31").await["posted"], 3);
+    let now = l.get(&format!("/accounting/assets/{a}")).await;
+    assert_eq!(now["posted"][0]["month_end"], json!(l.day("01-31")));
+    assert_eq!(
+        now["posted"][0]["entry_date"],
+        now["posted"][1]["entry_date"]
+    );
+
+    // Back to draft and active again: a new entry each time.
+    for _ in 0..3 {
+        l.post(
+            &format!("/accounting/assets/{a}/undo-depreciation"),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+    }
+    l.post(
+        &format!("/accounting/assets/{a}/draft"),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("1500").await, Decimal::ZERO);
+    l.post(
+        &format!("/accounting/assets/{a}/activate"),
+        json!({ "entry_date": l.day("02-01") }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("1500").await, q("1200"));
+    l.post(
+        &format!("/accounting/assets/{a}/draft"),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    let (s, _) = l
+        .req(
+            ADMIN,
+            Method::DELETE,
+            &format!("/accounting/assets/{a}"),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    for code in ["1500", "1510", "6000", "6100"] {
+        assert_eq!(l.balance(code).await, Decimal::ZERO, "{code}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn one_asset_that_fails_does_not_hold_up_the_others(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let other = l
+        .post(
+            "/accounting/accounts",
+            json!({ "code": "6110", "name": "Depreciation of cars", "kind": "expense" }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let mut cars = l.category_input("Cars");
+    cars["expense_account_id"] = other["id"].clone();
+    let cars = l
+        .post("/accounting/asset-categories", cars, StatusCode::CREATED)
+        .await;
+    let car = l
+        .asset(json!({ "name": "Van", "category_id": cars["id"] }))
+        .await;
+    l.asset(json!({})).await;
+    l.send(
+        Method::PUT,
+        &format!("/accounting/accounts/{}", id(&other)),
+        json!({ "code": "6110", "name": "Depreciation of cars", "kind": "expense", "active": false }),
+        StatusCode::OK,
+    )
+    .await;
+    let run = l.run("02-28").await;
+    assert_eq!(run["problems"][0]["asset_id"], json!(car));
+    assert!(run["posted"].as_i64().unwrap() >= 1, "{run}");
+    assert_eq!(l.balance("6110").await, Decimal::ZERO);
+    assert!(l.balance("6100").await > Decimal::ZERO);
+
+    // A category with assets is not deleted.
+    let (s, _) = l
+        .req(
+            ADMIN,
+            Method::DELETE,
+            &format!("/accounting/asset-categories/{}", id(&cars)),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_input_is_checked(db: PgPool) {
+    let l = Ledger::new(db).await;
+    for bad in [
+        json!({ "value": "0" }),
+        json!({ "value": "10.001" }),
+        json!({ "salvage_value": "1200" }),
+        json!({ "life_months": 0 }),
+        json!({ "declining_rate": "40" }),
+        json!({ "prior_depreciation": "100" }),
+        json!({ "prior_until": l.day("06-30") }),
+        json!({ "prior_depreciation": "100", "prior_until": l.day("06-15") }),
+        json!({ "prior_depreciation": "1300", "prior_until": l.day("06-30") }),
+        json!({ "from_account_id": l.accounts["1500"] }),
+        json!({ "analytics": [l.category] }),
+    ] {
+        l.post(
+            "/accounting/assets",
+            l.asset_input(bad),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        )
+        .await;
+    }
+    let mut wrong = l.category_input("Wrong");
+    wrong["expense_account_id"] = json!(l.accounts["1500"]);
+    l.post(
+        "/accounting/asset-categories",
+        wrong,
+        StatusCode::UNPROCESSABLE_ENTITY,
+    )
+    .await;
+
+    // Older than the first fiscal year: what was depreciated before that has to be known.
+    let older = json!({ "start_date": format!("{}-07-01", l.year - 1), "life_months": 24 });
+    let made = l.draft(older.clone()).await;
+    l.post(
+        &format!("/accounting/assets/{}/activate", id(&made)),
+        json!({}),
+        StatusCode::UNPROCESSABLE_ENTITY,
+    )
+    .await;
+    let mut known = older;
+    known["prior_depreciation"] = json!("300");
+    known["prior_until"] = json!(format!("{}-12-31", l.year - 1));
+    let a = l.asset(known).await;
+    let now = l.get(&format!("/accounting/assets/{a}")).await;
+    assert_eq!(now["planned"][0]["month_end"], json!(l.day("01-31")));
+    assert_eq!(dec(&now["planned"][0]["amount"]), q("50"));
+
+    // Never further than the current month.
+    let far = tradocraft_core::today() + chrono::Months::new(2);
+    l.post(
+        "/accounting/depreciation",
+        json!({ "through": far }),
+        StatusCode::UNPROCESSABLE_ENTITY,
+    )
+    .await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_worker_posts_what_has_ended_once_a_day(db: PgPool) {
+    let l = Ledger::new(db).await;
+    l.asset(json!({})).await;
+    let day = NaiveDate::from_ymd_opt(l.year, 4, 1).unwrap();
+    let run = |d: NaiveDate| {
+        let db = l.db.clone();
+        async move {
+            tradocraft_accounting::assets::run_due(&db, d)
+                .await
+                .unwrap()
+        }
+    };
+    // Off until somebody switches it on.
+    assert_eq!(run(day).await, 0);
+    let saved = l
+        .send(
+            Method::PUT,
+            "/accounting/settings",
+            json!({ "automatic_depreciation": true }),
+            StatusCode::OK,
+        )
+        .await;
+    assert_eq!(saved["automatic_depreciation"], json!(true));
+    assert_eq!(run(day).await, 3);
+    assert_eq!(run(day).await, 0);
+    // The next month is not over yet, on its last day either.
+    assert_eq!(
+        run(NaiveDate::from_ymd_opt(l.year, 4, 30).unwrap()).await,
+        0
+    );
+    assert_eq!(run(NaiveDate::from_ymd_opt(l.year, 5, 1).unwrap()).await, 1);
+
+    // Another setting leaves it as it is; who may no longer post is said on the screen.
+    l.send(
+        Method::PUT,
+        "/accounting/settings",
+        json!({ "mode": "export" }),
+        StatusCode::OK,
+    )
+    .await;
+    sqlx::query("UPDATE core.user_companies SET roles = '{sales}' WHERE user_id = (SELECT depreciation_user_id FROM accounting.settings WHERE company_id = $1::uuid)")
+        .bind(COMPANY)
+        .execute(&l.db)
+        .await
+        .unwrap();
+    assert_eq!(run(NaiveDate::from_ymd_opt(l.year, 6, 1).unwrap()).await, 0);
+    let problem: String = sqlx::query_scalar(
+        "SELECT depreciation_problem FROM accounting.settings WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .fetch_one(&l.db)
+    .await
+    .unwrap();
+    assert!(problem.contains("may no longer post"), "{problem}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_line_becomes_assets(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let supplier = l
+        .post(
+            "/suppliers",
+            json!({ "code": "DESK", "name": "Desk and Chair", "country": "BE", "currency": "EUR" }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let invoice = l
+        .post(
+            "/supplier-invoices",
+            json!({ "supplier_id": supplier["id"], "invoice_number": "D-1",
+                    "invoice_date": l.day("03-10"),
+                    "lines": [
+                        { "description": "Laptop", "quantity": "3", "unit_price": "333.34", "vat_rate": "21" },
+                        { "description": "Paper", "quantity": "1", "unit_price": "10", "vat_rate": "21" }
+                    ] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let i = id(&invoice);
+    let line = |n: usize| {
+        format!(
+            "/supplier-invoices/{i}/lines/{}/assets",
+            id(&invoice["lines"][n])
+        )
+    };
+    let input = json!({ "category_id": l.category, "per_unit": true });
+    // Not approved yet; then approved, but not in the ledger.
+    l.post(&line(0), input.clone(), StatusCode::CONFLICT).await;
+    l.send(
+        Method::PUT,
+        "/accounting/settings",
+        json!({ "automatic_posting": true }),
+        StatusCode::OK,
+    )
+    .await;
+    l.post(
+        &format!("/supplier-invoices/{i}/approve"),
+        json!({ "override_reason": "no order" }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("6000").await, q("1010.02"));
+    let made = l.post(&line(0), input.clone(), StatusCode::CREATED).await;
+    let made = made.as_array().unwrap();
+    assert_eq!(made.len(), 3);
+    assert_eq!(made[0]["name"], "Laptop (1/3)");
+    assert_eq!(dec(&made[0]["value"]), q("333.34"));
+    assert_eq!(made[0]["start_date"], json!(l.day("03-10")));
+    // Once per line.
+    l.post(&line(0), input, StatusCode::CONFLICT).await;
+    for a in made {
+        l.post(
+            &format!("/accounting/assets/{}/activate", id(a)),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+    }
+    assert_eq!(l.balance("6000").await, q("10"));
+    assert_eq!(l.balance("1500").await, q("1000.02"));
+    let listed = l
+        .get(&format!(
+            "/accounting/assets?source_type=supplier_invoice&source_id={i}"
+        ))
+        .await;
+    assert_eq!(listed["total"], 3);
+
+    // The invoice stands as long as it has assets.
+    let dispute = format!("/supplier-invoices/{i}/dispute");
+    l.post(&dispute, json!({ "reason": "wrong" }), StatusCode::CONFLICT)
+        .await;
+    for a in made {
+        l.post(
+            &format!("/accounting/assets/{}/draft", id(a)),
+            json!({}),
+            StatusCode::OK,
+        )
+        .await;
+        let (s, _) = l
+            .req(
+                ADMIN,
+                Method::DELETE,
+                &format!("/accounting/assets/{}", id(a)),
+                None,
+            )
+            .await;
+        assert_eq!(s, StatusCode::NO_CONTENT);
+    }
+    l.post(&dispute, json!({ "reason": "wrong" }), StatusCode::OK)
+        .await;
+    assert_eq!(l.balance("6000").await, Decimal::ZERO);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_asset_in_dollars_costs_what_the_ledger_booked(db: PgPool) {
+    let l = Ledger::new(db).await;
+    l.post(
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": l.day("01-01"), "rate": "0.8" }),
+        StatusCode::CREATED,
+    )
+    .await;
+    l.send(
+        Method::PUT,
+        "/accounting/settings",
+        json!({ "automatic_posting": true }),
+        StatusCode::OK,
+    )
+    .await;
+    let supplier = l
+        .post(
+            "/suppliers",
+            json!({ "code": "USA", "name": "Tools Inc", "country": "US", "currency": "USD" }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let invoice = l
+        .post(
+            "/supplier-invoices",
+            json!({ "supplier_id": supplier["id"], "invoice_number": "U-1",
+                    "invoice_date": l.day("03-10"),
+                    "lines": [{ "description": "Drill", "quantity": "4", "unit_price": "250" }] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let i = id(&invoice);
+    let line = id(&invoice["lines"][0]);
+    let approve = json!({ "override_reason": "no order" });
+    l.post(
+        &format!("/supplier-invoices/{i}/approve"),
+        approve.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("6000").await, q("800"));
+    // One of the four went back.
+    let note = l
+        .post(
+            &format!("/supplier-invoices/{i}/credit-notes"),
+            json!({ "invoice_number": "U-1-C", "invoice_date": l.day("03-20"),
+                    "lines": [{ "credited_line_id": line, "quantity": "1" }] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    l.post(
+        &format!("/supplier-invoices/{}/approve", id(&note)),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("6000").await, q("600"));
+    let made = l
+        .post(
+            &format!("/supplier-invoices/{i}/lines/{line}/assets"),
+            json!({ "category_id": l.category }),
+            StatusCode::CREATED,
+        )
+        .await;
+    assert_eq!(dec(&made[0]["value"]), q("600"));
+    l.post(
+        &format!("/accounting/assets/{}/activate", id(&made[0])),
+        json!({}),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(l.balance("6000").await, Decimal::ZERO);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn assets_stay_inside_the_company_and_need_the_permission(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let a = l.asset(json!({})).await;
+    // The administrator works for a second company as well: nothing of the first is there.
+    let entry = json!({ "through": l.day("12-31") });
+    for (m, uri, body, expect) in [
+        (Method::GET, format!("/accounting/assets/{a}"), None, 404),
+        (
+            Method::POST,
+            format!("/accounting/assets/{a}/undo-depreciation"),
+            Some(json!({})),
+            404,
+        ),
+        (
+            Method::POST,
+            "/accounting/assets".into(),
+            Some(l.asset_input(json!({}))),
+            404,
+        ),
+        (
+            Method::POST,
+            "/accounting/asset-categories".into(),
+            Some(l.category_input("Theirs")),
+            422,
+        ),
+        (Method::DELETE, format!("/accounting/assets/{a}"), None, 404),
+    ] {
+        let (s, body) = as_company_b(&l, m, &uri, body).await;
+        assert_eq!(s.as_u16(), expect, "{uri}: {body}");
+    }
+    let (_, run) = as_company_b(&l, Method::POST, "/accounting/depreciation", Some(entry)).await;
+    assert_eq!(run["posted"], 0);
+    let (_, list) = as_company_b(&l, Method::GET, "/accounting/assets", None).await;
+    assert_eq!(list["total"], 0);
+
+    for (m, uri, body) in [
+        (Method::GET, "/accounting/assets".to_string(), None),
+        (Method::GET, format!("/accounting/assets/{a}"), None),
+        (
+            Method::GET,
+            "/accounting/asset-categories".to_string(),
+            None,
+        ),
+        (
+            Method::POST,
+            "/accounting/assets".to_string(),
+            Some(l.asset_input(json!({}))),
+        ),
+        (
+            Method::POST,
+            "/accounting/depreciation".to_string(),
+            Some(json!({ "through": l.day("01-31") })),
+        ),
+        (
+            Method::POST,
+            format!("/accounting/assets/{a}/undo-depreciation"),
+            Some(json!({})),
+        ),
+    ] {
+        let (s, _) = l.req(SALES, m, &uri, body).await;
+        assert_eq!(s, StatusCode::FORBIDDEN, "{uri}");
+    }
+}
+
+/// A request of the administrator, who works for a second company as well.
+async fn as_company_b(
+    l: &Ledger,
+    m: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    use http_body_util::BodyExt;
+    for sql in [
+        "INSERT INTO core.companies (id, name, legal_name, country_code, currency, default_language)
+         VALUES ($1::uuid, 'Company B', 'Company B NV', 'BE', 'EUR', 'en') ON CONFLICT DO NOTHING",
+        "INSERT INTO core.user_companies (user_id, company_id, roles)
+         SELECT id, $1::uuid, ARRAY['admin'] FROM core.users WHERE email = 'admin@example.com'
+         ON CONFLICT DO NOTHING",
+    ] {
+        sqlx::query(sql).bind(COMPANY_B).execute(&l.db).await.unwrap();
+    }
+    let req = axum::http::Request::builder()
+        .method(m)
+        .uri(format!("/api/v1{uri}"))
+        .header("x-dev-user", ADMIN)
+        .header("x-company-id", COMPANY_B)
+        .header("content-type", "application/json")
+        .body(axum::body::Body::from(
+            body.map(|v| v.to_string()).unwrap_or_default(),
+        ))
+        .unwrap();
+    let res = tower::ServiceExt::oneshot(l.app.clone(), req)
+        .await
+        .unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}

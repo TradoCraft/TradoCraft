@@ -14412,6 +14412,162 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get rsPeriodLastYear => _m('rsPeriodLastYear', const {}) ?? this.base.rsPeriodLastYear;
 
   @override
+  String get accAssets => _m('accAssets', const {}) ?? this.base.accAssets;
+
+  @override
+  String get accNewAsset => _m('accNewAsset', const {}) ?? this.base.accNewAsset;
+
+  @override
+  String get accAssetCategories => _m('accAssetCategories', const {}) ?? this.base.accAssetCategories;
+
+  @override
+  String get accNewAssetCategory => _m('accNewAssetCategory', const {}) ?? this.base.accNewAssetCategory;
+
+  @override
+  String get accAssetNoCategory => _m('accAssetNoCategory', const {}) ?? this.base.accAssetNoCategory;
+
+  @override
+  String get accAssetAccount => _m('accAssetAccount', const {}) ?? this.base.accAssetAccount;
+
+  @override
+  String get accDepreciationAccount => _m('accDepreciationAccount', const {}) ?? this.base.accDepreciationAccount;
+
+  @override
+  String get accDepreciationExpense => _m('accDepreciationExpense', const {}) ?? this.base.accDepreciationExpense;
+
+  @override
+  String get accAssetStart => _m('accAssetStart', const {}) ?? this.base.accAssetStart;
+
+  @override
+  String get accSalvageValue => _m('accSalvageValue', const {}) ?? this.base.accSalvageValue;
+
+  @override
+  String get accAssetMethod => _m('accAssetMethod', const {}) ?? this.base.accAssetMethod;
+
+  @override
+  String get accMethodStraight => _m('accMethodStraight', const {}) ?? this.base.accMethodStraight;
+
+  @override
+  String get accMethodDeclining => _m('accMethodDeclining', const {}) ?? this.base.accMethodDeclining;
+
+  @override
+  String get accLifeMonths => _m('accLifeMonths', const {}) ?? this.base.accLifeMonths;
+
+  @override
+  String get accDecliningRate => _m('accDecliningRate', const {}) ?? this.base.accDecliningRate;
+
+  @override
+  String get accDecliningRateHint => _m('accDecliningRateHint', const {}) ?? this.base.accDecliningRateHint;
+
+  @override
+  String get accProration => _m('accProration', const {}) ?? this.base.accProration;
+
+  @override
+  String get accProrationMonth => _m('accProrationMonth', const {}) ?? this.base.accProrationMonth;
+
+  @override
+  String get accProrationDay => _m('accProrationDay', const {}) ?? this.base.accProrationDay;
+
+  @override
+  String get accAssetFromAccount => _m('accAssetFromAccount', const {}) ?? this.base.accAssetFromAccount;
+
+  @override
+  String get accAssetFromAccountHint => _m('accAssetFromAccountHint', const {}) ?? this.base.accAssetFromAccountHint;
+
+  @override
+  String get accPriorDepreciation => _m('accPriorDepreciation', const {}) ?? this.base.accPriorDepreciation;
+
+  @override
+  String get accPriorUntil => _m('accPriorUntil', const {}) ?? this.base.accPriorUntil;
+
+  @override
+  String get accDepreciated => _m('accDepreciated', const {}) ?? this.base.accDepreciated;
+
+  @override
+  String get accBookValue => _m('accBookValue', const {}) ?? this.base.accBookValue;
+
+  @override
+  String get accAssetEntry => _m('accAssetEntry', const {}) ?? this.base.accAssetEntry;
+
+  @override
+  String get accAssetActivate => _m('accAssetActivate', const {}) ?? this.base.accAssetActivate;
+
+  @override
+  String accAssetActivateAsk(String number) =>
+      _m('accAssetActivateAsk', {'number': number}) ?? this.base.accAssetActivateAsk(number);
+
+  @override
+  String get accAssetToDraft => _m('accAssetToDraft', const {}) ?? this.base.accAssetToDraft;
+
+  @override
+  String accAssetToDraftAsk(String number) =>
+      _m('accAssetToDraftAsk', {'number': number}) ?? this.base.accAssetToDraftAsk(number);
+
+  @override
+  String get accAssetUndo => _m('accAssetUndo', const {}) ?? this.base.accAssetUndo;
+
+  @override
+  String accAssetUndoAsk(String date) =>
+      _m('accAssetUndoAsk', {'date': date}) ?? this.base.accAssetUndoAsk(date);
+
+  @override
+  String accAssetDeleteAsk(String number) =>
+      _m('accAssetDeleteAsk', {'number': number}) ?? this.base.accAssetDeleteAsk(number);
+
+  @override
+  String get accAssetOtherDate => _m('accAssetOtherDate', const {}) ?? this.base.accAssetOtherDate;
+
+  @override
+  String get accDepreciation => _m('accDepreciation', const {}) ?? this.base.accDepreciation;
+
+  @override
+  String get accDepreciationHint => _m('accDepreciationHint', const {}) ?? this.base.accDepreciationHint;
+
+  @override
+  String accDepreciationThrough(String date) =>
+      _m('accDepreciationThrough', {'date': date}) ?? this.base.accDepreciationThrough(date);
+
+  @override
+  String get accDepreciationMonth => _m('accDepreciationMonth', const {}) ?? this.base.accDepreciationMonth;
+
+  @override
+  String accDepreciationMonths(int count) =>
+      _m('accDepreciationMonths', {'count': count}) ?? this.base.accDepreciationMonths(count);
+
+  @override
+  String accDepreciationTotal(String amount) =>
+      _m('accDepreciationTotal', {'amount': amount}) ?? this.base.accDepreciationTotal(amount);
+
+  @override
+  String get accDepreciationNothing => _m('accDepreciationNothing', const {}) ?? this.base.accDepreciationNothing;
+
+  @override
+  String accDepreciationDone(int count) =>
+      _m('accDepreciationDone', {'count': count}) ?? this.base.accDepreciationDone(count);
+
+  @override
+  String get accDepreciationPlanned => _m('accDepreciationPlanned', const {}) ?? this.base.accDepreciationPlanned;
+
+  @override
+  String get accDepreciationAutomatic => _m('accDepreciationAutomatic', const {}) ?? this.base.accDepreciationAutomatic;
+
+  @override
+  String get accDepreciationAutomaticHint => _m('accDepreciationAutomaticHint', const {}) ?? this.base.accDepreciationAutomaticHint;
+
+  @override
+  String get accDepreciationProblem => _m('accDepreciationProblem', const {}) ?? this.base.accDepreciationProblem;
+
+  @override
+  String get accAssetFromLine => _m('accAssetFromLine', const {}) ?? this.base.accAssetFromLine;
+
+  @override
+  String get accAssetPerUnit => _m('accAssetPerUnit', const {}) ?? this.base.accAssetPerUnit;
+
+  @override
+  String accAssetsMade(String numbers) =>
+      _m('accAssetsMade', {'numbers': numbers}) ?? this.base.accAssetsMade(numbers);
+
+  @override
   String get whPickLists => _m('whPickLists', const {}) ?? this.base.whPickLists;
 
   @override
@@ -19325,6 +19481,55 @@ const runtimeMessageKeys = <String>[
   'rsPeriodLastFiscal',
   'rsPeriodYearToDate',
   'rsPeriodLastYear',
+  'accAssets',
+  'accNewAsset',
+  'accAssetCategories',
+  'accNewAssetCategory',
+  'accAssetNoCategory',
+  'accAssetAccount',
+  'accDepreciationAccount',
+  'accDepreciationExpense',
+  'accAssetStart',
+  'accSalvageValue',
+  'accAssetMethod',
+  'accMethodStraight',
+  'accMethodDeclining',
+  'accLifeMonths',
+  'accDecliningRate',
+  'accDecliningRateHint',
+  'accProration',
+  'accProrationMonth',
+  'accProrationDay',
+  'accAssetFromAccount',
+  'accAssetFromAccountHint',
+  'accPriorDepreciation',
+  'accPriorUntil',
+  'accDepreciated',
+  'accBookValue',
+  'accAssetEntry',
+  'accAssetActivate',
+  'accAssetActivateAsk',
+  'accAssetToDraft',
+  'accAssetToDraftAsk',
+  'accAssetUndo',
+  'accAssetUndoAsk',
+  'accAssetDeleteAsk',
+  'accAssetOtherDate',
+  'accDepreciation',
+  'accDepreciationHint',
+  'accDepreciationThrough',
+  'accDepreciationMonth',
+  'accDepreciationMonths',
+  'accDepreciationTotal',
+  'accDepreciationNothing',
+  'accDepreciationDone',
+  'accDepreciationPlanned',
+  'accDepreciationAutomatic',
+  'accDepreciationAutomaticHint',
+  'accDepreciationProblem',
+  'accAssetFromLine',
+  'accAssetPerUnit',
+  'accAssetsMade',
   'whPickLists',
   'whPickList',
   'whWavePlan',

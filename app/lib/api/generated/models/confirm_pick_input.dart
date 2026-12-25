@@ -24,14 +24,16 @@ class ConfirmPickInput {
   @JsonKey(includeIfNull: false,name: 'location_id')
   final String? locationId;
 
-  /// The scanned lot. Needed when the line has none yet; must be the lot of the line otherwise.
+  /// The scanned lot. Needed for a lot-tracked product when something was picked and the line has.
+  /// no lot yet; must be the lot of the line when it has one.
   @JsonKey(includeIfNull: false,name: 'lot_id')
   final String? lotId;
 
   /// What was taken, in the stock unit; 0 when nothing was there.
   final String quantity;
 
-  /// The scanned serial unit. Needed for a serial-tracked product, unless the line has one.
+  /// The scanned serial unit. Needed for a serial-tracked product when something was picked,.
+  /// unless the line has one.
   @JsonKey(includeIfNull: false,name: 'serial_unit_id')
   final String? serialUnitId;
 

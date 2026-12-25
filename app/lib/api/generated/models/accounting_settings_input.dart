@@ -9,6 +9,7 @@ part 'accounting_settings_input.g.dart';
 @JsonSerializable()
 class AccountingSettingsInput {
   const AccountingSettingsInput({
+    this.automaticDepreciation,
     this.automaticPosting,
     this.lockDate,
     this.mode,
@@ -16,6 +17,10 @@ class AccountingSettingsInput {
   
   factory AccountingSettingsInput.fromJson(Map<String, Object?> json) => _$AccountingSettingsInputFromJson(json);
   
+  /// Left as it is when not given.
+  @JsonKey(includeIfNull: false,name: 'automatic_depreciation')
+  final bool? automaticDepreciation;
+
   /// Left as it is when not given.
   @JsonKey(includeIfNull: false,name: 'automatic_posting')
   final bool? automaticPosting;

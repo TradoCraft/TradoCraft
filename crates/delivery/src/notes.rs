@@ -976,11 +976,11 @@ async fn update_note(
         && !same_lines(&mut tx, id, lines).await?
     {
         refuse_while_picking(&mut tx, user.company_id, &note).await?;
-        if crate::packing::has_packed_lines(&mut tx, user.company_id, id).await? {
+        if crate::packing::has_packages(&mut tx, user.company_id, id).await? {
             return Err(AppError::ConflictCode(
                 "delivery_note_packed",
                 format!(
-                    "delivery note {} is packed; take the goods out of its packages before changing the lines",
+                    "delivery note {} has packages; remove them before changing the lines",
                     note.number
                 ),
             ));

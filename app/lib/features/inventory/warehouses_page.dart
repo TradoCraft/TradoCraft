@@ -442,7 +442,6 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
             body: LocationInput(
               code: widget.location.code,
               name: _name.text.trim(),
-              active: widget.location.active,
               zone: _zone.text.trim(),
               pickSequence: sequence,
             ),

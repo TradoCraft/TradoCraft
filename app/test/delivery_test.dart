@@ -141,6 +141,15 @@ Future<void> _pump(WidgetTester tester, FakeHttp http, Widget home) async {
             Scaffold(body: Text('note ${s.pathParameters['id']}')),
       ),
       GoRoute(
+        path: '/delivery/:id/pack',
+        builder: (context, _) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.pop(),
+            child: const Text('packing page'),
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/delivery/settings',
         builder: (_, _) => const Scaffold(body: Text('settings page')),
       ),
@@ -289,6 +298,37 @@ void main() {
     expect(find.byKey(const ValueKey('remove-l1')), findsNothing);
     expect(find.text('Packages (2)'), findsOneWidget);
     expect(tester.widget<FilledButton>(ship).onPressed, isNotNull);
+  });
+
+  testWidgets('what was entered is saved before packing', (tester) async {
+    const rights = ['delivery.read', 'delivery.write', 'delivery.ship'];
+    final http = _screenHttp(perms: rights);
+    await _pump(tester, http, const DeliveryScreen(id: 'n1'));
+    final pack = find.byKey(const ValueKey('pack-delivery'));
+    await tester.tap(pack);
+    await tester.pumpAndSettle();
+    expect(http.requests, isNot(contains('PUT /api/v1/deliveries/n1')));
+    await tester.tap(find.text('packing page'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Carrier'), 'Post');
+    await tester.tap(pack);
+    await tester.pumpAndSettle();
+    expect(
+      (http.bodies['PUT /api/v1/deliveries/n1']! as Map)['carrier'],
+      'Post',
+    );
+    expect(find.text('packing page'), findsOneWidget);
+
+    // Not saved: stay with what was entered.
+    await tester.tap(find.text('packing page'));
+    await tester.pumpAndSettle();
+    http.routes['PUT /api/v1/deliveries/n1'] = (_) =>
+        const FakeStatus(422, {'error': 'validation', 'message': 'no'});
+    await tester.enterText(find.widgetWithText(TextField, 'Carrier'), 'Van');
+    await tester.tap(pack);
+    await tester.pumpAndSettle();
+    expect(find.text('packing page'), findsNothing);
+    expect(find.text('Van'), findsOneWidget);
   });
 
   testWidgets('others cannot change the settings', (tester) async {

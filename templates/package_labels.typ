@@ -30,10 +30,11 @@
 #let from = [
   #text(fill: luma(60), l.from) #d.company.name#if tall [ \ #d.company.street \ #d.company.city_line #d.company.country_code]
 ]
-#let to = [
+// `scale` makes the address smaller, for one that is too long for the label.
+#let to(scale) = [
   #if tall [#text(fill: luma(60), l.ship_to) \ ]
-  #text(size: big, weight: "bold", d.ship_to.name) \
-  #set text(size: if tall { big } else { small })
+  #text(size: big * scale, weight: "bold", d.ship_to.name) \
+  #set text(size: if tall { big * scale } else { calc.max(small * scale, 5pt) })
   #d.ship_to.street \
   #d.ship_to.city_line #d.ship_to.country_code
 ]
@@ -51,21 +52,28 @@
   #x.human
 ]
 
-#let label(x) = if tall {
+#let parts(x, scale, gap) = if tall {
   from
   line(length: 100%, stroke: 0.5pt)
   v(3mm)
-  to
-  v(1fr)
+  to(scale)
+  gap
   line(length: 100%, stroke: 0.5pt)
   details(x)
-  v(1fr)
+  gap
   code(x)
 } else {
-  grid(columns: (1fr, auto), gutter: 3mm, [#from \ #to], align(right, details(x)))
-  v(1fr)
+  grid(columns: (1fr, auto), gutter: 3mm, [#from \ #to(scale)], align(right, details(x)))
+  gap
   code(x)
 }
+
+// One page per label: the largest address that leaves room for the rest.
+#let label(x) = layout(area => {
+  let fits(scale) = measure(width: area.width, parts(x, scale, v(2mm))).height <= area.height
+  let scale = (1, 0.8, 0.65, 0.5, 0.4).find(fits)
+  block(height: area.height, width: 100%, parts(x, if scale == none { 0.4 } else { scale }, v(1fr)))
+})
 
 #for (i, x) in d.labels.enumerate() {
   if i > 0 { pagebreak() }

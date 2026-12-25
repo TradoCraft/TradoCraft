@@ -187,11 +187,16 @@ async fn source(
     lang: Option<&str>,
 ) -> AppResult<Source> {
     user.require(Permission::DeliveryRead)?;
-    let mut conn = state.db.acquire().await?;
+    // One snapshot: a package that is changed meanwhile is printed as it was before or after.
+    let mut conn = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *conn)
+        .await?;
     let note = load_note(&mut conn, user.company_id, id).await?;
     let packing = load_packing(&mut conn, user.company_id, id).await?;
     let company = get_company(&mut *conn, user.company_id).await?;
     let language = document_language(&mut conn, user.company_id, note.customer_id, lang).await?;
+    conn.commit().await?;
     Ok(Source {
         note,
         packing,

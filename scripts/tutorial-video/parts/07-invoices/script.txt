@@ -1,0 +1,12 @@
+hook | The goods are in, and now the bill arrives. In part seven, you check it before any money moves.
+order | Go back to the purchase order. Everything is received, so it offers a shortcut: Create supplier invoice.
+create | Type the supplier's own invoice number, and save. The lines are filled in for you.
+match | This is the three-way match. What was [[ordered]]ordered, what was [[received]]received, and what is [[invoiced]]invoiced. [[green]]Green means that they agree, within the tolerances.
+approve | The match is green, so approve. The invoice is ready for payment.
+second | Then a second invoice arrives, from the same supplier, but without a purchase order.
+lines | Ten motors, at [[p150]]{150=one hundred and fifty} euros each. The agreed price was [[p120]]{120=one hundred and twenty}.
+mismatch | [[orange]]Orange. There is no order and no receipt to compare it with, so the match fails.
+dispute | Press Dispute, and say why. A disputed invoice cannot be paid until somebody reopens it.
+tolerances | How much difference is allowed? That is in the settings of Finance: a percentage for quantity, and one for price.
+paid | And paying? You do not mark an invoice as paid by hand. Its payment status comes from Accounting, once the payments matched with it cover it in full.
+close | Order, receipt, invoice: compare the three, approve what matches, and dispute what does not.

@@ -10,10 +10,17 @@ part 'pack_quantity_input.g.dart';
 class PackQuantityInput {
   const PackQuantityInput({
     required this.quantity,
+    this.expectedQuantity,
   });
   
   factory PackQuantityInput.fromJson(Map<String, Object?> json) => _$PackQuantityInputFromJson(json);
   
+  /// How much of the line the client believes is in the package now. When it holds something.
+  /// else, because somebody else packed too, the request is refused with `package_changed`.
+  /// instead of overwriting that. Omitted: not checked.
+  @JsonKey(includeIfNull: false,name: 'expected_quantity')
+  final String? expectedQuantity;
+
   /// How much of the line is in the package, in the stock unit; 0 takes it out.
   final String quantity;
 

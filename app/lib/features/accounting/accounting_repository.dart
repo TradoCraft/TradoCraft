@@ -146,6 +146,93 @@ class JournalEntryRepository
       );
 }
 
+/// The categories of fixed assets (the API returns all of them).
+class AssetCategoryRepository
+    implements
+        CreateSink<AssetCategory, AssetCategoryInput>,
+        UpdateSink<AssetCategory, String, AssetCategoryInput>,
+        DeleteSink<String> {
+  const AssetCategoryRepository(this._client);
+  final AccountingClient _client;
+
+  Future<List<AssetCategory>> all() => _client.listAssetCategories();
+
+  @override
+  Future<AssetCategory> create(AssetCategoryInput input) =>
+      _client.createAssetCategory(body: input);
+
+  @override
+  Future<AssetCategory> update(String id, AssetCategoryInput input) =>
+      _client.updateAssetCategory(id: id, body: input);
+
+  @override
+  Future<void> delete(String id) => _client.deleteAssetCategory(id: id);
+}
+
+/// Fixed assets over the generated accounting client. Filters: `status`, `category_id`.
+class AssetRepository
+    implements
+        ListSource<Asset>,
+        GetSource<AssetDetail, String>,
+        CreateSink<AssetDetail, AssetInput>,
+        UpdateSink<AssetDetail, String, AssetInput>,
+        DeleteSink<String> {
+  const AssetRepository(this._client);
+  final AccountingClient _client;
+
+  @override
+  Future<Page<Asset>> list(ListQuery query) async {
+    final page = await _client.listAssets(
+      q: query.q,
+      status: query.csv('status'),
+      categoryId: query.csv('category_id'),
+      offset: query.offset,
+      limit: query.limit,
+    );
+    return Page(page.items, total: page.total);
+  }
+
+  @override
+  Future<AssetDetail> get(String id) => _client.getAsset(id: id);
+
+  @override
+  Future<AssetDetail> create(AssetInput input) =>
+      _client.createAsset(body: input);
+
+  @override
+  Future<AssetDetail> update(String id, AssetInput input) =>
+      _client.updateAsset(id: id, body: input);
+
+  @override
+  Future<void> delete(String id) => _client.deleteAsset(id: id);
+
+  /// Fixes what the asset cost; [date] is for the entry that moves its value, if there is one.
+  Future<AssetDetail> activate(String id, int version, {DateTime? date}) =>
+      _client.activateAsset(
+        id: id,
+        body: ActivateAssetInput(version: version, entryDate: date),
+      );
+
+  Future<AssetDetail> toDraft(String id, {DateTime? date}) =>
+      _client.assetToDraft(id: id, body: UndoAssetInput(date: date));
+
+  /// Takes back the last month that is posted.
+  Future<AssetDetail> undoDepreciation(String id, {DateTime? date}) =>
+      _client.undoAssetDepreciation(id: id, body: UndoAssetInput(date: date));
+}
+
+final assetCategoryRepositoryProvider = Provider<AssetCategoryRepository>(
+  (ref) => AssetCategoryRepository(ref.watch(apiProvider).accounting),
+);
+
+final assetRepositoryProvider = Provider<AssetRepository>(
+  (ref) => AssetRepository(ref.watch(apiProvider).accounting),
+);
+
+final assetCategoriesProvider = FutureProvider.autoDispose<List<AssetCategory>>(
+  (ref) => ref.watch(assetCategoryRepositoryProvider).all(),
+);
+
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => AccountRepository(ref.watch(apiProvider).accounting),
 );

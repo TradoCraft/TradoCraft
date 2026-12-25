@@ -194,9 +194,11 @@ pub struct ConfirmPickInput {
     pub quantity: Decimal,
     /// The scanned location; refused when it is not the location of the line.
     pub location_id: Option<Uuid>,
-    /// The scanned lot. Needed when the line has none yet; must be the lot of the line otherwise.
+    /// The scanned lot. Needed for a lot-tracked product when something was picked and the line has
+    /// no lot yet; must be the lot of the line when it has one.
     pub lot_id: Option<Uuid>,
-    /// The scanned serial unit. Needed for a serial-tracked product, unless the line has one.
+    /// The scanned serial unit. Needed for a serial-tracked product when something was picked,
+    /// unless the line has one.
     pub serial_unit_id: Option<Uuid>,
     /// Needed when less was picked: not_found | too_few | damaged | other
     pub short_reason: Option<String>,
@@ -782,16 +784,17 @@ async fn picked_serial(
     let unit = line.serial_unit_id.or(scanned).ok_or_else(|| {
         AppError::Validation(format!("scan the serial number of {}", product.code))
     })?;
-    let ok: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM engineering.serial_units
-                        WHERE id = $1 AND product_id = $2 AND company_id = $3)",
+    // Locked until the pick is saved: the same unit cannot be picked for two notes at once.
+    let known: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM engineering.serial_units
+         WHERE id = $1 AND product_id = $2 AND company_id = $3 FOR UPDATE",
     )
     .bind(unit)
     .bind(product.id)
     .bind(company_id)
-    .fetch_one(&mut *conn)
+    .fetch_optional(&mut *conn)
     .await?;
-    if !ok {
+    if known.is_none() {
         return Err(AppError::Validation(format!(
             "the serial number is not a unit of {}",
             product.code
@@ -1043,6 +1046,12 @@ async fn confirm_pick(
         return Err(AppError::Validation(format!(
             "quantity must be 0 to {}, with at most 4 decimals",
             line.quantity.normalize()
+        )));
+    }
+    if product.tracking == "serial" && !q.is_zero() && q != Decimal::ONE {
+        return Err(AppError::Validation(format!(
+            "{} is picked one unit at a time",
+            product.code
         )));
     }
     let short = line.quantity - q;

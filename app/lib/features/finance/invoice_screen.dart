@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import 'invoice_asset_dialog.dart';
 import 'invoice_form.dart';
 import 'invoice_widgets.dart';
 import '../tutorial/targets.dart';
@@ -161,6 +162,35 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  bool get _canMakeAsset =>
+      _inv!.kind == 'invoice' &&
+      _inv!.status == 'approved' &&
+      (ref.watch(meProvider).value?.permissions ?? const []).contains(
+        'accounting.write',
+      );
+
+  /// Makes a fixed asset of a line; one is opened, several are named.
+  Future<void> _makeAsset(InvoiceLine line) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final made = await showDialog<List<AssetDetail>>(
+      context: context,
+      builder: (_) => InvoiceAssetDialog(invoiceId: widget.id, line: line),
+    );
+    if (made == null || made.isEmpty || !mounted) return;
+    if (made.length == 1) {
+      await context.push('/accounting/assets/${made.single.id}');
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          l.accAssetsMade('${made.first.number} - ${made.last.number}'),
+        ),
+      ),
+    );
   }
 
   /// Asks for a mandatory free-text reason; null when cancelled.
@@ -501,7 +531,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
             ],
           ),
         ] else
-          _LinesTable(invoice: s),
+          _LinesTable(invoice: s, onAsset: _canMakeAsset ? _makeAsset : null),
       ],
     );
   }
@@ -561,8 +591,11 @@ class _MatchBanner extends StatelessWidget {
 }
 
 class _LinesTable extends StatelessWidget {
-  const _LinesTable({required this.invoice});
+  const _LinesTable({required this.invoice, this.onAsset});
   final InvoiceDetail invoice;
+
+  /// Makes a fixed asset of a line that bills no purchase order; null when it cannot.
+  final void Function(InvoiceLine)? onAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -584,6 +617,7 @@ class _LinesTable extends StatelessWidget {
           DataColumn(label: Text(l.vatPercent), numeric: true),
           DataColumn(label: Text(l.purchLineTotal), numeric: true),
           DataColumn(label: Text(l.finMatchColumn)),
+          if (onAsset != null) const DataColumn(label: Text('')),
         ],
         rows: [
           for (final line in invoice.lines)
@@ -603,6 +637,16 @@ class _LinesTable extends StatelessWidget {
                     currency: cur,
                   ),
                 ),
+                if (onAsset != null)
+                  DataCell(
+                    line.purchaseOrderLineId != null
+                        ? const SizedBox.shrink()
+                        : TextButton(
+                            key: ValueKey('inv-line-asset-${line.lineNumber}'),
+                            onPressed: () => onAsset!(line),
+                            child: Text(l.accAssetFromLine),
+                          ),
+                  ),
               ],
             ),
         ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +35,9 @@ class _PickScreenState extends ConsumerState<PickScreen> {
   String? _error;
   ScanMessage? _message;
   bool _busy = false;
+
+  /// Completes when the running request is done; scans wait for it.
+  Completer<void>? _idle;
 
   /// While a dialog is open, scans do not change the pick under it.
   bool _dialog = false;
@@ -115,6 +120,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
   // ---- actions ----
 
   Future<bool> _run(Future<PickList> Function() action) async {
+    final idle = _idle = Completer();
     setState(() => _busy = true);
     try {
       final list = await action();
@@ -126,6 +132,8 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       }
       return false;
     } finally {
+      _idle = null;
+      idle.complete();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -239,13 +247,19 @@ class _PickScreenState extends ConsumerState<PickScreen> {
     _scanChain = _scanChain.then((_) => _handleScan(event));
   }
 
-  bool get _scannable => mounted && !_busy && !_dialog && _line != null;
+  /// Whether scans count now, once the running request is done.
+  Future<bool> _scannable() async {
+    while (_idle != null) {
+      await _idle!.future;
+    }
+    return mounted && !_dialog && _line != null;
+  }
 
   void _fail(String text) =>
       setState(() => _message = ScanMessage.error(text).play());
 
   Future<void> _handleScan(ScanEvent event) async {
-    if (!_scannable) return;
+    if (!await _scannable() || !mounted) return;
     final l = context.l10n;
     final ScanResult r;
     try {
@@ -255,7 +269,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       return;
     }
     // A confirmation or a dialog may have started meanwhile; the pick as it is now.
-    if (!_scannable) return;
+    if (!await _scannable()) return;
     final line = _line!;
     final locations = r.matches.where((m) => m.kind == 'location').toList();
     final goods = r.matches

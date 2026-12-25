@@ -309,7 +309,9 @@ async fn a_wave_is_walked_once_and_updates_the_delivery_notes(db: PgPool) {
         [number(&second)]
     );
     assert_eq!(on("?zone=BACK").await, [number(&first)]);
-    assert!(on(&format!("?warehouse_id={}", fresh_id())).await.is_empty());
+    assert!(on(&format!("?warehouse_id={}", fresh_id()))
+        .await
+        .is_empty());
 
     let list = e.list_of(&[&last, &second, &first]).await;
     assert!(text(&list["number"]).starts_with("PL"), "{list}");
@@ -664,6 +666,59 @@ async fn lots_and_serial_numbers_are_checked_while_picking(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn two_pickers_cannot_take_the_same_unit(db: PgPool) {
+    let e = env(db).await;
+    for sn in ["SN-1", "SN-2"] {
+        e.receive(
+            &e.back,
+            json!({ "product_id": PUMP, "quantity": "1", "serial_number": sn }),
+        )
+        .await;
+    }
+    let one = e.note(PUMP, "1", "", "2030-03-01").await;
+    let two = e.note(PUMP, "1", "", "2030-03-01").await;
+    let (a, b) = (e.list_of(&[&one]).await, e.list_of(&[&two]).await);
+    let r = e.get(STORES, "/inventory/scan?code=SN-1").await;
+    let unit = &r["matches"][0]["serial_unit_id"];
+
+    // Half a unit does not exist.
+    let (status, err) = e
+        .pick(
+            &a,
+            &a["lines"][0],
+            json!({ "quantity": "0.5", "serial_unit_id": unit, "short_reason": "too_few" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+    assert_eq!(dec(&e.delivery(&one).await["lines"][0]["quantity"]), q("1"));
+
+    // While one confirmation has the unit, another one for it waits, and is then refused.
+    let mut other = e.db.begin().await.unwrap();
+    sqlx::query("SELECT id FROM engineering.serial_units WHERE id = $1::uuid FOR UPDATE")
+        .bind(text(unit))
+        .execute(&mut *other)
+        .await
+        .unwrap();
+    let body = json!({ "quantity": "1", "serial_unit_id": unit });
+    let waiting = e.pick(&a, &a["lines"][0], body.clone());
+    tokio::pin!(waiting);
+    tokio::time::timeout(std::time::Duration::from_millis(500), &mut waiting)
+        .await
+        .expect_err("it waits for the unit");
+    other.rollback().await.unwrap();
+    let (first, second) = tokio::join!(waiting, e.pick(&b, &b["lines"][0], body));
+    let mut statuses = [first.0, second.0];
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [StatusCode::OK, StatusCode::CONFLICT],
+        "{} {}",
+        first.1,
+        second.1
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_cancelled_delivery_leaves_the_list(db: PgPool) {
     let e = env(db).await;
     e.stock(&e.front, FRAME, "3").await;
@@ -777,6 +832,16 @@ async fn packages_hold_everything_before_the_note_ships(db: PgPool) {
     assert_eq!(p["packages"][1]["package_type"], "box");
     let sscc = text(&p["packages"][1]["sscc"]).to_string();
     assert!(sscc.starts_with("0541234567") && sscc.len() == 18, "{sscc}");
+    // Asking again does not use up another number.
+    let (status, p) = e
+        .put(
+            STORES,
+            &format!("{packages}/{second}"),
+            json!({ "generate_sscc": true }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{p}");
+    assert_eq!(p["packages"][1]["sscc"], sscc.as_str(), "{p}");
     let in_second = format!("{packages}/{second}/lines/{line}");
     let (status, err) = e.put(STORES, &in_second, json!({ "quantity": "3" })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{err}");
@@ -884,6 +949,42 @@ async fn packages_can_be_emptied_and_removed_again(db: PgPool) {
         assert_eq!(status, StatusCode::OK, "{p}");
         assert_eq!(dec(&p["lines"][0]["packed"]), q(quantity));
     }
+    // Another device that has not seen the last change does not overwrite it.
+    let (status, err) = e
+        .put(
+            STORES,
+            &format!("{package}/lines/{line}"),
+            json!({ "quantity": "1", "expected_quantity": "0" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "package_changed", "{err}");
+    let (status, p) = e
+        .put(
+            STORES,
+            &format!("{package}/lines/{line}"),
+            json!({ "quantity": "0", "expected_quantity": "1.0" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{p}");
+    // A package keeps the lines as they are, also while it is empty.
+    let (status, err) = e
+        .put(
+            LOGISTICS,
+            &format!("/deliveries/{}", id(&note)),
+            json!({ "lines": [{ "order_line_id": note["lines"][0]["order_line_id"], "quantity": "1", "location_id": e.front }] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "delivery_note_packed", "{err}");
+    let (status, p) = e
+        .put(
+            STORES,
+            &format!("{package}/lines/{line}"),
+            json!({ "quantity": "2" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{p}");
     // A packed line does not go on a pick list.
     let (status, err) = e
         .post(

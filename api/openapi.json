@@ -1358,6 +1358,830 @@
         }
       }
     },
+    "/api/v1/accounting/asset-categories": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The asset categories, by name.",
+        "operationId": "list_asset_categories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetCategory"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds an asset category (audited).",
+        "operationId": "create_asset_category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetCategory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/asset-categories/{id}": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes an asset category (audited). Assets that are active keep their accounts and terms.",
+        "operationId": "update_asset_category",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetCategory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Deletes an asset category that no asset has (audited).",
+        "operationId": "delete_asset_category",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Assets have this category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The assets, newest first.",
+        "operationId": "list_assets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "draft | active, or both comma separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "description": "One or more category ids, comma separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "source_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Number or name contains this.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds a draft asset.",
+        "operationId": "create_asset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets/{id}": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "An asset with its depreciation, posted and still to come.",
+        "operationId": "get_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes an asset (audited). Once it is active, what it cost and when it started are fixed; a\nchange of its life, method, rate or salvage value counts for the months not posted yet.",
+        "operationId": "update_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Deletes a draft asset (audited). Entries that were undone stay in the ledger.",
+        "operationId": "delete_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets/{id}/activate": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Activates a draft: its depreciation can be posted from now on. When it comes from another\naccount, an entry moves its value to the asset account.",
+        "operationId": "activate_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a draft, changed meanwhile, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets/{id}/draft": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Takes an active asset without depreciation back to draft, and reverses the entry that moved\nits value.",
+        "operationId": "asset_to_draft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It has depreciation, is a draft, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets/{id}/undo-depreciation": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Undoes the last month of depreciation of an asset with a reversal.",
+        "operationId": "undo_asset_depreciation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is posted, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/backfill": {
       "post": {
         "tags": [
@@ -2438,6 +3262,108 @@
           },
           "409": {
             "description": "The customer has no e-mail address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/depreciation": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The depreciation that is due up to a day. Books nothing.",
+        "operationId": "preview_depreciation",
+        "parameters": [
+          {
+            "name": "through",
+            "in": "query",
+            "description": "Months that end on or before this day, at most the end of the current month.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepreciationPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Posts the depreciation that is due up to a day: one entry per asset and month.",
+        "operationId": "post_depreciation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepreciationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepreciationRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -16539,7 +17465,7 @@
         "tags": [
           "delivery"
         ],
-        "summary": "Sets how much of a line of the delivery note is in a package. It sets, and does not add, so\nsending it twice is harmless. The packages together never hold more than the line.",
+        "summary": "Sets how much of a line of the delivery note is in a package. It sets, and does not add; with\n`expected_quantity` it does not overwrite what somebody else packed meanwhile. The packages together never hold more than the line.",
         "operationId": "pack_line",
         "parameters": [
           {
@@ -45615,6 +46541,100 @@
         }
       }
     },
+    "/api/v1/supplier-invoices/{id}/lines/{line_id}/assets": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Makes a draft asset of a free line of an approved supplier invoice, or one per unit.",
+        "operationId": "create_invoice_line_assets",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceLineAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetDetail"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not approved, not in the ledger, or the line has an asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/supplier-invoices/{id}/reopen": {
       "post": {
         "tags": [
@@ -50640,9 +51660,14 @@
         "type": "object",
         "required": [
           "mode",
-          "automatic_posting"
+          "automatic_posting",
+          "automatic_depreciation"
         ],
         "properties": {
+          "automatic_depreciation": {
+            "type": "boolean",
+            "description": "Whether the worker posts the depreciation of each month that has ended, in the name of\nwho switched this on."
+          },
           "automatic_posting": {
             "type": "boolean",
             "description": "Whether documents post to the ledger when they are posted, approved or moved (L2). It can\nonly be switched on when every posting role has an account for the company."
@@ -50664,6 +51689,13 @@
       "AccountingSettingsInput": {
         "type": "object",
         "properties": {
+          "automatic_depreciation": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Left as it is when not given."
+          },
           "automatic_posting": {
             "type": [
               "boolean",
@@ -50685,6 +51717,26 @@
               "null"
             ],
             "description": "export | book_of_record. Left as it is when not given."
+          }
+        }
+      },
+      "ActivateAssetInput": {
+        "type": "object",
+        "properties": {
+          "entry_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The date of the entry that moves the value to the asset account. Default: the start date."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -52009,6 +53061,450 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "Asset": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "notes",
+          "category_id",
+          "category_name",
+          "status",
+          "value",
+          "salvage_value",
+          "start_date",
+          "method",
+          "life_months",
+          "proration",
+          "prior_depreciation",
+          "depreciated",
+          "book_value",
+          "version",
+          "asset_account_id",
+          "depreciation_account_id",
+          "expense_account_id"
+        ],
+        "properties": {
+          "acquisition_entry_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The entry that moved it."
+          },
+          "asset_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_value": {
+            "type": "string"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category_name": {
+            "type": "string"
+          },
+          "declining_rate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "depreciated": {
+            "type": "string",
+            "description": "Depreciated so far, with what another program did."
+          },
+          "depreciated_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last month that is posted."
+          },
+          "depreciation_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expense_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The account its value is moved from when it is activated."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "life_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "$ref": "#/components/schemas/DepreciationMethod"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "FA2026-00001."
+          },
+          "prior_depreciation": {
+            "type": "string",
+            "description": "What was depreciated in another program, and until when."
+          },
+          "prior_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "proration": {
+            "$ref": "#/components/schemas/Proration"
+          },
+          "salvage_value": {
+            "type": "string",
+            "description": "What it is still worth at the end of its life."
+          },
+          "source_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_line_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The document it was bought with, such as `supplier_invoice`."
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "description": "draft | active"
+          },
+          "value": {
+            "type": "string",
+            "description": "What it cost, in the company currency as every amount here."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AssetAnalytic": {
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "analytic_account_id",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AssetCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "asset_account_id",
+          "depreciation_account_id",
+          "expense_account_id",
+          "method",
+          "life_months",
+          "proration",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "asset_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declining_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Percent per year of the book value; without it, twice the straight-line rate."
+          },
+          "depreciation_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expense_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "life_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "$ref": "#/components/schemas/DepreciationMethod"
+          },
+          "name": {
+            "type": "string"
+          },
+          "proration": {
+            "$ref": "#/components/schemas/Proration"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AssetCategoryInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "asset_account_id",
+          "depreciation_account_id",
+          "expense_account_id",
+          "method",
+          "life_months",
+          "proration"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "asset_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Holds what the assets cost."
+          },
+          "declining_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "40"
+          },
+          "depreciation_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Holds what was depreciated so far."
+          },
+          "expense_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "life_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "$ref": "#/components/schemas/DepreciationMethod"
+          },
+          "name": {
+            "type": "string"
+          },
+          "proration": {
+            "$ref": "#/components/schemas/Proration"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "AssetDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Asset"
+          },
+          {
+            "type": "object",
+            "required": [
+              "analytics",
+              "posted",
+              "planned"
+            ],
+            "properties": {
+              "analytics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AssetAnalytic"
+                }
+              },
+              "planned": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlannedDepreciation"
+                },
+                "description": "The months still to come, as the asset is now."
+              },
+              "posted": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PostedDepreciation"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "AssetInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "category_id",
+          "value",
+          "start_date",
+          "method",
+          "life_months",
+          "proration"
+        ],
+        "properties": {
+          "analytics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Analytic accounts, at most one per dimension."
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declining_rate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The account the purchase was booked on, when the value is not on the asset account yet."
+          },
+          "life_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "$ref": "#/components/schemas/DepreciationMethod"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "prior_depreciation": {
+            "type": "string"
+          },
+          "prior_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last day of a month; needed with `prior_depreciation`."
+          },
+          "proration": {
+            "$ref": "#/components/schemas/Proration"
+          },
+          "salvage_value": {
+            "type": "string",
+            "example": "0"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "description": "When it was taken into use: depreciation starts in this month."
+          },
+          "value": {
+            "type": "string",
+            "example": "12000.00"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "AssetList": {
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -56435,7 +57931,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The scanned lot. Needed when the line has none yet; must be the lot of the line otherwise."
+            "description": "The scanned lot. Needed for a lot-tracked product when something was picked and the line has\nno lot yet; must be the lot of the line when it has one."
           },
           "quantity": {
             "type": "string",
@@ -56448,7 +57944,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The scanned serial unit. Needed for a serial-tracked product, unless the line has one."
+            "description": "The scanned serial unit. Needed for a serial-tracked product when something was picked,\nunless the line has one."
           },
           "short_action": {
             "type": [
@@ -59274,6 +60770,109 @@
           }
         }
       },
+      "DepreciationInput": {
+        "type": "object",
+        "required": [
+          "through"
+        ],
+        "properties": {
+          "through": {
+            "type": "string",
+            "format": "date",
+            "description": "Months that end on or before this day, at most the end of the current month."
+          }
+        }
+      },
+      "DepreciationMethod": {
+        "type": "string",
+        "enum": [
+          "straight_line",
+          "declining_balance"
+        ]
+      },
+      "DepreciationPreview": {
+        "type": "object",
+        "required": [
+          "through",
+          "due",
+          "amount",
+          "automatic",
+          "automatic_problem"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "Whether the worker posts each month when it has ended."
+          },
+          "automatic_problem": {
+            "type": "string",
+            "description": "What the last automatic run could not do; empty when it did everything."
+          },
+          "due": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DueDepreciation"
+            }
+          },
+          "through": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "DepreciationProblem": {
+        "type": "object",
+        "description": "An asset that a run could not depreciate.",
+        "required": [
+          "asset_id",
+          "number",
+          "message"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        }
+      },
+      "DepreciationRun": {
+        "type": "object",
+        "required": [
+          "posted",
+          "amount",
+          "problems",
+          "more"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Whether it stopped before the end; the same request goes on with the rest."
+          },
+          "posted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Entries posted, one per asset and month."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepreciationProblem"
+            }
+          }
+        }
+      },
       "DetachInput": {
         "type": "object",
         "properties": {
@@ -59657,6 +61256,42 @@
           "trigger": {
             "type": "string",
             "description": "created | updated | customer_replied | linked"
+          }
+        }
+      },
+      "DueDepreciation": {
+        "type": "object",
+        "description": "What is due of one asset.",
+        "required": [
+          "asset_id",
+          "number",
+          "name",
+          "months",
+          "until",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many months are due, the last of them, and what they add up to."
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -64154,6 +65789,24 @@
           "vat_rate": {
             "type": "string",
             "description": "VAT rate in percent."
+          }
+        }
+      },
+      "InvoiceLineAssetInput": {
+        "type": "object",
+        "description": "Which asset to make of an invoice line.",
+        "required": [
+          "category_id"
+        ],
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Gives the asset its accounts, method and useful life."
+          },
+          "per_unit": {
+            "type": "boolean",
+            "description": "One asset per unit in place of one for the whole line; needs a whole quantity of at most\n100."
           }
         }
       },
@@ -70286,6 +71939,14 @@
           "quantity"
         ],
         "properties": {
+          "expected_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How much of the line the client believes is in the package now. When it holds something\nelse, because somebody else packed too, the request is refused with `package_changed`\ninstead of overwriting that. Omitted: not checked.",
+            "example": "1"
+          },
           "quantity": {
             "type": "string",
             "description": "How much of the line is in the package, in the stock unit; 0 takes it out.",
@@ -71883,6 +73544,29 @@
           }
         }
       },
+      "PlannedDepreciation": {
+        "type": "object",
+        "description": "One month of depreciation, still to post.",
+        "required": [
+          "month_end",
+          "amount",
+          "book_value"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "book_value": {
+            "type": "string",
+            "description": "What the asset is worth in the books after it."
+          },
+          "month_end": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the month."
+          }
+        }
+      },
       "PortalMessage": {
         "type": "object",
         "required": [
@@ -72344,6 +74028,46 @@
             ],
             "format": "int64",
             "description": "The version that was read: posting refuses a draft changed since."
+          }
+        }
+      },
+      "PostedDepreciation": {
+        "type": "object",
+        "description": "A month of depreciation that is posted.",
+        "required": [
+          "id",
+          "month_end",
+          "amount",
+          "entry_id",
+          "entry_date"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Later than the month when that was closed."
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entry_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month_end": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the month it is for."
           }
         }
       },
@@ -76477,6 +78201,13 @@
             "format": "int64"
           }
         }
+      },
+      "Proration": {
+        "type": "string",
+        "enum": [
+          "month",
+          "day"
+        ]
       },
       "ProvisionSpec": {
         "type": "object",
@@ -86208,6 +87939,19 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "UndoAssetInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The date of the reversal. Default: the date of the entry it takes back."
           }
         }
       },

@@ -841,6 +841,76 @@ pub(crate) async fn post_supplier_invoice_approval(
     .await
 }
 
+/// The entry of the latest approval of a document and its purpose, if it is neither withdrawn nor
+/// reversed.
+async fn outstanding_approval(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    kind: &str,
+    id: Uuid,
+) -> AppResult<Option<(Uuid, String)>> {
+    Ok(sqlx::query_as(
+        "SELECT e.id, e.purpose FROM accounting.journal_entries e
+          WHERE e.company_id = $1 AND e.source_type = $2 AND e.source_id = $3
+            AND e.purpose LIKE 'approval %' AND e.status = 'posted'
+            AND NOT EXISTS (
+                SELECT 1 FROM accounting.journal_entries w
+                 WHERE w.company_id = e.company_id AND w.source_type = e.source_type
+                   AND w.source_id = e.source_id
+                   AND w.purpose = 'withdrawal ' || substr(e.purpose, 10))
+            AND NOT EXISTS (
+                SELECT 1 FROM accounting.journal_entries r
+                 WHERE r.company_id = e.company_id AND r.reversed_of = e.id)
+          ORDER BY e.created_at DESC, e.purpose DESC LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(crate::invoices::source_of(kind))
+    .bind(id)
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
+/// says so when the approval is not in the ledger, or was booked on another account than the
+/// purchases of the line have now.
+pub(crate) async fn expense_of_line(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    inv: &crate::invoices::InvoiceSummary,
+    line: &crate::invoices::InvoiceLine,
+) -> AppResult<(Uuid, Decimal)> {
+    let Some((entry_id, _)) =
+        outstanding_approval(&mut *conn, company_id, &inv.kind, inv.id).await?
+    else {
+        return Err(AppError::Conflict(format!(
+            "invoice {} is not in the ledger: add the asset by hand",
+            inv.number
+        )));
+    };
+    let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    let ids: Vec<Uuid> = line.product_id.into_iter().collect();
+    let products = products(&mut *conn, &ids).await?;
+    let account = accounting::account_for(
+        &mut *conn,
+        company_id,
+        "purchase_expense",
+        product_ref(&products, line.product_id),
+    )
+    .await?;
+    if !entry
+        .lines
+        .iter()
+        .any(|l| l.account_id == account && l.debit > Decimal::ZERO)
+    {
+        return Err(AppError::Conflict(format!(
+            "invoice {} was booked before the account of its purchases changed: add the asset by hand",
+            inv.number
+        )));
+    }
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    Ok((account, rate.unwrap_or(Decimal::ONE)))
+}
+
 /// Withdraws the approval of a supplier invoice that a dispute undid, dated today. It reverses
 /// every line of the approval's entry as it was posted, on the same accounts, except the stock
 /// revaluation, which it takes as the withdrawal booked it; the price difference account takes the
@@ -862,26 +932,7 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     .bind(inv.id)
     .execute(&mut *conn)
     .await?;
-    // The latest approval, if it is neither withdrawn nor reversed.
-    let outstanding: Option<(Uuid, String)> = sqlx::query_as(
-        "SELECT e.id, e.purpose FROM accounting.journal_entries e
-          WHERE e.company_id = $1 AND e.source_type = $2 AND e.source_id = $3
-            AND e.purpose LIKE 'approval %' AND e.status = 'posted'
-            AND NOT EXISTS (
-                SELECT 1 FROM accounting.journal_entries w
-                 WHERE w.company_id = e.company_id AND w.source_type = e.source_type
-                   AND w.source_id = e.source_id
-                   AND w.purpose = 'withdrawal ' || substr(e.purpose, 10))
-            AND NOT EXISTS (
-                SELECT 1 FROM accounting.journal_entries r
-                 WHERE r.company_id = e.company_id AND r.reversed_of = e.id)
-          ORDER BY e.created_at DESC, e.purpose DESC LIMIT 1",
-    )
-    .bind(company_id)
-    .bind(crate::invoices::source_of(&inv.kind))
-    .bind(inv.id)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let outstanding = outstanding_approval(&mut *conn, company_id, &inv.kind, inv.id).await?;
     let Some((approval_id, purpose)) = outstanding else {
         return Ok(());
     };

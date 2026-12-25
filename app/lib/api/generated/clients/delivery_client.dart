@@ -125,8 +125,8 @@ abstract class DeliveryClient {
     @Path('package_id') required String packageId,
   });
 
-  /// Sets how much of a line of the delivery note is in a package. It sets, and does not add, so.
-  /// sending it twice is harmless. The packages together never hold more than the line.
+  /// Sets how much of a line of the delivery note is in a package. It sets, and does not add; with.
+  /// `expected_quantity` it does not overwrite what somebody else packed meanwhile. The packages together never hold more than the line.
   ///
   /// [lineId] - The line of the delivery note.
   @PUT('/api/v1/deliveries/{id}/packages/{package_id}/lines/{line_id}')

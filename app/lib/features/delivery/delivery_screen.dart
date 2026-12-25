@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,9 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
   DeliveryCheck? _check;
   int _checkRequest = 0;
   List<_Pick> _picks = [];
+
+  /// What the form had when the note was read or saved.
+  String _loaded = '';
   final _carrier = TextEditingController();
   final _tracking = TextEditingController();
   final _notes = TextEditingController();
@@ -112,7 +116,11 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     _toPostal.text = n.shipTo.postalCode;
     _toCity.text = n.shipTo.city;
     _toCountry.text = n.shipTo.countryCode;
+    _loaded = _entered();
   }
+
+  /// What the form would save, to tell whether it was changed since the note was read.
+  String _entered() => jsonEncode(_input());
 
   /// Asks the API whether the customer is closed on [d]. Reading closures needs
   /// `customers.read`; without it the warning that came with the note is used for the saved date,
@@ -301,8 +309,12 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     }
   }
 
-  /// Opens the packages of the note; what is packed or shipped there shows here afterwards.
+  /// Opens the packages of the note; what is packed or shipped there shows here afterwards. What
+  /// was changed here is saved first, because the note is read again on return.
   Future<void> _pack() async {
+    if (_perms.contains('delivery.write') && _entered() != _loaded) {
+      if (!await _save() || !mounted) return;
+    }
     await context.push<bool>('/delivery/${widget.id}/pack');
     if (mounted) await _load();
   }

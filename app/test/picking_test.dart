@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -103,6 +105,37 @@ Map<String, Object?> _product(
       'lot_number': lotId == null ? null : 'L-$lotId',
     },
   ],
+};
+
+const _shippedNote = {
+  'id': 'n1',
+  'number': 'DN2099-00001',
+  'order_id': 'o1',
+  'order_number': 'ORD-1',
+  'order_revision': 0,
+  'customer_id': 'c1',
+  'customer_name': 'Alpha',
+  'status': 'shipped',
+  'planned_date': null,
+  'ship_to': {
+    'name': 'Alpha',
+    'street': '',
+    'postal_code': '',
+    'city': '',
+    'country_code': 'BE',
+  },
+  'carrier': 'DHL',
+  'tracking_number': 'JJBE01',
+  'notes': '',
+  'planned_on_closure': false,
+  'closure_override_reason': null,
+  'closure_warning': null,
+  'shipped_at': '2099-01-02T10:00:00Z',
+  'created_at': '2099-01-01T10:00:00Z',
+  'updated_at': '2099-01-02T10:00:00Z',
+  'open_picks': 0,
+  'package_count': 1,
+  'lines': <Object?>[],
 };
 
 const _nothing = {'code': 'x', 'matches': <Object?>[]};
@@ -318,7 +351,10 @@ void main() {
         'short_note': 'wet',
         'short_action': 'reallocate',
       });
-      expect(find.textContaining('short: 1,5 of 6 · Damaged'), findsOneWidget);
+      expect(
+        find.textContaining('short: 1,5 of 6 picked · Damaged'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a lot that is not known yet has to be scanned', (
@@ -435,8 +471,7 @@ void main() {
       },
       'POST /api/v1/deliveries/n1/ship': (_) {
         status = 'shipped';
-        // The screen reads the packages again; the note itself is not looked at.
-        return const FakeStatus(500, {'error': 'x', 'message': 'not used'});
+        return _shippedNote;
       },
     });
 
@@ -455,16 +490,16 @@ void main() {
       container = await _pump(tester, http, const PackScreen(id: 'n1'));
       const uri = 'PUT /api/v1/deliveries/n1/packages/k1/lines/x';
       await scan(tester, _product('p1'));
-      expect(http.bodies[uri], {'quantity': '1'});
+      expect(http.bodies[uri], {'quantity': '1', 'expected_quantity': '0'});
       await scan(tester, _product('p1', quantity: '2'));
-      expect(http.bodies[uri], {'quantity': '3'});
+      expect(http.bodies[uri], {'quantity': '3', 'expected_quantity': '1'});
       await scan(tester, _product('p1', quantity: '3'));
       expect(find.text('More than asked: only 2 pcs to pick.'), findsOneWidget);
       final ship = find.byKey(const ValueKey('pack-ship'));
       expect(tester.widget<FilledButton>(ship).onPressed, isNull);
       await tester.tap(find.byKey(const ValueKey('pack-rest-x')));
       await tester.pumpAndSettle();
-      expect(http.bodies[uri], {'quantity': '5'});
+      expect(http.bodies[uri], {'quantity': '5', 'expected_quantity': '3'});
       expect(find.text('Everything is packed.'), findsOneWidget);
       expect(tester.widget<FilledButton>(ship).onPressed, isNotNull);
       await scan(tester, _product('p1'));
@@ -480,8 +515,8 @@ void main() {
           (http.bodies['POST /api/v1/deliveries/n1/packages']! as Map)['id'];
       expect(id, matches(RegExp(r'^[0-9a-f-]{36}$')));
       expect(
-        http.requests.last,
-        'PUT /api/v1/deliveries/n1/packages/$id/lines/x',
+        http.requests,
+        contains('PUT /api/v1/deliveries/n1/packages/$id/lines/x'),
       );
     });
 
@@ -529,6 +564,76 @@ void main() {
         'carrier': 'DHL',
         'tracking_number': 'JJBE01',
       });
+      expect(find.text('Delivery shipped'), findsOneWidget);
+      expect(find.textContaining('DN2099-00001 · shipped'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pack-ship')), findsNothing);
+      expect(find.byKey(const ValueKey('package-new')), findsNothing);
+    });
+
+    testWidgets('it is shipped, also when the packages cannot be read again', (
+      tester,
+    ) async {
+      packed = 5;
+      final http = server();
+      final read = http.routes['GET /api/v1/deliveries/n1/packing']!;
+      http.routes['GET /api/v1/deliveries/n1/packing'] = (b) =>
+          status == 'shipped'
+          ? const FakeStatus(500, {'error': 'x', 'message': 'no database'})
+          : read(b);
+      container = await _pump(tester, http, const PackScreen(id: 'n1'));
+      await tester.tap(find.byKey(const ValueKey('pack-ship')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ship-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delivery shipped'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pack-ship')), findsNothing);
+      http.routes['GET /api/v1/deliveries/n1/packing'] = read;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('DN2099-00001 · shipped'), findsOneWidget);
+    });
+
+    testWidgets('what somebody else packed is shown and not overwritten', (
+      tester,
+    ) async {
+      final http = server();
+      const uri = 'PUT /api/v1/deliveries/n1/packages/k1/lines/x';
+      final write = http.routes[uri]!;
+      http.routes[uri] = (b) =>
+          num.parse((b! as Map)['expected_quantity'] as String) == packed
+          ? write(b)
+          : const FakeStatus(409, {
+              'error': 'conflict',
+              'code': 'package_changed',
+              'message': 'the package holds 2 pcs by now',
+            });
+      container = await _pump(tester, http, const PackScreen(id: 'n1'));
+      packed = 2; // on another device
+      await scan(tester, _product('p1'));
+      expect(packed, 2);
+      expect(find.textContaining('2 of 5 pcs packed'), findsOneWidget);
+      await scan(tester, _product('p1'));
+      expect(packed, 3);
+    });
+
+    testWidgets('a scan during a request waits for it', (tester) async {
+      final http = server();
+      const uri = 'PUT /api/v1/deliveries/n1/packages/k1/lines/x';
+      final write = http.routes[uri]!;
+      container = await _pump(tester, http, const PackScreen(id: 'n1'));
+      await scan(tester, _product('p1', quantity: '3'));
+      final slow = Completer<void>();
+      http.routes[uri] = (b) => slow.future.then((_) => write(b));
+      // Taking the goods out again, by hand.
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pump();
+      match = _product('p1');
+      container.read(scanServiceProvider).add('CODE', ScanSource.intent);
+      await tester.pump();
+      expect(packed, 3);
+      slow.complete();
+      await tester.pumpAndSettle();
+      expect(packed, 1, reason: 'emptied, then one scanned in');
     });
   });
 

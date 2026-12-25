@@ -93,17 +93,19 @@ class PickPackRepository {
   Future<Packing> removePackage(String noteId, String packageId) =>
       _api.delivery.deletePackage(id: noteId, packageId: packageId);
 
-  /// Sets how much of a line is in a package; 0 takes it out.
+  /// Sets how much of a line is in a package; 0 takes it out. [expected] is what the screen shows
+  /// in it now: refused when somebody else packed meanwhile.
   Future<Packing> pack(
     String noteId,
     String packageId,
     String lineId,
-    String quantity,
-  ) => _api.delivery.packLine(
+    String quantity, {
+    required String expected,
+  }) => _api.delivery.packLine(
     id: noteId,
     packageId: packageId,
     lineId: lineId,
-    body: PackQuantityInput(quantity: quantity),
+    body: PackQuantityInput(quantity: quantity, expectedQuantity: expected),
   );
 
   Future<DeliveryNote> ship(

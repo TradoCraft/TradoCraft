@@ -55,6 +55,7 @@ import '../features/price_lists/price_lists_page.dart';
 import '../features/products/products_page.dart';
 import '../features/accounting/accounting_page.dart';
 import '../features/accounting/account_ledger_page.dart';
+import '../features/accounting/asset_screen.dart';
 import '../features/accounting/entry_screen.dart';
 import '../features/finance/finance_page.dart';
 import '../features/purchasing/purchasing_page.dart';
@@ -372,6 +373,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/accounting/entries/:id',
             builder: (_, s) => EntryScreen(id: s.pathParameters['id']),
+          ),
+          GoRoute(
+            path: '/accounting/assets/:id',
+            builder: (_, s) => AssetScreen(id: s.pathParameters['id']!),
           ),
           GoRoute(
             path: '/accounting/accounts/:id/ledger',

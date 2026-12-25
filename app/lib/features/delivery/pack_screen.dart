@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
@@ -36,6 +37,9 @@ class _PackScreenState extends ConsumerState<PackScreen> {
   String? _error;
   ScanMessage? _message;
   bool _busy = false;
+
+  /// Completes when the running request is done; scans wait for it.
+  Completer<void>? _idle;
 
   /// While a dialog is open, scans do not change the packages under it.
   bool _dialog = false;
@@ -80,17 +84,34 @@ class _PackScreenState extends ConsumerState<PackScreen> {
 
   /// Runs a change of the packages; false when it failed, with the reason shown.
   Future<bool> _run(Future<Packing> Function() action) async {
-    setState(() => _busy = true);
+    _setBusy(true);
     try {
       final p = await action();
       if (mounted) setState(() => _packing = p);
       return true;
     } catch (e) {
+      // Somebody else may have packed, or the answer got lost: show what is packed really.
+      try {
+        final p = await _repo.packing(widget.id);
+        if (mounted) setState(() => _packing = p);
+      } catch (_) {
+        // No connection: the server refuses the next change if this one did arrive.
+      }
       if (mounted) _fail(errorMessage(e));
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _setBusy(false);
     }
+  }
+
+  void _setBusy(bool busy) {
+    if (busy) {
+      _idle = Completer();
+    } else {
+      _idle?.complete();
+      _idle = null;
+    }
+    if (mounted) setState(() => _busy = busy);
   }
 
   void _fail(String text) =>
@@ -109,12 +130,19 @@ class _PackScreenState extends ConsumerState<PackScreen> {
     return ok;
   }
 
-  /// Puts [quantity] more of [line] in the current package, making one when there is none.
-  Future<void> _pack(PackingLine line, Decimal quantity) async {
+  /// Puts [quantity] more of [line] in a package ([into], or the current one), making one when
+  /// there is none.
+  Future<void> _pack(
+    PackingLine line,
+    Decimal quantity, {
+    DeliveryPackage? into,
+  }) async {
     if (_package == null && !await _addPackage()) return;
     if (!mounted) return;
     final l = context.l10n;
-    final package = _package!;
+    final package =
+        _packing!.packages.where((p) => p.id == into?.id).firstOrNull ??
+        _package!;
     final inside = package.contents
         .where((c) => c.deliveryNoteLineId == line.deliveryNoteLineId)
         .fold(Decimal.zero, (sum, c) => sum + Decimal.parse(c.quantity));
@@ -124,6 +152,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
             package.id,
             line.deliveryNoteLineId,
             '${inside + quantity}',
+            expected: '$inside',
           ),
         ) &&
         mounted) {
@@ -191,23 +220,35 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           _ShipDialog(carrier: p.carrier, tracking: p.trackingNumber),
     ).whenComplete(() => _dialog = false);
     if (to == null || !mounted) return;
-    if (await _run(() async {
+    _setBusy(true);
+    try {
       await _repo.ship(
         widget.id,
         carrier: to.carrier,
         trackingNumber: to.tracking,
       );
-      return _repo.packing(widget.id);
-    })) {
-      messenger.showSnackBar(SnackBar(content: Text(l.deliveryShippedSnack)));
+    } catch (e) {
+      _setBusy(false);
+      if (mounted) _fail(errorMessage(e));
+      return;
     }
+    _setBusy(false);
+    messenger.showSnackBar(SnackBar(content: Text(l.deliveryShippedSnack)));
+    if (!mounted) return;
+    // Shipped, whatever happens next: nothing of the planned note is shown any more, and when
+    // reading it again fails the screen says so and offers to retry.
+    setState(() {
+      _packing = null;
+      _message = null;
+    });
+    await _load();
   }
 
   Future<void> _export(
     String suffix,
     Future<Uint8List> Function() download,
   ) async {
-    setState(() => _busy = true);
+    _setBusy(true);
     await runAction(context, () async {
       final bytes = await download();
       if (!mounted) return;
@@ -218,7 +259,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
         bytes,
       );
     });
-    if (mounted) setState(() => _busy = false);
+    _setBusy(false);
   }
 
   Future<void> _labels({String? packageId}) async {
@@ -250,12 +291,19 @@ class _PackScreenState extends ConsumerState<PackScreen> {
     _scanChain = _scanChain.then((_) => _handleScan(event));
   }
 
-  bool get _scannable =>
-      mounted && !_busy && !_dialog && _packing?.status == 'planned';
+  /// Whether scans count now, once the running request is done.
+  Future<bool> _scannable() async {
+    while (_idle != null) {
+      await _idle!.future;
+    }
+    return mounted && !_dialog && _packing?.status == 'planned';
+  }
 
   Future<void> _handleScan(ScanEvent event) async {
-    if (!_scannable) return;
+    if (!await _scannable() || !mounted) return;
     final l = context.l10n;
+    // The package as it was chosen at the scan, also when another is tapped meanwhile.
+    final into = _package;
     final ScanResult r;
     try {
       r = await ref.read(scanRepositoryProvider).resolve(event.code);
@@ -263,7 +311,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
       if (mounted) _fail(errorMessage(e));
       return;
     }
-    if (!_scannable) return;
+    if (!await _scannable()) return;
     final p = _packing!;
     // The label of a package of this note: the next goods go into that one.
     final package = r.matches
@@ -307,7 +355,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           _fail(l.whTooMany('${number('${_left(line)}')} ${line.unit}'));
           return;
         }
-        await _pack(line, quantity);
+        await _pack(line, quantity, into: into);
         return;
       }
     }
@@ -425,6 +473,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
                         p.id,
                         line.deliveryNoteLineId,
                         '0',
+                        expected: c.quantity,
                       ),
                     ),
             )

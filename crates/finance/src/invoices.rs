@@ -743,7 +743,10 @@ async fn load_summary(
 }
 
 /// Loads the lines of an invoice in order.
-async fn load_lines(conn: &mut PgConnection, invoice_id: Uuid) -> AppResult<Vec<InvoiceLine>> {
+pub(crate) async fn load_lines(
+    conn: &mut PgConnection,
+    invoice_id: Uuid,
+) -> AppResult<Vec<InvoiceLine>> {
     sqlx::query_as::<_, InvoiceLine>(
         "SELECT id, invoice_id, line_number, purchase_order_line_id, credited_line_id, product_id,
                 description, quantity, unit_price, vat_rate, line_net, line_vat, line_gross
@@ -1195,7 +1198,11 @@ fn conflict_status(inv: &InvoiceSummary, what: &str) -> AppError {
 }
 
 /// Locks the invoice (and its purchase order, in the same order everywhere) and returns it.
-async fn lock(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<InvoiceSummary> {
+pub(crate) async fn lock(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<InvoiceSummary> {
     let pre = load_summary(conn, company_id, id, false).await?;
     if let Some(po) = pre.purchase_order_id {
         po_orders::lock(conn, company_id, po).await?;
@@ -1723,6 +1730,21 @@ pub async fn dispute(
             "invoice {} has approved credit notes ({}): dispute them first",
             inv.number,
             notes.join(", ")
+        )));
+    }
+    let assets = tradocraft_accounting::assets::of_source(
+        &mut *conn,
+        user.company_id,
+        source_of(&inv.kind),
+        id,
+        None,
+    )
+    .await?;
+    if !assets.is_empty() {
+        return Err(AppError::Conflict(format!(
+            "invoice {} has fixed assets ({}): take them back to draft and delete them first",
+            inv.number,
+            assets.join(", ")
         )));
     }
     sqlx::query(
