@@ -3516,7 +3516,7 @@ async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
     .await);
     // A credit note goes back to where its line was booked.
     let (s, note) = credit_note(&e, &id(&invoice), "CN-A", &[(1, "0.5", None)]).await;
-    assert_eq!(s, StatusCode::CREATED, "{note}");
+    assert_eq!(s, StatusCode::CREATED);
     assert_eq!(of_lines(&note), [["C1", "P1"]]);
     let note_uri = format!("/supplier-invoices/{}", id(&note));
     ok(post(&e.app, ADMIN, &format!("{note_uri}/approve"), json!({})).await);
