@@ -16252,6 +16252,72 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get accAssetDispose => 'Sell or dispose of';
+
+  @override
+  String get accAssetDisposed => 'Sold or disposed of';
+
+  @override
+  String get accAssetDisposedOn => 'Day it left';
+
+  @override
+  String get accAssetProceeds => 'Sold for, without VAT';
+
+  @override
+  String get accAssetProceedsHint =>
+      'Leave this empty when it was thrown away.';
+
+  @override
+  String get accAssetProceedsAccount => 'The sale is booked on';
+
+  @override
+  String get accAssetProceedsAccountHint =>
+      'Usually the revenue account of the sales invoice. The price moves from there to the profit or loss of the asset.';
+
+  @override
+  String accAssetDisposalDepreciation(String amount) {
+    return 'Depreciation posted first: $amount';
+  }
+
+  @override
+  String accAssetDisposalBookValue(String amount) {
+    return 'Book value then: $amount';
+  }
+
+  @override
+  String accAssetDisposalGain(String amount) {
+    return 'Profit: $amount';
+  }
+
+  @override
+  String accAssetDisposalLoss(String amount) {
+    return 'Loss: $amount';
+  }
+
+  @override
+  String get accAssetResult => 'Profit or loss';
+
+  @override
+  String get accAssetDisposalEntry => 'Entry of the disposal';
+
+  @override
+  String get accAssetDisposalUndo => 'Undo disposal';
+
+  @override
+  String accAssetDisposalUndoAsk(String number) {
+    return 'Undo the disposal of $number? Its entry and the depreciation posted with it are reversed, and the asset is active again.';
+  }
+
+  @override
+  String get accAssetGainAccount => 'Account for profit on a sale';
+
+  @override
+  String get accAssetLossAccount => 'Account for loss on a disposal';
+
+  @override
+  String get accReportFixedAssets => 'Depreciation table';
+
+  @override
   String get whPickLists => 'Pick lists';
 
   @override

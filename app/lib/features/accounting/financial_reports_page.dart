@@ -127,7 +127,8 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   bool get _statement =>
       const {'profit_loss', 'balance_sheet', 'cash_flow'}.contains(_report);
-  bool get _fileOnly => _report == 'general_ledger' || _report == 'journals';
+  bool get _fileOnly =>
+      const {'general_ledger', 'journals', 'fixed_assets'}.contains(_report);
 
   ReportQuery get _query {
     final analytic = _report == 'profit_loss' ? _analytic : null;
@@ -358,6 +359,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       ('vat', l.accReportVat),
       ('general_ledger', l.accReportGeneralLedger),
       ('journals', l.accJournals),
+      ('fixed_assets', l.accReportFixedAssets),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),

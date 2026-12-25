@@ -16339,6 +16339,72 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get accAssetDispose => 'Verkopen of afvoeren';
+
+  @override
+  String get accAssetDisposed => 'Verkocht of afgevoerd';
+
+  @override
+  String get accAssetDisposedOn => 'Dag van vertrek';
+
+  @override
+  String get accAssetProceeds => 'Verkocht voor, zonder btw';
+
+  @override
+  String get accAssetProceedsHint =>
+      'Laat dit leeg als het activum weggegooid is.';
+
+  @override
+  String get accAssetProceedsAccount => 'De verkoop is geboekt op';
+
+  @override
+  String get accAssetProceedsAccountHint =>
+      'Meestal de omzetrekening van de verkoopfactuur. De prijs gaat van daar naar de winst of het verlies op het activum.';
+
+  @override
+  String accAssetDisposalDepreciation(String amount) {
+    return 'Eerst geboekte afschrijving: $amount';
+  }
+
+  @override
+  String accAssetDisposalBookValue(String amount) {
+    return 'Boekwaarde dan: $amount';
+  }
+
+  @override
+  String accAssetDisposalGain(String amount) {
+    return 'Winst: $amount';
+  }
+
+  @override
+  String accAssetDisposalLoss(String amount) {
+    return 'Verlies: $amount';
+  }
+
+  @override
+  String get accAssetResult => 'Winst of verlies';
+
+  @override
+  String get accAssetDisposalEntry => 'Boeking van de afvoer';
+
+  @override
+  String get accAssetDisposalUndo => 'Afvoer ongedaan maken';
+
+  @override
+  String accAssetDisposalUndoAsk(String number) {
+    return 'De afvoer van $number ongedaan maken? De boeking en de afschrijving die ermee geboekt werd, worden teruggedraaid en het activum is weer actief.';
+  }
+
+  @override
+  String get accAssetGainAccount => 'Rekening voor winst bij verkoop';
+
+  @override
+  String get accAssetLossAccount => 'Rekening voor verlies bij afvoer';
+
+  @override
+  String get accReportFixedAssets => 'Afschrijvingstabel';
+
+  @override
   String get whPickLists => 'Picklijsten';
 
   @override

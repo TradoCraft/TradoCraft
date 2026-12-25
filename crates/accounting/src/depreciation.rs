@@ -172,6 +172,44 @@ impl Terms {
         }
         out
     }
+
+    /// The months still to come when the asset leaves on a day. By the month, the month it leaves
+    /// in does not count, unless it stayed to the end; by the day, it counts by its days.
+    pub fn plan_until(
+        &self,
+        posted: &[(NaiveDate, Decimal)],
+        until: NaiveDate,
+    ) -> Vec<PlannedDepreciation> {
+        let mut plan = self.plan(posted);
+        plan.retain(|p| first_day(month_no(p.month_end)) <= until);
+        let Some(last) = plan.last_mut().filter(|p| p.month_end > until) else {
+            return plan;
+        };
+        let month = month_no(last.month_end);
+        let from = first_day(month).max(self.start_date);
+        let mut to = self
+            .start_date
+            .checked_add_months(Months::new(self.life_months))
+            .unwrap_or(NaiveDate::MAX)
+            .min(first_day(month + 1));
+        if to <= from {
+            // What was left after a life that is over: spread over the whole month.
+            to = first_day(month + 1);
+        }
+        let used = ((until - from).num_days() + 1).clamp(0, (to - from).num_days());
+        let amount = match self.proration {
+            Proration::Month => Decimal::ZERO,
+            Proration::Day => (last.amount * Decimal::from(used)
+                / Decimal::from((to - from).num_days()))
+            .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero),
+        };
+        last.book_value += last.amount - amount;
+        last.amount = amount;
+        if amount.is_zero() {
+            plan.pop();
+        }
+        plan
+    }
 }
 
 #[cfg(test)]
@@ -246,6 +284,29 @@ mod tests {
         };
         let plan = t.plan(&[]);
         assert_eq!((plan.len(), plan[0].amount), (12, dec!(100)));
+    }
+
+    #[test]
+    fn an_asset_that_leaves_is_depreciated_up_to_that_day() {
+        let by_month = terms(dec!(1200), 12);
+        let sums = |t: &Terms, until| sum(&t.plan_until(&[], until));
+        assert_eq!(sums(&by_month, d(2026, 3, 30)), dec!(200));
+        assert_eq!(sums(&by_month, d(2026, 3, 31)), dec!(300));
+        assert_eq!(sums(&by_month, d(2026, 1, 10)), dec!(0));
+        // Long after its life, all of it.
+        assert_eq!(sums(&by_month, d(2030, 1, 10)), dec!(1200));
+        let by_day = Terms {
+            proration: Proration::Day,
+            start_date: d(2026, 4, 16),
+            ..by_month
+        };
+        // 5 of the 15 days of April that it was in use.
+        assert_eq!(sums(&by_day, d(2026, 4, 20)).round_dp(0), dec!(17));
+        let plan = by_day.plan_until(&[], d(2026, 5, 31));
+        assert_eq!((plan.len(), sum(&plan)), (2, dec!(150)));
+        assert_eq!(plan[1].book_value, dec!(1050));
+        // The last month ends on the 15th: a day after that changes nothing.
+        assert_eq!(sums(&by_day, d(2027, 4, 20)), dec!(1200));
     }
 
     #[test]

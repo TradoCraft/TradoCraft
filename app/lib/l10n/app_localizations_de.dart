@@ -16374,6 +16374,72 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get accAssetDispose => 'Verkaufen oder ausbuchen';
+
+  @override
+  String get accAssetDisposed => 'Verkauft oder ausgebucht';
+
+  @override
+  String get accAssetDisposedOn => 'Tag des Abgangs';
+
+  @override
+  String get accAssetProceeds => 'Verkauft für, ohne USt.';
+
+  @override
+  String get accAssetProceedsHint =>
+      'Leer lassen, wenn die Anlage entsorgt wurde.';
+
+  @override
+  String get accAssetProceedsAccount => 'Der Verkauf ist gebucht auf';
+
+  @override
+  String get accAssetProceedsAccountHint =>
+      'Meist das Erlöskonto der Verkaufsrechnung. Der Preis geht von dort in den Gewinn oder Verlust der Anlage.';
+
+  @override
+  String accAssetDisposalDepreciation(String amount) {
+    return 'Zuerst gebuchte Abschreibung: $amount';
+  }
+
+  @override
+  String accAssetDisposalBookValue(String amount) {
+    return 'Buchwert dann: $amount';
+  }
+
+  @override
+  String accAssetDisposalGain(String amount) {
+    return 'Gewinn: $amount';
+  }
+
+  @override
+  String accAssetDisposalLoss(String amount) {
+    return 'Verlust: $amount';
+  }
+
+  @override
+  String get accAssetResult => 'Gewinn oder Verlust';
+
+  @override
+  String get accAssetDisposalEntry => 'Buchung des Abgangs';
+
+  @override
+  String get accAssetDisposalUndo => 'Abgang rückgängig machen';
+
+  @override
+  String accAssetDisposalUndoAsk(String number) {
+    return 'Den Abgang von $number rückgängig machen? Die Buchung und die damit gebuchte Abschreibung werden storniert, und die Anlage ist wieder aktiv.';
+  }
+
+  @override
+  String get accAssetGainAccount => 'Konto für Gewinne beim Verkauf';
+
+  @override
+  String get accAssetLossAccount => 'Konto für Verluste beim Abgang';
+
+  @override
+  String get accReportFixedAssets => 'Anlagenspiegel';
+
+  @override
   String get whPickLists => 'Picklisten';
 
   @override

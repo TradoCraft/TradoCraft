@@ -14770,6 +14770,65 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('accAssetsMade', {'numbers': numbers}) ?? this.base.accAssetsMade(numbers);
 
   @override
+  String get accAssetDispose => _m('accAssetDispose', const {}) ?? this.base.accAssetDispose;
+
+  @override
+  String get accAssetDisposed => _m('accAssetDisposed', const {}) ?? this.base.accAssetDisposed;
+
+  @override
+  String get accAssetDisposedOn => _m('accAssetDisposedOn', const {}) ?? this.base.accAssetDisposedOn;
+
+  @override
+  String get accAssetProceeds => _m('accAssetProceeds', const {}) ?? this.base.accAssetProceeds;
+
+  @override
+  String get accAssetProceedsHint => _m('accAssetProceedsHint', const {}) ?? this.base.accAssetProceedsHint;
+
+  @override
+  String get accAssetProceedsAccount => _m('accAssetProceedsAccount', const {}) ?? this.base.accAssetProceedsAccount;
+
+  @override
+  String get accAssetProceedsAccountHint => _m('accAssetProceedsAccountHint', const {}) ?? this.base.accAssetProceedsAccountHint;
+
+  @override
+  String accAssetDisposalDepreciation(String amount) =>
+      _m('accAssetDisposalDepreciation', {'amount': amount}) ?? this.base.accAssetDisposalDepreciation(amount);
+
+  @override
+  String accAssetDisposalBookValue(String amount) =>
+      _m('accAssetDisposalBookValue', {'amount': amount}) ?? this.base.accAssetDisposalBookValue(amount);
+
+  @override
+  String accAssetDisposalGain(String amount) =>
+      _m('accAssetDisposalGain', {'amount': amount}) ?? this.base.accAssetDisposalGain(amount);
+
+  @override
+  String accAssetDisposalLoss(String amount) =>
+      _m('accAssetDisposalLoss', {'amount': amount}) ?? this.base.accAssetDisposalLoss(amount);
+
+  @override
+  String get accAssetResult => _m('accAssetResult', const {}) ?? this.base.accAssetResult;
+
+  @override
+  String get accAssetDisposalEntry => _m('accAssetDisposalEntry', const {}) ?? this.base.accAssetDisposalEntry;
+
+  @override
+  String get accAssetDisposalUndo => _m('accAssetDisposalUndo', const {}) ?? this.base.accAssetDisposalUndo;
+
+  @override
+  String accAssetDisposalUndoAsk(String number) =>
+      _m('accAssetDisposalUndoAsk', {'number': number}) ?? this.base.accAssetDisposalUndoAsk(number);
+
+  @override
+  String get accAssetGainAccount => _m('accAssetGainAccount', const {}) ?? this.base.accAssetGainAccount;
+
+  @override
+  String get accAssetLossAccount => _m('accAssetLossAccount', const {}) ?? this.base.accAssetLossAccount;
+
+  @override
+  String get accReportFixedAssets => _m('accReportFixedAssets', const {}) ?? this.base.accReportFixedAssets;
+
+  @override
   String get whPickLists => _m('whPickLists', const {}) ?? this.base.whPickLists;
 
   @override
@@ -19799,6 +19858,24 @@ const runtimeMessageKeys = <String>[
   'accAssetFromLine',
   'accAssetPerUnit',
   'accAssetsMade',
+  'accAssetDispose',
+  'accAssetDisposed',
+  'accAssetDisposedOn',
+  'accAssetProceeds',
+  'accAssetProceedsHint',
+  'accAssetProceedsAccount',
+  'accAssetProceedsAccountHint',
+  'accAssetDisposalDepreciation',
+  'accAssetDisposalBookValue',
+  'accAssetDisposalGain',
+  'accAssetDisposalLoss',
+  'accAssetResult',
+  'accAssetDisposalEntry',
+  'accAssetDisposalUndo',
+  'accAssetDisposalUndoAsk',
+  'accAssetGainAccount',
+  'accAssetLossAccount',
+  'accReportFixedAssets',
   'whPickLists',
   'whPickList',
   'whWavePlan',

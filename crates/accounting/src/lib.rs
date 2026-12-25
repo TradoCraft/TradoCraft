@@ -8,9 +8,11 @@
 
 pub mod accounts;
 pub mod analytics;
+mod asset_table;
 pub mod assets;
 pub mod balances;
 pub mod depreciation;
+pub mod disposals;
 pub mod entries;
 pub mod journals;
 pub mod layouts;
@@ -124,6 +126,11 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(assets::activate_asset))
         .routes(routes!(assets::asset_to_draft))
         .routes(routes!(assets::undo_asset_depreciation))
+        .routes(routes!(
+            disposals::preview_asset_disposal,
+            disposals::dispose_asset
+        ))
+        .routes(routes!(disposals::undo_asset_disposal))
         .routes(routes!(
             assets::preview_depreciation,
             assets::post_depreciation

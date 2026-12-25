@@ -5,6 +5,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'asset_analytic.dart';
+import 'asset_disposal.dart';
 import 'depreciation_method.dart';
 import 'planned_depreciation.dart';
 import 'posted_depreciation.dart';
@@ -46,6 +47,7 @@ class AssetDetail {
     this.sourceId,
     this.sourceLineId,
     this.sourceType,
+    this.disposal,
   });
   
   factory AssetDetail.fromJson(Map<String, Object?> json) => _$AssetDetailFromJson(json);
@@ -109,13 +111,17 @@ class AssetDetail {
   @JsonKey(name: 'start_date')
   final DateTime startDate;
 
-  /// draft | active
+  /// draft | active | disposed
   final String status;
 
   /// What it cost, in the company currency as every amount here.
   final String value;
   final int version;
   final List<AssetAnalytic> analytics;
+
+  /// How it left the company.
+  @JsonKey(includeIfNull: false)
+  final AssetDisposal? disposal;
 
   /// The months still to come, as the asset is now.
   final List<PlannedDepreciation> planned;

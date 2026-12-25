@@ -28,7 +28,7 @@ It shows what your company owns and owes at the end of the last period you picke
 Choose **Cash flow** and the periods. The statement starts with your result and works towards the change in your bank and cash accounts:
 
 - **Operating activities**: customers who have not paid yet and stock you bought take money. Suppliers you have not paid yet leave you money.
-- **Investing activities**: what you bought and sold in fixed assets.
+- **Investing activities**: what you bought and sold in fixed assets. The profit on something you sold is taken off the operating activities, because the whole price is here. If your company has its own layout without the two lines for sold assets, that profit stays in the operating activities, and only the book value of what you sold is here.
 - **Financing activities**: loans, and capital paid in or out.
 
 The last lines show the cash at the start and at the end. Balances you brought in from another program count as cash at the start.
@@ -49,7 +49,7 @@ The report does not make or send the return.
 
 ## How do I give my accountant the books?
 
-Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files. In an Excel or CSV file of one analytic value, the headings of the amounts name that value. Very long reports do not fit in a PDF: use Excel, or fewer periods.
+Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files, and so does the **Depreciation table** (see [[Fixed-Assets]]). In an Excel or CSV file of one analytic value, the headings of the amounts name that value. Very long reports do not fit in a PDF: use Excel, or fewer periods.
 
 ## Can the reports be mailed every month?
 

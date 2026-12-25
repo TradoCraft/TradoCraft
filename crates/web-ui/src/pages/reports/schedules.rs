@@ -160,6 +160,7 @@ fn schedule_editor(
                         ("vat", "VAT by grid"),
                         ("general_ledger", "General ledger"),
                         ("journals", "Journals"),
+                        ("fixed_assets", "Depreciation table"),
                     ],
                 ),
                 Field::select(

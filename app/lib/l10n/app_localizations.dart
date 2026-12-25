@@ -28410,6 +28410,114 @@ abstract class AppLocalizations {
   /// **'Added as drafts: {numbers}'**
   String accAssetsMade(String numbers);
 
+  /// No description provided for @accAssetDispose.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell or dispose of'**
+  String get accAssetDispose;
+
+  /// No description provided for @accAssetDisposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold or disposed of'**
+  String get accAssetDisposed;
+
+  /// No description provided for @accAssetDisposedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Day it left'**
+  String get accAssetDisposedOn;
+
+  /// No description provided for @accAssetProceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold for, without VAT'**
+  String get accAssetProceeds;
+
+  /// No description provided for @accAssetProceedsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this empty when it was thrown away.'**
+  String get accAssetProceedsHint;
+
+  /// No description provided for @accAssetProceedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale is booked on'**
+  String get accAssetProceedsAccount;
+
+  /// No description provided for @accAssetProceedsAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually the revenue account of the sales invoice. The price moves from there to the profit or loss of the asset.'**
+  String get accAssetProceedsAccountHint;
+
+  /// No description provided for @accAssetDisposalDepreciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciation posted first: {amount}'**
+  String accAssetDisposalDepreciation(String amount);
+
+  /// No description provided for @accAssetDisposalBookValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Book value then: {amount}'**
+  String accAssetDisposalBookValue(String amount);
+
+  /// No description provided for @accAssetDisposalGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit: {amount}'**
+  String accAssetDisposalGain(String amount);
+
+  /// No description provided for @accAssetDisposalLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss: {amount}'**
+  String accAssetDisposalLoss(String amount);
+
+  /// No description provided for @accAssetResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit or loss'**
+  String get accAssetResult;
+
+  /// No description provided for @accAssetDisposalEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry of the disposal'**
+  String get accAssetDisposalEntry;
+
+  /// No description provided for @accAssetDisposalUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo disposal'**
+  String get accAssetDisposalUndo;
+
+  /// No description provided for @accAssetDisposalUndoAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the disposal of {number}? Its entry and the depreciation posted with it are reversed, and the asset is active again.'**
+  String accAssetDisposalUndoAsk(String number);
+
+  /// No description provided for @accAssetGainAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account for profit on a sale'**
+  String get accAssetGainAccount;
+
+  /// No description provided for @accAssetLossAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account for loss on a disposal'**
+  String get accAssetLossAccount;
+
+  /// No description provided for @accReportFixedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciation table'**
+  String get accReportFixedAssets;
+
   /// No description provided for @whPickLists.
   ///
   /// In en, this message translates to:

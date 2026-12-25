@@ -17,6 +17,8 @@ AssetCategoryInput _$AssetCategoryInputFromJson(Map<String, dynamic> json) =>
       proration: Proration.fromJson(json['proration'] as String),
       active: json['active'] as bool?,
       decliningRate: json['declining_rate'] as String?,
+      gainAccountId: json['gain_account_id'] as String?,
+      lossAccountId: json['loss_account_id'] as String?,
       version: (json['version'] as num?)?.toInt(),
     );
 
@@ -27,7 +29,9 @@ Map<String, dynamic> _$AssetCategoryInputToJson(AssetCategoryInput instance) =>
       'declining_rate': ?instance.decliningRate,
       'depreciation_account_id': instance.depreciationAccountId,
       'expense_account_id': instance.expenseAccountId,
+      'gain_account_id': ?instance.gainAccountId,
       'life_months': instance.lifeMonths,
+      'loss_account_id': ?instance.lossAccountId,
       'method': instance.method,
       'name': instance.name,
       'proration': instance.proration,

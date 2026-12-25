@@ -15,6 +15,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::balances::period_range;
+use crate::disposals;
 use crate::layouts::{self, localized, LayoutLine, ReportLayout, KINDS_ERROR, LAYOUT_KINDS};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -73,7 +74,7 @@ pub struct StatementAccount {
 pub struct FinancialStatementLine {
     pub code: String,
     pub label: String,
-    /// heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing
+    /// heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing | disposal_result | disposal_proceeds
     pub line_type: String,
     pub level: i32,
     /// One per column; none for a heading.
@@ -224,6 +225,8 @@ struct Computed {
     earlier: Decimal,
     /// The balances at the end of the periods, for the cash accounts.
     closing: Sums,
+    /// Sold and disposed assets, for a cash flow statement.
+    disposals: disposals::Totals,
 }
 
 /// The line of a layout that takes an account: the one with the cash accounts first, then the
@@ -251,6 +254,7 @@ fn build(
     // Per line of the layout, its accounts; each account goes to the first that matches.
     let mut taken: Vec<Vec<StatementAccount>> = vec![vec![]; layout.len()];
     let mut unassigned = Vec::new();
+    let without_disposals = layout.iter().any(|l| l.line_type == "disposal_proceeds");
     let cash_closing = layout.iter().position(|l| l.line_type == "cash_closing");
     for a in accounts {
         let of = |s: &Sums| s.get(&a.id).copied().unwrap_or_default();
@@ -272,8 +276,18 @@ fn build(
                     taken[i].extend(row(closing));
                 }
             }
-            Some(i) => taken[i].extend(row(changes)),
-            None => unassigned.extend(row(changes)),
+            line => {
+                let mut changes = changes;
+                if without_disposals {
+                    for (change, c) in changes.iter_mut().zip(computed) {
+                        *change -= of(&c.disposals.accounts);
+                    }
+                }
+                match line {
+                    Some(i) => taken[i].extend(row(changes)),
+                    None => unassigned.extend(row(changes)),
+                }
+            }
         }
     }
     let mut lines: Vec<FinancialStatementLine> = Vec::new();
@@ -292,6 +306,11 @@ fn build(
             "heading" => vec![],
             "result_year" => computed.iter().map(|c| side(c.result)).collect(),
             "result_earlier" => computed.iter().map(|c| side(c.earlier)).collect(),
+            "disposal_result" => computed.iter().map(|c| side(-c.disposals.result)).collect(),
+            "disposal_proceeds" => computed
+                .iter()
+                .map(|c| side(c.disposals.proceeds))
+                .collect(),
             "total" => {
                 let of = |codes: &[String], column: usize| -> Decimal {
                     lines
@@ -533,6 +552,13 @@ pub(crate) async fn make(
             if cash_flow {
                 computed.push(Computed {
                     result: profit(&accounts, &all),
+                    disposals: disposals::totals(
+                        &mut *conn,
+                        company_id,
+                        first.start_date,
+                        last.end_date,
+                    )
+                    .await?,
                     closing: movements(&mut *conn, company_id, None, last.end_date, None, &[])
                         .await?,
                     ..Computed::default()
@@ -757,7 +783,7 @@ mod tests {
             closing: of(&[(1, dec!(75)), (2, dec!(500))]),
             ..Computed::default()
         }];
-        let layout = layouts::generic("cash_flow").lines;
+        let mut layout = layouts::generic("cash_flow").lines;
         let (lines, unassigned) = build(&layout, &accounts, &changes, &computed, "en");
         assert!(unassigned.is_empty());
         for (code, amount) in [
@@ -775,5 +801,32 @@ mod tests {
             assert_eq!(line(&lines, code).amounts, [amount], "{code}");
         }
         assert_eq!(line(&lines, "cash_opening").accounts[0].code, "1000");
+
+        // The same with a machine sold for 90 that had cost 200, of which 150 was depreciated: a
+        // profit of 40 that is part of the 200.
+        let mut sold = computed;
+        sold[0].disposals = disposals::Totals {
+            proceeds: dec!(90),
+            result: dec!(40),
+            accounts: of(&[(4, dec!(-200)), (5, dec!(150))]),
+        };
+        let (lines, _) = build(&layout, &accounts, &changes, &sold, "en");
+        for (code, amount) in [
+            ("depreciation", dec!(200)),
+            ("disposal_result", dec!(-40)),
+            ("change_fixed_assets", dec!(-600)),
+            ("disposal_proceeds", dec!(90)),
+            ("cash_change", dec!(10)),
+        ] {
+            assert_eq!(line(&lines, code).amounts, [amount], "{code}");
+        }
+        // A layout without those lines leaves the entries on the accounts.
+        for l in &mut layout {
+            l.add.retain(|c| !c.starts_with("disposal_"));
+        }
+        layout.retain(|l| !l.code.starts_with("disposal_"));
+        let (lines, _) = build(&layout, &accounts, &changes, &sold, "en");
+        assert_eq!(line(&lines, "depreciation").amounts, [dec!(50)]);
+        assert_eq!(line(&lines, "cash_change").amounts, [dec!(10)]);
     }
 }

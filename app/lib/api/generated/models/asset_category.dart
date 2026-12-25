@@ -23,6 +23,8 @@ class AssetCategory {
     required this.proration,
     required this.version,
     this.decliningRate,
+    this.gainAccountId,
+    this.lossAccountId,
   });
   
   factory AssetCategory.fromJson(Map<String, Object?> json) => _$AssetCategoryFromJson(json);
@@ -38,9 +40,17 @@ class AssetCategory {
   final String depreciationAccountId;
   @JsonKey(name: 'expense_account_id')
   final String expenseAccountId;
+
+  /// Where the profit on a sale goes.
+  @JsonKey(includeIfNull: false,name: 'gain_account_id')
+  final String? gainAccountId;
   final String id;
   @JsonKey(name: 'life_months')
   final int lifeMonths;
+
+  /// Where the loss on a sale or disposal goes.
+  @JsonKey(includeIfNull: false,name: 'loss_account_id')
+  final String? lossAccountId;
   final DepreciationMethod method;
   final String name;
   final Proration proration;

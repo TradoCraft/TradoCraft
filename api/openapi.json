@@ -1597,7 +1597,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "draft | active, or both comma separated.",
+            "description": "One or more of draft, active and disposed, comma separated.",
             "required": false,
             "schema": {
               "type": [
@@ -2038,6 +2038,178 @@
         }
       }
     },
+    "/api/v1/accounting/assets/{id}/disposal": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "What selling or disposing of an asset would book. Books nothing.",
+        "operationId": "preview_asset_disposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "disposed_on",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "proceeds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisposalPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not active, or depreciated beyond the day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Sells or disposes of an active asset (audited): posts its depreciation up to the day, then takes\nit out of the books with the profit or loss.",
+        "operationId": "dispose_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisposeAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not active, changed meanwhile, depreciated beyond the day, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/assets/{id}/draft": {
       "post": {
         "tags": [
@@ -2171,6 +2343,78 @@
           },
           "409": {
             "description": "Nothing is posted, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/assets/{id}/undo-disposal": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Takes the disposal of an asset back (audited), with the depreciation it posted. The asset is\nactive again.",
+        "operationId": "undo_asset_disposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoAssetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not disposed of, or a closed period",
             "content": {
               "application/json": {
                 "schema": {
@@ -53211,7 +53455,7 @@
           },
           "status": {
             "type": "string",
-            "description": "draft | active"
+            "description": "draft | active | disposed"
           },
           "value": {
             "type": "string",
@@ -53285,6 +53529,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "gain_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the profit on a sale goes."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -53292,6 +53544,14 @@
           "life_months": {
             "type": "integer",
             "format": "int32"
+          },
+          "loss_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the loss on a sale or disposal goes."
           },
           "method": {
             "$ref": "#/components/schemas/DepreciationMethod"
@@ -53344,9 +53604,25 @@
             "type": "string",
             "format": "uuid"
           },
+          "gain_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the profit on a sale goes; needed once there is one."
+          },
           "life_months": {
             "type": "integer",
             "format": "int32"
+          },
+          "loss_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the loss on a sale or disposal goes; needed once there is one."
           },
           "method": {
             "$ref": "#/components/schemas/DepreciationMethod"
@@ -53385,6 +53661,17 @@
                   "$ref": "#/components/schemas/AssetAnalytic"
                 }
               },
+              "disposal": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AssetDisposal",
+                    "description": "How it left the company."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "planned": {
                 "type": "array",
                 "items": {
@@ -53401,6 +53688,50 @@
             }
           }
         ]
+      },
+      "AssetDisposal": {
+        "type": "object",
+        "description": "How an asset left the company.",
+        "required": [
+          "id",
+          "disposed_on",
+          "proceeds",
+          "book_value",
+          "result",
+          "entry_id"
+        ],
+        "properties": {
+          "book_value": {
+            "type": "string",
+            "description": "The book value on that day."
+          },
+          "disposed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entry_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proceeds": {
+            "type": "string",
+            "description": "What it brought in, without VAT; 0 when it was thrown away."
+          },
+          "result": {
+            "type": "string",
+            "description": "The proceeds less the book value: a profit, or a loss when it is negative."
+          }
+        }
       },
       "AssetInput": {
         "type": "object",
@@ -60938,6 +61269,70 @@
           }
         }
       },
+      "DisposalPreview": {
+        "type": "object",
+        "description": "What a disposal would book.",
+        "required": [
+          "depreciation",
+          "book_value",
+          "result"
+        ],
+        "properties": {
+          "book_value": {
+            "type": "string",
+            "description": "The book value after that."
+          },
+          "depreciation": {
+            "type": "string",
+            "description": "The depreciation that is posted first, up to the day."
+          },
+          "result": {
+            "type": "string",
+            "description": "The proceeds less the book value."
+          }
+        }
+      },
+      "DisposeAssetInput": {
+        "type": "object",
+        "required": [
+          "disposed_on"
+        ],
+        "properties": {
+          "disposed_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The day it was sold or thrown away, today at the latest."
+          },
+          "entry_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The date of the entry when the day itself is in a closed period."
+          },
+          "proceeds": {
+            "type": "string",
+            "description": "The price without VAT, in the company currency; nothing when it was thrown away.",
+            "example": "500.00"
+          },
+          "proceeds_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The account the sale was booked on, such as the revenue account of its invoice; needed with\n`proceeds`."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "DisputeInvoiceInput": {
         "type": "object",
         "description": "Payload to dispute an invoice.",
@@ -63644,7 +64039,8 @@
           "cash_flow",
           "vat",
           "general_ledger",
-          "journals"
+          "journals",
+          "fixed_assets"
         ]
       },
       "FinancialReportPeriod": {
@@ -63806,7 +64202,7 @@
           },
           "line_type": {
             "type": "string",
-            "description": "heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing"
+            "description": "heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing | disposal_result | disposal_proceeds"
           }
         }
       },
@@ -67374,7 +67770,7 @@
           },
           "line_type": {
             "type": "string",
-            "description": "heading (text only) | accounts | total | result_year and result_earlier (a balance sheet\nhas both: the profit of this year and of earlier years that is not in an equity account\nyet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for\nthe profit of its periods: the cash before and after them)"
+            "description": "heading (text only) | accounts | total | result_year and result_earlier (a balance sheet\nhas both: the profit of this year and of earlier years that is not in an equity account\nyet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for\nthe profit of its periods: the cash before and after them; and, together or not at all,\ndisposal_result, which takes the profit on sold and disposed assets out of the result, and\ndisposal_proceeds, what they brought in: the accounts then leave those entries out)"
           },
           "sign": {
             "type": "string",

@@ -43,6 +43,8 @@ import '../models/customer_statement.dart';
 import '../models/depreciation_input.dart';
 import '../models/depreciation_preview.dart';
 import '../models/depreciation_run.dart';
+import '../models/disposal_preview.dart';
+import '../models/dispose_asset_input.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/financial_report_format.dart';
@@ -277,7 +279,7 @@ abstract class AccountingClient {
 
   /// The assets, newest first.
   ///
-  /// [status] - draft | active, or both comma separated.
+  /// [status] - One or more of draft, active and disposed, comma separated.
   ///
   /// [categoryId] - One or more category ids, comma separated.
   ///
@@ -327,6 +329,22 @@ abstract class AccountingClient {
     @Body() required ActivateAssetInput body,
   });
 
+  /// What selling or disposing of an asset would book. Books nothing.
+  @GET('/api/v1/accounting/assets/{id}/disposal')
+  Future<DisposalPreview> previewAssetDisposal({
+    @Path('id') required String id,
+    @Query('disposed_on') required DateTime disposedOn,
+    @Query('proceeds') String? proceeds,
+  });
+
+  /// Sells or disposes of an active asset (audited): posts its depreciation up to the day, then takes.
+  /// it out of the books with the profit or loss.
+  @POST('/api/v1/accounting/assets/{id}/disposal')
+  Future<AssetDetail> disposeAsset({
+    @Path('id') required String id,
+    @Body() required DisposeAssetInput body,
+  });
+
   /// Takes an active asset without depreciation back to draft, and reverses the entry that moved.
   /// its value.
   @POST('/api/v1/accounting/assets/{id}/draft')
@@ -338,6 +356,14 @@ abstract class AccountingClient {
   /// Undoes the last month of depreciation of an asset with a reversal.
   @POST('/api/v1/accounting/assets/{id}/undo-depreciation')
   Future<AssetDetail> undoAssetDepreciation({
+    @Path('id') required String id,
+    @Body() required UndoAssetInput body,
+  });
+
+  /// Takes the disposal of an asset back (audited), with the depreciation it posted. The asset is.
+  /// active again.
+  @POST('/api/v1/accounting/assets/{id}/undo-disposal')
+  Future<AssetDetail> undoAssetDisposal({
     @Path('id') required String id,
     @Body() required UndoAssetInput body,
   });

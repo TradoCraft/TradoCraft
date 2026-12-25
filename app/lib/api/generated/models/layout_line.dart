@@ -50,7 +50,9 @@ class LayoutLine {
   /// heading (text only) | accounts | total | result_year and result_earlier (a balance sheet.
   /// has both: the profit of this year and of earlier years that is not in an equity account.
   /// yet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for.
-  /// the profit of its periods: the cash before and after them).
+  /// the profit of its periods: the cash before and after them; and, together or not at all,.
+  /// disposal_result, which takes the profit on sold and disposed assets out of the result, and.
+  /// disposal_proceeds, what they brought in: the accounts then leave those entries out).
   @JsonKey(name: 'line_type')
   final String lineType;
 
