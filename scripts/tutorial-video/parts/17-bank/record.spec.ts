@@ -45,5 +45,5 @@ test('chapter 17: getting paid', async () => {
   }, 4500);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expectStep(page, 'bank', 'done');
-  await r.cut({ last: true });
+  await r.cut();
 });
