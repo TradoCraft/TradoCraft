@@ -14,6 +14,7 @@ import 'calendar_zone.dart';
 import 'zone_picker.dart';
 import 'recurrence_spec.dart';
 import 'scope_dialog.dart';
+import '../tutorial/targets.dart';
 
 /// The record a meeting is about, as the form shows it.
 class MeetingLink {
@@ -1228,10 +1229,13 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     child: Text(l.cancel),
                   ),
                   const SizedBox(width: Space.sm),
-                  FilledButton(
-                    key: const ValueKey('meeting-save'),
-                    onPressed: _saving ? null : _save,
-                    child: Text(l.calSave),
+                  TutorialTarget(
+                    id: 'meeting-save',
+                    child: FilledButton(
+                      key: const ValueKey('meeting-save'),
+                      onPressed: _saving ? null : _save,
+                      child: Text(l.calSave),
+                    ),
                   ),
                 ],
               ),

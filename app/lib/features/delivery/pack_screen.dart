@@ -19,6 +19,7 @@ import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../inventory/inventory_common.dart' show hasPermission;
 import 'pick_pack_repository.dart';
+import '../tutorial/targets.dart';
 
 /// Packing a delivery note (ADR 0144): scan its goods into packages, give those a weight, a size
 /// and an SSCC, print the slips and labels, and ship. Everything can be done by hand as well.
@@ -520,10 +521,13 @@ class _PackScreenState extends ConsumerState<PackScreen> {
               // Without its lot or unit it could not ship.
               (x.tracking != 'lot' || x.lotId != null) &&
               (x.tracking != 'serial' || x.serialUnitId != null)
-          ? FilledButton.tonal(
-              key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
-              onPressed: _busy ? null : () => _pack(x, left),
-              child: Text(l.whPackRest(_package?.position ?? 1)),
+          ? TutorialTarget(
+              id: 'pack-rest',
+              child: FilledButton.tonal(
+                key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
+                onPressed: _busy ? null : () => _pack(x, left),
+                child: Text(l.whPackRest(_package?.position ?? 1)),
+              ),
             )
           : null,
     );
@@ -586,12 +590,15 @@ class _PackScreenState extends ConsumerState<PackScreen> {
             label: Text(l.whNewPackage),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const ValueKey('pack-ship'),
-            style: big,
-            onPressed: _busy || !canShip ? null : _ship,
-            icon: const Icon(AppIcons.outbox),
-            label: Text(l.deliveryShip),
+          TutorialTarget(
+            id: 'pack-ship',
+            child: FilledButton.icon(
+              key: const ValueKey('pack-ship'),
+              style: big,
+              onPressed: _busy || !canShip ? null : _ship,
+              icon: const Icon(AppIcons.outbox),
+              label: Text(l.deliveryShip),
+            ),
           ),
         ],
       ],
@@ -883,13 +890,16 @@ class _ShipDialogState extends State<_ShipDialog> {
             onPressed: () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('ship-confirm'),
-            onPressed: () => Navigator.pop(context, (
-              carrier: _carrier.text.trim(),
-              tracking: _tracking.text.trim(),
-            )),
-            child: Text(l.deliveryShip),
+          TutorialTarget(
+            id: 'pack-ship-confirm',
+            child: FilledButton(
+              key: const ValueKey('ship-confirm'),
+              onPressed: () => Navigator.pop(context, (
+                carrier: _carrier.text.trim(),
+                tracking: _tracking.text.trim(),
+              )),
+              child: Text(l.deliveryShip),
+            ),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 /// Shows the dated price sets of [product] at a supplier: the list prices with their quantity
 /// breaks and the set in effect. With [canWrite], new sets are added and planned ones corrected
@@ -386,10 +387,13 @@ class _PriceSetsDialogState extends ConsumerState<_PriceSetsDialog> {
               onPressed: _busy ? null : () => setState(_closeEditor),
               child: Text(l.cancel),
             ),
-            FilledButton(
-              key: const ValueKey('price-set-save'),
-              onPressed: _busy ? null : _save,
-              child: Text(l.save),
+            TutorialTarget(
+              id: 'price-set-save',
+              child: FilledButton(
+                key: const ValueKey('price-set-save'),
+                onPressed: _busy ? null : _save,
+                child: Text(l.save),
+              ),
             ),
           ],
         ),
@@ -439,11 +443,14 @@ class _PriceSetsDialogState extends ConsumerState<_PriceSetsDialog> {
       ),
       actions: [
         if (widget.canWrite && _rows == null)
-          TextButton.icon(
-            key: const ValueKey('price-set-new'),
-            onPressed: _busy || sets == null ? null : () => _open(),
-            icon: const Icon(AppIcons.add),
-            label: Text(l.purchNewPriceSet),
+          TutorialTarget(
+            id: 'price-set-new',
+            child: TextButton.icon(
+              key: const ValueKey('price-set-new'),
+              onPressed: _busy || sets == null ? null : () => _open(),
+              icon: const Icon(AppIcons.add),
+              label: Text(l.purchNewPriceSet),
+            ),
           ),
         TextButton(
           key: const ValueKey('price-sets-close'),

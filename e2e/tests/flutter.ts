@@ -170,6 +170,7 @@ const GROUP_OF: Record<string, string> = {
   Finance: 'appGroupBackOffice',
   Accounting: 'appGroupBackOffice',
   Administration: 'appGroupInsight',
+  Calendar: 'appGroupInsight',
 };
 
 /**
@@ -222,16 +223,17 @@ export async function startNextChapter(page: Page) {
 }
 
 /**
- * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now.
+ * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now
+ * (`ahead` days).
  * While the calendar slides, both months are there: each slide has to end before the next click.
  */
-export async function pickLaterMonth(page: Page, months: number) {
+export async function pickLaterMonth(page: Page, months: number, ahead = 7) {
   const shown = new Date();
-  shown.setDate(shown.getDate() + 7);
-  const day = (ahead: number) => {
-    const d = new Date(shown.getFullYear(), shown.getMonth() + ahead, 15);
-    const month = d.toLocaleString('en', { month: 'long' });
-    return page.getByRole('button', { name: new RegExp(`^15, .*${month} 15, ${d.getFullYear()}`) });
+  shown.setDate(shown.getDate() + ahead);
+  const day = (month: number) => {
+    const d = new Date(shown.getFullYear(), shown.getMonth() + month, 15);
+    const name = d.toLocaleString('en', { month: 'long' });
+    return page.getByRole('button', { name: new RegExp(`^15, .*${name} 15, ${d.getFullYear()}`) });
   };
   for (let i = 1; i <= months; i++) {
     await page.getByRole('button', { name: 'Next month' }).click();
@@ -239,4 +241,27 @@ export async function pickLaterMonth(page: Page, months: number) {
     await expect(day(i)).toBeVisible();
   }
   await day(months).click();
+}
+
+/**
+ * What a wedge scanner does: types the code and presses Enter. The field keeps the focus after a scan, so
+ * only the first one clicks it: a click on a focused field would send the keys to a stale element.
+ */
+export async function scan(page: Page, label: string, code: string) {
+  // An empty field has its hint in its name too.
+  const input = page.getByRole('textbox', { name: new RegExp(`^${label}`) });
+  await expect(input).toBeVisible();
+  const focused = await expect(input).toBeFocused({ timeout: 3_000 }).then(() => true, () => false);
+  if (focused) {
+    await page.keyboard.type(code, { delay: 25 });
+    await expect(input).toHaveValue(code);
+  } else {
+    await typeInto(input, code);
+  }
+  await page.keyboard.press('Enter');
+}
+
+/** Waits for a text; rows and cards are one label in the semantics tree, which getByText does not look in. */
+export async function seen(page: Page, text: string) {
+  await expect.poll(() => tree(page), { timeout: 15_000 }).toContain(text);
 }

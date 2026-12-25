@@ -26,6 +26,9 @@ saved-progress keys.
 | 17 · `bank` | The Brightwheel invoice posted to the ledger (it has a payment state) | The company's bank account, a simulated CAMT.053 statement, and the invoice paid by its confirmed match |
 | 18 · `paying` | `TUT-INV-001` approved and posted to the ledger, and the company's bank account to pay from | Voltaic's confirmed bank account, **One person may pay alone** switched on, and an approved payment run. It ends there: only a live environment makes the file for the bank (ADR 0135) |
 | 19 · `figures` | A posted customer invoice in the ledger | Nothing: it reads profit and loss, the ledger behind an amount, the balance sheet, the cash flow and the aged balances |
+| 20 · `scanning` | `CONV-BELT-1M` with at least 3 pieces in stock | Barcode `2000000000015` on `CONV-BELT-1M`, a posted stock count, and Brightwheel's repeat order `TUT-PO-2` for 2 conveyors: picked, packed and shipped. A button makes that order up to its planned delivery (`simulated_order.dart`) |
+| 21 · `calendar` | Maya's ticket (chapter 10) | A bookable room, and a meeting about the ticket with that room and a second person |
+| 22 · `offers` | Supplier `TUT-SUP-B` (chapter 5) and `VFD-3P-055` | `VFD-3P-055` on the price list of `TUT-SUP-B`, with prices from today and planned ones, each with a break at 25 pieces, and a draft purchase order for 25 |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

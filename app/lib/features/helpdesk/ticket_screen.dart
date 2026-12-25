@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../calendar/meeting_dialog.dart';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1337,17 +1338,20 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 label: t.number,
               ),
               if (can(ref, 'calendar.write'))
-                IconButton(
-                  key: const ValueKey('ticket-plan-meeting'),
-                  tooltip: l.calPlanMeeting,
-                  icon: const Icon(AppIcons.event),
-                  onPressed: () => showMeetingDialog(
-                    context,
-                    link: MeetingLink(
-                      kind: MeetingRecordKind.ticket,
-                      id: t.id,
-                      label: '${t.number} ${t.subject}',
-                      customerId: t.customerId,
+                TutorialTarget(
+                  id: 'ticket-plan-meeting',
+                  child: IconButton(
+                    key: const ValueKey('ticket-plan-meeting'),
+                    tooltip: l.calPlanMeeting,
+                    icon: const Icon(AppIcons.event),
+                    onPressed: () => showMeetingDialog(
+                      context,
+                      link: MeetingLink(
+                        kind: MeetingRecordKind.ticket,
+                        id: t.id,
+                        label: '${t.number} ${t.subject}',
+                        customerId: t.customerId,
+                      ),
                     ),
                   ),
                 ),

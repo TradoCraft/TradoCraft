@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import 'calendar_repository.dart';
+import '../tutorial/targets.dart';
 
 /// The rooms and other resources meetings can book (ADR 0137), for an administrator: add one,
 /// and take one out of use (it keeps its bookings) or back.
@@ -191,10 +192,13 @@ class _ResourcesState extends ConsumerState<CalendarResourcesSection> {
               ),
             ),
           const SizedBox(height: Space.sm),
-          OutlinedButton(
-            key: const ValueKey('settings-resource-add'),
-            onPressed: _busy || _name.text.trim().isEmpty ? null : _add,
-            child: Text(l.calResourceAdd),
+          TutorialTarget(
+            id: 'cal-resource-add',
+            child: OutlinedButton(
+              key: const ValueKey('settings-resource-add'),
+              onPressed: _busy || _name.text.trim().isEmpty ? null : _add,
+              child: Text(l.calResourceAdd),
+            ),
           ),
         ],
       ],

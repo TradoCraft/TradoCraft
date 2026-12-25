@@ -90,6 +90,7 @@ class _PickListsPageState extends ConsumerState<PickListsPage> {
         EntityColumn(l.status, (p) => l.pickListStatus(p.status)),
       ],
       createLabel: l.whWavePlan,
+      createTargetId: 'pick-plan',
       onCreate: hasPermission(ref, 'delivery.write')
           ? () async {
               await context.push<bool>('/delivery/pick-lists/new');

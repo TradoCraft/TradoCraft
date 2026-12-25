@@ -1,34 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { API_PORT } from '../playwright.config';
-import { boot, field, railTo, tree, typeInto } from './flutter';
+import { boot, field, railTo, scan, seen, typeInto } from './flutter';
 
 // Runs after the tutorial (files run in the order of their names), which wants an empty stock to begin with.
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
-
-/**
- * What a wedge scanner does: types the code and presses Enter. The field keeps the focus after a scan, so
- * only the first one clicks it: a click on a focused field would send the keys to a stale element.
- */
-async function scan(page: Page, label: string, code: string) {
-  // An empty field has its hint in its name too.
-  const input = page.getByRole('textbox', { name: new RegExp(`^${label}`) });
-  await expect(input).toBeVisible();
-  const focused = await expect(input).toBeFocused({ timeout: 3_000 }).then(() => true, () => false);
-  if (focused) {
-    await page.keyboard.type(code, { delay: 25 });
-    await expect(input).toHaveValue(code);
-  } else {
-    await typeInto(input, code);
-  }
-  await page.keyboard.press('Enter');
-}
-
-/** Waits for a text; rows and cards are one label in the semantics tree, which getByText does not look in. */
-async function seen(page: Page, text: string) {
-  await expect.poll(() => tree(page), { timeout: 15_000 }).toContain(text);
-}
 
 test('a delivery is picked by scanning, comes up short, is packed and shipped', async ({ page, request }) => {
   test.setTimeout(240_000);

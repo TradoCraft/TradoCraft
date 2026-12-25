@@ -12647,7 +12647,270 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFiguresDoneBody =>
-      'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story.';
+      'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story. Next: daily work, starting with the scanner in the warehouse.';
+
+  @override
+  String get tutScanningTitle => 'Scanning in the warehouse';
+
+  @override
+  String get tutScanningSummary =>
+      'Hat: warehouse. Give the conveyor a barcode, count it with a scanner, then pick, pack and ship an order.';
+
+  @override
+  String get tutScanningNeedsTitle => 'Chapters 1 to 15 first';
+
+  @override
+  String get tutScanningNeedsBody =>
+      'This chapter counts and ships CONV-BELT-1M, and it could not find that product. Finish chapters 1 to 15 first.';
+
+  @override
+  String get tutScanningBarcodeTitle => 'Give the conveyor a barcode';
+
+  @override
+  String get tutScanningBarcodeBody =>
+      'Open CONV-BELT-1M and press Edit. Under Barcodes, type 2000000000015 in Add a barcode and press Enter. Then save.';
+
+  @override
+  String get tutScanningBarcodeHint =>
+      'No scanner at hand? You do not need one: a scanner types the code and presses Enter, and you can do the same. This number is meant for use inside a company. On your own products you scan the code that is on the box.';
+
+  @override
+  String get tutScanningCountTitle => 'Start a count';
+
+  @override
+  String get tutScanningCountBody =>
+      'Is the stock on the screen also on the shelf? Open Stock, choose Stock counts and press New count. Choose the warehouse MAIN and, under Only one product, CONV-BELT-1M. Then press Start count.';
+
+  @override
+  String get tutScanningCountHint =>
+      'Without a product you count the whole warehouse, or one location.';
+
+  @override
+  String get tutScanningScanTitle => 'Count with the scanner';
+
+  @override
+  String get tutScanningScanBody =>
+      'Walk to the shelf: one conveyor fewer is standing there than the screen says. Scan every conveyor you see: type 2000000000015 in the Scan field and press Enter, once per conveyor. When Counted is one less than Expected, press Post count and confirm.';
+
+  @override
+  String get tutScanningScanHint =>
+      'Rather not scan? Type the number under Counted. Do not move goods while you count: once the count is posted, what you counted is the stock.';
+
+  @override
+  String get tutScanningOrderTitle => 'A new order comes in';
+
+  @override
+  String get tutScanningOrderBody =>
+      'Brightwheel wants two more conveyors, quickly. You know how a quotation becomes an order and a delivery, so press the button: the order is confirmed, its goods are reserved and the delivery is planned.';
+
+  @override
+  String get tutScanningOrderAction => 'Take the repeat order';
+
+  @override
+  String get tutScanningListTitle => 'Make a pick list';
+
+  @override
+  String get tutScanningListBody =>
+      'Open Deliveries, choose Pick lists and press Plan picking. Tick the delivery of Brightwheel, press Make pick lists and confirm.';
+
+  @override
+  String get tutScanningListHint =>
+      'One list can hold several deliveries: you then walk through the warehouse once for all of them.';
+
+  @override
+  String get tutScanningPickTitle => 'Pick the goods';
+
+  @override
+  String get tutScanningPickBody =>
+      'Open the pick list, on a phone or a handheld if you like. The screen says where to go and what to take. Scan the location, MAIN-MAIN, and then the conveyor, 2000000000015, twice.';
+
+  @override
+  String get tutScanningPickHint =>
+      'At the wrong shelf or with the wrong goods in your hand, the screen says so at once. Labels missing? The large button confirms the pick without scanning. Found too few? Press Less found and say why.';
+
+  @override
+  String get tutScanningPackTitle => 'Pack the box';
+
+  @override
+  String get tutScanningPackBody =>
+      'The list is done. Press Pack, and then Rest in package 1: both conveyors go into the first box.';
+
+  @override
+  String get tutScanningPackHint =>
+      'You can also scan the goods into the box, and add boxes with New package. With Edit you give a box its weight, its size and the code of its label.';
+
+  @override
+  String get tutScanningShipTitle => 'Off it goes';
+
+  @override
+  String get tutScanningShipBody =>
+      'Press Ship. Add the tracking number of the carrier if you have one, and press Ship again. The stock goes down and the order is shipped.';
+
+  @override
+  String get tutScanningDoneTitle => 'What you learned';
+
+  @override
+  String get tutScanningDoneBody =>
+      'A barcode finds the product, a count corrects the stock, and a pick list brings you to the right shelf. What leaves the building is what the customer ordered. Next: a meeting with Maya.';
+
+  @override
+  String get tutCalendarTitle => 'The calendar';
+
+  @override
+  String get tutCalendarSummary =>
+      'Hat: helpdesk. Plan a meeting from Maya\'s ticket, at a time that suits everybody, and book a room for it.';
+
+  @override
+  String get tutCalendarNeedsTitle => 'Chapter 10 first';
+
+  @override
+  String get tutCalendarNeedsBody =>
+      'This chapter plans a meeting from the ticket of Maya\'s e-mail, and it could not find that ticket. Finish chapter 10 first.';
+
+  @override
+  String get tutCalendarOpenTitle => 'Who does what, and when?';
+
+  @override
+  String get tutCalendarOpenBody =>
+      'Maya wants to talk about the installation of her conveyors. Open the Calendar in the menu.';
+
+  @override
+  String get tutCalendarRoomTitle => 'A room to meet in';
+
+  @override
+  String get tutCalendarRoomBody =>
+      'Press the gear, Calendar settings. Under Rooms and resources, type the name Meeting room and 8 seats, and press Add. Then save the settings.';
+
+  @override
+  String get tutCalendarRoomHint =>
+      'You do this once. A van or a projector works the same way: whatever is in the list can be booked by one meeting at a time.';
+
+  @override
+  String get tutCalendarPlanTitle => 'Plan the meeting from the ticket';
+
+  @override
+  String get tutCalendarPlanBody =>
+      'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room. Then press Find a time, choose one of the times and save.';
+
+  @override
+  String get tutCalendarPlanHint =>
+      'Find a time looks for moments when you, your colleagues and the room are all free, within working hours. No colleagues in this environment? Add an e-mail address instead.';
+
+  @override
+  String get tutCalendarLookTitle => 'There it is';
+
+  @override
+  String get tutCalendarLookBody =>
+      'Go back to the Calendar. The meeting stands on its day. Click it to see who is invited and which ticket it is about. Press Next.';
+
+  @override
+  String get tutCalendarLookHint =>
+      'Not on the screen? Press the arrow for the next week, or choose Month. Everybody invited gets a message and can answer Accept, Maybe or Decline.';
+
+  @override
+  String get tutCalendarMoveTitle => 'Maya calls: can it be later?';
+
+  @override
+  String get tutCalendarMoveBody =>
+      'Open the meeting, press Change, choose another time with Find a time and save. Everybody invited hears about it by themselves.';
+
+  @override
+  String get tutCalendarMoveHint =>
+      'You can also drag a meeting to another time: press and hold it, then move it.';
+
+  @override
+  String get tutCalendarPeopleTitle => 'Is your colleague free?';
+
+  @override
+  String get tutCalendarPeopleBody =>
+      'Press Only me and tick the colleague you invited. Press Show: you now see both calendars in one. Press Next.';
+
+  @override
+  String get tutCalendarPeopleHint =>
+      'You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.';
+
+  @override
+  String get tutCalendarDoneTitle => 'What you learned';
+
+  @override
+  String get tutCalendarDoneBody =>
+      'You planned a meeting from a ticket, so everybody who reads the ticket knows about it. TradoCraft found the time and kept the room free. Next: buying at the right price.';
+
+  @override
+  String get tutOffersTitle => 'Buying at the right price';
+
+  @override
+  String get tutOffersSummary =>
+      'Hat: buyer. Record what a supplier charges per quantity and from which date, and order at the price that applies.';
+
+  @override
+  String get tutOffersNeedsTitle => 'Chapter 5 first';
+
+  @override
+  String get tutOffersNeedsBody =>
+      'This chapter buys from the supplier Ironbridge Frames, TUT-SUP-B, and could not find it. Finish chapter 5 first.';
+
+  @override
+  String get tutOffersProductTitle => 'A second offer for the drives';
+
+  @override
+  String get tutOffersProductBody =>
+      'You buy your drives from Voltaic for 45 euros. Ironbridge now offers them too. Open Ironbridge Frames and press Add product. Choose VFD-3P-055, leave the unit price empty, and type 5 days as the lead time and 1 as the minimum order quantity. Then save.';
+
+  @override
+  String get tutOffersProductHint =>
+      'The price stays empty because Ironbridge has two of them, depending on how many you buy. You enter those in the next step.';
+
+  @override
+  String get tutOffersBreaksTitle => 'The more you buy, the cheaper';
+
+  @override
+  String get tutOffersBreaksBody =>
+      'At VFD-3P-055, press the calendar button, Prices by date, and then New prices from a date. Choose today. Enter 46 from quantity 1, press Add a quantity break and enter 41 from quantity 25. Then save.';
+
+  @override
+  String get tutOffersBreaksHint =>
+      'Do the prices say Planned? Then they start on a later day. Add the same prices with today as the start date.';
+
+  @override
+  String get tutOffersLaterTitle => 'Next month\'s prices';
+
+  @override
+  String get tutOffersLaterBody =>
+      'Ironbridge has announced new prices. Press New prices from a date again and choose a day next month. Enter 48 from quantity 1 and 43 from quantity 25, and save.';
+
+  @override
+  String get tutOffersLaterHint =>
+      'These prices are Planned: they start by themselves on their day. Until then you can still change them. The old prices stay on the list, so you can always see what you paid.';
+
+  @override
+  String get tutOffersOrderTitle => 'Order at the right price';
+
+  @override
+  String get tutOffersOrderBody =>
+      'Close the window, open Purchase orders and press New purchase order. Choose Ironbridge, tick VFD-3P-055 and type 25 as the quantity. The price goes from 46 to 41. Then save.';
+
+  @override
+  String get tutOffersOrderHint =>
+      'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money.';
+
+  @override
+  String get tutOffersReadTitle => 'Look at the order';
+
+  @override
+  String get tutOffersReadBody =>
+      'The order has 25 drives at 41 euros. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.';
+
+  @override
+  String get tutOffersReadHint =>
+      'From here it goes on as in chapter 6: approve, send, receive.';
+
+  @override
+  String get tutOffersDoneTitle => 'The end of the story';
+
+  @override
+  String get tutOffersDoneBody =>
+      'Prices change on their own day, and an order takes the one that applies. From Maya\'s first e-mail to buying for the next order: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

@@ -10,6 +10,7 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../inventory/inventory_common.dart';
 import 'pick_pack_repository.dart';
+import '../tutorial/targets.dart';
 
 /// The wave planner (ADR 0144): choose the planned delivery notes that are picked together, by
 /// carrier, date and zone, and make their pick lists.
@@ -198,14 +199,17 @@ class _WavePageState extends ConsumerState<WavePage> {
       onSelectionChanged: (selected) => setState(() => _selected = selected),
       actions: [
         if (hasPermission(ref, 'delivery.write'))
-          FilledButton.icon(
-            key: const ValueKey('wave-make'),
-            onPressed: _selected.isEmpty || _busy ? null : _create,
-            icon: const Icon(AppIcons.checklist),
-            label: Text(
-              _selected.isEmpty
-                  ? l.whWaveCreate
-                  : '${l.whWaveCreate} (${_selected.length})',
+          TutorialTarget(
+            id: 'pick-make',
+            child: FilledButton.icon(
+              key: const ValueKey('wave-make'),
+              onPressed: _selected.isEmpty || _busy ? null : _create,
+              icon: const Icon(AppIcons.checklist),
+              label: Text(
+                _selected.isEmpty
+                    ? l.whWaveCreate
+                    : '${l.whWaveCreate} (${_selected.length})',
+              ),
             ),
           ),
       ],
@@ -310,20 +314,25 @@ class _WaveDialogState extends ConsumerState<_WaveDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('wave-create'),
-          onPressed: () => Navigator.pop(
-            context,
-            CreatePickListsInput(
-              deliveryNoteIds: [for (final n in widget.notes) n.deliveryNoteId],
-              warehouseId: widget.warehouseId,
-              zone: widget.zone,
-              splitByZone: _split,
-              assignedTo: _user,
-              notes: _notes.text.trim(),
+        TutorialTarget(
+          id: 'pick-make-save',
+          child: FilledButton(
+            key: const ValueKey('wave-create'),
+            onPressed: () => Navigator.pop(
+              context,
+              CreatePickListsInput(
+                deliveryNoteIds: [
+                  for (final n in widget.notes) n.deliveryNoteId,
+                ],
+                warehouseId: widget.warehouseId,
+                zone: widget.zone,
+                splitByZone: _split,
+                assignedTo: _user,
+                notes: _notes.text.trim(),
+              ),
             ),
+            child: Text(l.whWaveCreate),
           ),
-          child: Text(l.whWaveCreate),
         ),
       ],
     );

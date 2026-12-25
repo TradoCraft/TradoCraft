@@ -14,6 +14,7 @@ import 'calendar_zone.dart';
 import 'meeting_detail.dart';
 import 'meeting_dialog.dart';
 import 'scope_dialog.dart';
+import '../tutorial/targets.dart';
 
 const double _phoneWidth = 720;
 
@@ -367,17 +368,23 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
                   selected: {_mode},
                   onSelectionChanged: (s) => _go(s.first, _anchor),
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('cal-people'),
-                  icon: const Icon(AppIcons.people),
-                  label: Text(peopleLabel),
-                  onPressed: _pickPeople,
+                TutorialTarget(
+                  id: 'cal-people',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('cal-people'),
+                    icon: const Icon(AppIcons.people),
+                    label: Text(peopleLabel),
+                    onPressed: _pickPeople,
+                  ),
                 ),
-                IconButton(
-                  key: const ValueKey('cal-settings'),
-                  tooltip: l.calSettings,
-                  icon: const Icon(AppIcons.settings),
-                  onPressed: () => showCalendarSettings(context),
+                TutorialTarget(
+                  id: 'cal-settings',
+                  child: IconButton(
+                    key: const ValueKey('cal-settings'),
+                    tooltip: l.calSettings,
+                    icon: const Icon(AppIcons.settings),
+                    onPressed: () => showCalendarSettings(context),
+                  ),
                 ),
                 if (_canWrite && !phone)
                   FilledButton.icon(

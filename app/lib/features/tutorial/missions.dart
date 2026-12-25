@@ -2,6 +2,7 @@ import 'missions_accounting.dart';
 import 'missions_attributes.dart';
 import 'missions_finance.dart';
 import 'missions_helpdesk.dart';
+import 'missions_operations.dart';
 import 'missions_production.dart';
 import 'missions_purchasing.dart';
 import 'missions_sales.dart';
@@ -31,6 +32,9 @@ final List<Mission> allMissions = [
   bankMission,
   payingMission,
   figuresMission,
+  scanningMission,
+  calendarMission,
+  offersMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.
