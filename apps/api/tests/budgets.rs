@@ -101,7 +101,7 @@ impl Books {
 
     async fn get(&self, uri: &str) -> Value {
         let (s, body) = self.req(ADMIN, Method::GET, uri, None).await;
-        assert_eq!(s, StatusCode::OK, "{uri}: {body}");
+        assert_eq!(s, StatusCode::OK, "{body}");
         body
     }
 
