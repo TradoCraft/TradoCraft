@@ -39,7 +39,7 @@ test('chapter 22: buying at the right price', async () => {
     await expectStep(page, 'offers', 'breaks');
   }, 1200);
   await r.beat('breaks', async () => {
-    await press('Prices by date');
+    await page.getByRole('group', { name: /^VFD-3P-055/ }).getByRole('button', { name: 'Prices by date', exact: true }).click();
     await page.waitForTimeout(1000);
     await newPrices(page, 0, ['46', '41']);
     await expectStep(page, 'offers', 'later');

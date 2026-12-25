@@ -953,7 +953,9 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await typeInto(field(page, 'Min. order qty'), '1');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expectStep(page, 'offers', 'breaks');
-    await page.getByRole('button', { name: 'Prices by date', exact: true }).last().click();
+    // Each row has this button, and the new row may still be on its way.
+    const drive = page.getByRole('group', { name: /^VFD-3P-055/ });
+    await drive.getByRole('button', { name: 'Prices by date', exact: true }).click();
     await newPrices(page, 0, ['46', '41']);
     await expectStep(page, 'offers', 'later');
     await newPrices(page, 1, ['48', '43']);
