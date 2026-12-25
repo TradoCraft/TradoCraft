@@ -971,7 +971,7 @@ async fn the_reports_are_files(db: PgPool) {
         }
     }
     let (s, _) = b
-        .req(ADMIN, Method::GET, &export("budget", "csv"), None)
+        .req(ADMIN, Method::GET, &export("forecast", "csv"), None)
         .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
 }
