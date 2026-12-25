@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 
-/// What happens when a delivery is planned on a day the customer is closed: only the
-/// administrator (`delivery.admin`) decides.
+/// What happens when a delivery is planned on a day the customer is closed, and the GS1 company
+/// prefix of package labels: only the administrator (`delivery.admin`) decides.
 class DeliverySettingsPage extends ConsumerStatefulWidget {
   const DeliverySettingsPage({super.key});
 
@@ -18,6 +18,13 @@ class _DeliverySettingsPageState extends ConsumerState<DeliverySettingsPage> {
   String? _policy;
   String? _error;
   bool _saving = false;
+  final _prefix = TextEditingController();
+
+  @override
+  void dispose() {
+    _prefix.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -27,7 +34,9 @@ class _DeliverySettingsPageState extends ConsumerState<DeliverySettingsPage> {
         .delivery
         .getSettings()
         .then((s) {
-          if (mounted) setState(() => _policy = s.closurePolicy);
+          if (!mounted) return;
+          _prefix.text = s.gs1CompanyPrefix ?? '';
+          setState(() => _policy = s.closurePolicy);
         })
         .catchError((Object e) {
           if (mounted) setState(() => _error = errorMessage(e));
@@ -42,7 +51,12 @@ class _DeliverySettingsPageState extends ConsumerState<DeliverySettingsPage> {
       await ref
           .read(apiProvider)
           .delivery
-          .putSettings(body: DeliverySettings(closurePolicy: _policy!));
+          .putSettings(
+            body: DeliverySettings(
+              closurePolicy: _policy!,
+              gs1CompanyPrefix: _prefix.text.trim(),
+            ),
+          );
       messenger.showSnackBar(SnackBar(content: Text(l.saved)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorMessage(e))));
@@ -92,6 +106,17 @@ class _DeliverySettingsPageState extends ConsumerState<DeliverySettingsPage> {
                           subtitle: Text(help[p]!),
                         ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('gs1-prefix'),
+                  controller: _prefix,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l.whGs1Prefix,
+                    helperText: l.whGs1PrefixHelp,
+                    helperMaxLines: 3,
                   ),
                 ),
                 const SizedBox(height: 12),

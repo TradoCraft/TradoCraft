@@ -28007,6 +28007,582 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added as drafts: {numbers}'**
   String accAssetsMade(String numbers);
+
+  /// No description provided for @whPickLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick lists'**
+  String get whPickLists;
+
+  /// No description provided for @whPickList.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick list'**
+  String get whPickList;
+
+  /// No description provided for @whWavePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan picking'**
+  String get whWavePlan;
+
+  /// No description provided for @whWaveCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make pick lists'**
+  String get whWaveCreate;
+
+  /// No description provided for @whWaveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the delivery notes to pick in one walk. Only planned notes with lines that are not on a pick list yet are shown.'**
+  String get whWaveHelp;
+
+  /// No description provided for @whWaveSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'One list per zone'**
+  String get whWaveSplit;
+
+  /// No description provided for @whWaveSplitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'So several people can pick at the same time'**
+  String get whWaveSplitHelp;
+
+  /// No description provided for @whWaveMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Made: {numbers}'**
+  String whWaveMade(String numbers);
+
+  /// No description provided for @whWaveNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to pick.'**
+  String get whWaveNothing;
+
+  /// No description provided for @whWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave'**
+  String get whWave;
+
+  /// No description provided for @whZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get whZone;
+
+  /// No description provided for @whAllZones.
+  ///
+  /// In en, this message translates to:
+  /// **'All zones'**
+  String get whAllZones;
+
+  /// No description provided for @whAllWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'All warehouses'**
+  String get whAllWarehouses;
+
+  /// No description provided for @whPlannedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String whPlannedFrom(String date);
+
+  /// No description provided for @whPlannedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {date}'**
+  String whPlannedTo(String date);
+
+  /// No description provided for @whLinesToPick.
+  ///
+  /// In en, this message translates to:
+  /// **'To pick'**
+  String get whLinesToPick;
+
+  /// No description provided for @whAssignedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked by'**
+  String get whAssignedTo;
+
+  /// No description provided for @whAnybody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anybody'**
+  String get whAnybody;
+
+  /// No description provided for @whMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to me'**
+  String get whMine;
+
+  /// No description provided for @whTake.
+  ///
+  /// In en, this message translates to:
+  /// **'I pick this list'**
+  String get whTake;
+
+  /// No description provided for @whStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get whStatusOpen;
+
+  /// No description provided for @whStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'completed'**
+  String get whStatusCompleted;
+
+  /// No description provided for @whProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get whProgress;
+
+  /// No description provided for @whLinePicked.
+  ///
+  /// In en, this message translates to:
+  /// **'picked'**
+  String get whLinePicked;
+
+  /// No description provided for @whLineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'short: {picked} of {asked} picked'**
+  String whLineShort(String picked, String asked);
+
+  /// No description provided for @whLineReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'released'**
+  String get whLineReleased;
+
+  /// No description provided for @whScanLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan location {location}'**
+  String whScanLocation(String location);
+
+  /// No description provided for @whScanProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan {product}'**
+  String whScanProduct(String product);
+
+  /// No description provided for @whScanLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan lot {lot}'**
+  String whScanLot(String lot);
+
+  /// No description provided for @whScanAnyLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the lot'**
+  String get whScanAnyLot;
+
+  /// No description provided for @whScanSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the serial number'**
+  String get whScanSerial;
+
+  /// No description provided for @whWrongLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong place: this pick is at {location}.'**
+  String whWrongLocation(String location);
+
+  /// No description provided for @whLocationFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First scan the location {location}.'**
+  String whLocationFirst(String location);
+
+  /// No description provided for @whWrongLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong lot: take lot {lot}.'**
+  String whWrongLot(String lot);
+
+  /// No description provided for @whWrongSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong unit: take serial number {serial}.'**
+  String whWrongSerial(String serial);
+
+  /// No description provided for @whTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'More than asked: only {quantity} to pick.'**
+  String whTooMany(String quantity);
+
+  /// No description provided for @whCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} of {asked} scanned'**
+  String whCounted(String counted, String asked);
+
+  /// No description provided for @whPickedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} picked'**
+  String whPickedAll(String quantity);
+
+  /// No description provided for @whPickLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less found'**
+  String get whPickLess;
+
+  /// No description provided for @whSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get whSkip;
+
+  /// No description provided for @whFoundQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'How much did you pick?'**
+  String get whFoundQuantity;
+
+  /// No description provided for @whShortReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is it less?'**
+  String get whShortReason;
+
+  /// No description provided for @whReasonNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not there'**
+  String get whReasonNotFound;
+
+  /// No description provided for @whReasonTooFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough there'**
+  String get whReasonTooFew;
+
+  /// No description provided for @whReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get whReasonDamaged;
+
+  /// No description provided for @whReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get whReasonOther;
+
+  /// No description provided for @whShortRest.
+  ///
+  /// In en, this message translates to:
+  /// **'And the rest?'**
+  String get whShortRest;
+
+  /// No description provided for @whBackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver it later'**
+  String get whBackOrder;
+
+  /// No description provided for @whBackOrderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays open on the order for a next delivery.'**
+  String get whBackOrderHelp;
+
+  /// No description provided for @whReallocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for it elsewhere'**
+  String get whReallocate;
+
+  /// No description provided for @whReallocateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in stock at other places is added to this list.'**
+  String get whReallocateHelp;
+
+  /// No description provided for @whReallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} found elsewhere and added to the list'**
+  String whReallocated(String quantity);
+
+  /// No description provided for @whNothingElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found elsewhere: it stays open on the order.'**
+  String get whNothingElsewhere;
+
+  /// No description provided for @whListDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this list is done.'**
+  String get whListDone;
+
+  /// No description provided for @whListClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close list'**
+  String get whListClose;
+
+  /// No description provided for @whListCloseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The lines that are not picked yet are released, so that they can go on another list.'**
+  String get whListCloseConfirm;
+
+  /// No description provided for @whPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack'**
+  String get whPack;
+
+  /// No description provided for @whPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get whPackages;
+
+  /// No description provided for @whPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {position}'**
+  String whPackage(int position);
+
+  /// No description provided for @whNewPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'New package'**
+  String get whNewPackage;
+
+  /// No description provided for @whPackageType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get whPackageType;
+
+  /// No description provided for @whTypeBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get whTypeBox;
+
+  /// No description provided for @whTypePallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pallet'**
+  String get whTypePallet;
+
+  /// No description provided for @whTypeCrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Crate'**
+  String get whTypeCrate;
+
+  /// No description provided for @whTypeEnvelope.
+  ///
+  /// In en, this message translates to:
+  /// **'Envelope'**
+  String get whTypeEnvelope;
+
+  /// No description provided for @whTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get whTypeOther;
+
+  /// No description provided for @whWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (kg)'**
+  String get whWeight;
+
+  /// No description provided for @whLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length (cm)'**
+  String get whLength;
+
+  /// No description provided for @whWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cm)'**
+  String get whWidth;
+
+  /// No description provided for @whHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cm)'**
+  String get whHeight;
+
+  /// No description provided for @whSscc.
+  ///
+  /// In en, this message translates to:
+  /// **'SSCC'**
+  String get whSscc;
+
+  /// No description provided for @whSsccHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'18 digits; scan the label or type it. Optional.'**
+  String get whSsccHelp;
+
+  /// No description provided for @whSsccGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an SSCC'**
+  String get whSsccGenerate;
+
+  /// No description provided for @whPackageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove package'**
+  String get whPackageRemove;
+
+  /// No description provided for @whPackageRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in it has to be packed again.'**
+  String get whPackageRemoveConfirm;
+
+  /// No description provided for @whPackageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get whPackageEmpty;
+
+  /// No description provided for @whToPack.
+  ///
+  /// In en, this message translates to:
+  /// **'To pack'**
+  String get whToPack;
+
+  /// No description provided for @whPackedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{packed} of {quantity} packed'**
+  String whPackedOf(String packed, String quantity);
+
+  /// No description provided for @whPackRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest in package {position}'**
+  String whPackRest(int position);
+
+  /// No description provided for @whPackedInto.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} in package {position}'**
+  String whPackedInto(String product, int position);
+
+  /// No description provided for @whPackingInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan into package {position}'**
+  String whPackingInto(int position);
+
+  /// No description provided for @whPackedAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} is packed completely.'**
+  String whPackedAlready(String product);
+
+  /// No description provided for @whStillToPick.
+  ///
+  /// In en, this message translates to:
+  /// **'still to pick'**
+  String get whStillToPick;
+
+  /// No description provided for @whPackComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is packed.'**
+  String get whPackComplete;
+
+  /// No description provided for @whPackingSlips.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing slips'**
+  String get whPackingSlips;
+
+  /// No description provided for @whPackageLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Package labels'**
+  String get whPackageLabels;
+
+  /// No description provided for @whScanTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or type the tracking number of the carrier.'**
+  String get whScanTracking;
+
+  /// No description provided for @whBeingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 line is still to be picked from a pick list. Its lines cannot change until then.} other{{count} lines are still to be picked from a pick list. The lines cannot change until then.}}'**
+  String whBeingPicked(int count);
+
+  /// No description provided for @whPickSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick order'**
+  String get whPickSequence;
+
+  /// No description provided for @whPickSequenceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick lists follow these numbers from low to high; 0 comes last.'**
+  String get whPickSequenceHelp;
+
+  /// No description provided for @whPickSequenceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of 0 or more.'**
+  String get whPickSequenceInvalid;
+
+  /// No description provided for @whGs1Prefix.
+  ///
+  /// In en, this message translates to:
+  /// **'GS1 company prefix'**
+  String get whGs1Prefix;
+
+  /// No description provided for @whGs1PrefixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'4 to 12 digits, from your GS1 membership. Needed only to make SSCCs for package labels.'**
+  String get whGs1PrefixHelp;
+
+  /// No description provided for @tplDocPackingSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing slip'**
+  String get tplDocPackingSlip;
+
+  /// No description provided for @tplDocPackageLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Package labels'**
+  String get tplDocPackageLabels;
+
+  /// No description provided for @whWrongProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong product: take {product}.'**
+  String whWrongProduct(String product);
 }
 
 class _AppLocalizationsDelegate

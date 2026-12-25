@@ -33,7 +33,7 @@ use crate::settings::load_settings;
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// Order statuses in which goods can be delivered.
-const DELIVERABLE: [&str; 3] = ["confirmed", "ready_for_shipping", "partially_shipped"];
+pub(crate) const DELIVERABLE: [&str; 3] = ["confirmed", "ready_for_shipping", "partially_shipped"];
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct DeliveryShipTo {
@@ -89,29 +89,29 @@ pub struct DeliveryNoteLine {
 }
 
 #[derive(Debug, Clone, FromRow)]
-struct NoteRow {
-    id: Uuid,
-    number: String,
-    order_id: Uuid,
-    order_number: String,
-    order_revision: i32,
-    customer_id: Uuid,
-    customer_name: String,
-    status: String,
-    planned_date: Option<NaiveDate>,
-    ship_to_name: String,
-    ship_to_street: String,
-    ship_to_postal_code: String,
-    ship_to_city: String,
-    ship_to_country_code: String,
-    carrier: String,
-    tracking_number: String,
-    notes: String,
-    planned_on_closure: bool,
-    closure_override_reason: Option<String>,
-    shipped_at: Option<DateTime<Utc>>,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+pub(crate) struct NoteRow {
+    pub(crate) id: Uuid,
+    pub(crate) number: String,
+    pub(crate) order_id: Uuid,
+    pub(crate) order_number: String,
+    pub(crate) order_revision: i32,
+    pub(crate) customer_id: Uuid,
+    pub(crate) customer_name: String,
+    pub(crate) status: String,
+    pub(crate) planned_date: Option<NaiveDate>,
+    pub(crate) ship_to_name: String,
+    pub(crate) ship_to_street: String,
+    pub(crate) ship_to_postal_code: String,
+    pub(crate) ship_to_city: String,
+    pub(crate) ship_to_country_code: String,
+    pub(crate) carrier: String,
+    pub(crate) tracking_number: String,
+    pub(crate) notes: String,
+    pub(crate) planned_on_closure: bool,
+    pub(crate) closure_override_reason: Option<String>,
+    pub(crate) shipped_at: Option<DateTime<Utc>>,
+    pub(crate) created_at: DateTime<Utc>,
+    pub(crate) updated_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -141,6 +141,11 @@ pub struct DeliveryNote {
     pub created_at: DateTime<Utc>,
     /// Send it back as `expected_updated_at` when saving: a note someone else changed meanwhile is refused.
     pub updated_at: DateTime<Utc>,
+    /// Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot
+    /// be changed and the note cannot ship.
+    pub open_picks: i64,
+    /// Packages made for the note. A note with packages ships once everything is packed.
+    pub package_count: i64,
     pub lines: Vec<DeliveryNoteLine>,
 }
 
@@ -361,6 +366,15 @@ pub(crate) async fn load_note(
         .bind(id)
         .fetch_all(&mut *conn)
         .await?;
+    let (open_picks, package_count): (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM delivery.pick_list_lines
+                 WHERE company_id = $1 AND delivery_note_id = $2 AND status = 'open'),
+                (SELECT count(*) FROM delivery.packages WHERE company_id = $1 AND delivery_note_id = $2)",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
     let closure_warning = if row.status == "planned" {
         warning_for(conn, row.customer_id, row.planned_date).await?
     } else {
@@ -392,6 +406,8 @@ pub(crate) async fn load_note(
         shipped_at: row.shipped_at,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        open_picks,
+        package_count,
         lines,
     })
 }
@@ -462,7 +478,7 @@ async fn closure_gate(
 
 /// What is already delivered (shipped notes, and shipments posted outside delivery notes) and
 /// planned (other planned notes) for an order line, in the stock unit.
-async fn booked(
+pub(crate) async fn booked(
     conn: &mut PgConnection,
     company_id: Uuid,
     order_line_id: Uuid,
@@ -484,7 +500,7 @@ async fn booked(
 }
 
 /// What a planned note has reserved at a location and lot for an order line.
-async fn planned_at(
+pub(crate) async fn planned_at(
     conn: &mut PgConnection,
     order_line_id: Uuid,
     location_id: Uuid,
@@ -733,8 +749,63 @@ async fn check_lines(
     Ok(picks)
 }
 
+/// Whether the entered lines are the lines the note has, in the same order: a screen sends all
+/// lines when only the carrier changed.
+async fn same_lines(
+    conn: &mut PgConnection,
+    note_id: Uuid,
+    inputs: &[DeliveryLineInput],
+) -> AppResult<bool> {
+    type Row = (Uuid, Decimal, Uuid, Option<Uuid>, Option<Uuid>);
+    let have: Vec<Row> = sqlx::query_as(
+        "SELECT order_line_id, quantity, location_id, lot_id, serial_unit_id
+         FROM delivery.delivery_note_lines WHERE delivery_note_id = $1 ORDER BY position",
+    )
+    .bind(note_id)
+    .fetch_all(conn)
+    .await?;
+    Ok(have.len() == inputs.len()
+        && have.iter().zip(inputs).all(|(h, l)| {
+            *h == (
+                l.order_line_id,
+                l.quantity,
+                l.location_id,
+                l.lot_id,
+                l.serial_unit_id,
+            )
+        }))
+}
+
+/// Fails while lines of the note are still to be picked on an open pick list.
+async fn refuse_while_picking(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    note: &NoteRow,
+) -> AppResult<()> {
+    let list: Option<String> = sqlx::query_scalar(
+        "SELECT p.number FROM delivery.pick_list_lines l
+         JOIN delivery.pick_lists p ON p.id = l.pick_list_id
+         WHERE l.company_id = $1 AND l.delivery_note_id = $2 AND l.status = 'open'
+         ORDER BY p.number LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(note.id)
+    .fetch_optional(conn)
+    .await?;
+    match list {
+        Some(list) => Err(AppError::ConflictCode(
+            "delivery_note_being_picked",
+            format!(
+                "delivery note {} is still being picked on {list}; finish or close that pick list first",
+                note.number
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Fails unless the order can still be delivered.
-fn check_deliverable(number: &str, status: &str) -> AppResult<()> {
+pub(crate) fn check_deliverable(number: &str, status: &str) -> AppResult<()> {
     if DELIVERABLE.contains(&status) {
         Ok(())
     } else {
@@ -827,6 +898,9 @@ async fn create_note(
 }
 
 /// Changes a planned delivery note: date, carrier, address, notes and lines.
+///
+/// The lines stay as they are while the note is being picked or packed (409,
+/// `delivery_note_being_picked`, `delivery_note_packed`); sending them unchanged is fine.
 #[utoipa::path(put, path = "/deliveries/{id}", tag = "delivery", params(("id" = Uuid, Path)),
     request_body = UpdateDeliveryInput,
     responses((status = 200, body = DeliveryNote), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
@@ -897,7 +971,21 @@ async fn update_note(
         .execute(&mut *tx)
         .await?;
     }
-    if let Some(lines) = &input.lines {
+    let mut lines_replaced = false;
+    if let Some(lines) = &input.lines
+        && !same_lines(&mut tx, id, lines).await?
+    {
+        refuse_while_picking(&mut tx, user.company_id, &note).await?;
+        if crate::packing::has_packages(&mut tx, user.company_id, id).await? {
+            return Err(AppError::ConflictCode(
+                "delivery_note_packed",
+                format!(
+                    "delivery note {} has packages; remove them before changing the lines",
+                    note.number
+                ),
+            ));
+        }
+        lines_replaced = true;
         let picks = check_lines(
             &mut tx,
             user.company_id,
@@ -935,7 +1023,7 @@ async fn update_note(
         "updated",
         serde_json::json!({
             "number": note.number, "order": head.number, "planned_date": input.planned_date,
-            "lines_replaced": input.lines.is_some(), "on_closure": closed, "override_reason": reason,
+            "lines_replaced": lines_replaced, "on_closure": closed, "override_reason": reason,
         }),
     )
     .await?;
@@ -945,7 +1033,11 @@ async fn update_note(
 }
 
 /// Locks a note row.
-async fn lock_note(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<NoteRow> {
+pub(crate) async fn lock_note(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<NoteRow> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{SELECT_NOTE} WHERE n.id = $1 AND n.company_id = $2 FOR UPDATE OF n"
     )))
@@ -1019,6 +1111,8 @@ async fn snapshot_shipment_quantity(
 
 /// Ships a planned delivery note: the goods leave the stock (consuming the reservations of the
 /// order) and the order becomes `partially_shipped`, or `shipped` once everything is delivered.
+/// Refused while lines are still to be picked on a pick list (409, `delivery_note_being_picked`),
+/// and while a note with packages is not packed completely (409, `delivery_note_not_packed`).
 #[utoipa::path(post, path = "/deliveries/{id}/ship", tag = "delivery", params(("id" = Uuid, Path)),
     request_body = ShipDeliveryInput,
     responses((status = 200, body = DeliveryNote), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
@@ -1040,6 +1134,8 @@ async fn ship_note(
     let head = tradocraft_sales::orders::lock_for_delivery(&mut tx, user.company_id, note.order_id)
         .await?;
     check_deliverable(&head.number, &head.status)?;
+    refuse_while_picking(&mut tx, user.company_id, &note).await?;
+    crate::packing::refuse_half_packed(&mut tx, user.company_id, &note).await?;
     let lines: Vec<ShipLine> = sqlx::query_as(
         "SELECT id, position, order_line_id, product_id, quantity, location_id, lot_id, serial_unit_id
          FROM delivery.delivery_note_lines WHERE delivery_note_id = $1 ORDER BY position",

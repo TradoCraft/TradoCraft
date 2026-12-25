@@ -1,5 +1,6 @@
 //! Delivery settings per company: what happens when a delivery is planned on a day the customer is
-//! closed. No row means the defaults (`warn`).
+//! closed, and the GS1 company prefix of the SSCCs on packages. No row means the defaults (`warn`,
+//! no prefix).
 
 use axum::extract::State;
 use axum::Json;
@@ -21,12 +22,18 @@ pub struct DeliverySettings {
     /// warn: the date is saved and the closure is shown as a warning (default) |
     /// override: needs `delivery.override_closure` and a reason | block: always refused
     pub closure_policy: String,
+    /// The GS1 company prefix (4 to 12 digits) that the SSCCs generated for packages start with;
+    /// none when the company has no prefix. When saving: omitted keeps it, blank clears it.
+    #[serde(default)]
+    #[schema(example = "541234567")]
+    pub gs1_company_prefix: Option<String>,
 }
 
 impl Default for DeliverySettings {
     fn default() -> Self {
         DeliverySettings {
             closure_policy: "warn".into(),
+            gs1_company_prefix: None,
         }
     }
 }
@@ -36,13 +43,13 @@ pub async fn load_settings(
     conn: &mut PgConnection,
     company_id: Uuid,
 ) -> AppResult<DeliverySettings> {
-    Ok(
-        sqlx::query_as("SELECT closure_policy FROM delivery.settings WHERE company_id = $1")
-            .bind(company_id)
-            .fetch_optional(conn)
-            .await?
-            .unwrap_or_default(),
+    Ok(sqlx::query_as(
+        "SELECT closure_policy, gs1_company_prefix FROM delivery.settings WHERE company_id = $1",
     )
+    .bind(company_id)
+    .fetch_optional(conn)
+    .await?
+    .unwrap_or_default())
 }
 
 /// The delivery settings of the company.
@@ -72,6 +79,14 @@ async fn put_settings(
             POLICIES.join(", ")
         )));
     }
+    let prefix = input.gs1_company_prefix.as_deref().map(str::trim);
+    if let Some(p) = prefix.filter(|p| !p.is_empty())
+        && (!(4..=12).contains(&p.len()) || !p.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return Err(AppError::Validation(
+            "gs1_company_prefix must be 4 to 12 digits".into(),
+        ));
+    }
     let mut tx = state.db.begin().await?;
     // One update at a time per company, also while no row exists yet, so `before` is never stale.
     sqlx::query(
@@ -81,12 +96,22 @@ async fn put_settings(
     .execute(&mut *tx)
     .await?;
     let before = load_settings(&mut tx, user.company_id).await?;
+    let after = DeliverySettings {
+        closure_policy: input.closure_policy.clone(),
+        gs1_company_prefix: match prefix {
+            None => before.gs1_company_prefix.clone(),
+            Some("") => None,
+            Some(p) => Some(p.to_string()),
+        },
+    };
     sqlx::query(
-        "INSERT INTO delivery.settings (company_id, closure_policy) VALUES ($1, $2)
-         ON CONFLICT (company_id) DO UPDATE SET closure_policy = EXCLUDED.closure_policy, updated_at = now()",
+        "INSERT INTO delivery.settings (company_id, closure_policy, gs1_company_prefix) VALUES ($1, $2, $3)
+         ON CONFLICT (company_id) DO UPDATE SET closure_policy = EXCLUDED.closure_policy,
+             gs1_company_prefix = EXCLUDED.gs1_company_prefix, updated_at = now()",
     )
     .bind(user.company_id)
-    .bind(&input.closure_policy)
+    .bind(&after.closure_policy)
+    .bind(&after.gs1_company_prefix)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -95,11 +120,14 @@ async fn put_settings(
         "delivery_settings",
         user.company_id,
         "settings_updated",
-        serde_json::json!({ "closure_policy": { "from": before.closure_policy, "to": input.closure_policy } }),
+        serde_json::json!({
+            "closure_policy": { "from": before.closure_policy, "to": after.closure_policy },
+            "gs1_company_prefix": { "from": before.gs1_company_prefix, "to": after.gs1_company_prefix },
+        }),
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(input))
+    Ok(Json(after))
 }
 
 /// The settings routes.

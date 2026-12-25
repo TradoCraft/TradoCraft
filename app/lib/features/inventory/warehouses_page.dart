@@ -196,7 +196,25 @@ class _WarehouseCard extends ConsumerWidget {
                 title: Text(
                   loc.name.isEmpty ? loc.code : '${loc.code} · ${loc.name}',
                 ),
-                subtitle: Text('${l.locationBarcode}: ${loc.barcode}'),
+                subtitle: Text(
+                  [
+                    '${l.locationBarcode}: ${loc.barcode}',
+                    if (loc.zone.isNotEmpty) '${l.whZone}: ${loc.zone}',
+                    if (loc.pickSequence > 0)
+                      '${l.whPickSequence}: ${loc.pickSequence}',
+                  ].join(' · '),
+                ),
+                onTap: canAdmin
+                    ? () async {
+                        if (await showDialog<bool>(
+                              context: context,
+                              builder: (_) => _LocationDialog(location: loc),
+                            ) ==
+                            true) {
+                          ref.invalidate(warehousesProvider);
+                        }
+                      }
+                    : null,
                 trailing: canAdmin
                     ? Switch(
                         value: loc.active,
@@ -372,6 +390,121 @@ class _WarehouseDialogState extends ConsumerState<_WarehouseDialog> {
             onPressed: _saving ? null : _save,
             child: Text(l.save),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The name of a location, its zone, and its place in the walk of a pick list (ADR 0144).
+class _LocationDialog extends ConsumerStatefulWidget {
+  const _LocationDialog({required this.location});
+  final Location location;
+
+  @override
+  ConsumerState<_LocationDialog> createState() => _LocationDialogState();
+}
+
+class _LocationDialogState extends ConsumerState<_LocationDialog> {
+  late final _name = TextEditingController(text: widget.location.name);
+  late final _zone = TextEditingController(text: widget.location.zone);
+  late final _sequence = TextEditingController(
+    text: '${widget.location.pickSequence}',
+  );
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _zone.dispose();
+    _sequence.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final sequence = int.tryParse(_sequence.text.trim());
+    if (sequence == null || sequence < 0) {
+      setState(() => _error = context.l10n.whPickSequenceInvalid);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(apiProvider)
+          .inventory
+          .updateLocation(
+            id: widget.location.id,
+            body: LocationInput(
+              code: widget.location.code,
+              name: _name.text.trim(),
+              zone: _zone.text.trim(),
+              pickSequence: sequence,
+            ),
+          );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(e);
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(widget.location.code),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const ValueKey('location-name'),
+                controller: _name,
+                decoration: InputDecoration(labelText: l.name),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('location-zone'),
+                controller: _zone,
+                decoration: InputDecoration(labelText: l.whZone),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('location-sequence'),
+                controller: _sequence,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l.whPickSequence,
+                  helperText: l.whPickSequenceHelp,
+                  helperMaxLines: 2,
+                  errorText: _error,
+                  errorMaxLines: 3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('location-save'),
+          onPressed: _saving ? null : _save,
+          child: Text(l.save),
         ),
       ],
     );

@@ -16009,4 +16009,353 @@ class AppLocalizationsEn extends AppLocalizations {
   String accAssetsMade(String numbers) {
     return 'Added as drafts: $numbers';
   }
+
+  @override
+  String get whPickLists => 'Pick lists';
+
+  @override
+  String get whPickList => 'Pick list';
+
+  @override
+  String get whWavePlan => 'Plan picking';
+
+  @override
+  String get whWaveCreate => 'Make pick lists';
+
+  @override
+  String get whWaveHelp =>
+      'Choose the delivery notes to pick in one walk. Only planned notes with lines that are not on a pick list yet are shown.';
+
+  @override
+  String get whWaveSplit => 'One list per zone';
+
+  @override
+  String get whWaveSplitHelp => 'So several people can pick at the same time';
+
+  @override
+  String whWaveMade(String numbers) {
+    return 'Made: $numbers';
+  }
+
+  @override
+  String get whWaveNothing => 'Nothing to pick.';
+
+  @override
+  String get whWave => 'Wave';
+
+  @override
+  String get whZone => 'Zone';
+
+  @override
+  String get whAllZones => 'All zones';
+
+  @override
+  String get whAllWarehouses => 'All warehouses';
+
+  @override
+  String whPlannedFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String whPlannedTo(String date) {
+    return 'Up to $date';
+  }
+
+  @override
+  String get whLinesToPick => 'To pick';
+
+  @override
+  String get whAssignedTo => 'Picked by';
+
+  @override
+  String get whAnybody => 'Anybody';
+
+  @override
+  String get whMine => 'Assigned to me';
+
+  @override
+  String get whTake => 'I pick this list';
+
+  @override
+  String get whStatusOpen => 'open';
+
+  @override
+  String get whStatusCompleted => 'completed';
+
+  @override
+  String get whProgress => 'Progress';
+
+  @override
+  String get whLinePicked => 'picked';
+
+  @override
+  String whLineShort(String picked, String asked) {
+    return 'short: $picked of $asked picked';
+  }
+
+  @override
+  String get whLineReleased => 'released';
+
+  @override
+  String whScanLocation(String location) {
+    return 'Scan location $location';
+  }
+
+  @override
+  String whScanProduct(String product) {
+    return 'Scan $product';
+  }
+
+  @override
+  String whScanLot(String lot) {
+    return 'Scan lot $lot';
+  }
+
+  @override
+  String get whScanAnyLot => 'Scan the lot';
+
+  @override
+  String get whScanSerial => 'Scan the serial number';
+
+  @override
+  String whWrongLocation(String location) {
+    return 'Wrong place: this pick is at $location.';
+  }
+
+  @override
+  String whLocationFirst(String location) {
+    return 'First scan the location $location.';
+  }
+
+  @override
+  String whWrongLot(String lot) {
+    return 'Wrong lot: take lot $lot.';
+  }
+
+  @override
+  String whWrongSerial(String serial) {
+    return 'Wrong unit: take serial number $serial.';
+  }
+
+  @override
+  String whTooMany(String quantity) {
+    return 'More than asked: only $quantity to pick.';
+  }
+
+  @override
+  String whCounted(String counted, String asked) {
+    return '$counted of $asked scanned';
+  }
+
+  @override
+  String whPickedAll(String quantity) {
+    return '$quantity picked';
+  }
+
+  @override
+  String get whPickLess => 'Less found';
+
+  @override
+  String get whSkip => 'Later';
+
+  @override
+  String get whFoundQuantity => 'How much did you pick?';
+
+  @override
+  String get whShortReason => 'Why is it less?';
+
+  @override
+  String get whReasonNotFound => 'Not there';
+
+  @override
+  String get whReasonTooFew => 'Not enough there';
+
+  @override
+  String get whReasonDamaged => 'Damaged';
+
+  @override
+  String get whReasonOther => 'Other';
+
+  @override
+  String get whShortRest => 'And the rest?';
+
+  @override
+  String get whBackOrder => 'Deliver it later';
+
+  @override
+  String get whBackOrderHelp =>
+      'It stays open on the order for a next delivery.';
+
+  @override
+  String get whReallocate => 'Look for it elsewhere';
+
+  @override
+  String get whReallocateHelp =>
+      'What is in stock at other places is added to this list.';
+
+  @override
+  String whReallocated(String quantity) {
+    return '$quantity found elsewhere and added to the list';
+  }
+
+  @override
+  String get whNothingElsewhere =>
+      'Nothing found elsewhere: it stays open on the order.';
+
+  @override
+  String get whListDone => 'Everything on this list is done.';
+
+  @override
+  String get whListClose => 'Close list';
+
+  @override
+  String get whListCloseConfirm =>
+      'The lines that are not picked yet are released, so that they can go on another list.';
+
+  @override
+  String get whPack => 'Pack';
+
+  @override
+  String get whPackages => 'Packages';
+
+  @override
+  String whPackage(int position) {
+    return 'Package $position';
+  }
+
+  @override
+  String get whNewPackage => 'New package';
+
+  @override
+  String get whPackageType => 'Type';
+
+  @override
+  String get whTypeBox => 'Box';
+
+  @override
+  String get whTypePallet => 'Pallet';
+
+  @override
+  String get whTypeCrate => 'Crate';
+
+  @override
+  String get whTypeEnvelope => 'Envelope';
+
+  @override
+  String get whTypeOther => 'Other';
+
+  @override
+  String get whWeight => 'Weight (kg)';
+
+  @override
+  String get whLength => 'Length (cm)';
+
+  @override
+  String get whWidth => 'Width (cm)';
+
+  @override
+  String get whHeight => 'Height (cm)';
+
+  @override
+  String get whSscc => 'SSCC';
+
+  @override
+  String get whSsccHelp => '18 digits; scan the label or type it. Optional.';
+
+  @override
+  String get whSsccGenerate => 'Make an SSCC';
+
+  @override
+  String get whPackageRemove => 'Remove package';
+
+  @override
+  String get whPackageRemoveConfirm => 'What is in it has to be packed again.';
+
+  @override
+  String get whPackageEmpty => 'Empty';
+
+  @override
+  String get whToPack => 'To pack';
+
+  @override
+  String whPackedOf(String packed, String quantity) {
+    return '$packed of $quantity packed';
+  }
+
+  @override
+  String whPackRest(int position) {
+    return 'Rest in package $position';
+  }
+
+  @override
+  String whPackedInto(String product, int position) {
+    return '$product in package $position';
+  }
+
+  @override
+  String whPackingInto(int position) {
+    return 'Scan into package $position';
+  }
+
+  @override
+  String whPackedAlready(String product) {
+    return '$product is packed completely.';
+  }
+
+  @override
+  String get whStillToPick => 'still to pick';
+
+  @override
+  String get whPackComplete => 'Everything is packed.';
+
+  @override
+  String get whPackingSlips => 'Packing slips';
+
+  @override
+  String get whPackageLabels => 'Package labels';
+
+  @override
+  String get whScanTracking =>
+      'Scan or type the tracking number of the carrier.';
+
+  @override
+  String whBeingPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lines are still to be picked from a pick list. The lines cannot change until then.',
+      one: '1 line is still to be picked from a pick list. Its lines cannot change until then.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whPickSequence => 'Pick order';
+
+  @override
+  String get whPickSequenceHelp =>
+      'Pick lists follow these numbers from low to high; 0 comes last.';
+
+  @override
+  String get whPickSequenceInvalid => 'Enter a whole number of 0 or more.';
+
+  @override
+  String get whGs1Prefix => 'GS1 company prefix';
+
+  @override
+  String get whGs1PrefixHelp =>
+      '4 to 12 digits, from your GS1 membership. Needed only to make SSCCs for package labels.';
+
+  @override
+  String get tplDocPackingSlip => 'Packing slip';
+
+  @override
+  String get tplDocPackageLabels => 'Package labels';
+
+  @override
+  String whWrongProduct(String product) {
+    return 'Wrong product: take $product.';
+  }
 }

@@ -140,6 +140,20 @@ struct Doc {
 const MAX_MODULE_MM: f64 = 0.5;
 const QUIET_ZONE: u32 = 10;
 
+/// The bars and spaces of a Code 128 symbol of `text` (`gs1`: an element string for GS1-128) and
+/// the width of one module in millimetres that makes it fit `page`.
+pub fn symbol(
+    page: &LabelPage,
+    text: &str,
+    gs1: bool,
+) -> Result<(String, f64), code128::Unencodable> {
+    let bars = code128::pattern(&code128::encode(text, gs1)?);
+    let width = page.label_width_mm - 2.0 * page.padding_mm;
+    let module_mm =
+        (width / f64::from(code128::modules(&bars) + 2 * QUIET_ZONE)).min(MAX_MODULE_MM);
+    Ok((bars, module_mm))
+}
+
 /// What a label shows besides its symbol.
 #[derive(Debug, Default)]
 struct Texts {
@@ -159,12 +173,8 @@ fn label(
     gs1: bool,
     human: String,
 ) -> AppResult<Label> {
-    let values = code128::encode(text, gs1)
+    let (bars, module_mm) = symbol(page, text, gs1)
         .map_err(|e| AppError::Validation(format!("{}: {e}", texts.title)))?;
-    let bars = code128::pattern(&values);
-    let width = page.label_width_mm - 2.0 * page.padding_mm;
-    let module_mm =
-        (width / f64::from(code128::modules(&bars) + 2 * QUIET_ZONE)).min(MAX_MODULE_MM);
     Ok(Label {
         kind: kind.to_string(),
         title: texts.title,
