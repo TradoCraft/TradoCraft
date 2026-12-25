@@ -2190,7 +2190,34 @@ void reportTests() {
         'kind': 'cash_flow',
         'lines': [
           line('result', 'Result', 'result_year', ['1300.00']),
-          line('cash_closing', 'Cash at the end', 'cash_closing', ['75.00']),
+          line(
+            'cash_opening',
+            'Cash at the start',
+            'cash_opening',
+            ['65.00'],
+            [
+              {
+                'account_id': 'bank',
+                'code': '1000',
+                'name': 'Bank',
+                'amounts': ['65.00'],
+              },
+            ],
+          ),
+          line(
+            'cash_closing',
+            'Cash at the end',
+            'cash_closing',
+            ['75.00'],
+            [
+              {
+                'account_id': 'bank',
+                'code': '1000',
+                'name': 'Bank',
+                'amounts': ['75.00'],
+              },
+            ],
+          ),
         ],
       },
     });
@@ -2198,6 +2225,7 @@ void reportTests() {
     await tester.tap(find.byKey(const ValueKey('acc-report-cash_flow')));
     await tester.pumpAndSettle();
     expect(find.text('Cash at the end'), findsOneWidget);
+    expect(find.text('1000  Bank'), findsNWidgets(2));
     // The statement starts with the result of the ledger, so it is not repeated below.
     expect(
       find.byKey(const ValueKey('acc-report-ledger-result')),

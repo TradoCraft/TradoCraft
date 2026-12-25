@@ -94,6 +94,7 @@ fn schedule_editor(
     if initial["financial"]["compare"].is_null() {
         initial["financial"]["compare"] = json!("");
     }
+    let saved = initial["financial"].clone();
     let mut sources = vec![("custom", "Saved report"), ("helpdesk", "Helpdesk")];
     if ui::can("accounting.read") || initial["source"] == "financial" {
         sources.push(("financial", "Financial report"));
@@ -231,7 +232,7 @@ fn schedule_editor(
         initial,
         mutation,
         move |mut input, open| {
-            prepare_schedule(&mut input);
+            prepare_schedule(&mut input, &saved);
             mutation.run(
                 move |api| async move {
                     let input: ReportScheduleInput = ui::decode(input)?;
@@ -250,7 +251,9 @@ fn schedule_editor(
     )
 }
 
-fn prepare_schedule(input: &mut Value) {
+/// Leaves out what does not go with the choices. `saved` is the financial part the form was
+/// opened with: its layout belongs to its report.
+fn prepare_schedule(input: &mut Value, saved: &Value) {
     // Only the part of the chosen source is sent.
     for (source, part) in [
         ("custom", "report_id"),
@@ -263,6 +266,26 @@ fn prepare_schedule(input: &mut Value) {
     }
     if let Some(spec) = input["financial"].as_object_mut() {
         spec.retain(|_, value| value != "");
+        // Missing when it was cleared; decoding the form then says so.
+        let report = spec.get("report").cloned().unwrap_or_default();
+        if report != saved["report"] && spec.get("layout_id") == Some(&saved["layout_id"]) {
+            spec.remove("layout_id");
+        }
+        if report != "profit_loss" {
+            spec.remove("dimension_id");
+            spec.remove("analytic_account_id");
+        }
+        if !["profit_loss", "balance_sheet", "cash_flow"]
+            .iter()
+            .any(|r| report == *r)
+        {
+            spec.remove("compare");
+            spec.remove("layout_id");
+            spec.remove("lines_only");
+        }
+    } else if input["format"] == "xlsx" {
+        // Only a financial report can be an Excel file.
+        input["format"] = json!("pdf");
     }
     if input["frequency"] != "weekly" {
         input["weekday"] = Value::Null;
@@ -305,7 +328,7 @@ mod tests {
             "financial": {"report": "vat", "period": "last_period", "compare": "", "layout_id": ""},
             "frequency": "daily", "weekday": 1, "day_of_month": 1,
         });
-        prepare_schedule(&mut input);
+        prepare_schedule(&mut input, &json!({"report": "vat"}));
         assert_eq!(
             input,
             json!({
@@ -314,5 +337,54 @@ mod tests {
                 "frequency": "daily", "weekday": null, "day_of_month": null,
             })
         );
+    }
+
+    #[test]
+    fn choices_that_do_not_go_with_the_new_report_are_left_out() {
+        let spec = json!({
+            "report": "profit_loss", "period": "last_period", "compare": "previous_year",
+            "layout_id": "l", "analytic_account_id": "a", "lines_only": true,
+        });
+        let sent = |report: &str| {
+            let mut input = json!({ "source": "financial", "format": "xlsx", "financial": spec });
+            input["financial"]["report"] = json!(report);
+            prepare_schedule(&mut input, &spec);
+            assert_eq!(input["format"], "xlsx");
+            input["financial"].clone()
+        };
+        assert_eq!(sent("profit_loss"), spec);
+        assert_eq!(
+            sent("cash_flow"),
+            json!({ "report": "cash_flow", "period": "last_period",
+                    "compare": "previous_year", "lines_only": true })
+        );
+        assert_eq!(
+            sent("vat"),
+            json!({ "report": "vat", "period": "last_period" })
+        );
+    }
+
+    #[test]
+    fn another_source_is_not_sent_as_excel() {
+        let mut input = json!({ "source": "helpdesk", "format": "xlsx",
+                                "helpdesk": {"table": "volume"}, "financial": {"report": "vat"} });
+        prepare_schedule(&mut input, &json!({"report": "vat"}));
+        assert_eq!(input["format"], "pdf");
+    }
+
+    #[test]
+    fn a_layout_typed_for_the_new_report_is_kept() {
+        let saved = json!({"report": "profit_loss", "layout_id": "old"});
+        let mut input = json!({ "source": "financial",
+                                "financial": {"report": "balance_sheet", "layout_id": "new"} });
+        prepare_schedule(&mut input, &saved);
+        assert_eq!(input["financial"]["layout_id"], "new");
+    }
+
+    #[test]
+    fn a_cleared_report_is_no_panic() {
+        let mut input = json!({ "source": "financial", "financial": {"period": "last_period"} });
+        prepare_schedule(&mut input, &json!({"report": "vat"}));
+        assert_eq!(input["financial"], json!({"period": "last_period"}));
     }
 }

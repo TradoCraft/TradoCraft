@@ -386,7 +386,11 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
       widget.schedule?.financial?.report ?? FinancialReportName.profitLoss;
   late FinancialReportPeriod _fiscal =
       widget.schedule?.financial?.period ?? FinancialReportPeriod.lastPeriod;
-  late String? _compare = widget.schedule?.financial?.compare;
+  // The API takes an empty comparison as none.
+  late String? _compare = switch (widget.schedule?.financial?.compare) {
+    '' => null,
+    final c => c,
+  };
   late bool _accounts = !(widget.schedule?.financial?.linesOnly ?? false);
   late String _frequency = widget.schedule?.frequency ?? 'weekly';
   late int _weekday = widget.schedule?.weekday ?? 1;

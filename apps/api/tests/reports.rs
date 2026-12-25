@@ -1802,3 +1802,19 @@ async fn summaries_do_not_add_up_different_currencies(db: PgPool) {
         .unwrap();
     assert!(col(&r, 1)[alpha].is_null(), "{r}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_report_on_every_object_can_be_saved(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (_, cat) = get(&app, ADMIN, "/custom-reports/catalog").await;
+    let objects = cat["objects"].as_array().unwrap();
+    assert!(objects.iter().any(|o| o["name"] == "ledger_line"));
+    for o in objects {
+        let mut fields = o["fields"].as_array().unwrap().iter();
+        let field = fields.find(|f| f["count_only"] != true).unwrap();
+        let body = json!({ "name": o["label"], "description": "", "shared": false,
+            "definition": { "object": o["name"], "columns": [{ "field": field["name"] }] } });
+        let (status, r) = post(&app, ADMIN, "/custom-reports", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{}: {r}", o["name"]);
+    }
+}

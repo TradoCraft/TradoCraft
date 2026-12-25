@@ -43148,6 +43148,16 @@
               }
             }
           },
+          "409": {
+            "description": "Too many reports are being sent: code `retry`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {

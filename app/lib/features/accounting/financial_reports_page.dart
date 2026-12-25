@@ -477,8 +477,9 @@ class _StatementTable extends StatelessWidget {
     final whole = statement.columns.last.columnType == 'total'
         ? statement.columns.last
         : statement.columns.first;
-    DataRow account(StatementAccount a, int level) => DataRow(
-      key: ValueKey('acc-report-account-${a.accountId}'),
+    // A cash account is on two lines: that of the start and that of the end.
+    DataRow account(StatementAccount a, int level, String line) => DataRow(
+      key: ValueKey('acc-report-account-$line-${a.accountId}'),
       onSelectChanged: (_) => open(a, whole),
       cells: [
         DataCell(
@@ -536,7 +537,8 @@ class _StatementTable extends StatelessWidget {
                 ],
               ),
               if (accounts)
-                for (final a in line.accounts) account(a, line.level + 1),
+                for (final a in line.accounts)
+                  account(a, line.level + 1, line.code),
             ],
             if (statement.unassigned.isNotEmpty) ...[
               DataRow(
@@ -545,7 +547,7 @@ class _StatementTable extends StatelessWidget {
                   for (final _ in statement.columns) const DataCell(Text('')),
                 ],
               ),
-              for (final a in statement.unassigned) account(a, 1),
+              for (final a in statement.unassigned) account(a, 1, ''),
             ],
             // A cash flow statement starts with it.
             if (statement.kind != 'cash_flow')
