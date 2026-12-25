@@ -12531,7 +12531,187 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutBankDoneBody =>
-      'De mededeling op de factuur komt terug op het afschrift, en zo vinden die twee elkaar. Van Maya\'s eerste e-mail tot het geld op de bank heb je één order helemaal gevolgd.';
+      'De mededeling op de factuur komt terug op het afschrift, en zo vinden die twee elkaar. Van Maya\'s eerste e-mail tot het geld op de bank heb je één order helemaal gevolgd. Hierna: leveranciers betalen.';
+
+  @override
+  String get tutPayingTitle => 'Leveranciers betalen';
+
+  @override
+  String get tutPayingSummary =>
+      'Hoed: boekhouding. Leg de bankrekening van je leverancier vast, laat ze nakijken en bereid een betaalronde voor met de facturen die vervallen.';
+
+  @override
+  String get tutPayingNeedsTitle => 'Eerst hoofdstukken 7 en 16';
+
+  @override
+  String get tutPayingNeedsBody =>
+      'Dit hoofdstuk heeft de goedgekeurde factuur TUT-INV-001 van Voltaic Drives in de boeken nodig, en ze staat er (nog) niet in. Rond eerst hoofdstukken 7 en 16 af.';
+
+  @override
+  String get tutPayingAccountTitle => 'Waar gaat het geld naartoe?';
+
+  @override
+  String get tutPayingAccountBody =>
+      'Je moet Voltaic Drives nog betalen voor de onderdelen. Kies in Financiën Bankrekeningen van leveranciers en druk op Bankrekening toevoegen. Zoek Voltaic, typ de IBAN DE89 3704 0044 0532 0130 00 en bewaar.';
+
+  @override
+  String get tutPayingAccountHint =>
+      'Dit is een voorbeeldnummer. Neem een nieuw rekeningnummer nooit zomaar over uit een e-mail: precies zo werken valse facturen.';
+
+  @override
+  String get tutPayingAloneTitle => 'Met twee, of alleen';
+
+  @override
+  String get tutPayingAloneBody =>
+      'De rekening wacht nu op bevestiging. Normaal doet een collega dat: wie een rekening invoert, kan ze niet zelf bevestigen. Hier ben je alleen. Kies dus Instellingen in Financiën, zet Eén persoon mag alleen betalen aan en bewaar.';
+
+  @override
+  String get tutPayingAloneHint =>
+      'Dit is alleen voor een bedrijf met één persoon in financiën. Zijn jullie met twee, laat het dan uit: het beschermt het bedrijf, en jullie allebei.';
+
+  @override
+  String get tutPayingCheckTitle => 'Bevestig de rekening';
+
+  @override
+  String get tutPayingCheckBody =>
+      'Ga terug naar Bankrekeningen van leveranciers en druk op Bevestigen bij Voltaic Drives. Vergelijk het nummer in je eigen bedrijf eerst met een andere bron, bijvoorbeeld door te bellen naar een telefoonnummer dat je al had.';
+
+  @override
+  String get tutPayingPrepareTitle => 'Bereid de betaalronde voor';
+
+  @override
+  String get tutPayingPrepareBody =>
+      'Kies Betaalrondes en druk op Nieuwe betaalronde. De factuur van Voltaic vervalt 30 dagen na haar datum. Zet Facturen vervallen tegen dus op een dag over meer dan een maand. Druk dan op Voorbereiden.';
+
+  @override
+  String get tutPayingPrepareHint =>
+      'Elke goedgekeurde factuur die tegen die dag vervalt, komt erin, min de creditnota\'s, met één overschrijving per leverancier. De betwiste factuur TUT-INV-002 blijft erbuiten. Geen rekening om van te betalen? Voeg ze eerst toe in hoofdstuk 17.';
+
+  @override
+  String get tutPayingApproveTitle => 'Keur de betaalronde goed';
+
+  @override
+  String get tutPayingApproveBody =>
+      'Bekijk de leverancier, de rekening en het bedrag, en druk op Goedkeuren. Ook dit is normaal het werk van een tweede persoon.';
+
+  @override
+  String get tutPayingFileTitle => 'Het bestand voor de bank';
+
+  @override
+  String get tutPayingFileBody =>
+      'In je eigen bedrijf druk je nu op Bestand maken en laad je dat bestand op bij je bank. Eén bestand betaalt alle leveranciers tegelijk. Dit is een oefenomgeving, en daar weigert TradoCraft het te maken, zodat een oefening nooit bij een bank kan terechtkomen. Druk op Volgende.';
+
+  @override
+  String get tutPayingFileHint =>
+      'Als de bank betaald heeft, staat de betaalronde als één bedrag op je afschrift. Bevestig het, en alle facturen ervan zijn betaald.';
+
+  @override
+  String get tutPayingStateTitle => 'De factuur is in betaling';
+
+  @override
+  String get tutPayingStateBody =>
+      'Kies Inkoopfacturen. Bij TUT-INV-001 staat nu In betaling, dus een tweede betaalronde kan ze niet nog eens betalen. Er staat betaald zodra je de betaling op het bankafschrift bevestigt. Druk op Volgende.';
+
+  @override
+  String get tutPayingDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutPayingDoneBody =>
+      'De ene voert een rekening in, de andere bevestigt ze. De ene bereidt een betaalronde voor, de andere keurt ze goed. Zo betaal je veel facturen tegelijk, en alleen de juiste. Hierna: de cijfers lezen.';
+
+  @override
+  String get tutFiguresTitle => 'De cijfers lezen';
+
+  @override
+  String get tutFiguresSummary =>
+      'Hoed: zaakvoerder. Bekijk wat je verdiend hebt, wat er achter een bedrag zit, wat je bezit en verschuldigd bent, en waar het geld naartoe ging.';
+
+  @override
+  String get tutFiguresNeedsTitle => 'Eerst hoofdstuk 16';
+
+  @override
+  String get tutFiguresNeedsBody =>
+      'Dit hoofdstuk leest de boeken, en er staat (nog) geen klantfactuur in. Rond eerst hoofdstuk 16 af.';
+
+  @override
+  String get tutFiguresProfitTitle => 'Hebben we iets verdiend?';
+
+  @override
+  String get tutFiguresProfitBody =>
+      'Kies in Boekhouding Financiële rapporten. De Resultatenrekening zie je als eerste.';
+
+  @override
+  String get tutFiguresMarginTitle => 'Lees van boven naar beneden';
+
+  @override
+  String get tutFiguresMarginBody =>
+      'De omzet is wat je aan Brightwheel gefactureerd hebt. Daaronder staan de kosten van de transportbanden die het magazijn verlaten hebben. Wat overblijft, is je brutomarge. Druk op Volgende.';
+
+  @override
+  String get tutFiguresMarginHint =>
+      'Lonen, huur en elektriciteit staan nog niet in deze boeken. Daarom ziet het resultaat er zo goed uit.';
+
+  @override
+  String get tutFiguresBehindTitle => 'Wat zit er achter een bedrag?';
+
+  @override
+  String get tutFiguresBehindBody =>
+      'Klik op het bedrag van rekening 5000, Cost of goods sold (de kostprijs van wat verkocht is). Je ziet de boekingen waaruit het bestaat.';
+
+  @override
+  String get tutFiguresBehindHint =>
+      'Dit kan bij elk bedrag van een rekening. Elke boeking leidt naar haar document, dus op een vraag over een cijfer is er altijd een antwoord.';
+
+  @override
+  String get tutFiguresBalanceTitle =>
+      'Wat bezitten we, en wat zijn we verschuldigd?';
+
+  @override
+  String get tutFiguresBalanceBody =>
+      'Ga terug naar Financiële rapporten en kies Balans.';
+
+  @override
+  String get tutFiguresSidesTitle => 'Twee kanten, één totaal';
+
+  @override
+  String get tutFiguresSidesBody =>
+      'Bovenaan staat wat het bedrijf bezit, zoals voorraad en geld op de bank. Daaronder staat waar dat vandaan komt: de winst die je maakte, en wat je Voltaic nog verschuldigd bent. Beide kanten hebben hetzelfde totaal. Druk op Volgende.';
+
+  @override
+  String get tutFiguresSidesHint =>
+      'Voltaic staat er nog, ook al is de factuur in betaling. Dat verdwijnt als de bank echt betaald heeft.';
+
+  @override
+  String get tutFiguresCashTitle => 'Waar ging het geld naartoe?';
+
+  @override
+  String get tutFiguresCashBody =>
+      'Winst is niet hetzelfde als geld op de bank. Kies Kasstroom om het verschil te zien.';
+
+  @override
+  String get tutFiguresMovedTitle => 'Van winst naar geld';
+
+  @override
+  String get tutFiguresMovedBody =>
+      'Het begint met je resultaat en eindigt bij je bankrekening. Voorraad die je kocht, kost geld. Van een factuur die je nog niet betaald hebt, heb je het geld nog. Zo kan een bedrijf winst maken en toch zonder geld vallen. Druk op Volgende.';
+
+  @override
+  String get tutFiguresAgedTitle => 'Wat moeten we betalen, en wanneer?';
+
+  @override
+  String get tutFiguresAgedBody =>
+      'Kies Ouderdomsanalyse en dan Leveranciers. Voltaic Drives staat onder Niet vervallen. Wacht je te lang, dan schuift het bedrag naar de kolommen rechts.';
+
+  @override
+  String get tutFiguresAgedHint =>
+      'Dezelfde lijst voor Klanten toont wie jou nog moet betalen. Selecteer daar een klant om een overzicht te sturen.';
+
+  @override
+  String get tutFiguresDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutFiguresDoneBody =>
+      'De resultatenrekening toont wat je verdiend hebt, de balans waar je staat, en de kasstroom waar het geld naartoe ging. Met PDF of Excel krijg je hetzelfde rapport als bestand, bijvoorbeeld voor je accountant. Van Maya\'s eerste e-mail tot de cijfers van het bedrijf: dit is het hele verhaal.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

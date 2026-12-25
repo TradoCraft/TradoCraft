@@ -12562,7 +12562,187 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutBankDoneBody =>
-      'Die Zahlungsreferenz der Rechnung kommt auf dem Auszug zurück, und so finden die beiden zueinander. Von Mayas erster E-Mail bis zum Geld auf der Bank haben Sie einen Auftrag ganz verfolgt.';
+      'Die Zahlungsreferenz der Rechnung kommt auf dem Auszug zurück, und so finden die beiden zueinander. Von Mayas erster E-Mail bis zum Geld auf der Bank haben Sie einen Auftrag ganz verfolgt. Als Nächstes: Lieferanten bezahlen.';
+
+  @override
+  String get tutPayingTitle => 'Lieferanten bezahlen';
+
+  @override
+  String get tutPayingSummary =>
+      'Hut: Buchhaltung. Erfassen Sie das Bankkonto Ihres Lieferanten, lassen Sie es prüfen und bereiten Sie einen Zahllauf für die fälligen Rechnungen vor.';
+
+  @override
+  String get tutPayingNeedsTitle => 'Zuerst Kapitel 7 und 16';
+
+  @override
+  String get tutPayingNeedsBody =>
+      'Dieses Kapitel braucht die freigegebene Rechnung TUT-INV-001 von Voltaic Drives in den Büchern, und dort ist sie (noch) nicht. Schließen Sie zuerst die Kapitel 7 und 16 ab.';
+
+  @override
+  String get tutPayingAccountTitle => 'Wohin geht das Geld?';
+
+  @override
+  String get tutPayingAccountBody =>
+      'Sie müssen Voltaic Drives noch die Teile bezahlen. Wählen Sie in Finanzen Bankkonten der Lieferanten und drücken Sie Bankkonto hinzufügen. Suchen Sie Voltaic, geben Sie die IBAN DE89 3704 0044 0532 0130 00 ein und speichern Sie.';
+
+  @override
+  String get tutPayingAccountHint =>
+      'Das ist eine Beispielnummer. Übernehmen Sie eine neue Kontonummer nie ungeprüft aus einer E-Mail: Genau so funktionieren gefälschte Rechnungen.';
+
+  @override
+  String get tutPayingAloneTitle => 'Zu zweit oder allein';
+
+  @override
+  String get tutPayingAloneBody =>
+      'Das Konto wartet jetzt auf Bestätigung. Normalerweise macht das jemand anderes im Team: Wer ein Konto erfasst, kann es nicht selbst bestätigen. Hier sind Sie allein. Wählen Sie also in Finanzen Einstellungen, schalten Sie Eine Person darf allein zahlen ein und speichern Sie.';
+
+  @override
+  String get tutPayingAloneHint =>
+      'Das ist nur für ein Unternehmen mit einer einzigen Person in der Buchhaltung. Zu zweit lassen Sie es ausgeschaltet: Es schützt das Unternehmen und Sie beide.';
+
+  @override
+  String get tutPayingCheckTitle => 'Bestätigen Sie das Konto';
+
+  @override
+  String get tutPayingCheckBody =>
+      'Gehen Sie zurück zu Bankkonten der Lieferanten und drücken Sie bei Voltaic Drives Bestätigen. Vergleichen Sie die Nummer im eigenen Unternehmen zuerst mit einer anderen Quelle, zum Beispiel durch einen Anruf unter einer Nummer, die Sie schon hatten.';
+
+  @override
+  String get tutPayingPrepareTitle => 'Bereiten Sie den Zahllauf vor';
+
+  @override
+  String get tutPayingPrepareBody =>
+      'Wählen Sie Zahlläufe und drücken Sie Neuer Zahllauf. Die Rechnung von Voltaic ist 30 Tage nach ihrem Datum fällig. Stellen Sie Rechnungen fällig bis also auf einen Tag in mehr als einem Monat. Drücken Sie dann Vorbereiten.';
+
+  @override
+  String get tutPayingPrepareHint =>
+      'Jede freigegebene Rechnung, die bis zu diesem Tag fällig ist, wird übernommen, abzüglich der Gutschriften, mit einer Überweisung je Lieferant. Die beanstandete Rechnung TUT-INV-002 bleibt draußen. Kein Konto, von dem Sie zahlen können? Legen Sie es zuerst in Kapitel 17 an.';
+
+  @override
+  String get tutPayingApproveTitle => 'Geben Sie den Zahllauf frei';
+
+  @override
+  String get tutPayingApproveBody =>
+      'Sehen Sie sich Lieferant, Konto und Betrag an und drücken Sie Freigeben. Auch das ist normalerweise die Arbeit einer zweiten Person.';
+
+  @override
+  String get tutPayingFileTitle => 'Die Datei für die Bank';
+
+  @override
+  String get tutPayingFileBody =>
+      'Im eigenen Unternehmen drücken Sie jetzt Datei erstellen und laden diese Datei bei Ihrer Bank hoch. Eine Datei bezahlt alle Lieferanten auf einmal. Dies ist eine Übungsumgebung, und dort weigert sich TradoCraft, sie zu erstellen, damit keine Übung je zu einer Bank gelangt. Drücken Sie Weiter.';
+
+  @override
+  String get tutPayingFileHint =>
+      'Wenn die Bank bezahlt hat, steht der Zahllauf als ein Betrag auf Ihrem Auszug. Bestätigen Sie ihn, und alle seine Rechnungen sind bezahlt.';
+
+  @override
+  String get tutPayingStateTitle => 'Die Rechnung ist in Zahlung';
+
+  @override
+  String get tutPayingStateBody =>
+      'Wählen Sie Eingangsrechnungen. Bei TUT-INV-001 steht jetzt In Zahlung, ein zweiter Zahllauf kann sie also nicht noch einmal bezahlen. Bezahlt steht dort, sobald Sie die Zahlung auf dem Kontoauszug bestätigen. Drücken Sie Weiter.';
+
+  @override
+  String get tutPayingDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutPayingDoneBody =>
+      'Eine Person erfasst ein Konto, eine andere bestätigt es. Eine Person bereitet einen Zahllauf vor, eine andere gibt ihn frei. So bezahlen Sie viele Rechnungen auf einmal, und nur die richtigen. Als Nächstes: die Zahlen lesen.';
+
+  @override
+  String get tutFiguresTitle => 'Die Zahlen lesen';
+
+  @override
+  String get tutFiguresSummary =>
+      'Hut: Geschäftsführung. Sehen Sie, was Sie verdient haben, was hinter einem Betrag steckt, was Sie besitzen und schulden und wohin das Geld ging.';
+
+  @override
+  String get tutFiguresNeedsTitle => 'Zuerst Kapitel 16';
+
+  @override
+  String get tutFiguresNeedsBody =>
+      'Dieses Kapitel liest die Bücher, und dort ist (noch) keine Kundenrechnung. Schließen Sie zuerst Kapitel 16 ab.';
+
+  @override
+  String get tutFiguresProfitTitle => 'Haben wir etwas verdient?';
+
+  @override
+  String get tutFiguresProfitBody =>
+      'Wählen Sie in Buchhaltung Finanzberichte. Gewinn und Verlust sehen Sie als Erstes.';
+
+  @override
+  String get tutFiguresMarginTitle => 'Lesen Sie von oben nach unten';
+
+  @override
+  String get tutFiguresMarginBody =>
+      'Die Umsatzerlöse sind, was Sie Brightwheel berechnet haben. Darunter stehen die Kosten der Förderbänder, die das Lager verlassen haben. Was übrig bleibt, ist Ihr Bruttoergebnis. Drücken Sie Weiter.';
+
+  @override
+  String get tutFiguresMarginHint =>
+      'Löhne, Miete und Strom sind noch nicht in diesen Büchern. Deshalb sieht das Ergebnis so gut aus.';
+
+  @override
+  String get tutFiguresBehindTitle => 'Was steckt hinter einem Betrag?';
+
+  @override
+  String get tutFiguresBehindBody =>
+      'Klicken Sie auf den Betrag von Konto 5000, Cost of goods sold (die Kosten der verkauften Waren). Sie sehen die Buchungen, aus denen er besteht.';
+
+  @override
+  String get tutFiguresBehindHint =>
+      'Das geht bei jedem Betrag eines Kontos. Jede Buchung führt zu ihrem Beleg, also gibt es auf eine Frage zu einer Zahl immer eine Antwort.';
+
+  @override
+  String get tutFiguresBalanceTitle =>
+      'Was besitzen wir, und was schulden wir?';
+
+  @override
+  String get tutFiguresBalanceBody =>
+      'Gehen Sie zurück zu Finanzberichte und wählen Sie Bilanz.';
+
+  @override
+  String get tutFiguresSidesTitle => 'Zwei Seiten, eine Summe';
+
+  @override
+  String get tutFiguresSidesBody =>
+      'Oben steht, was das Unternehmen besitzt, etwa Bestand und Geld auf der Bank. Darunter steht, woher das kommt: der Gewinn, den Sie gemacht haben, und was Sie Voltaic noch schulden. Beide Seiten haben dieselbe Summe. Drücken Sie Weiter.';
+
+  @override
+  String get tutFiguresSidesHint =>
+      'Voltaic steht noch da, obwohl die Rechnung in Zahlung ist. Das verschwindet, wenn die Bank wirklich bezahlt hat.';
+
+  @override
+  String get tutFiguresCashTitle => 'Wohin ging das Geld?';
+
+  @override
+  String get tutFiguresCashBody =>
+      'Gewinn ist nicht dasselbe wie Geld auf der Bank. Wählen Sie Kapitalfluss, um den Unterschied zu sehen.';
+
+  @override
+  String get tutFiguresMovedTitle => 'Vom Gewinn zum Geld';
+
+  @override
+  String get tutFiguresMovedBody =>
+      'Er beginnt mit Ihrem Ergebnis und endet bei Ihrem Bankkonto. Gekaufter Bestand kostet Geld. Bei einer Rechnung, die Sie noch nicht bezahlt haben, haben Sie das Geld noch. So kann ein Unternehmen Gewinn machen und trotzdem kein Geld mehr haben. Drücken Sie Weiter.';
+
+  @override
+  String get tutFiguresAgedTitle => 'Was müssen wir bezahlen, und wann?';
+
+  @override
+  String get tutFiguresAgedBody =>
+      'Wählen Sie Altersstruktur und dann Lieferanten. Voltaic Drives steht unter Nicht fällig. Warten Sie zu lange, wandert der Betrag in die Spalten rechts.';
+
+  @override
+  String get tutFiguresAgedHint =>
+      'Dieselbe Liste für Kunden zeigt, wer Ihnen noch Geld schuldet. Wählen Sie dort einen Kunden, um ihm eine Übersicht zu senden.';
+
+  @override
+  String get tutFiguresDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutFiguresDoneBody =>
+      'Gewinn und Verlust zeigt, was Sie verdient haben, die Bilanz, wo Sie stehen, und der Kapitalfluss, wohin das Geld ging. Mit PDF oder Excel bekommen Sie denselben Bericht als Datei, zum Beispiel für Ihre Steuerberatung. Von Mayas erster E-Mail bis zu den Zahlen des Unternehmens: Das ist die ganze Geschichte.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

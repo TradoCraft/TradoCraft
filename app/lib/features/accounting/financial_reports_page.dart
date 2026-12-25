@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/file_export.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 
 /// What a report is asked for; equal choices give the same key.
 typedef ReportQuery = ({
@@ -371,7 +372,10 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
             for (final (id, name) in names)
               ChoiceChip(
                 key: ValueKey('acc-report-$id'),
-                label: Text(name),
+                label: TutorialTarget(
+                  id: 'acc-report-$id',
+                  child: Text(name),
+                ),
                 selected: _report == id,
                 onSelected: (_) => setState(() => _report = id),
               ),

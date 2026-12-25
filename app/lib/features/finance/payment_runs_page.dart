@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/file_export.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 
 /// The statuses of a payment run, in their order.
 const paymentRunStatuses = [
@@ -117,7 +118,7 @@ class _PaymentRunsPageState extends ConsumerState<PaymentRunsPage> {
           child: FilledButton.icon(
             key: const ValueKey('pay-new'),
             icon: const Icon(Icons.add),
-            label: Text(l.payNew),
+            label: TutorialTarget(id: 'pay-new', child: Text(l.payNew)),
             onPressed: _can('payments.write') ? _create : null,
           ),
         ),
@@ -302,7 +303,7 @@ class _NewRunDialogState extends ConsumerState<_NewRunDialog> {
         FilledButton(
           key: const ValueKey('pay-new-save'),
           onPressed: _busy ? null : _save,
-          child: Text(l.payPrepare),
+          child: TutorialTarget(id: 'pay-new-save', child: Text(l.payPrepare)),
         ),
       ],
     );
@@ -432,7 +433,7 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
         FilledButton.icon(
           key: const ValueKey('pay-approve'),
           icon: const Icon(Icons.verified_outlined),
-          label: Text(l.payApprove),
+          label: TutorialTarget(id: 'pay-approve', child: Text(l.payApprove)),
           onPressed: approve
               ? () => _act(() => api.approvePaymentRun(id: run.id))
               : null,

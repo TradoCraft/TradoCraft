@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/file_export.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'revaluation_dialog.dart';
 
 typedef _Side = ({String type, DateTime day});
@@ -72,7 +73,10 @@ class _AgedPageState extends ConsumerState<AgedPage> {
                 ),
                 ButtonSegment(
                   value: 'supplier',
-                  label: Text(l.accOpenSuppliers),
+                  label: TutorialTarget(
+                    id: 'acc-aged-suppliers',
+                    child: Text(l.accOpenSuppliers),
+                  ),
                 ),
               ],
               selected: {_type},

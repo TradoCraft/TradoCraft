@@ -12531,7 +12531,186 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutBankDoneBody =>
-      'La referencia de pago de la factura vuelve en el extracto, y así se encuentran los dos. Desde el primer correo de Maya hasta el dinero en el banco, ha seguido un pedido de principio a fin.';
+      'La referencia de pago de la factura vuelve en el extracto, y así se encuentran los dos. Desde el primer correo de Maya hasta el dinero en el banco, ha seguido un pedido de principio a fin. A continuación: pagar a los proveedores.';
+
+  @override
+  String get tutPayingTitle => 'Pagar a los proveedores';
+
+  @override
+  String get tutPayingSummary =>
+      'Sombrero: contabilidad. Registre la cuenta bancaria de su proveedor, haga que la comprueben y prepare una remesa de pago con las facturas que vencen.';
+
+  @override
+  String get tutPayingNeedsTitle => 'Primero los capítulos 7 y 16';
+
+  @override
+  String get tutPayingNeedsBody =>
+      'Este capítulo necesita la factura aprobada TUT-INV-001 de Voltaic Drives en los libros, y (todavía) no está. Termine antes los capítulos 7 y 16.';
+
+  @override
+  String get tutPayingAccountTitle => '¿Adónde va el dinero?';
+
+  @override
+  String get tutPayingAccountBody =>
+      'Todavía tiene que pagar las piezas a Voltaic Drives. En Finanzas, elija Cuentas bancarias de proveedores y pulse Añadir una cuenta bancaria. Busque Voltaic, escriba el IBAN DE89 3704 0044 0532 0130 00 y guarde.';
+
+  @override
+  String get tutPayingAccountHint =>
+      'Es un número de ejemplo. No copie nunca un número de cuenta nuevo de un correo sin comprobarlo: así funcionan exactamente las facturas falsas.';
+
+  @override
+  String get tutPayingAloneTitle => 'Dos personas, o una';
+
+  @override
+  String get tutPayingAloneBody =>
+      'La cuenta espera ahora una confirmación. Normalmente la hace otra persona: quien introduce una cuenta no puede confirmarla. Aquí solo está usted, así que elija Ajustes en Finanzas, active Una sola persona puede pagar y guarde.';
+
+  @override
+  String get tutPayingAloneHint =>
+      'Es solo para una empresa con una única persona en finanzas. Si son dos, déjelo desactivado: protege a la empresa, y a ambas personas.';
+
+  @override
+  String get tutPayingCheckTitle => 'Confirme la cuenta';
+
+  @override
+  String get tutPayingCheckBody =>
+      'Vuelva a Cuentas bancarias de proveedores y pulse Confirmar en Voltaic Drives. En su empresa, compare antes el número con otra fuente, por ejemplo llamando a un teléfono que ya tenía.';
+
+  @override
+  String get tutPayingPrepareTitle => 'Prepare la remesa de pago';
+
+  @override
+  String get tutPayingPrepareBody =>
+      'Elija Remesas de pago y pulse Nueva remesa de pago. La factura de Voltaic vence 30 días después de su fecha, así que ponga en Facturas vencidas hasta un día dentro de más de un mes. Después pulse Preparar.';
+
+  @override
+  String get tutPayingPrepareHint =>
+      'Se recoge cada factura aprobada que vence hasta ese día, menos los abonos, con una transferencia por proveedor. La factura en disputa TUT-INV-002 queda fuera. ¿No tiene cuenta desde la que pagar? Añádala antes en el capítulo 17.';
+
+  @override
+  String get tutPayingApproveTitle => 'Apruebe la remesa';
+
+  @override
+  String get tutPayingApproveBody =>
+      'Mire el proveedor, la cuenta y el importe, y pulse Aprobar. También esto es normalmente tarea de una segunda persona.';
+
+  @override
+  String get tutPayingFileTitle => 'El fichero para el banco';
+
+  @override
+  String get tutPayingFileBody =>
+      'En su empresa pulsaría ahora Crear el fichero y lo subiría a su banco. Un solo fichero paga a todos los proveedores a la vez. Este es un entorno de prácticas, donde TradoCraft se niega a crearlo, para que ningún ejercicio llegue nunca a un banco. Pulse Siguiente.';
+
+  @override
+  String get tutPayingFileHint =>
+      'Cuando el banco ha pagado, la remesa aparece en su extracto como un solo importe. Confírmelo, y todas sus facturas quedan pagadas.';
+
+  @override
+  String get tutPayingStateTitle => 'La factura está en pago';
+
+  @override
+  String get tutPayingStateBody =>
+      'Elija Facturas de proveedor. TUT-INV-001 dice ahora En pago, así que una segunda remesa no puede pagarla otra vez. Dirá pagada en cuanto usted confirme el pago en el extracto bancario. Pulse Siguiente.';
+
+  @override
+  String get tutPayingDoneTitle => 'Lo que ha aprendido';
+
+  @override
+  String get tutPayingDoneBody =>
+      'Una persona introduce una cuenta y otra la confirma. Una persona prepara una remesa y otra la aprueba. Así se pagan muchas facturas a la vez, y solo las correctas. A continuación: leer las cifras.';
+
+  @override
+  String get tutFiguresTitle => 'Leer las cifras';
+
+  @override
+  String get tutFiguresSummary =>
+      'Sombrero: dirección. Vea lo que ha ganado, qué hay detrás de un importe, lo que tiene y lo que debe, y adónde fue el dinero.';
+
+  @override
+  String get tutFiguresNeedsTitle => 'Primero el capítulo 16';
+
+  @override
+  String get tutFiguresNeedsBody =>
+      'Este capítulo lee los libros, y (todavía) no hay en ellos ninguna factura de cliente. Termine antes el capítulo 16.';
+
+  @override
+  String get tutFiguresProfitTitle => '¿Hemos ganado algo?';
+
+  @override
+  String get tutFiguresProfitBody =>
+      'En Contabilidad, elija Informes financieros. Pérdidas y ganancias es el primero que ve.';
+
+  @override
+  String get tutFiguresMarginTitle => 'Léalo de arriba abajo';
+
+  @override
+  String get tutFiguresMarginBody =>
+      'Los ingresos por ventas son lo que ha facturado a Brightwheel. Debajo están los costes de las cintas transportadoras que salieron del almacén. Lo que queda es su margen bruto. Pulse Siguiente.';
+
+  @override
+  String get tutFiguresMarginHint =>
+      'Los salarios, el alquiler y la electricidad aún no están en estos libros. Por eso el resultado parece tan bueno.';
+
+  @override
+  String get tutFiguresBehindTitle => '¿Qué hay detrás de un importe?';
+
+  @override
+  String get tutFiguresBehindBody =>
+      'Haga clic en el importe de la cuenta 5000, Cost of goods sold (el coste de lo vendido). Verá los asientos que lo componen.';
+
+  @override
+  String get tutFiguresBehindHint =>
+      'Funciona con cada importe de una cuenta. Cada asiento lleva a su documento, así que una pregunta sobre una cifra siempre tiene respuesta.';
+
+  @override
+  String get tutFiguresBalanceTitle => '¿Qué tenemos y qué debemos?';
+
+  @override
+  String get tutFiguresBalanceBody =>
+      'Vuelva a Informes financieros y elija Balance de situación.';
+
+  @override
+  String get tutFiguresSidesTitle => 'Dos lados, un total';
+
+  @override
+  String get tutFiguresSidesBody =>
+      'Arriba está lo que tiene la empresa, como las existencias y el dinero en el banco. Debajo, de dónde salió: el beneficio obtenido y lo que aún debe a Voltaic. Los dos lados tienen el mismo total. Pulse Siguiente.';
+
+  @override
+  String get tutFiguresSidesHint =>
+      'Voltaic sigue ahí aunque la factura esté en pago. Desaparece cuando el banco ha pagado de verdad.';
+
+  @override
+  String get tutFiguresCashTitle => '¿Adónde fue el dinero?';
+
+  @override
+  String get tutFiguresCashBody =>
+      'Un beneficio no es lo mismo que dinero en el banco. Elija Flujo de efectivo para ver la diferencia.';
+
+  @override
+  String get tutFiguresMovedTitle => 'Del beneficio al dinero';
+
+  @override
+  String get tutFiguresMovedBody =>
+      'Empieza por su resultado y termina en su cuenta bancaria. Las existencias compradas cuestan dinero. Una factura que aún no ha pagado le deja más. Así, una empresa puede tener beneficios y quedarse sin dinero. Pulse Siguiente.';
+
+  @override
+  String get tutFiguresAgedTitle => '¿Qué debemos pagar, y cuándo?';
+
+  @override
+  String get tutFiguresAgedBody =>
+      'Elija Saldos por antigüedad y después Proveedores. Voltaic Drives está en No vencido. Si espera demasiado, el importe pasa a las columnas de la derecha.';
+
+  @override
+  String get tutFiguresAgedHint =>
+      'La misma lista para Clientes muestra quién le debe dinero todavía. Seleccione allí un cliente para enviarle un estado de cuenta.';
+
+  @override
+  String get tutFiguresDoneTitle => 'Lo que ha aprendido';
+
+  @override
+  String get tutFiguresDoneBody =>
+      'Pérdidas y ganancias muestra lo que ha ganado, el balance dónde está y el flujo de efectivo adónde fue el dinero. Con PDF o Excel obtiene el mismo informe como fichero, por ejemplo para su asesoría. Desde el primer correo de Maya hasta las cifras de la empresa: esta es la historia completa.';
 
   @override
   String get cbAddLine => 'Añadir línea';

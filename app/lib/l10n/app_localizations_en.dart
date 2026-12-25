@@ -12468,7 +12468,186 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutBankDoneBody =>
-      'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way.';
+      'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way. Next: paying suppliers.';
+
+  @override
+  String get tutPayingTitle => 'Paying suppliers';
+
+  @override
+  String get tutPayingSummary =>
+      'Hat: accountant. Record your supplier\'s bank account, have it checked, and prepare a payment run for the invoices that are due.';
+
+  @override
+  String get tutPayingNeedsTitle => 'Chapters 7 and 16 first';
+
+  @override
+  String get tutPayingNeedsBody =>
+      'This chapter needs the approved invoice TUT-INV-001 of Voltaic Drives in the books, and it is not there (yet). Finish chapters 7 and 16 first.';
+
+  @override
+  String get tutPayingAccountTitle => 'Where does the money go?';
+
+  @override
+  String get tutPayingAccountBody =>
+      'You still have to pay Voltaic Drives for the parts. In Finance, choose Supplier bank accounts and press Add a bank account. Search for Voltaic, type the IBAN DE89 3704 0044 0532 0130 00 and save.';
+
+  @override
+  String get tutPayingAccountHint =>
+      'This is an example number. Never copy a new account number from an e-mail without checking it: false invoices work exactly that way.';
+
+  @override
+  String get tutPayingAloneTitle => 'Two people, or one';
+
+  @override
+  String get tutPayingAloneBody =>
+      'The account now waits for confirmation. Normally a colleague does that: whoever enters an account cannot confirm it. You are alone here, so choose Settings in Finance, switch on One person may pay alone, and save.';
+
+  @override
+  String get tutPayingAloneHint =>
+      'This is only for a company with one person in finance. With two people, leave it off: it protects the company, and both of you.';
+
+  @override
+  String get tutPayingCheckTitle => 'Confirm the account';
+
+  @override
+  String get tutPayingCheckBody =>
+      'Go back to Supplier bank accounts and press Confirm at Voltaic Drives. In your own company, compare the number with another source first, for example by calling a phone number you already had.';
+
+  @override
+  String get tutPayingPrepareTitle => 'Prepare the payment run';
+
+  @override
+  String get tutPayingPrepareBody =>
+      'Choose Payment runs and press New payment run. The invoice of Voltaic is due 30 days after its date, so change Invoices due by to a day more than a month from now. Then press Prepare.';
+
+  @override
+  String get tutPayingPrepareHint =>
+      'Every approved invoice that is due by that day is collected, less credit notes, in one transfer per supplier. The disputed invoice TUT-INV-002 stays out. No bank account to pay from? Add it first in chapter 17.';
+
+  @override
+  String get tutPayingApproveTitle => 'Approve the run';
+
+  @override
+  String get tutPayingApproveBody =>
+      'Look at the supplier, the account and the amount, and press Approve. This too is normally the work of a second person.';
+
+  @override
+  String get tutPayingFileTitle => 'The file for the bank';
+
+  @override
+  String get tutPayingFileBody =>
+      'In your own company you now press Make the file, and you upload that file to your bank. One file pays all suppliers at once. This is a practice environment, where TradoCraft refuses to make it, so that no exercise can ever reach a bank. Press Next.';
+
+  @override
+  String get tutPayingFileHint =>
+      'When the bank has paid, the run is on your statement as one amount. Confirm it, and all its invoices are paid.';
+
+  @override
+  String get tutPayingStateTitle => 'The invoice is in payment';
+
+  @override
+  String get tutPayingStateBody =>
+      'Choose Supplier invoices. TUT-INV-001 now says In payment, so a second run cannot pay it again. It says paid once you confirm the payment on the bank statement. Press Next.';
+
+  @override
+  String get tutPayingDoneTitle => 'What you learned';
+
+  @override
+  String get tutPayingDoneBody =>
+      'One person enters an account and another confirms it. One person prepares a run and another approves it. That is how you pay many invoices at once, and only the right ones. Next: reading the figures.';
+
+  @override
+  String get tutFiguresTitle => 'Reading the figures';
+
+  @override
+  String get tutFiguresSummary =>
+      'Hat: owner. See what you earned, what is behind an amount, what you own and owe, and where the money went.';
+
+  @override
+  String get tutFiguresNeedsTitle => 'Chapter 16 first';
+
+  @override
+  String get tutFiguresNeedsBody =>
+      'This chapter reads the books, and there is no customer invoice in them (yet). Finish chapter 16 first.';
+
+  @override
+  String get tutFiguresProfitTitle => 'Did we earn anything?';
+
+  @override
+  String get tutFiguresProfitBody =>
+      'In Accounting, choose Financial reports. Profit and loss is the first one you see.';
+
+  @override
+  String get tutFiguresMarginTitle => 'Read it from top to bottom';
+
+  @override
+  String get tutFiguresMarginBody =>
+      'Revenue is what you invoiced to Brightwheel. Below it are the costs of the conveyors that left the warehouse. What is left is your gross margin. Press Next.';
+
+  @override
+  String get tutFiguresMarginHint =>
+      'Wages, rent and electricity are not in these books yet. That is why the result looks so good.';
+
+  @override
+  String get tutFiguresBehindTitle => 'What is behind an amount?';
+
+  @override
+  String get tutFiguresBehindBody =>
+      'Click the amount of account 5000, Cost of goods sold. You see the entries it is made of.';
+
+  @override
+  String get tutFiguresBehindHint =>
+      'This works for every amount of an account. Every entry leads to its document, so a question about a figure always has an answer.';
+
+  @override
+  String get tutFiguresBalanceTitle => 'What do we own and owe?';
+
+  @override
+  String get tutFiguresBalanceBody =>
+      'Go back to Financial reports and choose Balance sheet.';
+
+  @override
+  String get tutFiguresSidesTitle => 'Two sides, one total';
+
+  @override
+  String get tutFiguresSidesBody =>
+      'On top is what the company owns, such as stock and money in the bank. Below is where that came from: the profit you made, and what you still owe Voltaic. Both sides have the same total. Press Next.';
+
+  @override
+  String get tutFiguresSidesHint =>
+      'Voltaic is still there although the invoice is in payment. It goes when the bank has really paid.';
+
+  @override
+  String get tutFiguresCashTitle => 'Where did the money go?';
+
+  @override
+  String get tutFiguresCashBody =>
+      'Profit is not the same as money in the bank. Choose Cash flow to see the difference.';
+
+  @override
+  String get tutFiguresMovedTitle => 'From profit to cash';
+
+  @override
+  String get tutFiguresMovedBody =>
+      'It starts with your result and ends with your bank account. Stock that you bought takes money. An invoice that you have not paid yet leaves you with more of it. So a company can make a profit and still run out of money. Press Next.';
+
+  @override
+  String get tutFiguresAgedTitle => 'What must we pay, and when?';
+
+  @override
+  String get tutFiguresAgedBody =>
+      'Choose Aged balances, and then Suppliers. Voltaic Drives is under Not due. If you wait too long, the amount moves to the columns on the right.';
+
+  @override
+  String get tutFiguresAgedHint =>
+      'The same list for Customers shows who still has to pay you. Select a customer there to send a statement.';
+
+  @override
+  String get tutFiguresDoneTitle => 'What you learned';
+
+  @override
+  String get tutFiguresDoneBody =>
+      'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story.';
 
   @override
   String get cbAddLine => 'Add line';

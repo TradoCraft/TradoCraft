@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 
 /// The suppliers' bank accounts; with [unconfirmed] only those that wait for a second person.
 final supplierBankAccountsProvider = FutureProvider.autoDispose
@@ -144,7 +145,7 @@ class _SupplierBankAccountsPageState
             FilledButton.icon(
               key: const ValueKey('sba-add'),
               icon: const Icon(Icons.add),
-              label: Text(l.sbaAdd),
+              label: TutorialTarget(id: 'sba-add', child: Text(l.sbaAdd)),
               onPressed: write ? _add : null,
             ),
             FilterChip(
@@ -202,7 +203,10 @@ class _SupplierBankAccountsPageState
                               TextButton(
                                 key: ValueKey('sba-confirm-${a.supplierId}'),
                                 onPressed: () => _confirm(a),
-                                child: Text(l.sbaConfirm),
+                                child: TutorialTarget(
+                                  id: 'sba-confirm',
+                                  child: Text(l.sbaConfirm),
+                                ),
                               ),
                             if (write)
                               IconButton(
@@ -368,7 +372,7 @@ class _SupplierAccountDialogState
         FilledButton(
           key: const ValueKey('sba-save'),
           onPressed: _busy ? null : _save,
-          child: Text(l.save),
+          child: TutorialTarget(id: 'sba-save', child: Text(l.save)),
         ),
       ],
     );

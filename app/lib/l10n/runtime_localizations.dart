@@ -11376,6 +11376,156 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutBankDoneBody => _m('tutBankDoneBody', const {}) ?? this.base.tutBankDoneBody;
 
   @override
+  String get tutPayingTitle => _m('tutPayingTitle', const {}) ?? this.base.tutPayingTitle;
+
+  @override
+  String get tutPayingSummary => _m('tutPayingSummary', const {}) ?? this.base.tutPayingSummary;
+
+  @override
+  String get tutPayingNeedsTitle => _m('tutPayingNeedsTitle', const {}) ?? this.base.tutPayingNeedsTitle;
+
+  @override
+  String get tutPayingNeedsBody => _m('tutPayingNeedsBody', const {}) ?? this.base.tutPayingNeedsBody;
+
+  @override
+  String get tutPayingAccountTitle => _m('tutPayingAccountTitle', const {}) ?? this.base.tutPayingAccountTitle;
+
+  @override
+  String get tutPayingAccountBody => _m('tutPayingAccountBody', const {}) ?? this.base.tutPayingAccountBody;
+
+  @override
+  String get tutPayingAccountHint => _m('tutPayingAccountHint', const {}) ?? this.base.tutPayingAccountHint;
+
+  @override
+  String get tutPayingAloneTitle => _m('tutPayingAloneTitle', const {}) ?? this.base.tutPayingAloneTitle;
+
+  @override
+  String get tutPayingAloneBody => _m('tutPayingAloneBody', const {}) ?? this.base.tutPayingAloneBody;
+
+  @override
+  String get tutPayingAloneHint => _m('tutPayingAloneHint', const {}) ?? this.base.tutPayingAloneHint;
+
+  @override
+  String get tutPayingCheckTitle => _m('tutPayingCheckTitle', const {}) ?? this.base.tutPayingCheckTitle;
+
+  @override
+  String get tutPayingCheckBody => _m('tutPayingCheckBody', const {}) ?? this.base.tutPayingCheckBody;
+
+  @override
+  String get tutPayingPrepareTitle => _m('tutPayingPrepareTitle', const {}) ?? this.base.tutPayingPrepareTitle;
+
+  @override
+  String get tutPayingPrepareBody => _m('tutPayingPrepareBody', const {}) ?? this.base.tutPayingPrepareBody;
+
+  @override
+  String get tutPayingPrepareHint => _m('tutPayingPrepareHint', const {}) ?? this.base.tutPayingPrepareHint;
+
+  @override
+  String get tutPayingApproveTitle => _m('tutPayingApproveTitle', const {}) ?? this.base.tutPayingApproveTitle;
+
+  @override
+  String get tutPayingApproveBody => _m('tutPayingApproveBody', const {}) ?? this.base.tutPayingApproveBody;
+
+  @override
+  String get tutPayingFileTitle => _m('tutPayingFileTitle', const {}) ?? this.base.tutPayingFileTitle;
+
+  @override
+  String get tutPayingFileBody => _m('tutPayingFileBody', const {}) ?? this.base.tutPayingFileBody;
+
+  @override
+  String get tutPayingFileHint => _m('tutPayingFileHint', const {}) ?? this.base.tutPayingFileHint;
+
+  @override
+  String get tutPayingStateTitle => _m('tutPayingStateTitle', const {}) ?? this.base.tutPayingStateTitle;
+
+  @override
+  String get tutPayingStateBody => _m('tutPayingStateBody', const {}) ?? this.base.tutPayingStateBody;
+
+  @override
+  String get tutPayingDoneTitle => _m('tutPayingDoneTitle', const {}) ?? this.base.tutPayingDoneTitle;
+
+  @override
+  String get tutPayingDoneBody => _m('tutPayingDoneBody', const {}) ?? this.base.tutPayingDoneBody;
+
+  @override
+  String get tutFiguresTitle => _m('tutFiguresTitle', const {}) ?? this.base.tutFiguresTitle;
+
+  @override
+  String get tutFiguresSummary => _m('tutFiguresSummary', const {}) ?? this.base.tutFiguresSummary;
+
+  @override
+  String get tutFiguresNeedsTitle => _m('tutFiguresNeedsTitle', const {}) ?? this.base.tutFiguresNeedsTitle;
+
+  @override
+  String get tutFiguresNeedsBody => _m('tutFiguresNeedsBody', const {}) ?? this.base.tutFiguresNeedsBody;
+
+  @override
+  String get tutFiguresProfitTitle => _m('tutFiguresProfitTitle', const {}) ?? this.base.tutFiguresProfitTitle;
+
+  @override
+  String get tutFiguresProfitBody => _m('tutFiguresProfitBody', const {}) ?? this.base.tutFiguresProfitBody;
+
+  @override
+  String get tutFiguresMarginTitle => _m('tutFiguresMarginTitle', const {}) ?? this.base.tutFiguresMarginTitle;
+
+  @override
+  String get tutFiguresMarginBody => _m('tutFiguresMarginBody', const {}) ?? this.base.tutFiguresMarginBody;
+
+  @override
+  String get tutFiguresMarginHint => _m('tutFiguresMarginHint', const {}) ?? this.base.tutFiguresMarginHint;
+
+  @override
+  String get tutFiguresBehindTitle => _m('tutFiguresBehindTitle', const {}) ?? this.base.tutFiguresBehindTitle;
+
+  @override
+  String get tutFiguresBehindBody => _m('tutFiguresBehindBody', const {}) ?? this.base.tutFiguresBehindBody;
+
+  @override
+  String get tutFiguresBehindHint => _m('tutFiguresBehindHint', const {}) ?? this.base.tutFiguresBehindHint;
+
+  @override
+  String get tutFiguresBalanceTitle => _m('tutFiguresBalanceTitle', const {}) ?? this.base.tutFiguresBalanceTitle;
+
+  @override
+  String get tutFiguresBalanceBody => _m('tutFiguresBalanceBody', const {}) ?? this.base.tutFiguresBalanceBody;
+
+  @override
+  String get tutFiguresSidesTitle => _m('tutFiguresSidesTitle', const {}) ?? this.base.tutFiguresSidesTitle;
+
+  @override
+  String get tutFiguresSidesBody => _m('tutFiguresSidesBody', const {}) ?? this.base.tutFiguresSidesBody;
+
+  @override
+  String get tutFiguresSidesHint => _m('tutFiguresSidesHint', const {}) ?? this.base.tutFiguresSidesHint;
+
+  @override
+  String get tutFiguresCashTitle => _m('tutFiguresCashTitle', const {}) ?? this.base.tutFiguresCashTitle;
+
+  @override
+  String get tutFiguresCashBody => _m('tutFiguresCashBody', const {}) ?? this.base.tutFiguresCashBody;
+
+  @override
+  String get tutFiguresMovedTitle => _m('tutFiguresMovedTitle', const {}) ?? this.base.tutFiguresMovedTitle;
+
+  @override
+  String get tutFiguresMovedBody => _m('tutFiguresMovedBody', const {}) ?? this.base.tutFiguresMovedBody;
+
+  @override
+  String get tutFiguresAgedTitle => _m('tutFiguresAgedTitle', const {}) ?? this.base.tutFiguresAgedTitle;
+
+  @override
+  String get tutFiguresAgedBody => _m('tutFiguresAgedBody', const {}) ?? this.base.tutFiguresAgedBody;
+
+  @override
+  String get tutFiguresAgedHint => _m('tutFiguresAgedHint', const {}) ?? this.base.tutFiguresAgedHint;
+
+  @override
+  String get tutFiguresDoneTitle => _m('tutFiguresDoneTitle', const {}) ?? this.base.tutFiguresDoneTitle;
+
+  @override
+  String get tutFiguresDoneBody => _m('tutFiguresDoneBody', const {}) ?? this.base.tutFiguresDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -18779,6 +18929,56 @@ const runtimeMessageKeys = <String>[
   'tutBankPaidBody',
   'tutBankDoneTitle',
   'tutBankDoneBody',
+  'tutPayingTitle',
+  'tutPayingSummary',
+  'tutPayingNeedsTitle',
+  'tutPayingNeedsBody',
+  'tutPayingAccountTitle',
+  'tutPayingAccountBody',
+  'tutPayingAccountHint',
+  'tutPayingAloneTitle',
+  'tutPayingAloneBody',
+  'tutPayingAloneHint',
+  'tutPayingCheckTitle',
+  'tutPayingCheckBody',
+  'tutPayingPrepareTitle',
+  'tutPayingPrepareBody',
+  'tutPayingPrepareHint',
+  'tutPayingApproveTitle',
+  'tutPayingApproveBody',
+  'tutPayingFileTitle',
+  'tutPayingFileBody',
+  'tutPayingFileHint',
+  'tutPayingStateTitle',
+  'tutPayingStateBody',
+  'tutPayingDoneTitle',
+  'tutPayingDoneBody',
+  'tutFiguresTitle',
+  'tutFiguresSummary',
+  'tutFiguresNeedsTitle',
+  'tutFiguresNeedsBody',
+  'tutFiguresProfitTitle',
+  'tutFiguresProfitBody',
+  'tutFiguresMarginTitle',
+  'tutFiguresMarginBody',
+  'tutFiguresMarginHint',
+  'tutFiguresBehindTitle',
+  'tutFiguresBehindBody',
+  'tutFiguresBehindHint',
+  'tutFiguresBalanceTitle',
+  'tutFiguresBalanceBody',
+  'tutFiguresSidesTitle',
+  'tutFiguresSidesBody',
+  'tutFiguresSidesHint',
+  'tutFiguresCashTitle',
+  'tutFiguresCashBody',
+  'tutFiguresMovedTitle',
+  'tutFiguresMovedBody',
+  'tutFiguresAgedTitle',
+  'tutFiguresAgedBody',
+  'tutFiguresAgedHint',
+  'tutFiguresDoneTitle',
+  'tutFiguresDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',
