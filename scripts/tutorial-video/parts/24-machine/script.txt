@@ -1,0 +1,9 @@
+hook | You buy a machine for twelve thousand euros, and use it for five years. In part twenty-four, you make it a fixed asset, so that every month pays its own part.
+category | First, say what kind of thing it is. In Accounting, open Fixed assets, and add the category Machines. It gets its accounts, and a useful life of sixty months.
+invoice | Then register the invoice of Ironbridge. Type its number, and add one line: an assembly machine, one piece, for twelve thousand euros. There is no purchase order, because this machine is not for sale.
+approve | So the match fails. But this time you know that the invoice is right. Approve it, and give a reason.
+create | Now the whole amount is a cost of this month. Press Create asset on the line, and choose Machines.
+activate | Check it, and activate it. The twelve thousand moves from your costs to what the company owns. And here is the plan: two hundred euros a month.
+month | Back in Fixed assets, press Depreciation. Choose this month, and post it. TradoCraft can also do this by itself, every month.
+read | In profit and loss, the machine now costs two hundred euros, instead of twelve thousand. The rest is on the balance sheet.
+close | From the first e-mail of a new customer, to a machine of your own. You have now seen the whole company at work. Enjoy TradoCraft.

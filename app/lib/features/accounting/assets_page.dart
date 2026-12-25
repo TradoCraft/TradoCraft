@@ -7,6 +7,7 @@ import '../../framework/search/filter_model.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 import 'asset_categories_dialog.dart';
 import 'asset_form.dart';
@@ -66,15 +67,21 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton(
-                key: const ValueKey('acc-asset-depreciation'),
-                onPressed: () => _open(const DepreciationDialog()),
-                child: Text(l.accDepreciation),
+              TutorialTarget(
+                id: 'acc-asset-depreciation',
+                child: OutlinedButton(
+                  key: const ValueKey('acc-asset-depreciation'),
+                  onPressed: () => _open(const DepreciationDialog()),
+                  child: Text(l.accDepreciation),
+                ),
               ),
-              OutlinedButton(
-                key: const ValueKey('acc-asset-categories'),
-                onPressed: () => _open(const AssetCategoriesDialog()),
-                child: Text(l.accAssetCategories),
+              TutorialTarget(
+                id: 'acc-asset-categories',
+                child: OutlinedButton(
+                  key: const ValueKey('acc-asset-categories'),
+                  onPressed: () => _open(const AssetCategoriesDialog()),
+                  child: Text(l.accAssetCategories),
+                ),
               ),
             ],
           ),

@@ -6,6 +6,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../accounting/accounting_repository.dart';
+import '../tutorial/targets.dart';
 
 /// Makes draft fixed assets of a line of a supplier invoice (ADR 0143). Returns them.
 class InvoiceAssetDialog extends ConsumerStatefulWidget {
@@ -109,10 +110,13 @@ class _InvoiceAssetDialogState extends ConsumerState<InvoiceAssetDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('inv-asset-create'),
-          onPressed: _busy || _category == null ? null : _create,
-          child: Text(l.accAssetFromLine),
+        TutorialTarget(
+          id: 'inv-asset-create',
+          child: FilledButton(
+            key: const ValueKey('inv-asset-create'),
+            onPressed: _busy || _category == null ? null : _create,
+            child: Text(l.accAssetFromLine),
+          ),
         ),
       ],
     );

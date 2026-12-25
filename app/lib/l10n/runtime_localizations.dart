@@ -11829,6 +11829,99 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutOffersDoneBody => _m('tutOffersDoneBody', const {}) ?? this.base.tutOffersDoneBody;
 
   @override
+  String get tutAssetsTitle => _m('tutAssetsTitle', const {}) ?? this.base.tutAssetsTitle;
+
+  @override
+  String get tutAssetsSummary => _m('tutAssetsSummary', const {}) ?? this.base.tutAssetsSummary;
+
+  @override
+  String get tutAssetsNeedsTitle => _m('tutAssetsNeedsTitle', const {}) ?? this.base.tutAssetsNeedsTitle;
+
+  @override
+  String get tutAssetsNeedsBody => _m('tutAssetsNeedsBody', const {}) ?? this.base.tutAssetsNeedsBody;
+
+  @override
+  String get tutAssetsCategoryTitle => _m('tutAssetsCategoryTitle', const {}) ?? this.base.tutAssetsCategoryTitle;
+
+  @override
+  String get tutAssetsCategoryBody => _m('tutAssetsCategoryBody', const {}) ?? this.base.tutAssetsCategoryBody;
+
+  @override
+  String get tutAssetsCategoryHint => _m('tutAssetsCategoryHint', const {}) ?? this.base.tutAssetsCategoryHint;
+
+  @override
+  String get tutAssetsInvoiceTitle => _m('tutAssetsInvoiceTitle', const {}) ?? this.base.tutAssetsInvoiceTitle;
+
+  @override
+  String get tutAssetsInvoiceBody => _m('tutAssetsInvoiceBody', const {}) ?? this.base.tutAssetsInvoiceBody;
+
+  @override
+  String get tutAssetsInvoiceHint => _m('tutAssetsInvoiceHint', const {}) ?? this.base.tutAssetsInvoiceHint;
+
+  @override
+  String get tutAssetsApproveTitle => _m('tutAssetsApproveTitle', const {}) ?? this.base.tutAssetsApproveTitle;
+
+  @override
+  String get tutAssetsApproveBody => _m('tutAssetsApproveBody', const {}) ?? this.base.tutAssetsApproveBody;
+
+  @override
+  String get tutAssetsApproveHint => _m('tutAssetsApproveHint', const {}) ?? this.base.tutAssetsApproveHint;
+
+  @override
+  String get tutAssetsCreateTitle => _m('tutAssetsCreateTitle', const {}) ?? this.base.tutAssetsCreateTitle;
+
+  @override
+  String get tutAssetsCreateBody => _m('tutAssetsCreateBody', const {}) ?? this.base.tutAssetsCreateBody;
+
+  @override
+  String get tutAssetsCreateHint => _m('tutAssetsCreateHint', const {}) ?? this.base.tutAssetsCreateHint;
+
+  @override
+  String get tutAssetsActivateTitle => _m('tutAssetsActivateTitle', const {}) ?? this.base.tutAssetsActivateTitle;
+
+  @override
+  String get tutAssetsActivateBody => _m('tutAssetsActivateBody', const {}) ?? this.base.tutAssetsActivateBody;
+
+  @override
+  String get tutAssetsPlanTitle => _m('tutAssetsPlanTitle', const {}) ?? this.base.tutAssetsPlanTitle;
+
+  @override
+  String get tutAssetsPlanBody => _m('tutAssetsPlanBody', const {}) ?? this.base.tutAssetsPlanBody;
+
+  @override
+  String get tutAssetsPlanHint => _m('tutAssetsPlanHint', const {}) ?? this.base.tutAssetsPlanHint;
+
+  @override
+  String get tutAssetsMonthTitle => _m('tutAssetsMonthTitle', const {}) ?? this.base.tutAssetsMonthTitle;
+
+  @override
+  String get tutAssetsMonthBody => _m('tutAssetsMonthBody', const {}) ?? this.base.tutAssetsMonthBody;
+
+  @override
+  String get tutAssetsMonthHint => _m('tutAssetsMonthHint', const {}) ?? this.base.tutAssetsMonthHint;
+
+  @override
+  String get tutAssetsProfitTitle => _m('tutAssetsProfitTitle', const {}) ?? this.base.tutAssetsProfitTitle;
+
+  @override
+  String get tutAssetsProfitBody => _m('tutAssetsProfitBody', const {}) ?? this.base.tutAssetsProfitBody;
+
+  @override
+  String get tutAssetsReadTitle => _m('tutAssetsReadTitle', const {}) ?? this.base.tutAssetsReadTitle;
+
+  @override
+  String get tutAssetsReadBody => _m('tutAssetsReadBody', const {}) ?? this.base.tutAssetsReadBody;
+
+  @override
+  String get tutAssetsReadHint => _m('tutAssetsReadHint', const {}) ?? this.base.tutAssetsReadHint;
+
+  @override
+  String get tutAssetsDoneTitle => _m('tutAssetsDoneTitle', const {}) ?? this.base.tutAssetsDoneTitle;
+
+  @override
+  String get tutAssetsDoneBody => _m('tutAssetsDoneBody', const {}) ?? this.base.tutAssetsDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -19488,6 +19581,37 @@ const runtimeMessageKeys = <String>[
   'tutOffersReadHint',
   'tutOffersDoneTitle',
   'tutOffersDoneBody',
+  'tutAssetsTitle',
+  'tutAssetsSummary',
+  'tutAssetsNeedsTitle',
+  'tutAssetsNeedsBody',
+  'tutAssetsCategoryTitle',
+  'tutAssetsCategoryBody',
+  'tutAssetsCategoryHint',
+  'tutAssetsInvoiceTitle',
+  'tutAssetsInvoiceBody',
+  'tutAssetsInvoiceHint',
+  'tutAssetsApproveTitle',
+  'tutAssetsApproveBody',
+  'tutAssetsApproveHint',
+  'tutAssetsCreateTitle',
+  'tutAssetsCreateBody',
+  'tutAssetsCreateHint',
+  'tutAssetsActivateTitle',
+  'tutAssetsActivateBody',
+  'tutAssetsPlanTitle',
+  'tutAssetsPlanBody',
+  'tutAssetsPlanHint',
+  'tutAssetsMonthTitle',
+  'tutAssetsMonthBody',
+  'tutAssetsMonthHint',
+  'tutAssetsProfitTitle',
+  'tutAssetsProfitBody',
+  'tutAssetsReadTitle',
+  'tutAssetsReadBody',
+  'tutAssetsReadHint',
+  'tutAssetsDoneTitle',
+  'tutAssetsDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

@@ -13072,11 +13072,123 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vanaf hier gaat het verder zoals in hoofdstuk 6: goedkeuren, verzenden, ontvangen.';
 
   @override
-  String get tutOffersDoneTitle => 'Het einde van het verhaal';
+  String get tutOffersDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutOffersDoneBody =>
-      'Prijzen veranderen op hun eigen dag, en een order neemt de prijs die geldt. Van Maya\'s eerste e-mail tot de inkoop voor de volgende order: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Prijzen veranderen op hun eigen dag, en een order neemt de prijs die geldt. Hierna: een eigen machine.';
+
+  @override
+  String get tutAssetsTitle => 'Een eigen machine';
+
+  @override
+  String get tutAssetsSummary =>
+      'Hoed: boekhouding. Koop een machine, maak er een vast activum van en spreid de prijs over de jaren dat je ze gebruikt.';
+
+  @override
+  String get tutAssetsNeedsTitle => 'Eerst hoofdstuk 16';
+
+  @override
+  String get tutAssetsNeedsBody =>
+      'Dit hoofdstuk heeft de boekhouding van hoofdstuk 16 nodig, met automatisch boeken aan. Rond eerst hoofdstuk 16 af.';
+
+  @override
+  String get tutAssetsCategoryTitle => 'Wat voor iets is het?';
+
+  @override
+  String get tutAssetsCategoryBody =>
+      'Een machine gebruik je jaren, dus ze is geen kost van één maand. Kies in Boekhouding Vaste activa, druk op Categorieën van activa en dan op Nieuwe categorie. Noem ze Machines. Kies 1500 als Activarekening, 1510 als Rekening van de geboekte afschrijvingen en 6100 als Kostenrekening. Laat 60 maanden staan en sla op.';
+
+  @override
+  String get tutAssetsCategoryHint =>
+      '60 maanden is vijf jaar. In je eigen bedrijf weet je boekhouder hoelang je rekent voor een machine, een auto of een computer. De twee rekeningen voor winst en verlies zijn voor de dag dat je iets verkoopt.';
+
+  @override
+  String get tutAssetsInvoiceTitle => 'De factuur van de machine';
+
+  @override
+  String get tutAssetsInvoiceBody =>
+      'Ironbridge Frames heeft een montagemachine geleverd. Maak in Financiën een inkoopfactuur voor Ironbridge, nummer TUT-INV-003, laat de order leeg en voeg één regel toe: omschrijving Montagemachine, aantal 1, eenheidsprijs 12000. Sla dan op.';
+
+  @override
+  String get tutAssetsInvoiceHint =>
+      'Waarom geen inkooporder? Wat je bestelt, gaat naar de voorraad, en deze machine is niet te koop.';
+
+  @override
+  String get tutAssetsApproveTitle => 'Goedkeuren met een reden';
+
+  @override
+  String get tutAssetsApproveBody =>
+      'Net als in hoofdstuk 7 mislukt de match, want er is geen order om mee te vergelijken. Deze keer weet je dat de factuur klopt: druk op Goedkeuren en geef een reden, bijvoorbeeld machine afgesproken met Ironbridge.';
+
+  @override
+  String get tutAssetsApproveHint =>
+      'De reden blijft bij de factuur, zodat iedereen later kan zien wie ze goedkeurde en waarom.';
+
+  @override
+  String get tutAssetsCreateTitle => 'Maak er een vast activum van';
+
+  @override
+  String get tutAssetsCreateBody =>
+      'De hele 12.000 is nu een kost van deze maand. Dat klopt niet: de machine werkt vijf jaar. Druk op Activum maken bij de regel, kies Machines als categorie en druk op Activum maken.';
+
+  @override
+  String get tutAssetsCreateHint =>
+      'De knop is er zodra de factuur goedgekeurd en geboekt is.';
+
+  @override
+  String get tutAssetsActivateTitle => 'Activeer het';
+
+  @override
+  String get tutAssetsActivateBody =>
+      'Het activum is een concept, dus je kunt het nog nakijken. Klopt alles? Druk op Activeren en bevestig. De 12.000 gaat van je kosten naar wat het bedrijf bezit.';
+
+  @override
+  String get tutAssetsPlanTitle => 'Elke maand een stukje';
+
+  @override
+  String get tutAssetsPlanBody =>
+      'Hieronder zie je het plan: 200 per maand, 60 maanden lang. De boekwaarde is wat de machine in je boeken nog waard is. Druk op Volgende.';
+
+  @override
+  String get tutAssetsPlanHint =>
+      '12.000 gedeeld door 60 is 200. De maand waarin ze begint, telt volledig mee.';
+
+  @override
+  String get tutAssetsMonthTitle => 'Boek de eerste maand';
+
+  @override
+  String get tutAssetsMonthBody =>
+      'Ga terug naar Vaste activa en druk op Afschrijving. De laatste maand die voorbij is staat er al, maar de machine is nieuw. Druk op de datum, kies een dag van deze maand en druk dan op Boeken.';
+
+  @override
+  String get tutAssetsMonthHint =>
+      'Met Elke maand automatisch boeken doet TradoCraft dit zelf als een maand voorbij is.';
+
+  @override
+  String get tutAssetsProfitTitle => 'Wat doet dat met de winst?';
+
+  @override
+  String get tutAssetsProfitBody =>
+      'Sluit het venster. Kies Financiële rapporten en kijk naar de Resultatenrekening.';
+
+  @override
+  String get tutAssetsReadTitle => '200 in plaats van 12.000';
+
+  @override
+  String get tutAssetsReadBody =>
+      'Zoek rekening 6100, Depreciation: 200. De andere 11.800 staat op de balans, want de machine is nog van jou. Druk op Volgende.';
+
+  @override
+  String get tutAssetsReadHint =>
+      'Volgende maand komt er weer 200 bij, enzovoort, tot de machine in de boeken niets meer waard is.';
+
+  @override
+  String get tutAssetsDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutAssetsDoneBody =>
+      'Wat je jaren gebruikt, betaal je één keer en reken je in stukjes. Verkoop je de machine ooit, of gaat ze stuk, druk dan op Verkopen of afvoeren bij het activum. Van Maya\'s eerste e-mail tot je eigen machine: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

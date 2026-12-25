@@ -30,6 +30,7 @@ saved-progress keys.
 | 21 · `picking` | The demo customers `C0001` and `C0002`. Its first button makes the rest through the API: products `TUT-ROLLER`, `TUT-BEARING` and `TUT-BELT` in warehouse `TUT`, and the confirmed orders `TUT-PICK-1` and `TUT-PICK-2`, each with a planned delivery | One pick list over both deliveries, a short pick, packages, two shipped deliveries, and an order with one belt still to deliver |
 | 22 · `calendar` | Maya's ticket (chapter 10) | A bookable room, and a meeting about the ticket with that room and a second person |
 | 23 · `offers` | Supplier `TUT-SUP-B` (chapter 5) and `VFD-3P-055` | `VFD-3P-055` on the price list of `TUT-SUP-B`, with prices from today and planned ones, each with a break at 25 pieces, and a draft purchase order for 25 |
+| 24 · `assets` | Supplier `TUT-SUP-B` (chapter 5) and the books with automatic posting (chapter 16) | Asset category `Machines`, the approved supplier invoice `TUT-INV-003` without an order, and an active fixed asset of 12,000 with one month of depreciation posted |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

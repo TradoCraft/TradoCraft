@@ -13104,11 +13104,123 @@ class AppLocalizationsDe extends AppLocalizations {
       'Von hier geht es weiter wie in Kapitel 6: genehmigen, senden, empfangen.';
 
   @override
-  String get tutOffersDoneTitle => 'Das Ende der Geschichte';
+  String get tutOffersDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutOffersDoneBody =>
-      'Preise ändern sich an ihrem eigenen Tag, und eine Bestellung nimmt den gültigen. Von Mayas erster E-Mail bis zum Einkauf für den nächsten Auftrag: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Preise ändern sich an ihrem eigenen Tag, und eine Bestellung nimmt den gültigen. Als Nächstes: eine eigene Maschine.';
+
+  @override
+  String get tutAssetsTitle => 'Eine eigene Maschine';
+
+  @override
+  String get tutAssetsSummary =>
+      'Hut: Buchhaltung. Kaufen Sie eine Maschine, machen Sie daraus eine Anlage und verteilen Sie den Preis auf die Jahre der Nutzung.';
+
+  @override
+  String get tutAssetsNeedsTitle => 'Zuerst Kapitel 16';
+
+  @override
+  String get tutAssetsNeedsBody =>
+      'Dieses Kapitel braucht die Buchhaltung aus Kapitel 16 mit eingeschalteter automatischer Buchung. Schließen Sie zuerst Kapitel 16 ab.';
+
+  @override
+  String get tutAssetsCategoryTitle => 'Was für ein Gegenstand ist es?';
+
+  @override
+  String get tutAssetsCategoryBody =>
+      'Eine Maschine nutzen Sie jahrelang, also ist sie kein Aufwand eines einzelnen Monats. Wählen Sie in Buchhaltung Anlagevermögen, drücken Sie Anlagenkategorien und dann Neue Kategorie. Nennen Sie sie Maschinen. Wählen Sie 1500 als Anlagenkonto, 1510 als Konto der kumulierten Abschreibungen und 6100 als Aufwandskonto. Lassen Sie 60 Monate stehen und speichern Sie.';
+
+  @override
+  String get tutAssetsCategoryHint =>
+      '60 Monate sind fünf Jahre. Im eigenen Unternehmen weiß Ihre Buchhaltung, wie lange man für eine Maschine, ein Auto oder einen Computer rechnet. Die zwei Konten für Gewinn und Verlust sind für den Tag, an dem Sie etwas verkaufen.';
+
+  @override
+  String get tutAssetsInvoiceTitle => 'Die Rechnung der Maschine';
+
+  @override
+  String get tutAssetsInvoiceBody =>
+      'Ironbridge Frames hat eine Montagemaschine geliefert. Legen Sie in Finanzen eine Eingangsrechnung für Ironbridge an, Nummer TUT-INV-003, lassen Sie die Bestellung leer und fügen Sie eine Position hinzu: Beschreibung Montagemaschine, Menge 1, Einzelpreis 12000. Speichern Sie dann.';
+
+  @override
+  String get tutAssetsInvoiceHint =>
+      'Warum keine Bestellung? Was Sie bestellen, geht ins Lager, und diese Maschine ist nicht zu verkaufen.';
+
+  @override
+  String get tutAssetsApproveTitle => 'Mit einem Grund freigeben';
+
+  @override
+  String get tutAssetsApproveBody =>
+      'Wie in Kapitel 7 schlägt der Abgleich fehl, denn es gibt keine Bestellung zum Vergleichen. Diesmal wissen Sie, dass die Rechnung stimmt: Drücken Sie Freigeben und geben Sie einen Grund an, zum Beispiel Maschine mit Ironbridge vereinbart.';
+
+  @override
+  String get tutAssetsApproveHint =>
+      'Der Grund bleibt bei der Rechnung, damit alle später sehen, wer sie warum freigegeben hat.';
+
+  @override
+  String get tutAssetsCreateTitle => 'Machen Sie daraus eine Anlage';
+
+  @override
+  String get tutAssetsCreateBody =>
+      'Die ganzen 12.000 sind jetzt Aufwand dieses Monats. Das passt nicht: Die Maschine arbeitet fünf Jahre. Drücken Sie bei der Position Anlage erstellen, wählen Sie Maschinen als Kategorie und drücken Sie Anlage erstellen.';
+
+  @override
+  String get tutAssetsCreateHint =>
+      'Die Schaltfläche ist da, sobald die Rechnung freigegeben und gebucht ist.';
+
+  @override
+  String get tutAssetsActivateTitle => 'Aktivieren Sie sie';
+
+  @override
+  String get tutAssetsActivateBody =>
+      'Die Anlage ist ein Entwurf, Sie können sie also noch prüfen. Stimmt alles? Drücken Sie Aktivieren und bestätigen Sie. Die 12.000 wechseln vom Aufwand zu dem, was dem Unternehmen gehört.';
+
+  @override
+  String get tutAssetsPlanTitle => 'Jeden Monat ein Stück';
+
+  @override
+  String get tutAssetsPlanBody =>
+      'Unten sehen Sie den Plan: 200 im Monat, 60 Monate lang. Der Buchwert ist, was die Maschine in Ihren Büchern noch wert ist. Drücken Sie Weiter.';
+
+  @override
+  String get tutAssetsPlanHint =>
+      '12.000 geteilt durch 60 ist 200. Der Monat, in dem sie beginnt, zählt ganz.';
+
+  @override
+  String get tutAssetsMonthTitle => 'Buchen Sie den ersten Monat';
+
+  @override
+  String get tutAssetsMonthBody =>
+      'Gehen Sie zurück zu Anlagevermögen und drücken Sie Abschreibung. Vorgeschlagen ist der letzte abgelaufene Monat, aber die Maschine ist neu. Drücken Sie auf das Datum, wählen Sie einen Tag dieses Monats und drücken Sie dann Buchen.';
+
+  @override
+  String get tutAssetsMonthHint =>
+      'Mit Jeden Monat automatisch buchen macht TradoCraft das selbst, sobald ein Monat vorbei ist.';
+
+  @override
+  String get tutAssetsProfitTitle => 'Was macht das mit dem Gewinn?';
+
+  @override
+  String get tutAssetsProfitBody =>
+      'Schließen Sie das Fenster. Wählen Sie Finanzberichte und sehen Sie sich Gewinn und Verlust an.';
+
+  @override
+  String get tutAssetsReadTitle => '200 statt 12.000';
+
+  @override
+  String get tutAssetsReadBody =>
+      'Suchen Sie Konto 6100, Depreciation: 200. Die übrigen 11.800 stehen in der Bilanz, denn die Maschine gehört Ihnen noch. Drücken Sie Weiter.';
+
+  @override
+  String get tutAssetsReadHint =>
+      'Nächsten Monat folgen weitere 200, und so weiter, bis die Maschine in den Büchern nichts mehr wert ist.';
+
+  @override
+  String get tutAssetsDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutAssetsDoneBody =>
+      'Was Sie jahrelang nutzen, bezahlen Sie einmal und rechnen es in Stücken. Verkaufen Sie die Maschine eines Tages, oder geht sie kaputt, drücken Sie bei der Anlage Verkaufen oder ausbuchen. Von Mayas erster E-Mail bis zur eigenen Maschine: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

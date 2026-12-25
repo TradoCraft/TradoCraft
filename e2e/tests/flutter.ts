@@ -83,6 +83,18 @@ export async function searchPick(page: Page, label: string, query: string, resul
   }).toPass({ timeout: 45_000 });
 }
 
+/** Picks a ledger account by its code. The name of the field gets the hint "Code or name" once it has the focus. */
+export async function pickAccount(page: Page, label: string, code: string) {
+  const box = page
+    .getByRole('textbox', { name: new RegExp(`^${label}( Code or name)?$`) })
+    .and(page.locator('[data-semantics-role="text-field"]'))
+    .first();
+  await expect(async () => {
+    await typeInto(box, code);
+    await page.getByRole('button', { name: new RegExp(`^${code}`) }).first().click({ timeout: 3_000 });
+  }).toPass({ timeout: 45_000 });
+}
+
 /** A text field by its exact label ("Code" must not also match "Barcode"). */
 export const field = (scope: Page | Locator, label: string) =>
   scope

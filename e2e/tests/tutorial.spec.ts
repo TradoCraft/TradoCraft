@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -1042,7 +1042,74 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'offers', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Buying at the right price complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 24: a machine of your own', async () => {
+    const dialog = page.getByRole('alertdialog');
+    await expectStep(page, 'assets', 'category');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Fixed assets');
+    await page.getByRole('button', { name: 'Asset categories', exact: true }).click();
+    await page.getByRole('button', { name: 'New category', exact: true }).click();
+    await typeInto(field(page, 'Name'), 'Machines');
+    await pickAccount(page, 'Asset account', '1500');
+    await pickAccount(page, 'Account of what was depreciated', '1510');
+    await pickAccount(page, 'Expense account', '6100');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'assets', 'invoice');
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await railTo(page, 'Finance');
+    await overviewTab(page);
+    await segment(page, 'Supplier invoices');
+    await page.getByRole('button', { name: 'New supplier invoice', exact: true }).click();
+    await searchPick(page, 'Supplier', 'TUT-SUP-B', /Ironbridge/);
+    await typeInto(field(page, 'Invoice number'), 'TUT-INV-003');
+    await typeInto(field(page, 'Description'), 'Assembly machine');
+    await typeInto(field(page, 'Quantity'), '1');
+    await typeInto(field(page, 'Unit price'), '12000');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'assets', 'approve');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await typeInto(dialog.getByRole('textbox').first(), 'machine agreed with Ironbridge');
+    await dialog.getByRole('button', { name: 'Approve despite mismatch', exact: true }).click();
+    await expectStep(page, 'assets', 'create');
+    await page.getByRole('button', { name: 'Create asset', exact: true }).click();
+    await choose(page, /^Category/, 'Machines');
+    await dialog.getByRole('button', { name: 'Create asset', exact: true }).click();
+    // Making the asset opens it.
+    await expectStep(page, 'assets', 'activate');
+    await page.getByRole('button', { name: 'Activate', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Activate', exact: true }).click();
+    await expectStep(page, 'assets', 'plan');
+    await seen(page, '11.800');
+    await next(page);
+    await expectStep(page, 'assets', 'month');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Fixed assets');
+    await page.getByRole('button', { name: 'Depreciation', exact: true }).click();
+    // The month that is over has nothing for a machine that is new.
+    await seen(page, 'Nothing is due.');
+    await page.getByRole('button', { name: /^Through/ }).click();
+    await pickLaterMonth(page, 1, -new Date().getUTCDate());
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await expectStep(page, 'assets', 'profit');
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await segment(page, 'Financial reports');
+    await expectStep(page, 'assets', 'read');
+    await seen(page, '6100');
+    const assets = await request.get(`${api}/accounting/assets`, { headers });
+    await expect(assets).toBeOK();
+    expect((await assets.json()).items).toMatchObject([
+      { name: 'Assembly machine', status: 'active', value: '12000.00', book_value: '11800.00' },
+    ]);
+    await next(page);
+    await expectStep(page, 'assets', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter A machine of your own complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

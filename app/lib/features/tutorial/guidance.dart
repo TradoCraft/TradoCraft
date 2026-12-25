@@ -59,6 +59,9 @@ String? tutorialMenuPath(
     ('scanning', 'count' || 'scan') => l.stockCounts,
     ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,
     ('offers', 'order') => l.purchOrders,
+    ('assets', 'category' || 'month') => l.accAssets,
+    ('assets', 'invoice') => l.finSupplierInvoices,
+    ('assets', 'profit') => l.accReports,
     ('picking', _) when route.startsWith('/delivery/pick-lists') =>
       l.whPickLists,
     _ => null,

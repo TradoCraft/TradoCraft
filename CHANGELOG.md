@@ -23,6 +23,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
 - Tutorial: three chapters about daily work: **Barcodes and counting** (a barcode and a stock count with a
   scanner), **The calendar** (a meeting from a ticket, with suggested times and a room) and **Buying at the right price** (supplier prices per quantity and from a date).
+- Tutorial: the chapter **A machine of your own**: a fixed asset made from a supplier invoice, and its first month
+  of depreciation. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet

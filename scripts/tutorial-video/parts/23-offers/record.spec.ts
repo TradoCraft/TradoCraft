@@ -65,6 +65,9 @@ test('chapter 23: buying at the right price', async () => {
   await r.beat('read', async () => {
     await press('Save');
     await expectStep(page, 'offers', 'read');
-  }, 6000);
-  await r.cut({ last: true });
+    await page.waitForTimeout(4500);
+    await press('Next');
+    await expectStep(page, 'offers', 'done');
+  }, 3000);
+  await r.cut();
 });
