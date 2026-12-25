@@ -116,6 +116,14 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part seventeen: getting paid](docs/media/tutorial-part-17-bank.jpg)](docs/media/tradocraft-tutorial-part-seventeen-getting-paid.mp4)
 
+**Tutorial, part eighteen: paying suppliers** (1:15): have a supplier's bank account checked, and prepare and approve a payment run.
+
+[![TradoCraft tutorial part eighteen: paying suppliers](docs/media/tutorial-part-18-paying.jpg)](docs/media/tradocraft-tutorial-part-eighteen-paying-suppliers.mp4)
+
+**Tutorial, part nineteen: reading the figures** (1:06): read the profit and loss, the balance sheet, the cash flow and what you still owe.
+
+[![TradoCraft tutorial part nineteen: reading the figures](docs/media/tutorial-part-19-figures.jpg)](docs/media/tradocraft-tutorial-part-nineteen-reading-the-figures.mp4)
+
 ## Repository layout
 
 ```

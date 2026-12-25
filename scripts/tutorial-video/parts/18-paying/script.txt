@@ -1,0 +1,9 @@
+hook | You were paid. In part eighteen, you pay your supplier, and only the right one.
+account | In Finance, under Supplier bank accounts, add the account of Voltaic Drives. Never copy a new number from an e-mail without checking it. False invoices work exactly that way.
+alone | That is why a second person has to confirm the account. Here you are alone, so under Settings, switch on One person may pay alone. With two people in finance, leave it off.
+check | Go back, compare the number with another source, and confirm it.
+prepare | Now open Payment runs, and prepare a new one. Choose the day up to which invoices are due. Every approved invoice is collected, with one transfer per supplier. A disputed invoice stays out.
+approve | Look at the supplier, the account and the amount, and approve. This too is normally the work of a second person.
+file | In your own company, you now make the file and upload it to your bank. This is a practice environment. Here, TradoCraft refuses, so that no exercise can ever reach a bank.
+state | The invoice now says In payment. So nobody can pay it a second time.
+close | One person enters, another one checks. That is how you pay many invoices at once, and only the right ones.

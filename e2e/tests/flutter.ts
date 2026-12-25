@@ -220,3 +220,23 @@ export async function startNextChapter(page: Page) {
   await expect(button).toBeVisible();
   await button.click();
 }
+
+/**
+ * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now.
+ * While the calendar slides, both months are there: each slide has to end before the next click.
+ */
+export async function pickLaterMonth(page: Page, months: number) {
+  const shown = new Date();
+  shown.setDate(shown.getDate() + 7);
+  const day = (ahead: number) => {
+    const d = new Date(shown.getFullYear(), shown.getMonth() + ahead, 15);
+    const month = d.toLocaleString('en', { month: 'long' });
+    return page.getByRole('button', { name: new RegExp(`^15, .*${month} 15, ${d.getFullYear()}`) });
+  };
+  for (let i = 1; i <= months; i++) {
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(day(i - 1)).toHaveCount(0);
+    await expect(day(i)).toBeVisible();
+  }
+  await day(months).click();
+}

@@ -1,0 +1,7 @@
+hook | You sold, you bought, and you were paid. In part nineteen, you see what is left of it.
+profit | Under Accounting, open Financial reports. Profit and loss reads from top to bottom. First, what you invoiced. Then, what the goods cost. What is left is your gross margin. Wages and rent are not in these books yet.
+behind | Click the amount of an account, and you see the entries behind it. So every question about a figure has an answer.
+balance | The balance sheet has two sides. What the company owns, such as stock and money in the bank. And where that came from: your profit, and what you still owe your supplier. Both have the same total.
+cash | Profit is not the same as money in the bank. The cash flow starts with your result, and ends with your bank account. Stock takes money. An invoice that you have not paid yet leaves you with more of it.
+aged | Under Aged balances, Suppliers, you see what you must pay, and when. If you wait too long, the amount moves to the right.
+close | From the first e-mail of a new customer, to the figures of the company. That is the whole story.

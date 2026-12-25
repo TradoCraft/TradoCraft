@@ -12553,7 +12553,186 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutBankDoneBody =>
-      'La communication de la facture revient sur l\'extrait, et c\'est ainsi que les deux se retrouvent. Du premier e-mail de Maya à l\'argent en banque, vous avez suivi une commande de bout en bout.';
+      'La communication de la facture revient sur l\'extrait, et c\'est ainsi que les deux se retrouvent. Du premier e-mail de Maya à l\'argent en banque, vous avez suivi une commande de bout en bout. Ensuite : payer les fournisseurs.';
+
+  @override
+  String get tutPayingTitle => 'Payer les fournisseurs';
+
+  @override
+  String get tutPayingSummary =>
+      'Casquette : comptabilité. Enregistrez le compte bancaire de votre fournisseur, faites-le vérifier et préparez un lot de paiement pour les factures à échéance.';
+
+  @override
+  String get tutPayingNeedsTitle => 'D\'abord les chapitres 7 et 16';
+
+  @override
+  String get tutPayingNeedsBody =>
+      'Ce chapitre a besoin de la facture approuvée TUT-INV-001 de Voltaic Drives dans les livres, et elle n\'y est pas (encore). Terminez d\'abord les chapitres 7 et 16.';
+
+  @override
+  String get tutPayingAccountTitle => 'Où va l\'argent ?';
+
+  @override
+  String get tutPayingAccountBody =>
+      'Vous devez encore payer les pièces à Voltaic Drives. Dans Finance, choisissez Comptes bancaires des fournisseurs et appuyez sur Ajouter un compte bancaire. Cherchez Voltaic, saisissez l\'IBAN DE89 3704 0044 0532 0130 00 et enregistrez.';
+
+  @override
+  String get tutPayingAccountHint =>
+      'C\'est un numéro d\'exemple. Ne recopiez jamais un nouveau numéro de compte d\'un e-mail sans le vérifier : c\'est exactement ainsi que fonctionnent les fausses factures.';
+
+  @override
+  String get tutPayingAloneTitle => 'À deux, ou seul';
+
+  @override
+  String get tutPayingAloneBody =>
+      'Le compte attend maintenant une confirmation. Normalement, un collègue s\'en charge : la personne qui saisit un compte ne peut pas le confirmer. Ici, vous êtes seul. Choisissez donc Paramètres dans Finance, activez Une seule personne peut payer et enregistrez.';
+
+  @override
+  String get tutPayingAloneHint =>
+      'C\'est réservé à une entreprise avec une seule personne aux finances. À deux, laissez cette option désactivée : elle protège l\'entreprise, et vous deux.';
+
+  @override
+  String get tutPayingCheckTitle => 'Confirmez le compte';
+
+  @override
+  String get tutPayingCheckBody =>
+      'Revenez à Comptes bancaires des fournisseurs et appuyez sur Confirmer à côté de Voltaic Drives. Dans votre entreprise, comparez d\'abord le numéro avec une autre source, par exemple en appelant un numéro de téléphone que vous aviez déjà.';
+
+  @override
+  String get tutPayingPrepareTitle => 'Préparez le lot de paiement';
+
+  @override
+  String get tutPayingPrepareBody =>
+      'Choisissez Lots de paiement et appuyez sur Nouveau lot de paiement. La facture de Voltaic arrive à échéance 30 jours après sa date : mettez donc Factures échues au à un jour situé dans plus d\'un mois. Appuyez ensuite sur Préparer.';
+
+  @override
+  String get tutPayingPrepareHint =>
+      'Chaque facture approuvée qui échoit d\'ici là est reprise, moins les avoirs, avec un seul virement par fournisseur. La facture contestée TUT-INV-002 n\'en fait pas partie. Pas de compte pour payer ? Ajoutez-le d\'abord au chapitre 17.';
+
+  @override
+  String get tutPayingApproveTitle => 'Approuvez le lot';
+
+  @override
+  String get tutPayingApproveBody =>
+      'Regardez le fournisseur, le compte et le montant, et appuyez sur Approuver. Cela aussi est normalement le travail d\'une deuxième personne.';
+
+  @override
+  String get tutPayingFileTitle => 'Le fichier pour la banque';
+
+  @override
+  String get tutPayingFileBody =>
+      'Dans votre entreprise, vous appuyez maintenant sur Créer le fichier, puis vous envoyez ce fichier à votre banque. Un seul fichier paie tous les fournisseurs à la fois. Ceci est un environnement d\'exercice, où TradoCraft refuse de le créer, pour qu\'aucun exercice n\'arrive jamais à une banque. Appuyez sur Suivant.';
+
+  @override
+  String get tutPayingFileHint =>
+      'Quand la banque a payé, le lot figure sur votre extrait comme un seul montant. Confirmez-le, et toutes ses factures sont payées.';
+
+  @override
+  String get tutPayingStateTitle => 'La facture est en paiement';
+
+  @override
+  String get tutPayingStateBody =>
+      'Choisissez Factures fournisseur. TUT-INV-001 indique maintenant En paiement : un deuxième lot ne peut donc pas la payer une nouvelle fois. Elle sera payée dès que vous confirmerez le paiement sur l\'extrait bancaire. Appuyez sur Suivant.';
+
+  @override
+  String get tutPayingDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutPayingDoneBody =>
+      'Une personne saisit un compte, une autre le confirme. Une personne prépare un lot, une autre l\'approuve. C\'est ainsi que vous payez beaucoup de factures à la fois, et seulement les bonnes. Ensuite : lire les chiffres.';
+
+  @override
+  String get tutFiguresTitle => 'Lire les chiffres';
+
+  @override
+  String get tutFiguresSummary =>
+      'Casquette : gérant. Voyez ce que vous avez gagné, ce qu\'il y a derrière un montant, ce que vous possédez et devez, et où est allé l\'argent.';
+
+  @override
+  String get tutFiguresNeedsTitle => 'D\'abord le chapitre 16';
+
+  @override
+  String get tutFiguresNeedsBody =>
+      'Ce chapitre lit les livres, et aucune facture client n\'y figure (encore). Terminez d\'abord le chapitre 16.';
+
+  @override
+  String get tutFiguresProfitTitle => 'Avons-nous gagné quelque chose ?';
+
+  @override
+  String get tutFiguresProfitBody =>
+      'Dans Comptabilité, choisissez Rapports financiers. Le Compte de résultats est le premier que vous voyez.';
+
+  @override
+  String get tutFiguresMarginTitle => 'Lisez de haut en bas';
+
+  @override
+  String get tutFiguresMarginBody =>
+      'Le chiffre d\'affaires est ce que vous avez facturé à Brightwheel. En dessous figurent les coûts des convoyeurs qui ont quitté l\'entrepôt. Ce qui reste est votre marge brute. Appuyez sur Suivant.';
+
+  @override
+  String get tutFiguresMarginHint =>
+      'Les salaires, le loyer et l\'électricité ne sont pas encore dans ces livres. C\'est pourquoi le résultat est si beau.';
+
+  @override
+  String get tutFiguresBehindTitle => 'Qu\'y a-t-il derrière un montant ?';
+
+  @override
+  String get tutFiguresBehindBody =>
+      'Cliquez sur le montant du compte 5000, Cost of goods sold (le coût de ce qui a été vendu). Vous voyez les écritures qui le composent.';
+
+  @override
+  String get tutFiguresBehindHint =>
+      'Cela fonctionne pour chaque montant d\'un compte. Chaque écriture mène à son document : une question sur un chiffre a donc toujours une réponse.';
+
+  @override
+  String get tutFiguresBalanceTitle => 'Que possédons-nous, que devons-nous ?';
+
+  @override
+  String get tutFiguresBalanceBody =>
+      'Revenez à Rapports financiers et choisissez Bilan.';
+
+  @override
+  String get tutFiguresSidesTitle => 'Deux côtés, un seul total';
+
+  @override
+  String get tutFiguresSidesBody =>
+      'En haut, ce que l\'entreprise possède, comme le stock et l\'argent en banque. En dessous, d\'où cela vient : le bénéfice réalisé, et ce que vous devez encore à Voltaic. Les deux côtés ont le même total. Appuyez sur Suivant.';
+
+  @override
+  String get tutFiguresSidesHint =>
+      'Voltaic y figure encore, bien que la facture soit en paiement. Elle disparaît quand la banque a vraiment payé.';
+
+  @override
+  String get tutFiguresCashTitle => 'Où est allé l\'argent ?';
+
+  @override
+  String get tutFiguresCashBody =>
+      'Un bénéfice n\'est pas la même chose que de l\'argent en banque. Choisissez Flux de trésorerie pour voir la différence.';
+
+  @override
+  String get tutFiguresMovedTitle => 'Du bénéfice à l\'argent';
+
+  @override
+  String get tutFiguresMovedBody =>
+      'Il commence par votre résultat et finit par votre compte bancaire. Le stock acheté coûte de l\'argent. Une facture que vous n\'avez pas encore payée vous en laisse davantage. Une entreprise peut donc faire un bénéfice et se retrouver sans argent. Appuyez sur Suivant.';
+
+  @override
+  String get tutFiguresAgedTitle => 'Que devons-nous payer, et quand ?';
+
+  @override
+  String get tutFiguresAgedBody =>
+      'Choisissez Balance âgée, puis Fournisseurs. Voltaic Drives est sous Non échu. Si vous attendez trop, le montant passe dans les colonnes de droite.';
+
+  @override
+  String get tutFiguresAgedHint =>
+      'La même liste pour Clients montre qui doit encore vous payer. Sélectionnez-y un client pour lui envoyer un relevé.';
+
+  @override
+  String get tutFiguresDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutFiguresDoneBody =>
+      'Le compte de résultats montre ce que vous avez gagné, le bilan où vous en êtes, et le flux de trésorerie où est allé l\'argent. PDF ou Excel donne le même rapport sous forme de fichier, par exemple pour votre comptable. Du premier e-mail de Maya aux chiffres de l\'entreprise : voilà toute l\'histoire.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
