@@ -8,6 +8,7 @@ use tradocraft_core::{AppError, AppResult, DocumentConfig};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::budget_report;
 use crate::layouts::{self, LAYOUT_KINDS};
 use crate::report_export::{
     make_file, FinancialReportFormat, FinancialReportName, ReportExportParams, ReportFile,
@@ -49,6 +50,15 @@ pub async fn check(
     spec: &FinancialReportSpec,
 ) -> AppResult<()> {
     let kind = spec.report.code();
+    if spec.report == FinancialReportName::Budget {
+        if spec.layout_id.is_some() || spec.compare.is_some() {
+            return Err(AppError::Validation(
+                "this report has no layout or comparison".into(),
+            ));
+        }
+        budget_report::check_choices(spec.dimension_id, spec.analytic_account_id)?;
+        return check_analytics(conn, company_id, spec).await;
+    }
     if !LAYOUT_KINDS.contains(&kind) {
         if spec.layout_id.is_some()
             || spec.compare.is_some()
@@ -69,6 +79,15 @@ pub async fn check(
         ..StatementParams::default()
     })?;
     layouts::choose(&mut *conn, company_id, kind, spec.layout_id).await?;
+    check_analytics(conn, company_id, spec).await
+}
+
+/// Refuses a dimension or an analytic account the company does not have.
+async fn check_analytics(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    spec: &FinancialReportSpec,
+) -> AppResult<()> {
     let known: bool = sqlx::query_scalar(
         "SELECT ($2::uuid IS NULL OR EXISTS (
                     SELECT 1 FROM accounting.analytic_dimensions WHERE company_id = $1 AND id = $2))
@@ -145,6 +164,7 @@ pub async fn file(
         from_account: None,
         to_account: None,
         journal_id: None,
+        budget_id: None,
     };
     let mut file = make_file(&mut tx, documents, company_id, spec.report, &params).await?;
     file.stem = if spec.report == FinancialReportName::BalanceSheet {

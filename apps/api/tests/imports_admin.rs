@@ -191,7 +191,8 @@ async fn running_a_job_also_needs_the_write_permission_of_the_entity(db: PgPool)
             "exchange_rates",
             "open_sales_orders",
             "open_quotations",
-            "open_helpdesk_tickets"
+            "open_helpdesk_tickets",
+            "budget_lines"
         ]
     );
     let customers_desc = &list[0];
@@ -231,7 +232,8 @@ async fn running_a_job_also_needs_the_write_permission_of_the_entity(db: PgPool)
             "exchange_rates",
             "open_sales_orders",
             "open_quotations",
-            "open_helpdesk_tickets"
+            "open_helpdesk_tickets",
+            "budget_lines"
         ]
     );
     let (status, body) = start(

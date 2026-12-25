@@ -314,6 +314,20 @@ pub(crate) async fn update_account(
             "the account has posted lines: its code and kind cannot change".into(),
         ));
     }
+    if old.kind != input.kind {
+        let planned: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM accounting.budget_lines WHERE company_id = $1 AND account_id = $2)",
+        )
+        .bind(user.company_id)
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if planned {
+            return Err(AppError::Conflict(
+                "the account is in a budget: its kind cannot change".into(),
+            ));
+        }
+    }
     check_parent(&mut tx, user.company_id, id, input.parent_id).await?;
     sqlx::query(
         "UPDATE accounting.accounts

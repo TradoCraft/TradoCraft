@@ -29645,6 +29645,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong product: take {product}.'**
   String whWrongProduct(String product);
+
+  /// No description provided for @accBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get accBudget;
+
+  /// No description provided for @accBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get accBudgets;
+
+  /// No description provided for @accNewBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'New budget'**
+  String get accNewBudget;
+
+  /// No description provided for @accBudgetApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get accBudgetApproved;
+
+  /// No description provided for @accBudgetApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get accBudgetApprove;
+
+  /// No description provided for @accBudgetApproveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve budget {name}? It can no longer change, and the reports of its year use it unless you choose another one.'**
+  String accBudgetApproveAsk(String name);
+
+  /// No description provided for @accBudgetToDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to draft'**
+  String get accBudgetToDraft;
+
+  /// No description provided for @accBudgetToDraftAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Take budget {name} back to draft? The reports then no longer use it by themselves.'**
+  String accBudgetToDraftAsk(String name);
+
+  /// No description provided for @accBudgetDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete budget {name} with all its lines?'**
+  String accBudgetDeleteAsk(String name);
+
+  /// No description provided for @accBudgetCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get accBudgetCopy;
+
+  /// No description provided for @accBudgetCopyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the lines of'**
+  String get accBudgetCopyFrom;
+
+  /// No description provided for @accBudgetRaise.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the amounts by'**
+  String get accBudgetRaise;
+
+  /// No description provided for @accBudgetRaiseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative to lower them; empty keeps them.'**
+  String get accBudgetRaiseHint;
+
+  /// No description provided for @accBudgetIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get accBudgetIncome;
+
+  /// No description provided for @accBudgetExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get accBudgetExpense;
+
+  /// No description provided for @accBudgetResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get accBudgetResult;
+
+  /// No description provided for @accBudgetActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get accBudgetActual;
+
+  /// No description provided for @accBudgetDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get accBudgetDifference;
+
+  /// No description provided for @accBudgetPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'% of budget'**
+  String get accBudgetPercentage;
+
+  /// No description provided for @accBudgetAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a line'**
+  String get accBudgetAddLine;
+
+  /// No description provided for @accBudgetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget line'**
+  String get accBudgetLine;
+
+  /// No description provided for @accBudgetNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'This budget has no lines yet.'**
+  String get accBudgetNoLines;
+
+  /// No description provided for @accBudgetAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytic accounts'**
+  String get accBudgetAnalytics;
+
+  /// No description provided for @accBudgetPerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Per year'**
+  String get accBudgetPerYear;
+
+  /// No description provided for @accBudgetPerPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Per period'**
+  String get accBudgetPerPeriod;
+
+  /// No description provided for @accBudgetYearAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount of the year'**
+  String get accBudgetYearAmount;
+
+  /// No description provided for @accBudgetYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread evenly over the periods.'**
+  String get accBudgetYearHint;
+
+  /// No description provided for @accBudgetImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import budget lines'**
+  String get accBudgetImport;
+
+  /// No description provided for @accReportBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget against actual'**
+  String get accReportBudget;
+
+  /// No description provided for @accReportLatestBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved last'**
+  String get accReportLatestBudget;
+
+  /// No description provided for @accLedgerAnalyticOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the chosen analytic value'**
+  String get accLedgerAnalyticOnly;
+
+  /// No description provided for @accLedgerWithoutOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only without an analytic value'**
+  String get accLedgerWithoutOnly;
+
+  /// No description provided for @impEntityBudgetLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget lines'**
+  String get impEntityBudgetLines;
+
+  /// No description provided for @accLedgerNoClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Without closing entries'**
+  String get accLedgerNoClosing;
 }
 
 class _AppLocalizationsDelegate

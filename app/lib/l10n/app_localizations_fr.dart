@@ -17114,4 +17114,113 @@ class AppLocalizationsFr extends AppLocalizations {
   String whWrongProduct(String product) {
     return 'Mauvais produit : prenez $product.';
   }
+
+  @override
+  String get accBudget => 'Budget';
+
+  @override
+  String get accBudgets => 'Budgets';
+
+  @override
+  String get accNewBudget => 'Nouveau budget';
+
+  @override
+  String get accBudgetApproved => 'Approuvé';
+
+  @override
+  String get accBudgetApprove => 'Approuver';
+
+  @override
+  String accBudgetApproveAsk(String name) {
+    return 'Approuver le budget $name ? Il ne peut plus changer, et les rapports de son exercice l’utilisent sauf si vous en choisissez un autre.';
+  }
+
+  @override
+  String get accBudgetToDraft => 'Remettre en brouillon';
+
+  @override
+  String accBudgetToDraftAsk(String name) {
+    return 'Remettre le budget $name en brouillon ? Les rapports ne l’utilisent alors plus d’eux-mêmes.';
+  }
+
+  @override
+  String accBudgetDeleteAsk(String name) {
+    return 'Supprimer le budget $name avec toutes ses lignes ?';
+  }
+
+  @override
+  String get accBudgetCopy => 'Copier';
+
+  @override
+  String get accBudgetCopyFrom => 'Copier les lignes de';
+
+  @override
+  String get accBudgetRaise => 'Augmenter les montants de';
+
+  @override
+  String get accBudgetRaiseHint =>
+      'Négatif pour les baisser ; vide pour les garder.';
+
+  @override
+  String get accBudgetIncome => 'Produits';
+
+  @override
+  String get accBudgetExpense => 'Charges';
+
+  @override
+  String get accBudgetResult => 'Résultat';
+
+  @override
+  String get accBudgetActual => 'Réel';
+
+  @override
+  String get accBudgetDifference => 'Écart';
+
+  @override
+  String get accBudgetPercentage => '% du budget';
+
+  @override
+  String get accBudgetAddLine => 'Ajouter une ligne';
+
+  @override
+  String get accBudgetLine => 'Ligne de budget';
+
+  @override
+  String get accBudgetNoLines => 'Ce budget n’a pas encore de lignes.';
+
+  @override
+  String get accBudgetAnalytics => 'Comptes analytiques';
+
+  @override
+  String get accBudgetPerYear => 'Par exercice';
+
+  @override
+  String get accBudgetPerPeriod => 'Par période';
+
+  @override
+  String get accBudgetYearAmount => 'Montant de l’exercice';
+
+  @override
+  String get accBudgetYearHint => 'Réparti également sur les périodes.';
+
+  @override
+  String get accBudgetImport => 'Importer des lignes de budget';
+
+  @override
+  String get accReportBudget => 'Budget et réel';
+
+  @override
+  String get accReportLatestBudget => 'Dernier approuvé';
+
+  @override
+  String get accLedgerAnalyticOnly => 'Seulement la valeur analytique choisie';
+
+  @override
+  String get accLedgerWithoutOnly => 'Seulement sans valeur analytique';
+
+  @override
+  String get impEntityBudgetLines => 'Lignes de budget';
+
+  @override
+  String get accLedgerNoClosing => 'Sans écritures de clôture';
 }

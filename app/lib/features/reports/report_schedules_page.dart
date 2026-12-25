@@ -72,6 +72,7 @@ extension _ScheduleLabels on AppLocalizations {
     FinancialReportName.generalLedger => accReportGeneralLedger,
     FinancialReportName.journals => accJournals,
     FinancialReportName.fixedAssets => accReportFixedAssets,
+    FinancialReportName.budget => accReportBudget,
     _ => '',
   };
 
@@ -559,6 +560,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                       FinancialReportName.generalLedger,
                       FinancialReportName.journals,
                       FinancialReportName.fixedAssets,
+                      FinancialReportName.budget,
                     ])
                       DropdownMenuItem(
                         value: r,

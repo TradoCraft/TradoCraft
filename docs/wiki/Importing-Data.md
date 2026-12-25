@@ -30,6 +30,7 @@ These rules are the same for every entity ([ADR 0029](https://github.com/TradoCr
   | `open_sales_orders` | `orders.write` |
   | `open_quotations` | `quotations.write` |
   | `open_helpdesk_tickets` | `helpdesk.write` |
+  | `budget_lines` | `accounting.write` |
 
   See [[Users-Roles-and-Modules]].
 - The worker runs. Large files are imported by the worker as background jobs ([[Troubleshooting]]).
