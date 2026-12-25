@@ -803,6 +803,7 @@ class _ShortDialogState extends State<_ShortDialog> {
                     ),
                 ],
               ),
+              const SizedBox(height: 12),
               TextField(
                 key: const ValueKey('short-note'),
                 controller: _note,

@@ -569,6 +569,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
                 ],
               ),
               if (canPack) ...[
+                const SizedBox(height: 12),
                 ScanField(
                   label: l.whPackingInto(_package?.position ?? 1),
                   message: _message?.error == false ? _message!.text : null,
@@ -692,19 +693,17 @@ class _PackageDialogState extends State<_PackageDialog> {
                 gap,
                 _number('package-weight', _weight, l.whWeight),
                 gap,
-                Row(
+                // Three next to each other, or two where the screen is narrow.
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
                   children: [
-                    Expanded(
-                      child: _number('package-length', _length, l.whLength),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _number('package-width', _width, l.whWidth),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _number('package-height', _height, l.whHeight),
-                    ),
+                    for (final (key, c, label) in [
+                      ('package-length', _length, l.whLength),
+                      ('package-width', _width, l.whWidth),
+                      ('package-height', _height, l.whHeight),
+                    ])
+                      SizedBox(width: 132, child: _number(key, c, label)),
                   ],
                 ),
                 gap,

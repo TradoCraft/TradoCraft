@@ -228,6 +228,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Import: Salesforce endings such as `__c` are ignored when file columns are recognized, so
   `title_pricelist_de__c` suggests the German field.
 
+### Fixed
+- Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
+
 ## [0.8.0] - 2026-12-18
 
 ### Added
