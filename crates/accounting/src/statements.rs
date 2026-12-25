@@ -131,7 +131,7 @@ struct Period {
 }
 
 /// Debit minus credit per account.
-type Sums = HashMap<Uuid, Decimal>;
+pub(crate) type Sums = HashMap<Uuid, Decimal>;
 
 /// The columns of a comparison, as ranges of periods. `main` are the periods asked, all of
 /// one year; `all` are those of the company in order.
@@ -173,7 +173,7 @@ fn compared(all: &[Period], main: &[Period], compare: &str) -> AppResult<Vec<Vec
 /// What was booked per account from `from` (or ever) to `to`, both the edges of periods.
 /// `without` leaves out the entries of journals of these kinds: those of a closing journal only move
 /// the result to equity, those of an opening journal bring in what was there before.
-async fn movements(
+pub(crate) async fn movements(
     conn: &mut PgConnection,
     company_id: Uuid,
     from: Option<NaiveDate>,

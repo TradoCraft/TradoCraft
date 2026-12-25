@@ -21,6 +21,7 @@ use uuid::Uuid;
 
 use crate::asset_table;
 use crate::balances::{period_range, trial_balance_lines};
+use crate::budget_report::{self, BudgetAmounts, BudgetReportParams, BudgetReportTotals};
 use crate::statements::{self, report_language, snapshot, StatementAccount, StatementParams};
 use crate::vat_report;
 
@@ -54,6 +55,8 @@ pub enum FinancialReportName {
     /// What each fixed asset cost and what was depreciated, at the start, in the periods and at
     /// the end.
     FixedAssets,
+    /// Budget against actual.
+    Budget,
 }
 
 impl FinancialReportName {
@@ -67,6 +70,7 @@ impl FinancialReportName {
             Self::GeneralLedger => "general_ledger",
             Self::Journals => "journals",
             Self::FixedAssets => "fixed_assets",
+            Self::Budget => "budget",
         }
     }
 }
@@ -94,6 +98,8 @@ pub struct ReportExportParams {
     pub to_account: Option<String>,
     /// Journals: only this one.
     pub journal_id: Option<Uuid>,
+    /// Budget: this one; default: the one of the year that was approved last.
+    pub budget_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -734,6 +740,90 @@ async fn fixed_assets(
     })
 }
 
+async fn budget(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    p: &ReportExportParams,
+    l: &Labels,
+) -> AppResult<Table> {
+    let r = budget_report::make(
+        &mut *conn,
+        company_id,
+        &BudgetReportParams {
+            budget_id: p.budget_id,
+            fiscal_year_id: p.fiscal_year_id,
+            from_period: p.from_period,
+            to_period: p.to_period,
+            dimension_id: p.dimension_id,
+            analytic_account_id: p.analytic_account_id,
+            language: Some(l.0.language().to_string()),
+        },
+    )
+    .await?;
+    // With a dimension its value is in a column of its own, so that a spreadsheet can filter on it.
+    let per_value = r.dimension_name.is_some();
+    let row = |style, level, value: &str, code: &str, name: &str, a: &BudgetAmounts| {
+        let mut cells = Vec::new();
+        if per_value {
+            cells.push(text(value));
+        }
+        cells.extend([text(code), text(name)]);
+        cells.extend(numbers(&[a.budget, a.actual, a.difference]));
+        cells.push(a.percentage.map_or(CellValue::Empty, number));
+        Row::new(style, level, cells)
+    };
+    let totals = |value: &str, t: &BudgetReportTotals| {
+        [
+            ("budget_income", &t.income),
+            ("budget_expense", &t.expense),
+            ("budget_result", &t.result),
+        ]
+        .map(|(key, amounts)| row(Style::Total, 0, value, "", &l.get(key), amounts))
+    };
+    let mut rows = Vec::new();
+    for g in &r.groups {
+        let value = match &g.analytic_name {
+            Some(name) => name.clone(),
+            None => l.get("without_analytic"),
+        };
+        rows.extend(
+            g.lines
+                .iter()
+                .map(|x| row(Style::Plain, 1, &value, &x.code, &x.name, &x.amounts)),
+        );
+        if per_value {
+            rows.extend(totals(&value, &g.totals));
+        }
+    }
+    rows.extend(totals(&l.get("total"), &r.totals));
+    let mut columns = Vec::new();
+    columns.extend(r.dimension_name.clone().map(|name| (name, false)));
+    columns.extend(l.columns(&[
+        ("account", false),
+        ("name", false),
+        ("budget", true),
+        ("actual", true),
+        ("difference", true),
+        ("percentage", true),
+    ]));
+    let scope = r.groups.first().and_then(|g| g.analytic_name.clone());
+    let scope = scope.filter(|_| p.analytic_account_id.is_some());
+    let mut subtitle = vec![range(r.from_date, r.to_date), r.budget_name.clone()];
+    if r.budget_status == "draft" {
+        subtitle.push(l.get("budget_draft"));
+    }
+    subtitle.extend(scope.clone());
+    Ok(Table {
+        title: l.get("titles.budget"),
+        subtitle,
+        columns,
+        indent: if per_value { 2 } else { 1 },
+        rows,
+        notes: vec![],
+        scope,
+    })
+}
+
 fn print(cell: &CellValue) -> String {
     match cell {
         CellValue::Number(d) => format_amount(*d),
@@ -824,6 +914,7 @@ pub async fn make_file(
         R::GeneralLedger => general_ledger(&mut *conn, company_id, p, &l, limit).await?,
         R::Journals => journals(&mut *conn, company_id, p, &l, limit).await?,
         R::FixedAssets => fixed_assets(&mut *conn, company_id, p, &l, limit).await?,
+        R::Budget => budget(&mut *conn, company_id, p, &l).await?,
     };
     // The rows of openings, totals and headings count too.
     if table.rows.len() as i64 > limit {

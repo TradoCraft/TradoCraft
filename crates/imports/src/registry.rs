@@ -21,6 +21,7 @@ pub fn entities() -> Vec<ImportEntity> {
         tradocraft_sales::order_import::open_sales_orders_import(),
         tradocraft_sales::quotation_import::open_quotations_import(),
         tradocraft_helpdesk::ticket_import::open_helpdesk_tickets_import(),
+        tradocraft_accounting::budget_import::budget_lines_import(),
     ]
 }
 
@@ -56,7 +57,8 @@ mod tests {
                 "exchange_rates",
                 "open_sales_orders",
                 "open_quotations",
-                "open_helpdesk_tickets"
+                "open_helpdesk_tickets",
+                "budget_lines"
             ]
         );
         assert_eq!(

@@ -564,6 +564,32 @@
               ],
               "format": "uuid"
             }
+          },
+          {
+            "name": "analytic_account_id",
+            "in": "query",
+            "description": "Only the lines on this analytic account.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "without_dimension_id",
+            "in": "query",
+            "description": "Only the lines without a value of this dimension.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3282,6 +3308,830 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budget-report": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Budget against actual per account over whole fiscal periods.",
+        "operationId": "budget_report",
+        "parameters": [
+          {
+            "name": "budget_id",
+            "in": "query",
+            "description": "Default: the budget of the fiscal year that was approved last.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: that of the budget, else the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "description": "First period number (default 1).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "description": "Last period number (default: the last of the year).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "description": "A group per value of this dimension, and one for what has no value.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "analytic_account_id",
+            "in": "query",
+            "description": "Only what is planned and booked on this analytic account.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the account names; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong choice, or no approved budget",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The budgets, of the latest fiscal year first.",
+        "operationId": "list_budgets",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Budget"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds a budget as a draft, empty or with the lines of another one (audited).",
+        "operationId": "create_budget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBudgetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets/{id}": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "A budget with its lines.",
+        "operationId": "get_budget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes the name and notes of a draft budget (audited).",
+        "operationId": "update_budget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Deletes a draft budget with its lines (audited).",
+        "operationId": "delete_budget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets/{id}/approve": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Approves a budget: it no longer changes, and the reports of its year use the one approved\nlast (audited).",
+        "operationId": "approve_budget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets/{id}/draft": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Takes an approved budget back to draft (audited).",
+        "operationId": "budget_to_draft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets/{id}/lines": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds a line to a draft budget (audited).",
+        "operationId": "create_budget_line",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetLineInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetLine"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/budgets/{id}/lines/{line_id}": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes a line of a draft budget (audited).",
+        "operationId": "update_budget_line",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetLineInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetLine"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Deletes a line of a draft budget (audited).",
+        "operationId": "delete_budget_line",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -6020,6 +6870,19 @@
             "name": "journal_id",
             "in": "query",
             "description": "Journals: only this one.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "budget_id",
+            "in": "query",
+            "description": "Budget: this one; default: the one of the year that was approved last.",
             "required": false,
             "schema": {
               "type": [
@@ -55901,6 +56764,441 @@
           }
         }
       },
+      "Budget": {
+        "type": "object",
+        "required": [
+          "id",
+          "fiscal_year_id",
+          "fiscal_year_name",
+          "name",
+          "notes",
+          "status",
+          "income",
+          "expense",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expense": {
+            "type": "string",
+            "description": "The planned costs of the whole year."
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fiscal_year_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "income": {
+            "type": "string",
+            "description": "The planned revenue of the whole year."
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "draft | approved"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BudgetAmounts": {
+        "type": "object",
+        "required": [
+          "budget",
+          "actual",
+          "difference"
+        ],
+        "properties": {
+          "actual": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "string"
+          },
+          "difference": {
+            "type": "string",
+            "description": "actual - budget"
+          },
+          "percentage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The actual amount in percent of the budget; none without a budget above zero."
+          }
+        }
+      },
+      "BudgetAnalytic": {
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_name",
+          "analytic_account_id",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dimension_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BudgetDetail": {
+        "type": "object",
+        "required": [
+          "budget",
+          "periods",
+          "lines"
+        ],
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/Budget"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetLine"
+            },
+            "description": "Income before expenses, by account code."
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalPeriod"
+            }
+          }
+        }
+      },
+      "BudgetInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read."
+          }
+        }
+      },
+      "BudgetLine": {
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_kind",
+          "analytics",
+          "notes",
+          "amounts",
+          "total",
+          "version"
+        ],
+        "properties": {
+          "account_code": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_kind": {
+            "type": "string",
+            "description": "income | expense"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One per period of the year, in order: positive for a revenue on an income account and for\na cost on an expense account."
+          },
+          "analytics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAnalytic"
+            },
+            "description": "At most one per dimension."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BudgetLineInput": {
+        "type": "object",
+        "description": "Give either `year_amount` or `amounts`.",
+        "required": [
+          "account_id"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An income or expense account."
+          },
+          "amounts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "One per period of the year, in order."
+          },
+          "analytics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Analytic accounts, at most one per dimension."
+          },
+          "notes": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read, for `PUT`."
+          },
+          "year_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Spread evenly over the periods of the year."
+          }
+        }
+      },
+      "BudgetReport": {
+        "type": "object",
+        "required": [
+          "budget_id",
+          "budget_name",
+          "budget_status",
+          "fiscal_year_id",
+          "from_date",
+          "to_date",
+          "currency",
+          "groups",
+          "totals"
+        ],
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget_name": {
+            "type": "string"
+          },
+          "budget_status": {
+            "type": "string",
+            "description": "draft | approved"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "dimension_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetReportGroup"
+            },
+            "description": "One, or one per value of the dimension with an amount."
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BudgetReportTotals"
+          }
+        }
+      },
+      "BudgetReportGroup": {
+        "type": "object",
+        "required": [
+          "lines",
+          "totals"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The value of the dimension, or the analytic account asked; none for the whole company and\nfor what has no value."
+          },
+          "analytic_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetReportLine"
+            },
+            "description": "Income before expenses, by account code."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BudgetReportTotals"
+          }
+        }
+      },
+      "BudgetReportLine": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "code",
+          "name",
+          "kind",
+          "amounts"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amounts": {
+            "$ref": "#/components/schemas/BudgetAmounts",
+            "description": "Positive for a revenue on an income account and for a cost on an expense account."
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "income | expense"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BudgetReportTotals": {
+        "type": "object",
+        "required": [
+          "income",
+          "expense",
+          "result"
+        ],
+        "properties": {
+          "expense": {
+            "$ref": "#/components/schemas/BudgetAmounts"
+          },
+          "income": {
+            "$ref": "#/components/schemas/BudgetAmounts"
+          },
+          "result": {
+            "$ref": "#/components/schemas/BudgetAmounts",
+            "description": "Income less expenses."
+          }
+        }
+      },
+      "BudgetStatusInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read."
+          }
+        }
+      },
       "BulkPriceChangeInput": {
         "type": "object",
         "required": [
@@ -64040,7 +65338,8 @@
           "vat",
           "general_ledger",
           "journals",
-          "fixed_assets"
+          "fixed_assets",
+          "budget"
         ]
       },
       "FinancialReportPeriod": {
@@ -70580,6 +71879,40 @@
           },
           "notes": {
             "type": "string"
+          }
+        }
+      },
+      "NewBudgetInput": {
+        "type": "object",
+        "required": [
+          "fiscal_year_id",
+          "name"
+        ],
+        "properties": {
+          "copy_from_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Starts with the lines of this budget, also one of another year."
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "percentage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raises (or lowers, negative) the copied amounts by this percentage."
           }
         }
       },

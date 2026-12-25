@@ -38,6 +38,13 @@ import '../models/bank_account_input.dart';
 import '../models/bank_statement.dart';
 import '../models/bank_statement_detail.dart';
 import '../models/book_bank_line.dart';
+import '../models/budget.dart';
+import '../models/budget_detail.dart';
+import '../models/budget_input.dart';
+import '../models/budget_line.dart';
+import '../models/budget_line_input.dart';
+import '../models/budget_report.dart';
+import '../models/budget_status_input.dart';
 import '../models/confirm_bank_statement.dart';
 import '../models/customer_statement.dart';
 import '../models/depreciation_input.dart';
@@ -61,6 +68,7 @@ import '../models/ledger_export.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
 import '../models/link_bank_line.dart';
+import '../models/new_budget_input.dart';
 import '../models/open_item.dart';
 import '../models/payment.dart';
 import '../models/payment_input.dart';
@@ -152,12 +160,18 @@ abstract class AccountingClient {
   /// The posted lines of an account in date order, with the running balance.
   ///
   /// [partnerId] - Only the lines of this partner.
+  ///
+  /// [analyticAccountId] - Only the lines on this analytic account.
+  ///
+  /// [withoutDimensionId] - Only the lines without a value of this dimension.
   @GET('/api/v1/accounting/accounts/{id}/ledger')
   Future<AccountLedger> accountLedger({
     @Path('id') required String id,
     @Query('from') DateTime? from,
     @Query('to') DateTime? to,
     @Query('partner_id') String? partnerId,
+    @Query('analytic_account_id') String? analyticAccountId,
+    @Query('without_dimension_id') String? withoutDimensionId,
   });
 
   /// What customers owe, or what is owed to suppliers, at the end of a day, per partner and by how.
@@ -461,6 +475,100 @@ abstract class AccountingClient {
   Future<BankStatementDetail> confirmBankStatement({
     @Path('id') required String id,
     @Body() required ConfirmBankStatement body,
+  });
+
+  /// Budget against actual per account over whole fiscal periods.
+  ///
+  /// [budgetId] - Default: the budget of the fiscal year that was approved last.
+  ///
+  /// [fiscalYearId] - Default: that of the budget, else the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  ///
+  /// [dimensionId] - A group per value of this dimension, and one for what has no value.
+  ///
+  /// [analyticAccountId] - Only what is planned and booked on this analytic account.
+  ///
+  /// [language] - The language of the account names; default: that of the company.
+  @GET('/api/v1/accounting/budget-report')
+  Future<BudgetReport> budgetReport({
+    @Query('budget_id') String? budgetId,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('dimension_id') String? dimensionId,
+    @Query('analytic_account_id') String? analyticAccountId,
+    @Query('language') String? language,
+  });
+
+  /// The budgets, of the latest fiscal year first.
+  @GET('/api/v1/accounting/budgets')
+  Future<List<Budget>> listBudgets({
+    @Query('fiscal_year_id') String? fiscalYearId,
+  });
+
+  /// Adds a budget as a draft, empty or with the lines of another one (audited).
+  @POST('/api/v1/accounting/budgets')
+  Future<BudgetDetail> createBudget({
+    @Body() required NewBudgetInput body,
+  });
+
+  /// A budget with its lines.
+  @GET('/api/v1/accounting/budgets/{id}')
+  Future<BudgetDetail> getBudget({
+    @Path('id') required String id,
+  });
+
+  /// Changes the name and notes of a draft budget (audited).
+  @PUT('/api/v1/accounting/budgets/{id}')
+  Future<Budget> updateBudget({
+    @Path('id') required String id,
+    @Body() required BudgetInput body,
+  });
+
+  /// Deletes a draft budget with its lines (audited).
+  @DELETE('/api/v1/accounting/budgets/{id}')
+  Future<void> deleteBudget({
+    @Path('id') required String id,
+  });
+
+  /// Approves a budget: it no longer changes, and the reports of its year use the one approved.
+  /// last (audited).
+  @POST('/api/v1/accounting/budgets/{id}/approve')
+  Future<Budget> approveBudget({
+    @Path('id') required String id,
+    @Body() required BudgetStatusInput body,
+  });
+
+  /// Takes an approved budget back to draft (audited).
+  @POST('/api/v1/accounting/budgets/{id}/draft')
+  Future<Budget> budgetToDraft({
+    @Path('id') required String id,
+    @Body() required BudgetStatusInput body,
+  });
+
+  /// Adds a line to a draft budget (audited).
+  @POST('/api/v1/accounting/budgets/{id}/lines')
+  Future<BudgetLine> createBudgetLine({
+    @Path('id') required String id,
+    @Body() required BudgetLineInput body,
+  });
+
+  /// Changes a line of a draft budget (audited).
+  @PUT('/api/v1/accounting/budgets/{id}/lines/{line_id}')
+  Future<BudgetLine> updateBudgetLine({
+    @Path('id') required String id,
+    @Path('line_id') required String lineId,
+    @Body() required BudgetLineInput body,
+  });
+
+  /// Deletes a line of a draft budget (audited).
+  @DELETE('/api/v1/accounting/budgets/{id}/lines/{line_id}')
+  Future<void> deleteBudgetLine({
+    @Path('id') required String id,
+    @Path('line_id') required String lineId,
   });
 
   /// What a customer owes on a day, per currency.
@@ -789,6 +897,8 @@ abstract class AccountingClient {
   /// [toAccount] - General ledger: the last account code, with everything that starts with it.
   ///
   /// [journalId] - Journals: only this one.
+  ///
+  /// [budgetId] - Budget: this one; default: the one of the year that was approved last.
   @GET('/api/v1/accounting/reports/{report}/export')
   @DioResponseType(ResponseType.stream)
   Stream<String> exportFinancialReport({
@@ -806,6 +916,7 @@ abstract class AccountingClient {
     @Query('from_account') String? fromAccount,
     @Query('to_account') String? toAccount,
     @Query('journal_id') String? journalId,
+    @Query('budget_id') String? budgetId,
   });
 
   /// The revaluations, the latest day first.
