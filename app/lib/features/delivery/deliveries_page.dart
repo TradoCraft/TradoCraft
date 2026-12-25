@@ -56,6 +56,12 @@ class _DeliveriesPageState extends ConsumerState<DeliveriesPage> {
         },
       ),
       actions: [
+        OutlinedButton.icon(
+          key: const ValueKey('pick-lists'),
+          icon: const Icon(AppIcons.checklist),
+          label: Text(l.whPickLists),
+          onPressed: () => context.push('/delivery/pick-lists'),
+        ),
         if (admin)
           IconButton(
             key: const ValueKey('delivery-settings'),

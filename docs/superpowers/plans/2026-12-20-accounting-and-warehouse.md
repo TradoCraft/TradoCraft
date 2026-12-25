@@ -205,7 +205,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 ### L4 Fixed assets (medium)
 
 > **Status:** built ([ADR 0143](../../adr/0143-fixed-assets-and-depreciation.md),
-> [ADR 0144](../../adr/0144-disposal-of-fixed-assets.md)), without the disposal of a part of an asset.
+> [ADR 0145](../../adr/0145-disposal-of-fixed-assets.md)), without the disposal of a part of an asset.
 
 * **Asset categories:** asset, depreciation and expense accounts, method, useful life.
 * **Assets:** created by hand or from a supplier invoice line. Each has a value, salvage value,

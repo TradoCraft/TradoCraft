@@ -18,6 +18,8 @@ import '../features/production/production_page.dart';
 import '../features/production/release_page.dart';
 import '../features/production/work_centres_page.dart';
 import '../features/delivery/delivery_settings_page.dart';
+import '../features/delivery/pick_lists_page.dart';
+import '../features/delivery/wave_page.dart';
 import '../features/helpdesk/answers_page.dart';
 import '../features/helpdesk/automation_page.dart';
 import '../features/helpdesk/calendar_page.dart';
@@ -307,7 +309,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const DeliverySettingsPage(),
           ),
           GoRoute(
+            path: '/delivery/pick-lists',
+            builder: (_, _) => const PickListsPage(),
+          ),
+          GoRoute(
+            path: '/delivery/pick-lists/new',
+            builder: (_, _) => const WavePage(),
+          ),
+          GoRoute(
+            path: '/delivery/pick-lists/:id',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
             path: '/delivery/:id',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/delivery/:id/pack',
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(path: '/shipping', builder: (_, _) => const ShippingPage()),

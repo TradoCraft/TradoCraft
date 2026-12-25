@@ -12,7 +12,9 @@ Location _$LocationFromJson(Map<String, dynamic> json) => Location(
   code: json['code'] as String,
   id: json['id'] as String,
   name: json['name'] as String,
+  pickSequence: (json['pick_sequence'] as num).toInt(),
   warehouseId: json['warehouse_id'] as String,
+  zone: json['zone'] as String,
 );
 
 Map<String, dynamic> _$LocationToJson(Location instance) => <String, dynamic>{
@@ -21,5 +23,7 @@ Map<String, dynamic> _$LocationToJson(Location instance) => <String, dynamic>{
   'code': instance.code,
   'id': instance.id,
   'name': instance.name,
+  'pick_sequence': instance.pickSequence,
   'warehouse_id': instance.warehouseId,
+  'zone': instance.zone,
 };

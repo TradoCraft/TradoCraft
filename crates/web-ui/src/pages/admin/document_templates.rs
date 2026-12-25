@@ -23,6 +23,8 @@ pub(crate) fn template_title(name: &str) -> &str {
         "financial_report" => "Financial report",
         "delivery_note" => "Delivery note",
         "order_confirmation" => "Order confirmation",
+        "package_labels" => "Package labels",
+        "packing_slip" => "Packing slip",
         "price_list" => "Price list",
         "production_order" => "Production order",
         "quotation" => "Quotation",

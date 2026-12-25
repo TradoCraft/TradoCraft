@@ -1,0 +1,53 @@
+{
+  "language": "en",
+  "page": {
+    "width_mm": 100.0,
+    "height_mm": 150.0,
+    "margin_x_mm": 0.0,
+    "margin_y_mm": 0.0,
+    "columns": 1,
+    "rows": 1,
+    "label_width_mm": 100.0,
+    "label_height_mm": 150.0,
+    "padding_mm": 5.0,
+    "title_pt": 26.0,
+    "text_pt": 11.0,
+    "bar_height_mm": 35.0
+  },
+  "number": "DN2026-00001",
+  "carrier": "DHL",
+  "tracking_number": "TRK-1",
+  "company": {
+    "name": "Sample Company BV",
+    "street": "Factory Road 1",
+    "city_line": "1000 Sampletown",
+    "country_code": "BE",
+    "contact": "+32 000 00 00 00 · sales@example.com",
+    "vat_number": "BE0123456749"
+  },
+  "ship_to": {
+    "name": "Sample Customer NV",
+    "street": "Harbour Street 10",
+    "city_line": "2000 Exampleville",
+    "country_code": "BE",
+    "contact": "",
+    "vat_number": ""
+  },
+  "count": 2,
+  "labels": [
+    {
+      "index": 1,
+      "weight": "245,5 kg",
+      "human": "(00)054123456700000018",
+      "bars": "2112324111312122221312222313113121311131231411222122222122222122222232111131412331112",
+      "module_mm": 0.5
+    },
+    {
+      "index": 2,
+      "weight": "12 kg",
+      "human": "DN2026-00001-P2",
+      "bars": "2112141123131133211131412212313212211141311221321231221131412122222221221141311221323131212232111113232331112",
+      "module_mm": 0.4090909090909091
+    }
+  ]
+}

@@ -11,6 +11,8 @@ Documents are PDF files made by [Typst](https://typst.app) from the templates in
 | `quotation.typ` | Quotation | `crates/sales/src/pdf.rs` |
 | `order_confirmation.typ` | Order confirmation | `crates/sales/src/order_doc.rs` |
 | `delivery_note.typ` | Delivery note | `crates/delivery/src/pdf.rs` |
+| `packing_slip.typ` | Packing slip of each package of a delivery note | `crates/delivery/src/packing_docs.rs` |
+| `package_labels.typ` | Package labels: address, package number and SSCC | `crates/delivery/src/packing_docs.rs` |
 | `price_list.typ` | Printable price list | `crates/documents/src/price_list.rs` |
 | `customer_invoice.typ` | Customer invoice and credit note | not named in the template |
 | `customer_statement.typ` | Customer statement: what a customer owes on a day | `crates/finance/src/statements.rs` |

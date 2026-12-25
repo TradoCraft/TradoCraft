@@ -1,0 +1,59 @@
+{
+  "language": "en",
+  "number": "DN2026-00001",
+  "order_number": "SO2026-00001",
+  "date": "15/03/2027",
+  "carrier": "DHL",
+  "tracking_number": "TRK-1",
+  "company": {
+    "name": "Sample Company BV",
+    "street": "Factory Road 1",
+    "city_line": "1000 Sampletown",
+    "country_code": "BE",
+    "contact": "+32 000 00 00 00 · sales@example.com",
+    "vat_number": "BE0123456749"
+  },
+  "ship_to": {
+    "name": "Sample Customer NV",
+    "street": "Harbour Street 10",
+    "city_line": "2000 Exampleville",
+    "country_code": "BE",
+    "contact": "",
+    "vat_number": ""
+  },
+  "count": 2,
+  "packages": [
+    {
+      "index": 1,
+      "package_type": "pallet",
+      "weight": "245,5 kg",
+      "size": "120 × 80 × 145 cm",
+      "sscc": "054123456700000018",
+      "lines": [
+        {
+          "code": "FRAME-A",
+          "description": "Frame assembly",
+          "quantity": "2",
+          "unit": "pcs",
+          "tracking": ""
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "package_type": "box",
+      "weight": "12 kg",
+      "size": "",
+      "sscc": "",
+      "lines": [
+        {
+          "code": "PUMP-05",
+          "description": "Pump 0.5 kW",
+          "quantity": "1",
+          "unit": "pcs",
+          "tracking": "P-7001"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
--- Sale and disposal of fixed assets (ADR 0144, second part of phase L4 of the accounting plan).
+-- Sale and disposal of fixed assets (ADR 0145, second part of phase L4 of the accounting plan).
 
 -- Where the profit or loss on a disposal goes. Asked for when the first one is needed.
 ALTER TABLE accounting.asset_categories

@@ -20,7 +20,7 @@ final _previewProvider = FutureProvider.autoDispose
           .previewDisposal(q.id, q.day, proceeds: q.proceeds),
     );
 
-/// Sells or disposes of an active asset (ADR 0144): shows what is depreciated first and the profit
+/// Sells or disposes of an active asset (ADR 0145): shows what is depreciated first and the profit
 /// or loss. Returns true once it is booked.
 class AssetDisposalDialog extends ConsumerStatefulWidget {
   const AssetDisposalDialog({

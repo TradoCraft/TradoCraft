@@ -1,4 +1,4 @@
-//! The yearly depreciation table (ADR 0144): per asset what it cost and what was depreciated at the
+//! The yearly depreciation table (ADR 0145): per asset what it cost and what was depreciated at the
 //! start of the periods, what changed in them, and what is left. By the dates of the entries, so
 //! that it agrees with the ledger.
 

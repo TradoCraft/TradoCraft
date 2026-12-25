@@ -167,6 +167,11 @@ pub struct DeliveryNote {
     pub notes: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    /// Lines still to pick on an open pick list.
+    #[serde(default)]
+    pub open_picks: i64,
+    #[serde(default)]
+    pub package_count: i64,
     pub lines: Vec<DeliveryNoteLine>,
 }
 
@@ -281,6 +286,9 @@ pub struct ShipmentConversion {
 pub struct DeliverySettings {
     /// `warn` | `override` | `block`
     pub closure_policy: String,
+    /// The GS1 company prefix of generated SSCCs. When saving: none keeps it, blank clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gs1_company_prefix: Option<String>,
 }
 
 impl Client {

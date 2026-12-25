@@ -50,6 +50,6 @@ had to remember to send the reports each month, and a question the fixed reports
   other module's tables.
 * A schedule that runs before any fiscal period has ended fails with that reason and tries again the next time.
 * A sale of a fixed asset shows its profit under the operating activities until asset management (L4) can tell it
-  apart. It does since [ADR 0144](0144-disposal-of-fixed-assets.md).
+  apart. It does since [ADR 0145](0145-disposal-of-fixed-assets.md).
 * The partner of a ledger line is only shown as its type: the names belong to other modules.
 * The app has no editor for layouts yet.

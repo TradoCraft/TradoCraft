@@ -17202,6 +17202,7 @@
           "delivery"
         ],
         "summary": "Changes a planned delivery note: date, carrier, address, notes and lines.",
+        "description": "The lines stay as they are while the note is being picked or packed (409,\n`delivery_note_being_picked`, `delivery_note_packed`); sending them unchanged is fine.",
         "operationId": "update_note",
         "parameters": [
           {
@@ -17406,6 +17407,521 @@
         }
       }
     },
+    "/api/v1/deliveries/{id}/package-labels": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "The labels of the packages of a delivery note as a PDF, one per page: the address, which\npackage it is, and its SSCC (or its number) to scan.",
+        "operationId": "package_labels",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "package_id",
+            "in": "query",
+            "description": "Only this package; default: every package of the delivery note.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ISO 639-1 code; default: the language of the customer.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Labels only: `100x150` (default) or `100x50` millimetres, one label per page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/packages": {
+      "post": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Adds an empty package to a planned delivery note.",
+        "operationId": "create_package",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryPackageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/packages/{package_id}": {
+      "put": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Changes the type, weight, size and SSCC of a package; what is omitted is cleared.",
+        "operationId": "update_package",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryPackageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Removes a package; what was in it is to be packed again.",
+        "operationId": "delete_package",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/packages/{package_id}/lines/{line_id}": {
+      "put": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Sets how much of a line of the delivery note is in a package. It sets, and does not add; with\n`expected_quantity` it does not overwrite what somebody else packed meanwhile. The packages together never hold more than the line.",
+        "operationId": "pack_line",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "package_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "description": "The line of the delivery note",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackQuantityInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/packing": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "The packages of a delivery note and what is still to pack.",
+        "operationId": "get_packing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/deliveries/{id}/packing-slips": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "The packing slips of a delivery note as a PDF: what is in each package, one per page.",
+        "operationId": "packing_slips",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "package_id",
+            "in": "query",
+            "description": "Only this package; default: every package of the delivery note.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ISO 639-1 code; default: the language of the customer.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Labels only: `100x150` (default) or `100x50` millimetres, one label per page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/deliveries/{id}/pdf": {
       "get": {
         "tags": [
@@ -17471,7 +17987,7 @@
         "tags": [
           "delivery"
         ],
-        "summary": "Ships a planned delivery note: the goods leave the stock (consuming the reservations of the\norder) and the order becomes `partially_shipped`, or `shipped` once everything is delivered.",
+        "summary": "Ships a planned delivery note: the goods leave the stock (consuming the reservations of the\norder) and the order becomes `partially_shipped`, or `shipped` once everything is delivered.\nRefused while lines are still to be picked on a pick list (409, `delivery_note_being_picked`),\nand while a note with packages is not packed completely (409, `delivery_note_not_packed`).",
         "operationId": "ship_note",
         "parameters": [
           {
@@ -31879,6 +32395,498 @@
           },
           "413": {
             "description": "The pack is larger than 50 MiB"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Pick lists, newest first.",
+        "operationId": "list_lists",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "open | completed | cancelled",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the lists assigned to the user.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Searches the number, the wave number and the numbers of the delivery notes.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Makes the pick lists of a wave: one per warehouse, or per warehouse and zone, with the lines\nof the chosen delivery notes that are not on a list yet.",
+        "operationId": "create_lists",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePickListsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PickListSummary"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists/candidates": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "The planned delivery notes with lines that still have to be put on a pick list, the earliest\nplanned date first (at most 200): what a wave is chosen from.",
+        "operationId": "candidates",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "description": "Only lines in this zone.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "carrier",
+            "in": "query",
+            "description": "Part of the name of the carrier.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "planned_from",
+            "in": "query",
+            "description": "Planned on or after this day.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "planned_to",
+            "in": "query",
+            "description": "Planned on or before this day.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PickCandidate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists/{id}": {
+      "get": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "One pick list with its lines in walking order.",
+        "operationId": "get_list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists/{id}/assignee": {
+      "put": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Says who picks an open list. It is a message to colleagues: anybody who may pick still can.",
+        "operationId": "assign_list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignPickListInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists/{id}/close": {
+      "post": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Closes an open list before everything is picked. What was picked stays picked; the lines still\nopen are released, so that they can go on another list. Closing a closed list does nothing.",
+        "operationId": "close_list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pick-lists/{id}/lines/{line_id}/confirm": {
+      "post": {
+        "tags": [
+          "delivery"
+        ],
+        "summary": "Confirms a pick. The line of the delivery note takes over what was picked: the lot or serial\nnumber that was scanned and, after a short pick, the smaller quantity (a line of which nothing\nwas picked is removed). The last pick completes the list. Sending the same confirmation twice\nis harmless.",
+        "operationId": "confirm_pick",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPickInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "422": {
             "description": "Unprocessable Entity",
@@ -52829,6 +53837,19 @@
           }
         }
       },
+      "AssignPickListInput": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Who picks the list; null when nobody in particular does."
+          }
+        }
+      },
       "AssignmentInput": {
         "type": "object",
         "description": "Where a ticket goes: both fields replace the current values (empty clears).",
@@ -57219,6 +58240,60 @@
           }
         }
       },
+      "ConfirmPickInput": {
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "properties": {
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The scanned location; refused when it is not the location of the line."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The scanned lot. Needed for a lot-tracked product when something was picked and the line has\nno lot yet; must be the lot of the line when it has one."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What was taken, in the stock unit; 0 when nothing was there.",
+            "example": "2"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The scanned serial unit. Needed for a serial-tracked product when something was picked,\nunless the line has one."
+          },
+          "short_action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to do with the rest of a short pick: `back_order` (default; it stays open on the\norder for a next delivery) or `reallocate` (look for it at other places in the warehouse\nand add those picks to the list; what is not found is left for a next delivery)."
+          },
+          "short_note": {
+            "type": "string"
+          },
+          "short_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Needed when less was picked: not_found | too_few | damaged | other"
+          }
+        }
+      },
       "ConfirmPortalOrder": {
         "type": "object",
         "required": [
@@ -58352,6 +59427,52 @@
           }
         }
       },
+      "CreatePickListsInput": {
+        "type": "object",
+        "required": [
+          "delivery_note_ids"
+        ],
+        "properties": {
+          "assigned_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Who picks; anybody when omitted."
+          },
+          "delivery_note_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The planned delivery notes to pick together (at most 200)."
+          },
+          "notes": {
+            "type": "string"
+          },
+          "split_by_zone": {
+            "type": "boolean",
+            "description": "One list per zone, so that several people can pick the wave at the same time."
+          },
+          "warehouse_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only what is in this warehouse. Without it there is one list per warehouse."
+          },
+          "zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only what is in this zone."
+          }
+        }
+      },
       "CreditDraftInput": {
         "type": "object",
         "required": [
@@ -59373,6 +60494,8 @@
           "planned_on_closure",
           "created_at",
           "updated_at",
+          "open_picks",
+          "package_count",
           "lines"
         ],
         "properties": {
@@ -59424,6 +60547,11 @@
           "number": {
             "type": "string"
           },
+          "open_picks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lines still to pick on an open pick list (ADR 0144). While there are any the lines cannot\nbe changed and the note cannot ship."
+          },
           "order_id": {
             "type": "string",
             "format": "uuid"
@@ -59434,6 +60562,11 @@
           "order_revision": {
             "type": "integer",
             "format": "int32"
+          },
+          "package_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Packages made for the note. A note with packages ships once everything is packed."
           },
           "planned_date": {
             "type": [
@@ -59585,6 +60718,149 @@
           }
         }
       },
+      "DeliveryPackage": {
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "package_type",
+          "contents"
+        ],
+        "properties": {
+          "contents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryPackageContent"
+            }
+          },
+          "height_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "30"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "length_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "60"
+          },
+          "package_type": {
+            "type": "string",
+            "description": "box | pallet | crate | envelope | other"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The number of the package within the delivery note, from 1."
+          },
+          "sscc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Serial Shipping Container Code: 18 digits."
+          },
+          "weight_kg": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Gross weight.",
+            "example": "12.5"
+          },
+          "width_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "40"
+          }
+        }
+      },
+      "DeliveryPackageContent": {
+        "type": "object",
+        "required": [
+          "delivery_note_line_id",
+          "quantity"
+        ],
+        "properties": {
+          "delivery_note_line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "In the stock unit of the product.",
+            "example": "2"
+          }
+        }
+      },
+      "DeliveryPackageInput": {
+        "type": "object",
+        "properties": {
+          "generate_sscc": {
+            "type": "boolean",
+            "description": "Gives a package without an SSCC the next one of the company (needs its GS1 company prefix\nin the delivery settings)."
+          },
+          "height_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "30"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Chosen by the client when creating, so that sending the request again is harmless."
+          },
+          "length_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "60"
+          },
+          "package_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "box (default) | pallet | crate | envelope | other"
+          },
+          "sscc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SSCC of a label that is already on the package: 18 digits, also as scanned with its AI\n(00)."
+          },
+          "weight_kg": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "12.5"
+          },
+          "width_cm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "40"
+          }
+        }
+      },
       "DeliveryPage": {
         "type": "object",
         "required": [
@@ -59613,6 +60889,14 @@
           "closure_policy": {
             "type": "string",
             "description": "warn: the date is saved and the closure is shown as a warning (default) |\noverride: needs `delivery.override_closure` and a reason | block: always refused"
+          },
+          "gs1_company_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The GS1 company prefix (4 to 12 digits) that the SSCCs generated for packages start with;\nnone when the company has no prefix. When saving: omitted keeps it, blank clears it.",
+            "example": "541234567"
           }
         }
       },
@@ -67346,6 +68630,8 @@
           "code",
           "name",
           "barcode",
+          "pick_sequence",
+          "zone",
           "active"
         ],
         "properties": {
@@ -67366,9 +68652,18 @@
           "name": {
             "type": "string"
           },
+          "pick_sequence": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The place of the location on the walk through the warehouse: a pick list is sorted by it.\n0: no place, such locations come last."
+          },
           "warehouse_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "zone": {
+            "type": "string",
+            "description": "The zone of the warehouse the location is in; empty when zones are not used."
           }
         }
       },
@@ -67397,6 +68692,14 @@
           "name": {
             "type": "string"
           },
+          "pick_sequence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The place on the walk through the warehouse, 0 for none. Omitted: 0 when creating,\nunchanged when updating."
+          },
           "warehouse_id": {
             "type": [
               "string",
@@ -67404,6 +68707,13 @@
             ],
             "format": "uuid",
             "description": "Required when creating."
+          },
+          "zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 40 characters. Omitted: none when creating, unchanged when updating; blank clears it."
           }
         }
       },
@@ -71017,6 +72327,27 @@
           "error"
         ]
       },
+      "PackQuantityInput": {
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "properties": {
+          "expected_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How much of the line the client believes is in the package now. When it holds something\nelse, because somebody else packed too, the request is refused with `package_changed`\ninstead of overwriting that. Omitted: not checked.",
+            "example": "1"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "How much of the line is in the package, in the stock unit; 0 takes it out.",
+            "example": "2"
+          }
+        }
+      },
       "PackReport": {
         "type": "object",
         "description": "The result of a load or of a dry run.",
@@ -71671,6 +73002,141 @@
           }
         }
       },
+      "Packing": {
+        "type": "object",
+        "description": "The packages of a delivery note and what is still to pack.",
+        "required": [
+          "delivery_note_id",
+          "delivery_note_number",
+          "status",
+          "customer_name",
+          "carrier",
+          "tracking_number",
+          "packages",
+          "lines",
+          "complete"
+        ],
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Everything on the note is in a package."
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "delivery_note_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivery_note_number": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackingLine"
+            }
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryPackage"
+            }
+          },
+          "status": {
+            "type": "string",
+            "description": "planned | shipped | cancelled"
+          },
+          "tracking_number": {
+            "type": "string"
+          }
+        }
+      },
+      "PackingLine": {
+        "type": "object",
+        "description": "A line of the delivery note with how much of it is packed.",
+        "required": [
+          "delivery_note_line_id",
+          "order_position",
+          "product_id",
+          "product_code",
+          "product_name",
+          "tracking",
+          "unit",
+          "quantity",
+          "packed",
+          "to_pick"
+        ],
+        "properties": {
+          "delivery_note_line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order_position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "packed": {
+            "type": "string",
+            "description": "What is in the packages together.",
+            "example": "1"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2"
+          },
+          "serial_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "to_pick": {
+            "type": "boolean",
+            "description": "Still to be picked on an open pick list: it cannot be packed yet."
+          },
+          "tracking": {
+            "type": "string",
+            "description": "none | serial | lot"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
       "PartInput": {
         "type": "object",
         "required": [
@@ -72091,6 +73557,319 @@
           },
           "uploader_name": {
             "type": "string"
+          }
+        }
+      },
+      "PickCandidate": {
+        "type": "object",
+        "required": [
+          "delivery_note_id",
+          "delivery_note_number",
+          "order_number",
+          "customer_name",
+          "carrier",
+          "line_count",
+          "zones",
+          "warehouses"
+        ],
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "delivery_note_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivery_note_number": {
+            "type": "string"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lines (within the filter) that still have to be put on a pick list."
+          },
+          "order_number": {
+            "type": "string"
+          },
+          "planned_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "warehouses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The codes of the warehouses those lines are in."
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The zones those lines are in; an empty string for locations without a zone."
+          }
+        }
+      },
+      "PickList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PickListSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "lines"
+            ],
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PickListLine"
+                },
+                "description": "In walking order."
+              }
+            }
+          }
+        ]
+      },
+      "PickListLine": {
+        "type": "object",
+        "required": [
+          "id",
+          "delivery_note_id",
+          "delivery_note_number",
+          "customer_name",
+          "product_id",
+          "product_code",
+          "product_name",
+          "tracking",
+          "unit",
+          "quantity",
+          "location_id",
+          "location",
+          "zone",
+          "status",
+          "short_note",
+          "reallocated_quantity"
+        ],
+        "properties": {
+          "customer_name": {
+            "type": "string"
+          },
+          "delivery_note_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivery_note_number": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "picked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "picked_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What has to be picked, in the stock unit.",
+            "example": "2"
+          },
+          "reallocated_quantity": {
+            "type": "string",
+            "description": "The part of the shortage that was found elsewhere and added to the list.",
+            "example": "0"
+          },
+          "serial_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "short_note": {
+            "type": "string"
+          },
+          "short_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "not_found | too_few | damaged | other"
+          },
+          "status": {
+            "type": "string",
+            "description": "open | picked | short | released (the list was closed first) | cancelled (the delivery\nnote or its order was cancelled)"
+          },
+          "tracking": {
+            "type": "string",
+            "description": "none | serial | lot"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          }
+        }
+      },
+      "PickListPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickListSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PickListSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "warehouse_id",
+          "warehouse_code",
+          "zone",
+          "notes",
+          "note_count",
+          "line_count",
+          "open_count",
+          "created_at"
+        ],
+        "properties": {
+          "assigned_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "assigned_to_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "open_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lines still to pick."
+          },
+          "status": {
+            "type": "string",
+            "description": "open | completed | cancelled"
+          },
+          "warehouse_code": {
+            "type": "string"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wave_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shared by the lists that were made together."
+          },
+          "zone": {
+            "type": "string",
+            "description": "The zone the list is for; empty: the whole warehouse."
           }
         }
       },
@@ -82015,6 +83794,14 @@
           "label"
         ],
         "properties": {
+          "delivery_note_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The delivery note a package belongs to."
+          },
           "expiry_date": {
             "type": [
               "string",
@@ -82029,7 +83816,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "product | location | lot | serial_unit | delivery_note | purchase_order | goods_receipt"
+            "description": "product | location | lot | serial_unit | delivery_note | package | pick_list |\npurchase_order | goods_receipt"
           },
           "label": {
             "type": "string",
@@ -82062,7 +83849,7 @@
               "string",
               "null"
             ],
-            "description": "The number of a delivery note, purchase order or goods receipt."
+            "description": "The number of a delivery note, pick list, purchase order or goods receipt; of a package,\nthe number of its delivery note."
           },
           "product_code": {
             "type": [
@@ -82109,7 +83896,7 @@
               "string",
               "null"
             ],
-            "description": "The status of a serial unit, delivery note or purchase order."
+            "description": "The status of a serial unit, delivery note, pick list or purchase order; of a package, of\nits delivery note."
           },
           "tracking": {
             "type": [

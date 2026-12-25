@@ -138,7 +138,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   straight-line or by declining balance, and is posted per asset and month, by hand or every month by
   the worker (`automatic_depreciation` in the accounting settings). The app has a new page **Accounting >
   Fixed assets**.
-- Accounting: **sale and disposal of fixed assets** (ADR 0144, second part of phase L4). An asset that
+- Accounting: **sale and disposal of fixed assets** (ADR 0145, second part of phase L4). An asset that
   is sold or thrown away is depreciated up to that day and taken out of the books with its profit or
   loss, and that can be undone. A new report, the **depreciation table**, lists per asset the cost, the
   depreciation and the book value over a year, as a PDF, Excel or CSV file or by e-mail. The cash flow
@@ -201,8 +201,17 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   seller and customer) or an ISO 11649 `RF` reference, printed on the PDF with the company's IBAN and written in the
   electronic invoice. The IBAN is entered under **Finance > E-invoicing**. An own copy of `customer_invoice.typ` prints
   them only after taking over the new block.
+- Warehouse: **pick, pack and ship** (ADR 0144; phase WH3). Pick lists over several delivery notes, chosen by
+  carrier, date, warehouse and zone and sorted by the pick order that locations now have; picks are
+  confirmed by scanning the location, the goods and the quantity, or by hand. A short pick records why and is
+  back-ordered or taken from another place. Packages with type, weight, size and SSCC (scanned, or made
+  from the GS1 company prefix in the delivery settings), with packing slips and package labels as PDF.
+  The tracking number can be scanned when shipping. In the app: **Pick lists** under Deliveries, and
+  **Pack** on a delivery note.
 
 ### Changed
+- The lines of a delivery note cannot be changed while it is on an open pick list or has packages, and it does not
+  ship with open picks or half packed (ADR 0144). Notes without either work as before.
 - Negative numbers in CSV exports are no longer written with an apostrophe in front, so a spreadsheet
   reads them as numbers. Text that starts like a formula still gets one.
 - **Breaking:** the supplier invoice `paid` status, `paid_at`, `payment_reference`,
@@ -229,6 +238,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   customers, contacts and tickets.
 - Import: Salesforce endings such as `__c` are ignored when file columns are recognized, so
   `title_pricelist_de__c` suggests the German field.
+
+### Fixed
+- Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18
 

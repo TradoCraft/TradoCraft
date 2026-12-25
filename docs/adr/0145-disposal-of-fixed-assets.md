@@ -1,4 +1,4 @@
-# 0144 — Sale and disposal of fixed assets, and the depreciation table
+# 0145 — Sale and disposal of fixed assets, and the depreciation table
 
 **Status:** Accepted (implemented). Second part of phase L4 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md). Builds on

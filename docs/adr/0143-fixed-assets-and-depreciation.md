@@ -2,7 +2,7 @@
 
 **Status:** Accepted (implemented). First part of phase L4 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md); the sale and disposal of an
-asset and the yearly depreciation table are the second part ([ADR 0144](0144-disposal-of-fixed-assets.md)). Builds on [ADR 0127](0127-general-ledger-core.md) and
+asset and the yearly depreciation table are the second part ([ADR 0145](0145-disposal-of-fixed-assets.md)). Builds on [ADR 0127](0127-general-ledger-core.md) and
 [ADR 0129](0129-automatic-posting.md).
 
 **Context.** A machine that is used for ten years is not a cost of the month it was bought in. Until now it had to be

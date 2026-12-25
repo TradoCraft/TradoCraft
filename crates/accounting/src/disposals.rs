@@ -1,4 +1,4 @@
-//! The sale and disposal of fixed assets (ADR 0144). An asset is depreciated up to the day it
+//! The sale and disposal of fixed assets (ADR 0145). An asset is depreciated up to the day it
 //! left; then one entry takes its value and depreciation out of the books against what it brought
 //! in, and the difference is the profit or loss.
 
