@@ -5512,7 +5512,7 @@
   "accOrderBudgetReceived": "Recibido",
   "accOrderBudgetOpen": "Pendiente de recibir",
   "accOrderBudgetAvailable": "Disponible",
-  "accOrderBudgetHint": "Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales.",
+  "accOrderBudgetHint": "Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales. Si después se contabiliza como gasto del mismo proyecto, cuenta dos veces.",
   "accOrderBudgetEmpty": "Nada previsto, contabilizado ni pedido en este año.",
   "accCostCentres": "Centros de coste",
   "accAnalyticAccounts": "Centros de coste y proyectos",

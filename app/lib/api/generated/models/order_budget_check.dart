@@ -18,7 +18,8 @@ class OrderBudgetCheck {
   
   factory OrderBudgetCheck.fromJson(Map<String, Object?> json) => _$OrderBudgetCheckFromJson(json);
   
-  /// The net amount of the order in the company currency.
+  /// The net amount of the order in the company currency; zero when it has no analytic accounts,.
+  /// as nothing is checked then.
   final String amount;
   final String currency;
 

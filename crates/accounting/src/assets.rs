@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::depreciation::{month_end, DepreciationMethod, PlannedDepreciation, Proration, Terms};
 use crate::disposals::{self, AssetDisposal};
 use crate::posting::{self, journal_of_kind, LineInput, NewEntry, Source};
+use crate::tags;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -488,6 +489,8 @@ pub struct AssetSource<'a> {
     pub kind: &'a str,
     pub id: Uuid,
     pub line_id: Uuid,
+    /// The analytic accounts that line is booked on.
+    pub analytics: &'a [Uuid],
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -854,6 +857,17 @@ pub async fn create(
     .execute(&mut *conn)
     .await?;
     save_analytics(&mut *conn, user.company_id, id, &input.analytics).await?;
+    sqlx::query(
+        "INSERT INTO accounting.asset_source_analytics
+                (company_id, asset_id, dimension_id, analytic_account_id)
+         SELECT company_id, $2, dimension_id, id FROM accounting.analytic_accounts
+          WHERE company_id = $1 AND id = ANY($3)",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .bind(source.map_or(&[][..], |s| s.analytics))
+    .execute(&mut *conn)
+    .await?;
     let made = load(&mut *conn, user.company_id, id).await?;
     audit::record(
         conn,
@@ -1203,7 +1217,18 @@ pub(crate) async fn activate_asset(
     let entry_id = match a.from_account_id {
         None => None,
         Some(from) => {
-            let tags = analytics(&mut tx, user.company_id, id).await?;
+            let tags = analytic_ids(&mut tx, user.company_id, id).await?;
+            // Those of the asset have to be active; those it leaves the expense with may be closed.
+            tags::check_tags(&mut tx, user.company_id, &tags, &[]).await?;
+            let source_tags: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT analytic_account_id FROM accounting.asset_source_analytics
+                  WHERE company_id = $1 AND asset_id = $2",
+            )
+            .bind(user.company_id)
+            .bind(id)
+            .fetch_all(&mut *tx)
+            .await?;
+            let journal_id = journal_of_kind(&mut tx, user.company_id, "general").await?;
             let line = |account_id, debit, credit| LineInput {
                 account_id,
                 label: a.name.clone(),
@@ -1211,27 +1236,31 @@ pub(crate) async fn activate_asset(
                 credit,
                 ..Default::default()
             };
-            Some(
-                post(
-                    &mut tx,
-                    &user,
-                    &a,
-                    Source {
-                        kind: ASSET_SOURCE.into(),
-                        id,
-                        purpose: format!("acquisition {}", a.activations + 1),
+            let entry = NewEntry {
+                journal_id,
+                entry_date: input.entry_date.unwrap_or(a.start_date),
+                reference: a.number.clone(),
+                memo: format!("Asset {} {}", a.number, a.name),
+                source: Some(Source {
+                    kind: ASSET_SOURCE.into(),
+                    id,
+                    purpose: format!("acquisition {}", a.activations + 1),
+                }),
+                lines: vec![
+                    LineInput {
+                        analytics: tags,
+                        ..line(category.asset_account_id, a.value, Decimal::ZERO)
                     },
-                    input.entry_date.unwrap_or(a.start_date),
-                    format!("Asset {} {}", a.number, a.name),
-                    vec![
-                        LineInput {
-                            analytics: tags.iter().map(|t| t.analytic_account_id).collect(),
-                            ..line(category.asset_account_id, a.value, Decimal::ZERO)
-                        },
-                        line(from, Decimal::ZERO, a.value),
-                    ],
-                )
-                .await?,
+                    LineInput {
+                        analytics: source_tags,
+                        ..line(from, Decimal::ZERO, a.value)
+                    },
+                ],
+            };
+            Some(
+                posting::post_document_entry(&mut tx, &user, entry)
+                    .await?
+                    .id,
             )
         }
     };

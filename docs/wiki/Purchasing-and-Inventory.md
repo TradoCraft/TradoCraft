@@ -70,7 +70,7 @@ If you change the supplier, the ticked goods are cleared: "The selected goods we
 
 Choose it under **Cost centre** or **Project** when you make the order, or later with **Edit** while it is a draft. The fields appear when your company has cost centres or projects. The supplier invoice of the order takes the same ones. You add them under **Accounting > Cost centres** ([[Budgets]]).
 
-If there is an approved budget for it this year ([[Budgets]]), a draft order that goes over what is left says by how much. **Approve** then asks whether you want to approve it anyway.
+If there is an approved budget for it in the fiscal year of the order date ([[Budgets]]), a draft order that goes over what is left says by how much. **Approve** then asks whether you want to approve it anyway. There is no warning when the costs planned for it add up to zero.
 
 ### How do I approve and send it?
 
@@ -106,7 +106,7 @@ TradoCraft keeps a register of supplier invoices and checks them. When the compa
 3. Fill in the **Invoice number** (the supplier's own number, required), **Invoice date** and **Due date**. Check the lines, **VAT**, and the totals.
 4. Save. The invoice starts as **draft**.
 
-To book a line on a cost centre or project, open the draft with **Edit** and press the button under **Analytic** on that line. Lines of a purchase order start with those of the order.
+To book a line on a cost centre or project, open the draft with **Edit** and press the button under **Analytic** on that line. Lines of a purchase order start with those of the order. What is booked as a cost goes to that cost centre or project. Goods for stock are not a cost, so of those only a price difference is booked on it.
 
 An invoice has one currency, and it must be the currency of its purchase order. A duplicate invoice number from the same supplier is refused.
 

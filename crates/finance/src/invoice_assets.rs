@@ -127,6 +127,7 @@ async fn create(
     }
     let category: AssetCategory =
         assets::load_category(&mut *conn, company_id, input.category_id).await?;
+    let analytics = tradocraft_accounting::tags::tag_ids(&line.analytics);
     let mut made = Vec::new();
     for (i, value) in values.into_iter().enumerate() {
         let suffix = if pieces > 1 {
@@ -155,13 +156,14 @@ async fn create(
             prior_until: None,
             // Already on the asset account when the purchases are mapped to it.
             from_account_id: Some(from_account_id).filter(|a| *a != category.asset_account_id),
-            analytics: tradocraft_accounting::tags::tag_ids(&line.analytics),
+            analytics: analytics.clone(),
             version: None,
         };
         let source = AssetSource {
             kind: invoices::source_of(&inv.kind),
             id: invoice_id,
             line_id,
+            analytics: &analytics,
         };
         made.push(assets::create(&mut *conn, user, &asset, Some(source)).await?);
     }

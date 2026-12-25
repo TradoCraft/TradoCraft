@@ -17078,7 +17078,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accOrderBudgetHint =>
-      'Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten.';
+      'Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten. Boekt u ze later als kost van hetzelfde project, dan tellen ze dubbel.';
 
   @override
   String get accOrderBudgetEmpty =>

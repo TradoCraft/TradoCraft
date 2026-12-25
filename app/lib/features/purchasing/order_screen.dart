@@ -53,6 +53,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   // What the draft on the screen does to the budgets of its cost centre and project.
   OrderBudgetCheck? _budget;
   String? _budgetError;
+  int _budgetGeneration = 0;
 
   PurchasingClient get _api => ref.read(apiProvider).purchasing;
 
@@ -159,6 +160,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   }
 
   Future<void> _checkBudget(PurchaseOrderDetail po) async {
+    final generation = ++_budgetGeneration;
     OrderBudgetCheck? check;
     String? error;
     try {
@@ -166,8 +168,10 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     } catch (e) {
       error = errorMessage(e);
     }
-    // The order can have been changed meanwhile.
-    if (!mounted || !identical(_po, po)) return;
+    // The order can have been changed, or a later check been started, meanwhile.
+    if (!mounted || generation != _budgetGeneration || !identical(_po, po)) {
+      return;
+    }
     setState(() {
       _budget = check;
       _budgetError = error;
@@ -178,20 +182,19 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   /// again, as others order too.
   Future<void> _approve() async {
     final po = _po!;
-    if (po.analytics.isNotEmpty) {
-      setState(() => _busy = true);
-      await _checkBudget(po);
-      if (!mounted) return;
-      setState(() => _busy = false);
-      final check = _budget;
-      if (check == null || overBudget(check).isNotEmpty) {
-        final ok = await confirmOverBudget(
-          context,
-          check: check,
-          error: _budgetError,
-        );
-        if (!ok || !mounted) return;
-      }
+    // Also when it has no cost centre here: someone else can have added one.
+    setState(() => _busy = true);
+    await _checkBudget(po);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final check = _budget;
+    if (check == null || overBudget(check).isNotEmpty) {
+      final ok = await confirmOverBudget(
+        context,
+        check: check,
+        error: _budgetError,
+      );
+      if (!ok || !mounted) return;
     }
     await _transition(() => _api.approveOrder(id: widget.id));
   }

@@ -17113,7 +17113,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accOrderBudgetHint =>
-      'Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand.';
+      'Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand. Werden sie später als Aufwand desselben Projekts gebucht, zählen sie doppelt.';
 
   @override
   String get accOrderBudgetEmpty =>

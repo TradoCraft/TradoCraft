@@ -17085,7 +17085,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accOrderBudgetHint =>
-      'Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales.';
+      'Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales. Si después se contabiliza como gasto del mismo proyecto, cuenta dos veces.';
 
   @override
   String get accOrderBudgetEmpty =>

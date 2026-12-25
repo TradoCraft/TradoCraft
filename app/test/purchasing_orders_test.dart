@@ -184,6 +184,11 @@ Map<String, Object? Function(Object?)> _detailRoutes(
   'GET /api/v1/me': (_) => meJson(perms),
   'GET /api/v1/purchase-orders/po1': (_) => current(),
   'GET /api/v1/suppliers/s1/products': (_) => [_price()],
+  'GET /api/v1/purchase-orders/po1/budget-check': (_) => {
+    'currency': 'EUR',
+    'amount': '0',
+    'values': <Object>[],
+  },
 };
 
 void main() {
@@ -491,6 +496,21 @@ void main() {
       await tester.pumpAndSettle();
       final body = http.bodies['PUT /api/v1/purchase-orders/po1']! as Map;
       expect(body['analytics'], unorderedEquals(['p1', 'c1']));
+    });
+
+    testWidgets('a project that someone else added is checked too', (
+      tester,
+    ) async {
+      final http = FakeHttp({
+        ..._detailRoutes(['purchasing.read', 'purchasing.approve'], _po),
+        ...choices,
+        'GET /api/v1/purchase-orders/po1/budget-check': (_) => check('45.00'),
+      });
+      await _app(tester, http, initial: '/purchase-orders/po1');
+      expect(find.byKey(key('po-budget-warning')), findsNothing);
+      await tester.tap(find.byKey(key('po-approve')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(key('po-budget-approve')), findsOneWidget);
     });
 
     testWidgets('an order over budget is asked about before approval', (

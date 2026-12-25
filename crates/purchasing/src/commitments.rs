@@ -92,7 +92,8 @@ pub struct OrderBudgetValue {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct OrderBudgetCheck {
     pub currency: String,
-    /// The net amount of the order in the company currency.
+    /// The net amount of the order in the company currency; zero when it has no analytic accounts,
+    /// as nothing is checked then.
     #[schema(value_type = String)]
     pub amount: Decimal,
     /// The analytic accounts of the order with a budget in the approved budget of its year.
@@ -127,7 +128,7 @@ async fn ordered(
           WHERE po.company_id = $1 AND po.order_date BETWEEN $2 AND $3 AND a.dimension_id = $4
             AND po.status NOT IN ('draft', 'cancelled')
             AND ($5::uuid IS NULL OR po.id <> $5)
-          GROUP BY 1, 2, 3",
+          GROUP BY po.id, 1, 2, 3",
     )
     .bind(company_id)
     .bind(from)
@@ -254,12 +255,12 @@ pub(crate) async fn order_budget_check(
         amount: Decimal::ZERO,
         values: Vec::new(),
     };
-    let date = po.summary.order_date;
-    let rate = exchange_rates::rate_on(&mut tx, company, &po.summary.currency, date).await?;
-    check.amount = money(po.summary.subtotal * rate);
     if po.analytics.is_empty() {
         return Ok(Json(check));
     }
+    let date = po.summary.order_date;
+    let rate = exchange_rates::rate_on(&mut tx, company, &po.summary.currency, date).await?;
+    check.amount = money(po.summary.subtotal * rate);
     let Some(budget) = budget_report::approved_on(&mut tx, company, date).await? else {
         return Ok(Json(check));
     };

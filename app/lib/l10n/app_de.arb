@@ -5512,7 +5512,7 @@
   "accOrderBudgetReceived": "Erhalten",
   "accOrderBudgetOpen": "Noch ausstehend",
   "accOrderBudgetAvailable": "Verfügbar",
-  "accOrderBudgetHint": "Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand.",
+  "accOrderBudgetHint": "Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand. Werden sie später als Aufwand desselben Projekts gebucht, zählen sie doppelt.",
   "accOrderBudgetEmpty": "In diesem Jahr ist nichts geplant, gebucht oder bestellt.",
   "accCostCentres": "Kostenstellen",
   "accAnalyticAccounts": "Kostenstellen und Projekte",

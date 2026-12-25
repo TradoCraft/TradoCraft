@@ -17107,7 +17107,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accOrderBudgetHint =>
-      'Charges de toute l’année, avec les commandes de cette année à leurs prix hors TVA. Les marchandises reçues sont en stock, pas dans les charges réelles.';
+      'Charges de toute l’année, avec les commandes de cette année à leurs prix hors TVA. Les marchandises reçues sont en stock, pas dans les charges réelles. Si vous les comptabilisez ensuite en charge du même projet, elles comptent deux fois.';
 
   @override
   String get accOrderBudgetEmpty =>

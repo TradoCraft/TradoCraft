@@ -73218,7 +73218,7 @@
         "properties": {
           "amount": {
             "type": "string",
-            "description": "The net amount of the order in the company currency."
+            "description": "The net amount of the order in the company currency; zero when it has no analytic accounts,\nas nothing is checked then."
           },
           "currency": {
             "type": "string"

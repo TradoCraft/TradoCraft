@@ -8620,7 +8620,7 @@
   "accOrderBudgetReceived": "Received",
   "accOrderBudgetOpen": "Still to come",
   "accOrderBudgetAvailable": "Available",
-  "accOrderBudgetHint": "Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses.",
+  "accOrderBudgetHint": "Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses. If you later book them as an expense of the same project, they count twice.",
   "accOrderBudgetEmpty": "Nothing planned, booked or ordered in this year.",
   "accCostCentres": "Cost centres",
   "accAnalyticAccounts": "Cost centres and projects",

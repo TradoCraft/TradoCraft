@@ -29655,7 +29655,7 @@ abstract class AppLocalizations {
   /// No description provided for @accOrderBudgetHint.
   ///
   /// In en, this message translates to:
-  /// **'Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses.'**
+  /// **'Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses. If you later book them as an expense of the same project, they count twice.'**
   String get accOrderBudgetHint;
 
   /// No description provided for @accOrderBudgetEmpty.

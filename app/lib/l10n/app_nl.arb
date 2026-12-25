@@ -5512,7 +5512,7 @@
   "accOrderBudgetReceived": "Ontvangen",
   "accOrderBudgetOpen": "Nog te ontvangen",
   "accOrderBudgetAvailable": "Beschikbaar",
-  "accOrderBudgetHint": "Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten.",
+  "accOrderBudgetHint": "Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten. Boekt u ze later als kost van hetzelfde project, dan tellen ze dubbel.",
   "accOrderBudgetEmpty": "Niets gepland, geboekt of besteld in dit jaar.",
   "accCostCentres": "Kostenplaatsen",
   "accAnalyticAccounts": "Kostenplaatsen en projecten",

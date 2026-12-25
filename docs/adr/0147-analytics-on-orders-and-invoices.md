@@ -14,7 +14,7 @@ And a project can be over its budget long before the invoices arrive, when the o
    credits. Only active ones can be chosen; one that is switched off later stays on the documents that have it.
 
 2. **They are booked on what is an expense.** A free line posts to its expense account with its analytic accounts, and a fixed asset
-   made of a line takes them over. What clears goods received not invoiced, and what goes to stock, VAT or the supplier, has none. The
+   made of a line takes them over; its value leaves the expense account with those of the line, also when the asset got others. What clears goods received not invoiced, and what goes to stock, VAT or the supplier, has none. The
    price difference of an invoice takes those of the order lines when they are the same on all of them, else none. A dispute takes back
    the entry with the same analytic accounts. Closing a cost centre or project later does not keep its invoices from being approved, credited or disputed.
 

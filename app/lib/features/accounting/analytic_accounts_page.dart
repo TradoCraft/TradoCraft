@@ -154,67 +154,71 @@ class _AnalyticAccountFormState extends ConsumerState<_AnalyticAccountForm> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final editable = !widget.readOnly;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(_old?.name ?? l.accNewAnalyticAccount),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            DropdownButtonFormField<String>(
-              key: const ValueKey('acc-analytic-dimension'),
-              initialValue: _dimension,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l.accAnalyticDimension),
-              items: [
-                for (final d in widget.dimensions)
-                  if (d.active || d.id == _dimension)
-                    DropdownMenuItem(value: d.id, child: Text(d.name)),
-              ],
-              // It stays what it is once it exists.
-              onChanged: editable && _old == null
-                  ? (v) => setState(() => _dimension = v)
-                  : null,
-            ),
-            TextField(
-              key: const ValueKey('acc-analytic-code'),
-              controller: _code,
-              enabled: editable,
-              decoration: InputDecoration(labelText: l.code),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              key: const ValueKey('acc-analytic-name'),
-              controller: _name,
-              enabled: editable,
-              decoration: InputDecoration(labelText: l.name),
-              onChanged: (_) => setState(() {}),
-            ),
-            SwitchListTile(
-              key: const ValueKey('acc-analytic-active'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.active),
-              subtitle: Text(l.accAnalyticActiveHint),
-              value: _active,
-              onChanged: editable ? (v) => setState(() => _active = v) : null,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: Text(editable ? l.cancel : l.close),
-        ),
-        if (editable)
-          FilledButton(
-            key: const ValueKey('acc-analytic-save'),
-            onPressed: _saving || !_complete ? null : _save,
-            child: Text(l.save),
+    // While it is saved it stays, so that the list hears of it.
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(_old?.name ?? l.accNewAnalyticAccount),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const ValueKey('acc-analytic-dimension'),
+                initialValue: _dimension,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.accAnalyticDimension),
+                items: [
+                  for (final d in widget.dimensions)
+                    if (d.active || d.id == _dimension)
+                      DropdownMenuItem(value: d.id, child: Text(d.name)),
+                ],
+                // It stays what it is once it exists.
+                onChanged: editable && _old == null
+                    ? (v) => setState(() => _dimension = v)
+                    : null,
+              ),
+              TextField(
+                key: const ValueKey('acc-analytic-code'),
+                controller: _code,
+                enabled: editable,
+                decoration: InputDecoration(labelText: l.code),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                key: const ValueKey('acc-analytic-name'),
+                controller: _name,
+                enabled: editable,
+                decoration: InputDecoration(labelText: l.name),
+                onChanged: (_) => setState(() {}),
+              ),
+              SwitchListTile(
+                key: const ValueKey('acc-analytic-active'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.active),
+                subtitle: Text(l.accAnalyticActiveHint),
+                value: _active,
+                onChanged: editable ? (v) => setState(() => _active = v) : null,
+              ),
+            ],
           ),
-      ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+            child: Text(editable ? l.cancel : l.close),
+          ),
+          if (editable)
+            FilledButton(
+              key: const ValueKey('acc-analytic-save'),
+              onPressed: _saving || !_complete ? null : _save,
+              child: Text(l.save),
+            ),
+        ],
+      ),
     );
   }
 }
