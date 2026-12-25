@@ -329,6 +329,25 @@ void main() {
       expect(sent(http, 'a')['serial_unit_id'], 's1');
     });
 
+    testWidgets('a scan is for the pick it was made at', (tester) async {
+      lines = [_line('a', quantity: '1'), _line('b', quantity: '2')];
+      final http = server();
+      container = await _pump(tester, http, const PickScreen(id: 'pl1'));
+      await scan(tester, _location('l1', 'WH1-A-01'));
+      final slow = Completer<void>();
+      http.routes['GET /api/v1/inventory/scan'] = (_) =>
+          slow.future.then((_) => match);
+      match = _product('p1');
+      container.read(scanServiceProvider).add('CODE', ScanSource.intent);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('pick-skip')));
+      await tester.pump();
+      slow.complete();
+      await tester.pumpAndSettle();
+      expect(sent(http, 'a'), {'quantity': '1', 'location_id': 'l1'});
+    });
+
     testWidgets('a pick somebody else confirmed is shown as it is', (
       tester,
     ) async {
@@ -709,6 +728,50 @@ void main() {
       slow.complete();
       await tester.pumpAndSettle();
       expect(packed, 1, reason: 'emptied, then one scanned in');
+    });
+
+    testWidgets('a package is not removed while a scan is looked up', (
+      tester,
+    ) async {
+      final http = server();
+      final slow = Completer<void>();
+      http.routes['GET /api/v1/inventory/scan'] = (_) =>
+          slow.future.then((_) => match);
+      container = await _pump(tester, http, const PackScreen(id: 'n1'));
+      match = _product('p1');
+      container.read(scanServiceProvider).add('CODE', ScanSource.intent);
+      await tester.pump();
+      await tester.pump();
+      final rest = find.byKey(const ValueKey('pack-rest-x'));
+      expect(tester.widget<FilledButton>(rest).onPressed, isNull);
+      slow.complete();
+      await tester.pumpAndSettle();
+      expect(packed, 1);
+      expect(tester.widget<FilledButton>(rest).onPressed, isNotNull);
+    });
+
+    testWidgets('after a lost answer the packages are read before the next '
+        'scan', (tester) async {
+      final http = server();
+      const read = 'GET /api/v1/deliveries/n1/packing';
+      const uri = 'PUT /api/v1/deliveries/n1/packages/k1/lines/x';
+      final (reads, write) = (http.routes[read]!, http.routes[uri]!);
+      container = await _pump(tester, http, const PackScreen(id: 'n1'));
+      const down = FakeStatus(500, {'error': 'x', 'message': 'no connection'});
+      http.routes[read] = (_) => down;
+      http.routes[uri] = (b) {
+        write(b);
+        return down;
+      };
+      await scan(tester, _product('p1'));
+      expect(packed, 1, reason: 'it did arrive');
+      http.routes[uri] = write;
+      await scan(tester, _product('p1'));
+      expect(packed, 1, reason: 'still unknown what is packed');
+      http.routes[read] = reads;
+      await scan(tester, _product('p1'));
+      expect(http.bodies[uri], {'quantity': '2', 'expected_quantity': '1'});
+      expect(packed, 2);
     });
   });
 

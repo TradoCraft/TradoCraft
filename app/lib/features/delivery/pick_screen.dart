@@ -120,8 +120,7 @@ class _PickScreenState extends ConsumerState<PickScreen> {
   // ---- actions ----
 
   Future<bool> _run(Future<PickList> Function() action) async {
-    final idle = _idle = Completer();
-    setState(() => _busy = true);
+    _setBusy(true);
     try {
       final list = await action();
       if (mounted) setState(() => _show(list));
@@ -139,10 +138,18 @@ class _PickScreenState extends ConsumerState<PickScreen> {
       }
       return false;
     } finally {
-      _idle = null;
-      idle.complete();
-      if (mounted) setState(() => _busy = false);
+      _setBusy(false);
     }
+  }
+
+  void _setBusy(bool busy) {
+    if (busy) {
+      _idle = Completer();
+    } else {
+      _idle?.complete();
+      _idle = null;
+    }
+    if (mounted) setState(() => _busy = busy);
   }
 
   Future<void> _confirm(
@@ -269,13 +276,16 @@ class _PickScreenState extends ConsumerState<PickScreen> {
     if (!await _scannable() || !mounted) return;
     final l = context.l10n;
     final ScanResult r;
+    // The code is for this pick: no other one is chosen while it is looked up.
+    _setBusy(true);
     try {
       r = await ref.read(scanRepositoryProvider).resolve(event.code);
     } catch (e) {
       if (mounted) _fail(errorMessage(e));
       return;
+    } finally {
+      _setBusy(false);
     }
-    // A confirmation or a dialog may have started meanwhile; the pick as it is now.
     if (!await _scannable()) return;
     final line = _line!;
     final locations = r.matches.where((m) => m.kind == 'location').toList();
