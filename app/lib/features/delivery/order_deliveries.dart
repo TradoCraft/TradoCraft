@@ -6,6 +6,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 /// Order statuses in which goods can be delivered.
 const deliverableOrderStatuses = [
@@ -116,11 +117,14 @@ class _OrderDeliveriesState extends ConsumerState<OrderDeliveries> {
             Text(l.deliveries, style: Theme.of(context).textTheme.titleMedium),
             const Spacer(),
             if (canPlan)
-              OutlinedButton.icon(
-                key: const ValueKey('new-delivery'),
-                onPressed: _busy ? null : _create,
-                icon: const Icon(AppIcons.add),
-                label: Text(l.deliveryNew),
+              TutorialTarget(
+                id: 'new-delivery',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('new-delivery'),
+                  onPressed: _busy ? null : _create,
+                  icon: const Icon(AppIcons.add),
+                  label: Text(l.deliveryNew),
+                ),
               ),
           ],
         ),

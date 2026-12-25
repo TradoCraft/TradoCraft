@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import '../tutorial/targets.dart';
 import 'customer_billing_page.dart';
 import 'customer_rebates_page.dart';
 import 'einvoice_settings_page.dart';
@@ -136,7 +137,10 @@ class _FinancePageState extends ConsumerState<FinancePage> {
                 for (final s in segments)
                   ButtonSegment(
                     value: s.id,
-                    label: Text(s.label(context.l10n)),
+                    label: TutorialTarget(
+                      id: 'finance-segment-${s.id}',
+                      child: Text(s.label(context.l10n)),
+                    ),
                   ),
               ],
               selected: {current.id},

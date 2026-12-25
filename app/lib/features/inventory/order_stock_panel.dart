@@ -6,6 +6,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 /// Availability (available to promise) of every line of an order, with reservation of stock once
@@ -140,11 +141,14 @@ class _OrderStockPanelState extends ConsumerState<OrderStockPanel> {
                 StockStateChip(line.state),
                 if (canWrite && a.reservable) ...[
                   if (line.state != 'reserved')
-                    OutlinedButton(
-                      onPressed: _busy || _stale
-                          ? null
-                          : () => _set(line, _fill(line)),
-                      child: Text(l.orderStockReserve),
+                    TutorialTarget(
+                      id: 'order-stock-reserve',
+                      child: OutlinedButton(
+                        onPressed: _busy || _stale
+                            ? null
+                            : () => _set(line, _fill(line)),
+                        child: Text(l.orderStockReserve),
+                      ),
                     ),
                   if (!_isZero(line.reserved))
                     TextButton(

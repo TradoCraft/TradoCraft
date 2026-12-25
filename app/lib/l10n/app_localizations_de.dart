@@ -8593,7 +8593,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChangeReadyBody =>
-      'Öffnen Sie den Auftrag erneut: Mit allen produzierten Positionen ist er versandbereit. Lieferung (Kommissionieren, Versand, Kunden fakturieren) liegt außerhalb dieses Tutorials. Drücken Sie Weiter.';
+      'Öffnen Sie den Auftrag erneut: Mit allen produzierten Positionen ist er versandbereit. Lieferung und Kundenrechnung folgen in Kapitel 15. Drücken Sie Weiter.';
 
   @override
   String get tutChangeStockTitle => 'Ein paar extra für den Bestand';
@@ -8611,7 +8611,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChangeDoneBody =>
-      'Sie sind von Lieferanten über Einkauf, Rechnungen, Fertigung und Preise zu einem Ticket, einem neuen Kunden, einem überarbeiteten Angebot, einem Auftrag und der Fertigung für Auftrag und Bestand gekommen. Wie weiter: Lieferungen und Versand, Reparaturen, Außendienst und Berichte haben je einen eigenen Menüpunkt. Jedes Kapitel lässt sich aus der Kapitelübersicht wiederholen; bereits erledigte Schritte werden übersprungen.';
+      'Sie sind von Lieferanten über Einkauf, Rechnungen, Fertigung und Preise zu einem Ticket, einem neuen Kunden, einem überarbeiteten Angebot, einem Auftrag und der Fertigung für Auftrag und Bestand gekommen. Wie weiter: Kapitel 15 liefert und fakturiert diesen Auftrag; Reparaturen, Außendienst und Berichte haben je einen eigenen Menüpunkt. Jedes Kapitel lässt sich aus der Kapitelübersicht wiederholen; bereits erledigte Schritte werden übersprungen.';
 
   @override
   String get tutHelpdeskTitle => 'Ein Ticket bearbeiten';
@@ -12339,6 +12339,232 @@ class AppLocalizationsDe extends AppLocalizations {
       'PLC-BASE speichert nun typisierte, geprüfte Eigenschaften Ihrer Produktlinie. Konfiguratorformeln und CRM-Regeln können sie direkt nutzen, ohne das Datenbankschema zu ändern.';
 
   @override
+  String get tutDeliveringTitle => 'Liefern und fakturieren';
+
+  @override
+  String get tutDeliveringSummary =>
+      'Hüte: Lager und Buchhaltung. Reservieren Sie die Förderbänder, versenden Sie sie an Brightwheel und fakturieren Sie das Versandte.';
+
+  @override
+  String get tutDeliveringNeedsTitle => 'Zuerst Kapitel 12';
+
+  @override
+  String get tutDeliveringNeedsBody =>
+      'Dieses Kapitel braucht den Auftrag von Brightwheel aus Kapitel 12, mit der Kundenreferenz TUT-PO-1 und vollständig produziert, und hat ihn nicht gefunden. Schließen Sie zuerst Kapitel 12 ab.';
+
+  @override
+  String get tutDeliveringOpenOrderTitle =>
+      'Zurück zum Auftrag von Brightwheel';
+
+  @override
+  String get tutDeliveringOpenOrderBody =>
+      'Zehn Förderbänder sind gebaut und stehen im Lager bereit. Öffnen Sie den Auftrag: Sein Status sagt, dass er versandbereit ist.';
+
+  @override
+  String get tutDeliveringReserveTitle => 'Reservieren Sie den Bestand';
+
+  @override
+  String get tutDeliveringReserveBody =>
+      'Unter Lagerverfügbarkeit sehen Sie, was vorhanden und was noch frei ist. Drücken Sie Reservieren: Ab jetzt sind diese zehn Förderbänder für Brightwheel zurückgelegt, und niemand kann sie einem anderen Kunden zusagen.';
+
+  @override
+  String get tutDeliveringReserveHint =>
+      'Eine Lieferung schlägt vor, was für den Auftrag reserviert ist. Ohne Reservierung ist die Kommissionierliste leer.';
+
+  @override
+  String get tutDeliveringPlanTitle => 'Planen Sie die Lieferung';
+
+  @override
+  String get tutDeliveringPlanBody =>
+      'Drücken Sie unter Lieferungen auf Neue Lieferung. Es öffnet sich ein Lieferschein mit der Adresse des Kunden und einer Kommissionierliste: was, wie viel und von welchem Lagerort.';
+
+  @override
+  String get tutDeliveringShipTitle => 'Versenden Sie sie';
+
+  @override
+  String get tutDeliveringShipBody =>
+      'Prüfen Sie die Kommissionierliste und drücken Sie Versenden. Die Förderbänder verlassen den Bestand, die Reservierung ist verbraucht und der Auftrag gilt als versandt.';
+
+  @override
+  String get tutDeliveringShipHint =>
+      'Spediteur und Sendungsnummer sind freiwillig. Eine falsche Menge korrigieren Sie hier, vor dem Versand.';
+
+  @override
+  String get tutDeliveringTurnoverTitle => 'Eine Frage vor der ersten Rechnung';
+
+  @override
+  String get tutDeliveringTurnoverBody =>
+      'Kunden können einen Rabatt auf ihre Jahreseinkäufe bekommen. Deshalb muss jedes Produkt sagen, ob es zählt. Öffnen Sie CONV-BELT-1M, drücken Sie Bearbeiten, setzen Sie Zählt zum rabattberechtigten Umsatz auf Ja und speichern Sie.';
+
+  @override
+  String get tutDeliveringTurnoverHint =>
+      'Das stellen Sie einmal pro Produkt ein. Eine Rechnung mit einem Produkt ohne diese Angabe lässt sich nicht buchen.';
+
+  @override
+  String get tutDeliveringDraftTitle => 'Entwerfen Sie die Rechnung';
+
+  @override
+  String get tutDeliveringDraftBody =>
+      'Wählen Sie in Finanzen Kundenrechnungen und drücken Sie Neue Kundenrechnung. Wählen Sie die versandte Lieferung von Brightwheel und drücken Sie Entwurf speichern. Positionen und Preise kommen aus Lieferung und Auftrag.';
+
+  @override
+  String get tutDeliveringDraftHint =>
+      'Tippen Sie Brightwheel in das Feld Versandte Lieferung, um sie zu finden. Sie fakturieren, was versandt wurde, nicht was bestellt wurde.';
+
+  @override
+  String get tutDeliveringPostTitle => 'Buchen Sie die Rechnung';
+
+  @override
+  String get tutDeliveringPostBody =>
+      'Öffnen Sie den Entwurf in der Liste, prüfen Sie ihn und drücken Sie Beleg buchen. Die Rechnung bekommt ihre Nummer und eine Zahlungsreferenz: Der Kunde gibt sie bei der Zahlung an, und Sie brauchen sie in Kapitel 17.';
+
+  @override
+  String get tutDeliveringPostHint =>
+      'Eine gebuchte Rechnung lässt sich nicht mehr ändern. Einen Fehler korrigieren Sie mit einer Gutschrift.';
+
+  @override
+  String get tutDeliveringDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutDeliveringDoneBody =>
+      'Eine Reservierung hält die Ware für einen Kunden fest, eine Lieferung nimmt sie aus dem Bestand, und die Rechnung folgt dem Versand. Als Nächstes: die Buchhaltung starten.';
+
+  @override
+  String get tutBooksTitle => 'Die Buchhaltung starten';
+
+  @override
+  String get tutBooksSummary =>
+      'Hut: Buchhaltung. Richten Sie einen Kontenplan ein, lassen Sie Belege automatisch buchen und lesen Sie die Buchung Ihrer Rechnung.';
+
+  @override
+  String get tutBooksNeedsTitle => 'Zuerst Kapitel 15';
+
+  @override
+  String get tutBooksNeedsBody =>
+      'Dieses Kapitel braucht die gebuchte Rechnung an Brightwheel aus Kapitel 15 und hat sie nicht gefunden. Schließen Sie zuerst Kapitel 15 ab.';
+
+  @override
+  String get tutBooksOpenTitle => 'Öffnen Sie Buchhaltung';
+
+  @override
+  String get tutBooksOpenBody =>
+      'Sie haben eingekauft, produziert, versandt und fakturiert. Das Hauptbuch hält das alles in Euro fest. Noch ist es leer: Öffnen Sie Buchhaltung unter Backoffice.';
+
+  @override
+  String get tutBooksSetupTitle => 'Richten Sie die Konten ein';
+
+  @override
+  String get tutBooksSetupBody =>
+      'Wählen Sie Buchung und drücken Sie Buchhaltung einrichten. Sie erhalten einen Kontenplan, die Journale und für jede Art von Vorgang das passende Konto.';
+
+  @override
+  String get tutBooksSetupHint =>
+      'Das ist ein allgemeiner Anfang. Lassen Sie in Ihrem Unternehmen die Konten von Ihrer Buchhaltung prüfen, bevor Sie sie verwenden.';
+
+  @override
+  String get tutBooksAutomaticTitle => 'Belege automatisch buchen lassen';
+
+  @override
+  String get tutBooksAutomaticBody =>
+      'Schalten Sie Automatische Buchung ein. Ab jetzt erzeugt eine Rechnung, ein Wareneingang oder eine Lieferung ihre Buchung selbst, und niemand muss sie abtippen.';
+
+  @override
+  String get tutBooksEarlierTitle => 'Buchen Sie, was vorher war';
+
+  @override
+  String get tutBooksEarlierBody =>
+      'Die Belege der früheren Kapitel stehen noch nicht in den Büchern. Drücken Sie bei Frühere Belege buchen auf Buchen. Sie sehen zuerst, was gebucht würde; drücken Sie noch einmal Buchen, um es zu tun.';
+
+  @override
+  String get tutBooksEarlierHint =>
+      'Jeder Beleg wird an seinem eigenen Datum gebucht. Ein Entwurf oder eine beanstandete Rechnung bleibt außen vor.';
+
+  @override
+  String get tutBooksEntryTitle => 'Öffnen Sie die Buchung Ihrer Rechnung';
+
+  @override
+  String get tutBooksEntryBody =>
+      'Wählen Sie Buchungen. Da sind sie: die Wareneingänge, die Lieferantenrechnung, die Lieferung und Ihre Kundenrechnung. Öffnen Sie die des Verkaufsjournals, deren Nummer mit SAL beginnt.';
+
+  @override
+  String get tutBooksEntryHint =>
+      'Die ersten Buchstaben sind das Journal: PUR für Einkäufe, SAL für Verkäufe, STK für den Bestand.';
+
+  @override
+  String get tutBooksReadTitle => 'Lesen Sie die Buchung';
+
+  @override
+  String get tutBooksReadBody =>
+      'Jede Buchung hat zwei gleiche Seiten. Hier sagt Soll, dass Brightwheel Ihnen das Geld schuldet, und Haben, dass Sie es mit einem Verkauf verdient haben. Mit einer Differenz ließe sie sich nicht buchen. Drücken Sie Weiter.';
+
+  @override
+  String get tutBooksDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutBooksDoneBody =>
+      'Die Einrichtung gibt Ihnen die Konten, die automatische Buchung hält die Bücher aktuell, während andere arbeiten, und jede Buchung führt zu ihrem Beleg zurück. Als Nächstes: bezahlt werden.';
+
+  @override
+  String get tutBankTitle => 'Bezahlt werden';
+
+  @override
+  String get tutBankSummary =>
+      'Hut: Buchhaltung. Fügen Sie Ihr Bankkonto hinzu, empfangen Sie einen Auszug und ordnen Sie die Zahlung der Rechnung zu.';
+
+  @override
+  String get tutBankNeedsTitle => 'Zuerst Kapitel 16';
+
+  @override
+  String get tutBankNeedsBody =>
+      'Dieses Kapitel braucht die Rechnung an Brightwheel in den Büchern, und dort ist sie (noch) nicht. Schließen Sie zuerst Kapitel 16 ab.';
+
+  @override
+  String get tutBankAccountTitle => 'Fügen Sie Ihr Bankkonto hinzu';
+
+  @override
+  String get tutBankAccountBody =>
+      'Wählen Sie in Buchhaltung Bank und drücken Sie Bankkonten, dann Neues Bankkonto. Tippen Sie die IBAN BE68 5390 0754 7034 und speichern Sie. Das Bankjournal ist schon ausgefüllt.';
+
+  @override
+  String get tutBankAccountHint =>
+      'Das ist eine Beispielnummer. Ein Auszug eines Kontos, das Sie nicht hinzugefügt haben, wird abgelehnt.';
+
+  @override
+  String get tutBankStatementTitle => 'Die Bank schickt einen Auszug';
+
+  @override
+  String get tutBankStatementBody =>
+      'Schließen Sie das Fenster mit den Konten. Normalerweise laden Sie einen Auszug bei Ihrer Bank herunter (CODA oder CAMT.053) und drücken Auszug importieren. Hier macht es die Schaltfläche unten für Sie: Brightwheel hat bezahlt.';
+
+  @override
+  String get tutBankStatementAction => 'Kontoauszug simulieren';
+
+  @override
+  String get tutBankConfirmTitle => 'Bestätigen Sie die Zuordnung';
+
+  @override
+  String get tutBankConfirmBody =>
+      'Öffnen Sie den Auszug unter Bank. Die Zahlung trägt die Referenz Ihrer Rechnung und genau deren Betrag, also ist TradoCraft sicher, wofür sie ist. Drücken Sie 1 sichere bestätigen.';
+
+  @override
+  String get tutBankConfirmHint =>
+      'Nichts wird gebucht, bevor es jemand bestätigt. Fehlt die Referenz, ordnen Sie die Zahlung selbst zu.';
+
+  @override
+  String get tutBankPaidTitle => 'Die Rechnung ist bezahlt';
+
+  @override
+  String get tutBankPaidBody =>
+      'Sehen Sie sich in Finanzen noch einmal Kundenrechnungen an. Bei der Rechnung von Brightwheel steht jetzt bezahlt. Niemand hat das von Hand gesetzt: Es folgt aus der Zahlung. Drücken Sie Weiter.';
+
+  @override
+  String get tutBankDoneTitle => 'Was Sie gelernt haben';
+
+  @override
+  String get tutBankDoneBody =>
+      'Die Zahlungsreferenz der Rechnung kommt auf dem Auszug zurück, und so finden die beiden zueinander. Von Mayas erster E-Mail bis zum Geld auf der Bank haben Sie einen Auftrag ganz verfolgt.';
+
+  @override
   String get cbAddLine => 'Zeile hinzufügen';
 
   @override
@@ -15074,6 +15300,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
+
+  @override
+  String get accSetupTitle => 'Mit einem Standardsatz von Konten beginnen';
+
+  @override
+  String get accSetupHint =>
+      'Fügt einen allgemeinen Kontenplan, die Journale, ein Konto für jede Buchungsrolle, die Steuersätze Ihres Landes und ein Geschäftsjahr für dieses Kalenderjahr hinzu. Was schon da ist, bleibt unverändert.';
+
+  @override
+  String get accSetupRun => 'Buchhaltung einrichten';
+
+  @override
+  String accSetupDone(int accounts, int journals) {
+    return 'Die Buchhaltung ist eingerichtet: $accounts Konten und $journals Journale hinzugefügt.';
+  }
 
   @override
   String get accBackfill => 'Frühere Belege buchen';

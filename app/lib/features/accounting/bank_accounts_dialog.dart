@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 
 final bankAccountsProvider = FutureProvider.autoDispose<List<BankAccount>>(
@@ -76,10 +77,13 @@ class BankAccountsDialog extends ConsumerWidget {
           child: Text(l.close),
         ),
         if (!readOnly)
-          FilledButton(
-            key: const ValueKey('acc-bank-account-new'),
-            onPressed: () => edit(null),
-            child: Text(l.accBankNewAccount),
+          TutorialTarget(
+            id: 'acc-bank-account-new',
+            child: FilledButton(
+              key: const ValueKey('acc-bank-account-new'),
+              onPressed: () => edit(null),
+              child: Text(l.accBankNewAccount),
+            ),
           ),
       ],
     );
@@ -234,12 +238,15 @@ class _BankAccountFormState extends ConsumerState<_BankAccountForm> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-bank-account-save'),
-          onPressed: _busy || !ready || _iban.text.trim().isEmpty
-              ? null
-              : () => _save(journal),
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'acc-bank-account-save',
+          child: FilledButton(
+            key: const ValueKey('acc-bank-account-save'),
+            onPressed: _busy || !ready || _iban.text.trim().isEmpty
+                ? null
+                : () => _save(journal),
+            child: Text(l.save),
+          ),
         ),
       ],
     );

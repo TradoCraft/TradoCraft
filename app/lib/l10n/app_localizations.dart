@@ -15255,7 +15255,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeReadyBody.
   ///
   /// In en, this message translates to:
-  /// **'Open the order again: with all its lines produced it is ready for shipping. Delivery (picking, shipping, invoicing the customer) is outside this tutorial. Press Next.'**
+  /// **'Open the order again: with all its lines produced it is ready for shipping. Delivery and the invoice to the customer follow in chapter 15. Press Next.'**
   String get tutChangeReadyBody;
 
   /// No description provided for @tutChangeStockTitle.
@@ -15285,7 +15285,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChangeDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'You went from suppliers to purchasing, invoices, production, prices, a ticket, a new customer, a revised quotation, an order and production for the order and for stock. Where next: deliveries and shipping, repairs, field service and the reports each have their own menu entry. Any chapter can be replayed from the chapter map; steps that are already done are skipped.'**
+  /// **'You went from suppliers to purchasing, invoices, production, prices, a ticket, a new customer, a revised quotation, an order and production for the order and for stock. Where next: chapter 15 delivers this order and invoices it; repairs, field service and the reports each have their own menu entry. Any chapter can be replayed from the chapter map; steps that are already done are skipped.'**
   String get tutChangeDoneBody;
 
   /// No description provided for @tutHelpdeskTitle.
@@ -21552,6 +21552,384 @@ abstract class AppLocalizations {
   /// **'PLC-BASE now stores typed, validated properties specific to your product line. Configurator formulas can read them with product(code).attr(\'relay_count\') and CRM match rules can check them without changing the database schema.'**
   String get tutAttributesDoneBody;
 
+  /// No description provided for @tutDeliveringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivering and invoicing'**
+  String get tutDeliveringTitle;
+
+  /// No description provided for @tutDeliveringSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hats: warehouse and accountant. Reserve the conveyors, ship them to Brightwheel and invoice what was shipped.'**
+  String get tutDeliveringSummary;
+
+  /// No description provided for @tutDeliveringNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 12 first'**
+  String get tutDeliveringNeedsTitle;
+
+  /// No description provided for @tutDeliveringNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs Brightwheel\'s order from chapter 12, with customer reference TUT-PO-1 and fully produced, and could not find it. Finish chapter 12 first.'**
+  String get tutDeliveringNeedsBody;
+
+  /// No description provided for @tutDeliveringOpenOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Brightwheel\'s order'**
+  String get tutDeliveringOpenOrderTitle;
+
+  /// No description provided for @tutDeliveringOpenOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ten conveyors are built and waiting in the warehouse. Open the order: its status says that it is ready for shipping.'**
+  String get tutDeliveringOpenOrderBody;
+
+  /// No description provided for @tutDeliveringReserveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve the stock'**
+  String get tutDeliveringReserveTitle;
+
+  /// No description provided for @tutDeliveringReserveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Stock availability you see what is on hand and what is still free. Press Reserve: from now on these ten conveyors are kept for Brightwheel, and nobody can promise them to another customer.'**
+  String get tutDeliveringReserveBody;
+
+  /// No description provided for @tutDeliveringReserveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A delivery proposes what was reserved for the order. Without a reservation its picking list is empty.'**
+  String get tutDeliveringReserveHint;
+
+  /// No description provided for @tutDeliveringPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan the delivery'**
+  String get tutDeliveringPlanTitle;
+
+  /// No description provided for @tutDeliveringPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Deliveries, press New delivery. It opens a delivery note with the address of the customer and a picking list: what to take, how many, and from which location.'**
+  String get tutDeliveringPlanBody;
+
+  /// No description provided for @tutDeliveringShipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship it'**
+  String get tutDeliveringShipTitle;
+
+  /// No description provided for @tutDeliveringShipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the picking list, and press Ship. The conveyors leave the stock, the reservation is used up, and the order becomes shipped.'**
+  String get tutDeliveringShipBody;
+
+  /// No description provided for @tutDeliveringShipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A carrier and a tracking number are optional. A mistake in the quantity is corrected here, before you ship.'**
+  String get tutDeliveringShipHint;
+
+  /// No description provided for @tutDeliveringTurnoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One question before the first invoice'**
+  String get tutDeliveringTurnoverTitle;
+
+  /// No description provided for @tutDeliveringTurnoverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers can get a rebate on what they buy in a year. So every product has to say whether it counts. Open CONV-BELT-1M, press Edit, set Counts toward rebate turnover to Yes, and save.'**
+  String get tutDeliveringTurnoverBody;
+
+  /// No description provided for @tutDeliveringTurnoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You set this once per product. An invoice with a product that does not say it cannot be posted.'**
+  String get tutDeliveringTurnoverHint;
+
+  /// No description provided for @tutDeliveringDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft the invoice'**
+  String get tutDeliveringDraftTitle;
+
+  /// No description provided for @tutDeliveringDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Finance, choose Customer invoices and press New customer invoice. Pick the shipped delivery of Brightwheel, and press Save draft. The lines and prices come from the delivery and the order.'**
+  String get tutDeliveringDraftBody;
+
+  /// No description provided for @tutDeliveringDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type Brightwheel in the Shipped delivery box to find it. You invoice what was shipped, not what was ordered.'**
+  String get tutDeliveringDraftHint;
+
+  /// No description provided for @tutDeliveringPostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post the invoice'**
+  String get tutDeliveringPostTitle;
+
+  /// No description provided for @tutDeliveringPostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the draft in the list, check it, and press Post document. It gets its number and a payment reference: the customer puts that on the payment, and you will need it in chapter 17.'**
+  String get tutDeliveringPostBody;
+
+  /// No description provided for @tutDeliveringPostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A posted invoice can no longer be changed. A mistake is corrected with a credit note.'**
+  String get tutDeliveringPostHint;
+
+  /// No description provided for @tutDeliveringDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutDeliveringDoneTitle;
+
+  /// No description provided for @tutDeliveringDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserving keeps the goods for one customer, a delivery takes them out of the stock, and the invoice follows what was shipped. Next: starting the books.'**
+  String get tutDeliveringDoneBody;
+
+  /// No description provided for @tutBooksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the books'**
+  String get tutBooksTitle;
+
+  /// No description provided for @tutBooksSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Set up a chart of accounts, let documents post by themselves, and read the entry of your invoice.'**
+  String get tutBooksSummary;
+
+  /// No description provided for @tutBooksNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 15 first'**
+  String get tutBooksNeedsTitle;
+
+  /// No description provided for @tutBooksNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the posted invoice to Brightwheel from chapter 15 and could not find it. Finish chapter 15 first.'**
+  String get tutBooksNeedsBody;
+
+  /// No description provided for @tutBooksOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Accounting'**
+  String get tutBooksOpenTitle;
+
+  /// No description provided for @tutBooksOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You bought, produced, shipped and invoiced. The ledger puts all of that in euros. It is still empty: open Accounting, under Back office.'**
+  String get tutBooksOpenBody;
+
+  /// No description provided for @tutBooksSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up the accounts'**
+  String get tutBooksSetupTitle;
+
+  /// No description provided for @tutBooksSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Posting and press Set up accounting. You get a chart of accounts, the journals, and for every kind of transaction the account it goes to.'**
+  String get tutBooksSetupBody;
+
+  /// No description provided for @tutBooksSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a generic start. In your own company, let your accountant check the accounts before you use them.'**
+  String get tutBooksSetupHint;
+
+  /// No description provided for @tutBooksAutomaticTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let documents post by themselves'**
+  String get tutBooksAutomaticTitle;
+
+  /// No description provided for @tutBooksAutomaticBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on Automatic posting. From now on an invoice, a goods receipt or a delivery makes its own entry, and nobody has to type it over.'**
+  String get tutBooksAutomaticBody;
+
+  /// No description provided for @tutBooksEarlierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post what came before'**
+  String get tutBooksEarlierTitle;
+
+  /// No description provided for @tutBooksEarlierBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The documents of the earlier chapters are not in the books yet. At Post earlier documents, press Post them. You first see what would be posted; press Post them again to do it.'**
+  String get tutBooksEarlierBody;
+
+  /// No description provided for @tutBooksEarlierHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every document is posted on its own date. A draft or a disputed invoice is left out.'**
+  String get tutBooksEarlierHint;
+
+  /// No description provided for @tutBooksEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the entry of your invoice'**
+  String get tutBooksEntryTitle;
+
+  /// No description provided for @tutBooksEntryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Entries. There they are: the goods receipts, the supplier invoice, the delivery and your customer invoice. Open the one of the sales journal, whose number starts with SAL.'**
+  String get tutBooksEntryBody;
+
+  /// No description provided for @tutBooksEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first letters are the journal: PUR for purchases, SAL for sales, STK for stock.'**
+  String get tutBooksEntryHint;
+
+  /// No description provided for @tutBooksReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the entry'**
+  String get tutBooksReadTitle;
+
+  /// No description provided for @tutBooksReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry has two sides that are equal. Here, debit says that Brightwheel owes you the money, and credit says that you earned it with a sale. You could not post this entry with a difference. Press Next.'**
+  String get tutBooksReadBody;
+
+  /// No description provided for @tutBooksDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutBooksDoneTitle;
+
+  /// No description provided for @tutBooksDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The setup gives you the accounts, automatic posting keeps the books up to date while others do their work, and every entry leads back to its document. Next: getting paid.'**
+  String get tutBooksDoneBody;
+
+  /// No description provided for @tutBankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting paid'**
+  String get tutBankTitle;
+
+  /// No description provided for @tutBankSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Add your bank account, receive a statement, and match the payment with the invoice.'**
+  String get tutBankSummary;
+
+  /// No description provided for @tutBankNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 16 first'**
+  String get tutBankNeedsTitle;
+
+  /// No description provided for @tutBankNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the invoice to Brightwheel in the books, and it is not there (yet). Finish chapter 16 first.'**
+  String get tutBankNeedsBody;
+
+  /// No description provided for @tutBankAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your bank account'**
+  String get tutBankAccountTitle;
+
+  /// No description provided for @tutBankAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Accounting, choose Bank and press Bank accounts, then New bank account. Type the IBAN BE68 5390 0754 7034 and save. The bank journal is filled in already.'**
+  String get tutBankAccountBody;
+
+  /// No description provided for @tutBankAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an example number. A statement of an account that you did not add is refused.'**
+  String get tutBankAccountHint;
+
+  /// No description provided for @tutBankStatementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank sends a statement'**
+  String get tutBankStatementTitle;
+
+  /// No description provided for @tutBankStatementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window with the accounts. Normally you download a statement from your bank (CODA or CAMT.053) and press Import statement. Here the button below does it for you: Brightwheel has paid.'**
+  String get tutBankStatementBody;
+
+  /// No description provided for @tutBankStatementAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulate bank statement'**
+  String get tutBankStatementAction;
+
+  /// No description provided for @tutBankConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the match'**
+  String get tutBankConfirmTitle;
+
+  /// No description provided for @tutBankConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the statement under Bank. The payment carries the reference of your invoice and its exact amount, so TradoCraft is certain what it is for. Press Confirm 1 certain.'**
+  String get tutBankConfirmBody;
+
+  /// No description provided for @tutBankConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is booked until a person confirms it. When the reference is missing, you match the payment yourself.'**
+  String get tutBankConfirmHint;
+
+  /// No description provided for @tutBankPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice is paid'**
+  String get tutBankPaidTitle;
+
+  /// No description provided for @tutBankPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Finance, look at Customer invoices again. The invoice of Brightwheel now says paid. Nobody marked it by hand: it follows from the payment. Press Next.'**
+  String get tutBankPaidBody;
+
+  /// No description provided for @tutBankDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutBankDoneTitle;
+
+  /// No description provided for @tutBankDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way.'**
+  String get tutBankDoneBody;
+
   /// No description provided for @cbAddLine.
   ///
   /// In en, this message translates to:
@@ -26297,6 +26675,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.'**
   String get accAutomaticPostingHint;
+
+  /// No description provided for @accSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a standard set of accounts'**
+  String get accSetupTitle;
+
+  /// No description provided for @accSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a generic chart of accounts, the journals, an account for every posting role, the VAT rates of your country and a fiscal year for this calendar year. What is there already is left as it is.'**
+  String get accSetupHint;
+
+  /// No description provided for @accSetupRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up accounting'**
+  String get accSetupRun;
+
+  /// No description provided for @accSetupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting is set up: {accounts} accounts and {journals} journals added.'**
+  String accSetupDone(int accounts, int journals);
 
   /// No description provided for @accBackfill.
   ///

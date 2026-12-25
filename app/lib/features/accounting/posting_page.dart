@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'account_field.dart';
 import 'accounting_repository.dart';
 
@@ -150,6 +151,24 @@ class _PostingPageState extends ConsumerState<PostingPage> {
         ),
   );
 
+  /// Gives a company that has nothing yet the generic chart, journals and mappings.
+  Future<void> _setUp() async {
+    SetupResult? done;
+    await _run(() async {
+      done = await ref.read(apiProvider).accounting.setup();
+    });
+    final d = done;
+    if (d != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.accSetupDone(d.accountsCreated, d.journalsCreated),
+          ),
+        ),
+      );
+    }
+  }
+
   /// Shows what posting the earlier documents would post (a dry run), then posts them.
   Future<void> _backfill() async {
     final l = context.l10n;
@@ -190,10 +209,13 @@ class _PostingPageState extends ConsumerState<PostingPage> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('acc-backfill-run'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l.accBackfillRun),
+          TutorialTarget(
+            id: 'acc-backfill-run',
+            child: FilledButton(
+              key: const ValueKey('acc-backfill-run'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l.accBackfillRun),
+            ),
           ),
         ],
       ),
@@ -331,23 +353,44 @@ class _PostingPageState extends ConsumerState<PostingPage> {
       padding: const EdgeInsets.all(16),
       children: [
         if (_busy) const LinearProgressIndicator(),
-        SwitchListTile(
-          key: const ValueKey('acc-automatic-posting'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.accAutomaticPosting),
-          subtitle: Text(l.accAutomaticPostingHint),
-          value: setup.settings.automaticPosting,
-          onChanged: admin ? (v) => _switch(v) : null,
+        if (setup.mappings.isEmpty)
+          Card(
+            child: ListTile(
+              title: Text(l.accSetupTitle),
+              subtitle: Text(l.accSetupHint),
+              trailing: TutorialTarget(
+                id: 'acc-setup',
+                child: FilledButton(
+                  key: const ValueKey('acc-setup'),
+                  onPressed: admin ? _setUp : null,
+                  child: Text(l.accSetupRun),
+                ),
+              ),
+            ),
+          ),
+        TutorialTarget(
+          id: 'acc-automatic-posting',
+          child: SwitchListTile(
+            key: const ValueKey('acc-automatic-posting'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.accAutomaticPosting),
+            subtitle: Text(l.accAutomaticPostingHint),
+            value: setup.settings.automaticPosting,
+            onChanged: admin ? (v) => _switch(v) : null,
+          ),
         ),
         if (setup.settings.automaticPosting)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l.accBackfill),
             subtitle: Text(l.accBackfillHint),
-            trailing: OutlinedButton(
-              key: const ValueKey('acc-backfill'),
-              onPressed: admin ? _backfill : null,
-              child: Text(l.accBackfillRun),
+            trailing: TutorialTarget(
+              id: 'acc-backfill',
+              child: OutlinedButton(
+                key: const ValueKey('acc-backfill'),
+                onPressed: admin ? _backfill : null,
+                child: Text(l.accBackfillRun),
+              ),
             ),
           ),
         heading(

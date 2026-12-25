@@ -10,6 +10,7 @@ import '../../app/api.dart' show dioProvider, errorMessage, priceZonesProvider;
 import '../../app/environments.dart';
 import '../../app/session.dart';
 import '../../l10n/app_localizations.dart';
+import '../accounting/bank_page.dart' show bankStatementsProvider;
 import '../admin/attribute_definitions_page.dart'
     show attributeDefinitionsProvider;
 import '../field/offline/kv_store.dart';
@@ -786,6 +787,9 @@ class TutorialController extends Notifier<TutorialState> {
     _retained.clear();
     _set(state.copyWith(actionBusy: false, actionError: null));
     _complete({...?captured});
+    if (missionId == 'bank' && s.id == 'statement') {
+      ref.invalidate(bankStatementsProvider);
+    }
     if (assist != null) {
       if (missionId == 'prices' && s.id == 'zone') {
         ref.invalidate(priceZonesProvider);

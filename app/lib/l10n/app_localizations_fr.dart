@@ -8586,7 +8586,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutChangeReadyBody =>
-      'Rouvrez la commande : toutes ses lignes produites, elle est prête à expédier. La livraison (préparation, expédition, facturation du client) sort de ce tutoriel. Appuyez sur Suivant.';
+      'Rouvrez la commande : toutes ses lignes produites, elle est prête à expédier. La livraison et la facture au client suivent au chapitre 15. Appuyez sur Suivant.';
 
   @override
   String get tutChangeStockTitle => 'Quelques-uns de plus pour le stock';
@@ -8604,7 +8604,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutChangeDoneBody =>
-      'Vous êtes passé des fournisseurs aux achats, factures, production, prix, un ticket, un nouveau client, un devis révisé, une commande et la production pour la commande et pour le stock. Et ensuite : livraisons et expéditions, réparations, service terrain et rapports ont chacun leur entrée de menu. Tout chapitre peut être rejoué depuis la carte des chapitres ; les étapes déjà faites sont sautées.';
+      'Vous êtes passé des fournisseurs aux achats, factures, production, prix, un ticket, un nouveau client, un devis révisé, une commande et la production pour la commande et pour le stock. Et ensuite : le chapitre 15 livre et facture cette commande ; réparations, service terrain et rapports ont chacun leur entrée de menu. Tout chapitre peut être rejoué depuis la carte des chapitres ; les étapes déjà faites sont sautées.';
 
   @override
   String get tutHelpdeskTitle => 'Traiter un ticket';
@@ -12329,6 +12329,233 @@ class AppLocalizationsFr extends AppLocalizations {
       'PLC-BASE stocke désormais des propriétés typées et validées propres à votre gamme. Les formules du configurateur et les règles CRM peuvent les exploiter sans modifier le schéma.';
 
   @override
+  String get tutDeliveringTitle => 'Livrer et facturer';
+
+  @override
+  String get tutDeliveringSummary =>
+      'Casquettes : magasin et comptabilité. Réservez les convoyeurs, expédiez-les à Brightwheel et facturez ce qui a été expédié.';
+
+  @override
+  String get tutDeliveringNeedsTitle => 'D\'abord le chapitre 12';
+
+  @override
+  String get tutDeliveringNeedsBody =>
+      'Ce chapitre a besoin de la commande de Brightwheel du chapitre 12, avec la référence client TUT-PO-1 et entièrement produite, et ne l\'a pas trouvée. Terminez d\'abord le chapitre 12.';
+
+  @override
+  String get tutDeliveringOpenOrderTitle =>
+      'Retour à la commande de Brightwheel';
+
+  @override
+  String get tutDeliveringOpenOrderBody =>
+      'Dix convoyeurs sont fabriqués et attendent au magasin. Ouvrez la commande : son statut indique qu\'elle est prête à expédier.';
+
+  @override
+  String get tutDeliveringReserveTitle => 'Réservez le stock';
+
+  @override
+  String get tutDeliveringReserveBody =>
+      'Sous Disponibilité du stock, vous voyez ce qui est en stock et ce qui est encore libre. Appuyez sur Réserver : ces dix convoyeurs sont désormais gardés pour Brightwheel, et personne ne peut les promettre à un autre client.';
+
+  @override
+  String get tutDeliveringReserveHint =>
+      'Une livraison propose ce qui est réservé pour la commande. Sans réservation, sa liste de préparation est vide.';
+
+  @override
+  String get tutDeliveringPlanTitle => 'Planifiez la livraison';
+
+  @override
+  String get tutDeliveringPlanBody =>
+      'Sous Livraisons, appuyez sur Nouvelle livraison. Un bon de livraison s\'ouvre avec l\'adresse du client et une liste de préparation : quoi prendre, combien et à quel emplacement.';
+
+  @override
+  String get tutDeliveringShipTitle => 'Expédiez-la';
+
+  @override
+  String get tutDeliveringShipBody =>
+      'Vérifiez la liste de préparation et appuyez sur Expédier. Les convoyeurs quittent le stock, la réservation est consommée et la commande passe à expédiée.';
+
+  @override
+  String get tutDeliveringShipHint =>
+      'Le transporteur et le numéro de suivi sont facultatifs. Une erreur de quantité se corrige ici, avant l\'expédition.';
+
+  @override
+  String get tutDeliveringTurnoverTitle =>
+      'Une question avant la première facture';
+
+  @override
+  String get tutDeliveringTurnoverBody =>
+      'Les clients peuvent recevoir une remise sur leurs achats de l\'année. Chaque produit doit donc dire s\'il compte. Ouvrez CONV-BELT-1M, appuyez sur Modifier, mettez Inclus dans le chiffre d’affaires ouvrant droit à une remise sur Oui et enregistrez.';
+
+  @override
+  String get tutDeliveringTurnoverHint =>
+      'Ce réglage se fait une fois par produit. Une facture avec un produit sans ce réglage ne peut pas être comptabilisée.';
+
+  @override
+  String get tutDeliveringDraftTitle => 'Préparez la facture';
+
+  @override
+  String get tutDeliveringDraftBody =>
+      'Dans Finance, choisissez Factures clients et appuyez sur Nouvelle facture client. Choisissez la livraison expédiée de Brightwheel et appuyez sur Enregistrer le brouillon. Les lignes et les prix viennent de la livraison et de la commande.';
+
+  @override
+  String get tutDeliveringDraftHint =>
+      'Tapez Brightwheel dans le champ Livraison expédiée pour la trouver. Vous facturez ce qui est expédié, pas ce qui est commandé.';
+
+  @override
+  String get tutDeliveringPostTitle => 'Comptabilisez la facture';
+
+  @override
+  String get tutDeliveringPostBody =>
+      'Ouvrez le brouillon dans la liste, vérifiez-le et appuyez sur Comptabiliser le document. La facture reçoit son numéro et une communication de paiement : le client l\'indique sur son paiement, et vous en aurez besoin au chapitre 17.';
+
+  @override
+  String get tutDeliveringPostHint =>
+      'Une facture comptabilisée ne peut plus être modifiée. Une erreur se corrige avec une note de crédit.';
+
+  @override
+  String get tutDeliveringDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutDeliveringDoneBody =>
+      'La réservation garde la marchandise pour un client, la livraison la sort du stock, et la facture suit ce qui a été expédié. Ensuite : démarrer la comptabilité.';
+
+  @override
+  String get tutBooksTitle => 'Démarrer la comptabilité';
+
+  @override
+  String get tutBooksSummary =>
+      'Casquette : comptabilité. Mettez en place un plan comptable, laissez les documents se comptabiliser et lisez l\'écriture de votre facture.';
+
+  @override
+  String get tutBooksNeedsTitle => 'D\'abord le chapitre 15';
+
+  @override
+  String get tutBooksNeedsBody =>
+      'Ce chapitre a besoin de la facture comptabilisée à Brightwheel du chapitre 15 et ne l\'a pas trouvée. Terminez d\'abord le chapitre 15.';
+
+  @override
+  String get tutBooksOpenTitle => 'Ouvrez Comptabilité';
+
+  @override
+  String get tutBooksOpenBody =>
+      'Vous avez acheté, produit, expédié et facturé. Le grand livre traduit tout cela en euros. Il est encore vide : ouvrez Comptabilité, sous Back-office.';
+
+  @override
+  String get tutBooksSetupTitle => 'Mettez les comptes en place';
+
+  @override
+  String get tutBooksSetupBody =>
+      'Choisissez Comptabilisation et appuyez sur Configurer la comptabilité. Vous obtenez un plan comptable, les journaux et, pour chaque type d\'opération, le compte où elle va.';
+
+  @override
+  String get tutBooksSetupHint =>
+      'C\'est un point de départ générique. Dans votre entreprise, faites vérifier les comptes par votre comptable avant de les utiliser.';
+
+  @override
+  String get tutBooksAutomaticTitle => 'Laissez les documents se comptabiliser';
+
+  @override
+  String get tutBooksAutomaticBody =>
+      'Activez Comptabilisation automatique. Désormais, une facture, une réception ou une livraison crée sa propre écriture, et personne ne doit la ressaisir.';
+
+  @override
+  String get tutBooksEarlierTitle => 'Comptabilisez ce qui précède';
+
+  @override
+  String get tutBooksEarlierBody =>
+      'Les documents des chapitres précédents ne sont pas encore dans les livres. À Comptabiliser les documents antérieurs, appuyez sur Comptabiliser. Vous voyez d\'abord ce qui serait comptabilisé ; appuyez encore une fois pour le faire.';
+
+  @override
+  String get tutBooksEarlierHint =>
+      'Chaque document est comptabilisé à sa propre date. Un brouillon ou une facture contestée est laissé de côté.';
+
+  @override
+  String get tutBooksEntryTitle => 'Ouvrez l\'écriture de votre facture';
+
+  @override
+  String get tutBooksEntryBody =>
+      'Choisissez Écritures. Les voilà : les réceptions, la facture fournisseur, la livraison et votre facture client. Ouvrez celle du journal des ventes, dont le numéro commence par SAL.';
+
+  @override
+  String get tutBooksEntryHint =>
+      'Les premières lettres sont le journal : PUR pour les achats, SAL pour les ventes, STK pour le stock.';
+
+  @override
+  String get tutBooksReadTitle => 'Lisez l\'écriture';
+
+  @override
+  String get tutBooksReadBody =>
+      'Chaque écriture a deux côtés égaux. Ici, le débit dit que Brightwheel vous doit l\'argent, et le crédit que vous l\'avez gagné par une vente. Avec une différence, l\'écriture ne pourrait pas être passée. Appuyez sur Suivant.';
+
+  @override
+  String get tutBooksDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutBooksDoneBody =>
+      'La configuration vous donne les comptes, la comptabilisation automatique tient les livres à jour pendant que les autres travaillent, et chaque écriture ramène à son document. Ensuite : être payé.';
+
+  @override
+  String get tutBankTitle => 'Être payé';
+
+  @override
+  String get tutBankSummary =>
+      'Casquette : comptabilité. Ajoutez votre compte bancaire, recevez un extrait et associez le paiement à la facture.';
+
+  @override
+  String get tutBankNeedsTitle => 'D\'abord le chapitre 16';
+
+  @override
+  String get tutBankNeedsBody =>
+      'Ce chapitre a besoin de la facture à Brightwheel dans les livres, et elle n\'y est pas (encore). Terminez d\'abord le chapitre 16.';
+
+  @override
+  String get tutBankAccountTitle => 'Ajoutez votre compte bancaire';
+
+  @override
+  String get tutBankAccountBody =>
+      'Dans Comptabilité, choisissez Banque et appuyez sur Comptes bancaires, puis sur Nouveau compte bancaire. Tapez l\'IBAN BE68 5390 0754 7034 et enregistrez. Le journal de banque est déjà rempli.';
+
+  @override
+  String get tutBankAccountHint =>
+      'C\'est un numéro d\'exemple. Un extrait d\'un compte que vous n\'avez pas ajouté est refusé.';
+
+  @override
+  String get tutBankStatementTitle => 'La banque envoie un extrait';
+
+  @override
+  String get tutBankStatementBody =>
+      'Fermez la fenêtre des comptes. Normalement, vous téléchargez un extrait auprès de votre banque (CODA ou CAMT.053) et appuyez sur Importer un extrait. Ici, le bouton ci-dessous le fait pour vous : Brightwheel a payé.';
+
+  @override
+  String get tutBankStatementAction => 'Simuler un extrait bancaire';
+
+  @override
+  String get tutBankConfirmTitle => 'Confirmez l\'association';
+
+  @override
+  String get tutBankConfirmBody =>
+      'Ouvrez l\'extrait sous Banque. Le paiement porte la communication de votre facture et son montant exact : TradoCraft est donc certain de ce qu\'il règle. Appuyez sur Confirmer 1 certains.';
+
+  @override
+  String get tutBankConfirmHint =>
+      'Rien n\'est comptabilisé avant qu\'une personne ne confirme. Si la communication manque, vous attribuez le paiement vous-même.';
+
+  @override
+  String get tutBankPaidTitle => 'La facture est payée';
+
+  @override
+  String get tutBankPaidBody =>
+      'Dans Finance, regardez à nouveau Factures clients. La facture de Brightwheel indique maintenant payée. Personne ne l\'a marquée à la main : cela découle du paiement. Appuyez sur Suivant.';
+
+  @override
+  String get tutBankDoneTitle => 'Ce que vous avez appris';
+
+  @override
+  String get tutBankDoneBody =>
+      'La communication de la facture revient sur l\'extrait, et c\'est ainsi que les deux se retrouvent. Du premier e-mail de Maya à l\'argent en banque, vous avez suivi une commande de bout en bout.';
+
+  @override
   String get cbAddLine => 'Ajouter une ligne';
 
   @override
@@ -15068,6 +15295,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Les factures clients et les avoirs sont comptabilisés au grand livre lorsque le document est comptabilisé, les réceptions de marchandises lorsqu\'elles sont enregistrées et les factures fournisseurs lorsqu\'elles sont approuvées. Elle ne peut être activée que si chaque rôle comptable a un compte.';
+
+  @override
+  String get accSetupTitle => 'Commencez avec un jeu de comptes standard';
+
+  @override
+  String get accSetupHint =>
+      'Ajoute un plan comptable générique, les journaux, un compte pour chaque rôle comptable, les taux de TVA de votre pays et un exercice pour l\'année civile en cours. Ce qui existe déjà reste tel quel.';
+
+  @override
+  String get accSetupRun => 'Configurer la comptabilité';
+
+  @override
+  String accSetupDone(int accounts, int journals) {
+    return 'La comptabilité est configurée : $accounts comptes et $journals journaux ajoutés.';
+  }
 
   @override
   String get accBackfill => 'Comptabiliser les documents antérieurs';

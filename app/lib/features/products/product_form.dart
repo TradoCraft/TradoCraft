@@ -1015,26 +1015,35 @@ class _ProductFormState extends ConsumerState<ProductForm> {
               _setDirtyState(() => _priceIsIndicative = v ?? false),
         ),
         gap,
-        DropdownButtonFormField<bool?>(
-          key: ValueKey('included-in-turnover-${_copiedFrom?.id ?? ''}'),
-          initialValue: _includedInTurnover,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: context.l10n.productIncludedInTurnover,
-          ),
-          hint: Text(context.l10n.productTurnoverUnclassified),
-          items: [
-            DropdownMenuItem<bool?>(
-              value: null,
-              child: Text(context.l10n.productTurnoverUnclassified),
+        TutorialTarget(
+          id: 'product-turnover',
+          child: DropdownButtonFormField<bool?>(
+            key: ValueKey('included-in-turnover-${_copiedFrom?.id ?? ''}'),
+            initialValue: _includedInTurnover,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: context.l10n.productIncludedInTurnover,
             ),
-            DropdownMenuItem<bool?>(value: true, child: Text(context.l10n.yes)),
-            DropdownMenuItem<bool?>(value: false, child: Text(context.l10n.no)),
-          ],
-          onChanged: (value) => _setDirtyState(() {
-            _includedInTurnover = value;
-            _includedInTurnoverEdited = true;
-          }),
+            hint: Text(context.l10n.productTurnoverUnclassified),
+            items: [
+              DropdownMenuItem<bool?>(
+                value: null,
+                child: Text(context.l10n.productTurnoverUnclassified),
+              ),
+              DropdownMenuItem<bool?>(
+                value: true,
+                child: Text(context.l10n.yes),
+              ),
+              DropdownMenuItem<bool?>(
+                value: false,
+                child: Text(context.l10n.no),
+              ),
+            ],
+            onChanged: (value) => _setDirtyState(() {
+              _includedInTurnover = value;
+              _includedInTurnoverEdited = true;
+            }),
+          ),
         ),
         gap,
         DropdownButtonFormField<String>(

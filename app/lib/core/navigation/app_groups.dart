@@ -68,7 +68,7 @@ final appGroups = <AppGroup>[
     (l) => l.appGroupBackOffice,
     AppIcons.accountBalance,
     'finance',
-    ['/purchasing', '/finance'],
+    ['/purchasing', '/finance', '/accounting'],
   ),
   AppGroup(
     'insight',

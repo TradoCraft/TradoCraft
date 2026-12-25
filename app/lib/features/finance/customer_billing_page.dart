@@ -9,6 +9,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/file_export.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'einvoice_panel.dart';
 import 'einvoice_sending.dart';
 import 'invoice_form.dart';
@@ -89,9 +90,12 @@ class _CustomerBillingPageState extends ConsumerState<CustomerBillingPage> {
             runSpacing: 8,
             children: [
               if (can(ref, 'billing.write'))
-                FilledButton(
-                  onPressed: () => _open(),
-                  child: Text(l.cbNewInvoice),
+                TutorialTarget(
+                  id: 'billing-new',
+                  child: FilledButton(
+                    onPressed: () => _open(),
+                    child: Text(l.cbNewInvoice),
+                  ),
                 ),
               if (can(ref, 'billing.post'))
                 OutlinedButton(
@@ -408,11 +412,14 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
               child: Text(l.cbDiscard),
             ),
           if (summary != null && !posted && can(ref, 'billing.post'))
-            FilledButton(
-              onPressed: _busy || (_einvoice?.blocksPosting ?? false)
-                  ? null
-                  : _post,
-              child: Text(l.cbPost),
+            TutorialTarget(
+              id: 'billing-post',
+              child: FilledButton(
+                onPressed: _busy || (_einvoice?.blocksPosting ?? false)
+                    ? null
+                    : _post,
+                child: Text(l.cbPost),
+              ),
             ),
           if (summary != null && posted && summary['is_legacy'] != true)
             OutlinedButton(
@@ -706,9 +713,14 @@ class _NewBillingDraftState extends ConsumerState<_NewBillingDraft> {
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
-          FilledButton(
-            onPressed: _busy || (!_credit && _delivery == null) ? null : _save,
-            child: Text(l.cbSaveDraft),
+          TutorialTarget(
+            id: 'billing-save-draft',
+            child: FilledButton(
+              onPressed: _busy || (!_credit && _delivery == null)
+                  ? null
+                  : _save,
+              child: Text(l.cbSaveDraft),
+            ),
           ),
         ],
       ),

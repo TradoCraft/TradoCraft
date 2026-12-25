@@ -8536,7 +8536,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChangeReadyBody =>
-      'Open the order again: with all its lines produced it is ready for shipping. Delivery (picking, shipping, invoicing the customer) is outside this tutorial. Press Next.';
+      'Open the order again: with all its lines produced it is ready for shipping. Delivery and the invoice to the customer follow in chapter 15. Press Next.';
 
   @override
   String get tutChangeStockTitle => 'A few extra for stock';
@@ -8554,7 +8554,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChangeDoneBody =>
-      'You went from suppliers to purchasing, invoices, production, prices, a ticket, a new customer, a revised quotation, an order and production for the order and for stock. Where next: deliveries and shipping, repairs, field service and the reports each have their own menu entry. Any chapter can be replayed from the chapter map; steps that are already done are skipped.';
+      'You went from suppliers to purchasing, invoices, production, prices, a ticket, a new customer, a revised quotation, an order and production for the order and for stock. Where next: chapter 15 delivers this order and invoices it; repairs, field service and the reports each have their own menu entry. Any chapter can be replayed from the chapter map; steps that are already done are skipped.';
 
   @override
   String get tutHelpdeskTitle => 'Working a ticket';
@@ -12245,6 +12245,232 @@ class AppLocalizationsEn extends AppLocalizations {
       'PLC-BASE now stores typed, validated properties specific to your product line. Configurator formulas can read them with product(code).attr(\'relay_count\') and CRM match rules can check them without changing the database schema.';
 
   @override
+  String get tutDeliveringTitle => 'Delivering and invoicing';
+
+  @override
+  String get tutDeliveringSummary =>
+      'Hats: warehouse and accountant. Reserve the conveyors, ship them to Brightwheel and invoice what was shipped.';
+
+  @override
+  String get tutDeliveringNeedsTitle => 'Chapter 12 first';
+
+  @override
+  String get tutDeliveringNeedsBody =>
+      'This chapter needs Brightwheel\'s order from chapter 12, with customer reference TUT-PO-1 and fully produced, and could not find it. Finish chapter 12 first.';
+
+  @override
+  String get tutDeliveringOpenOrderTitle => 'Back to Brightwheel\'s order';
+
+  @override
+  String get tutDeliveringOpenOrderBody =>
+      'Ten conveyors are built and waiting in the warehouse. Open the order: its status says that it is ready for shipping.';
+
+  @override
+  String get tutDeliveringReserveTitle => 'Reserve the stock';
+
+  @override
+  String get tutDeliveringReserveBody =>
+      'Under Stock availability you see what is on hand and what is still free. Press Reserve: from now on these ten conveyors are kept for Brightwheel, and nobody can promise them to another customer.';
+
+  @override
+  String get tutDeliveringReserveHint =>
+      'A delivery proposes what was reserved for the order. Without a reservation its picking list is empty.';
+
+  @override
+  String get tutDeliveringPlanTitle => 'Plan the delivery';
+
+  @override
+  String get tutDeliveringPlanBody =>
+      'Under Deliveries, press New delivery. It opens a delivery note with the address of the customer and a picking list: what to take, how many, and from which location.';
+
+  @override
+  String get tutDeliveringShipTitle => 'Ship it';
+
+  @override
+  String get tutDeliveringShipBody =>
+      'Check the picking list, and press Ship. The conveyors leave the stock, the reservation is used up, and the order becomes shipped.';
+
+  @override
+  String get tutDeliveringShipHint =>
+      'A carrier and a tracking number are optional. A mistake in the quantity is corrected here, before you ship.';
+
+  @override
+  String get tutDeliveringTurnoverTitle =>
+      'One question before the first invoice';
+
+  @override
+  String get tutDeliveringTurnoverBody =>
+      'Customers can get a rebate on what they buy in a year. So every product has to say whether it counts. Open CONV-BELT-1M, press Edit, set Counts toward rebate turnover to Yes, and save.';
+
+  @override
+  String get tutDeliveringTurnoverHint =>
+      'You set this once per product. An invoice with a product that does not say it cannot be posted.';
+
+  @override
+  String get tutDeliveringDraftTitle => 'Draft the invoice';
+
+  @override
+  String get tutDeliveringDraftBody =>
+      'In Finance, choose Customer invoices and press New customer invoice. Pick the shipped delivery of Brightwheel, and press Save draft. The lines and prices come from the delivery and the order.';
+
+  @override
+  String get tutDeliveringDraftHint =>
+      'Type Brightwheel in the Shipped delivery box to find it. You invoice what was shipped, not what was ordered.';
+
+  @override
+  String get tutDeliveringPostTitle => 'Post the invoice';
+
+  @override
+  String get tutDeliveringPostBody =>
+      'Open the draft in the list, check it, and press Post document. It gets its number and a payment reference: the customer puts that on the payment, and you will need it in chapter 17.';
+
+  @override
+  String get tutDeliveringPostHint =>
+      'A posted invoice can no longer be changed. A mistake is corrected with a credit note.';
+
+  @override
+  String get tutDeliveringDoneTitle => 'What you learned';
+
+  @override
+  String get tutDeliveringDoneBody =>
+      'Reserving keeps the goods for one customer, a delivery takes them out of the stock, and the invoice follows what was shipped. Next: starting the books.';
+
+  @override
+  String get tutBooksTitle => 'Starting the books';
+
+  @override
+  String get tutBooksSummary =>
+      'Hat: accountant. Set up a chart of accounts, let documents post by themselves, and read the entry of your invoice.';
+
+  @override
+  String get tutBooksNeedsTitle => 'Chapter 15 first';
+
+  @override
+  String get tutBooksNeedsBody =>
+      'This chapter needs the posted invoice to Brightwheel from chapter 15 and could not find it. Finish chapter 15 first.';
+
+  @override
+  String get tutBooksOpenTitle => 'Open Accounting';
+
+  @override
+  String get tutBooksOpenBody =>
+      'You bought, produced, shipped and invoiced. The ledger puts all of that in euros. It is still empty: open Accounting, under Back office.';
+
+  @override
+  String get tutBooksSetupTitle => 'Set up the accounts';
+
+  @override
+  String get tutBooksSetupBody =>
+      'Choose Posting and press Set up accounting. You get a chart of accounts, the journals, and for every kind of transaction the account it goes to.';
+
+  @override
+  String get tutBooksSetupHint =>
+      'This is a generic start. In your own company, let your accountant check the accounts before you use them.';
+
+  @override
+  String get tutBooksAutomaticTitle => 'Let documents post by themselves';
+
+  @override
+  String get tutBooksAutomaticBody =>
+      'Switch on Automatic posting. From now on an invoice, a goods receipt or a delivery makes its own entry, and nobody has to type it over.';
+
+  @override
+  String get tutBooksEarlierTitle => 'Post what came before';
+
+  @override
+  String get tutBooksEarlierBody =>
+      'The documents of the earlier chapters are not in the books yet. At Post earlier documents, press Post them. You first see what would be posted; press Post them again to do it.';
+
+  @override
+  String get tutBooksEarlierHint =>
+      'Every document is posted on its own date. A draft or a disputed invoice is left out.';
+
+  @override
+  String get tutBooksEntryTitle => 'Open the entry of your invoice';
+
+  @override
+  String get tutBooksEntryBody =>
+      'Choose Entries. There they are: the goods receipts, the supplier invoice, the delivery and your customer invoice. Open the one of the sales journal, whose number starts with SAL.';
+
+  @override
+  String get tutBooksEntryHint =>
+      'The first letters are the journal: PUR for purchases, SAL for sales, STK for stock.';
+
+  @override
+  String get tutBooksReadTitle => 'Read the entry';
+
+  @override
+  String get tutBooksReadBody =>
+      'Every entry has two sides that are equal. Here, debit says that Brightwheel owes you the money, and credit says that you earned it with a sale. You could not post this entry with a difference. Press Next.';
+
+  @override
+  String get tutBooksDoneTitle => 'What you learned';
+
+  @override
+  String get tutBooksDoneBody =>
+      'The setup gives you the accounts, automatic posting keeps the books up to date while others do their work, and every entry leads back to its document. Next: getting paid.';
+
+  @override
+  String get tutBankTitle => 'Getting paid';
+
+  @override
+  String get tutBankSummary =>
+      'Hat: accountant. Add your bank account, receive a statement, and match the payment with the invoice.';
+
+  @override
+  String get tutBankNeedsTitle => 'Chapter 16 first';
+
+  @override
+  String get tutBankNeedsBody =>
+      'This chapter needs the invoice to Brightwheel in the books, and it is not there (yet). Finish chapter 16 first.';
+
+  @override
+  String get tutBankAccountTitle => 'Add your bank account';
+
+  @override
+  String get tutBankAccountBody =>
+      'In Accounting, choose Bank and press Bank accounts, then New bank account. Type the IBAN BE68 5390 0754 7034 and save. The bank journal is filled in already.';
+
+  @override
+  String get tutBankAccountHint =>
+      'This is an example number. A statement of an account that you did not add is refused.';
+
+  @override
+  String get tutBankStatementTitle => 'The bank sends a statement';
+
+  @override
+  String get tutBankStatementBody =>
+      'Close the window with the accounts. Normally you download a statement from your bank (CODA or CAMT.053) and press Import statement. Here the button below does it for you: Brightwheel has paid.';
+
+  @override
+  String get tutBankStatementAction => 'Simulate bank statement';
+
+  @override
+  String get tutBankConfirmTitle => 'Confirm the match';
+
+  @override
+  String get tutBankConfirmBody =>
+      'Open the statement under Bank. The payment carries the reference of your invoice and its exact amount, so TradoCraft is certain what it is for. Press Confirm 1 certain.';
+
+  @override
+  String get tutBankConfirmHint =>
+      'Nothing is booked until a person confirms it. When the reference is missing, you match the payment yourself.';
+
+  @override
+  String get tutBankPaidTitle => 'The invoice is paid';
+
+  @override
+  String get tutBankPaidBody =>
+      'In Finance, look at Customer invoices again. The invoice of Brightwheel now says paid. Nobody marked it by hand: it follows from the payment. Press Next.';
+
+  @override
+  String get tutBankDoneTitle => 'What you learned';
+
+  @override
+  String get tutBankDoneBody =>
+      'The payment reference on the invoice comes back on the statement, and that is how the two find each other. From Maya\'s first e-mail to the money in the bank, you have followed one order all the way.';
+
+  @override
   String get cbAddLine => 'Add line';
 
   @override
@@ -14958,6 +15184,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.';
+
+  @override
+  String get accSetupTitle => 'Start with a standard set of accounts';
+
+  @override
+  String get accSetupHint =>
+      'Adds a generic chart of accounts, the journals, an account for every posting role, the VAT rates of your country and a fiscal year for this calendar year. What is there already is left as it is.';
+
+  @override
+  String get accSetupRun => 'Set up accounting';
+
+  @override
+  String accSetupDone(int accounts, int journals) {
+    return 'Accounting is set up: $accounts accounts and $journals journals added.';
+  }
 
   @override
   String get accBackfill => 'Post earlier documents';
