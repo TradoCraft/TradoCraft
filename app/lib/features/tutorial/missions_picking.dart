@@ -3,25 +3,31 @@ import 'simulated_orders.dart';
 
 /// Chapter 20: two orders picked in one walk, one of them short, then packed and shipped (ADR 0144).
 
-/// Whether pick list [json] (a summary or the list itself) is the wave of the demo orders.
-bool _isWave(Map json) =>
-    json['warehouse_code'] == tutorialPickWarehouse &&
-    json['status'] != 'cancelled' &&
-    ((json['note_count'] as num?) ?? 0) >= tutorialPickReferences.length;
-
-Map<String, String> _captureWave(Object? json) {
-  final wave = tutorialRecords(json).where(_isWave).firstOrNull;
-  return wave == null ? const {} : {'pickListId': '${wave['id']}'};
+/// Whether pick list [json] is the wave of the demo orders: both delivery notes are on it.
+bool _isWave(Object? json, MissionContext ctx) {
+  if (json is! Map || json['status'] == 'cancelled') return false;
+  final notes = {
+    for (final l in tutorialRecords(json['lines'])) l['delivery_note_id'],
+  };
+  return notes.containsAll([
+    ctx.values['pickNote1Id'],
+    ctx.values['pickNote2Id'],
+  ]);
 }
 
-/// Whether at least [count] picks of the list are done.
-bool _picked(Object? json, int count) =>
-    json is Map &&
-    json['line_count'] is num &&
-    json['open_count'] is num &&
-    (json['line_count'] as num) - (json['open_count'] as num) >= count;
+/// How many picks of list [json] were really done; those released by closing it do not count.
+int _done(Object? json) => json is! Map
+    ? 0
+    : tutorialRecords(json['lines'])
+          .where((l) => const {'picked', 'short'}.contains(l['status']))
+          .length;
 
-bool _allPicked(Object? json) => json is Map && json['open_count'] == 0;
+bool _picked(Object? json, int count) => _done(json) >= count;
+
+bool _allPicked(Object? json) =>
+    json is Map &&
+    _done(json) > 0 &&
+    _done(json) == tutorialRecords(json['lines']).length;
 
 /// A step on the pick list that is finished by confirming a pick.
 MissionStep _pickStep(
@@ -109,17 +115,25 @@ final pickingMission = Mission(
         'pick-lists-plan',
         'pick-lists',
       ],
-      completion: OnApi(
-        'POST',
-        '/pick-lists',
-        predicate: (json, _) => tutorialRecords(json).any(_isWave),
-      ),
-      capture: _captureWave,
+      // The answer to making lists does not say which delivery notes are on them, so the list
+      // itself is read: by the probe, or by whoever opens it.
+      completion: const OnApi('GET', '/pick-lists/[^/]+', predicate: _isWave),
+      capture: (json) => {'pickListId': '${(json! as Map)['id']}'},
+      recheckOn: const [OnApi('POST', '/pick-lists')],
       probe: Probe(
         '/api/v1/pick-lists',
         query: const {'limit': 50},
-        done: (json, _) => tutorialRecords(json).any(_isWave),
-        capture: (json, _) => _captureWave(json),
+        expand: (json, _) => [
+          for (final p in tutorialRecords(json))
+            if (p['warehouse_code'] == tutorialPickWarehouse &&
+                p['status'] != 'cancelled')
+              '/api/v1/pick-lists/${p['id']}',
+        ],
+        done: (json, ctx) => json is List && json.any((p) => _isWave(p, ctx)),
+        capture: (json, ctx) => {
+          'pickListId':
+              '${((json! as List).firstWhere((p) => _isWave(p, ctx)) as Map)['id']}',
+        },
       ),
     ),
     const MissionStep(

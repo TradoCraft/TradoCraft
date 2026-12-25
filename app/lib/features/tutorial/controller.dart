@@ -551,6 +551,10 @@ class TutorialController extends Notifier<TutorialState> {
   void _complete(Map<String, String> captured) {
     final m = mission;
     if (m == null) return;
+    // Its warehouse is new, also when a probe found the orders after a pause.
+    if (m.id == 'picking' && step?.id == 'orders') {
+      ref.invalidate(warehousesProvider);
+    }
     var values = state.values;
     if (captured.isNotEmpty) values = {...values, ...captured};
     final next = state.stepIndex + 1;
@@ -789,9 +793,6 @@ class TutorialController extends Notifier<TutorialState> {
     _complete({...?captured});
     if (missionId == 'bank' && s.id == 'statement') {
       ref.invalidate(bankStatementsProvider);
-    }
-    if (missionId == 'picking' && s.id == 'orders') {
-      ref.invalidate(warehousesProvider);
     }
     if (assist != null) {
       if (missionId == 'prices' && s.id == 'zone') {

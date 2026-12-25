@@ -162,8 +162,24 @@ Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
             'Customer ${o.customer} of the demo data is missing.',
           );
         }
-        final quotation = await post('/quotations', {
+        // The notes name the order, so an attempt that stopped before the order goes on with it.
+        Map? quotation;
+        for (final q in tutorialRecords(
+          await read('/quotations', {
+            'customer_id': customer['id'],
+            'status': 'draft,sent',
+            'limit': 20,
+          }),
+        )) {
+          final found = await read('/quotations/${q['id']}') as Map;
+          if (found['notes'] == o.reference) {
+            quotation = found;
+            break;
+          }
+        }
+        quotation ??= await post('/quotations', {
           'customer_id': customer['id'],
+          'notes': o.reference,
           'lines': [
             for (final g in o.goods)
               {
@@ -173,7 +189,9 @@ Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
               },
           ],
         });
-        await post('/quotations/${quotation['id']}/send');
+        if (quotation['status'] != 'sent') {
+          await post('/quotations/${quotation['id']}/send');
+        }
         final made = await post('/quotations/${quotation['id']}/convert', {
           'customer_reference': o.reference,
         });

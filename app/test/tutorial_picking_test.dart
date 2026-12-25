@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/environments.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
+import 'package:tradocraft_app/features/inventory/inventory_common.dart';
 import 'package:tradocraft_app/features/tutorial/api_events.dart';
 import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
@@ -60,14 +61,21 @@ Map<String, Object?> _note(int n, {String status = 'planned'}) => {
   'line_count': n,
 };
 
-Map<String, Object?> _list(int open, {int notes = 2, String code = 'TUT'}) => {
+/// The demo wave with the [lines] in these states; [notes] are the delivery notes on it.
+Map<String, Object?> _list(
+  List<String> lines, {
+  List<String> notes = const ['n1', 'n2', 'n2'],
+}) => {
   'id': 'l1',
-  'warehouse_code': code,
-  'status': open == 0 ? 'completed' : 'open',
-  'note_count': notes,
-  'line_count': 3,
-  'open_count': open,
+  'warehouse_code': 'TUT',
+  'status': lines.contains('open') ? 'open' : 'completed',
+  'lines': [
+    for (final (i, s) in lines.indexed)
+      {'delivery_note_id': notes[i], 'status': s},
+  ],
 };
+
+const _open = ['open', 'open', 'open'];
 
 void main() {
   String step(ProviderContainer c) {
@@ -89,6 +97,7 @@ void main() {
   test('chapter 20: from the walk to the second delivery', () async {
     // What the server answers next.
     Object? answer;
+    Object? wave;
     final http = FakeHttp({
       'GET /api/v1/orders': (_) => {
         'items': [_order(9, status: 'cancelled'), _order(2), _order(1)],
@@ -98,8 +107,10 @@ void main() {
         {..._note(2), 'id': 'old', 'status': 'cancelled'},
         _note(2),
       ],
-      'GET /api/v1/pick-lists': (_) => {'items': <Object>[]},
-      'GET /api/v1/pick-lists/l1': (_) => _list(3),
+      'GET /api/v1/pick-lists': (_) => {
+        'items': [?wave],
+      },
+      'GET /api/v1/pick-lists/l1': (_) => wave,
       'POST /api/v1/pick-lists': (_) => answer,
       'GET /api/v1/inventory/scan': (_) => answer,
       'POST /api/v1/pick-lists/l1/lines/x/confirm': (_) => answer,
@@ -135,9 +146,16 @@ void main() {
       expect(step(c), after, reason: '$method $path $json');
     }
 
-    await send('POST', '/pick-lists', [_list(3, notes: 1)], 'plan');
-    await send('POST', '/pick-lists', [_list(3, code: 'MAIN')], 'plan');
-    await send('POST', '/pick-lists', [_list(3)], 'open');
+    // A list of other delivery notes, or of one of the two, is not the one.
+    for (final notes in [
+      ['n1', 'n8', 'n9'],
+      ['n2', 'n2', 'n2'],
+    ]) {
+      wave = _list(_open, notes: notes);
+      await send('POST', '/pick-lists', <Object>[], 'plan');
+    }
+    wave = _list(_open);
+    await send('POST', '/pick-lists', <Object>[], 'open');
     t.routeChanged('/delivery/pick-lists/l1');
     expect(step(c), 'place');
     Object scanned(String label) => {
@@ -148,9 +166,15 @@ void main() {
     await send('GET', '/inventory/scan', scanned('TUT/B-01'), 'place');
     await send('GET', '/inventory/scan', scanned('TUT/A-01'), 'goods');
     const confirm = '/pick-lists/l1/lines/x/confirm';
-    await send('POST', confirm, _list(2), 'button');
-    await send('POST', confirm, _list(1), 'short');
-    await send('POST', confirm, _list(0), 'pack');
+    await send('POST', confirm, _list(['picked', 'open', 'open']), 'button');
+    await send(
+      'POST',
+      confirm,
+      _list(['picked', 'released', 'released']),
+      'button',
+    );
+    await send('POST', confirm, _list(['picked', 'picked', 'open']), 'short');
+    await send('POST', confirm, _list(['picked', 'picked', 'short']), 'pack');
     const package = '/deliveries/n1/packages/p';
     await send('PUT', '$package/lines/x', {'complete': false}, 'pack');
     await send('PUT', '$package/lines/x', {'complete': true}, 'weight');
@@ -169,7 +193,28 @@ void main() {
     expect(c.read(tutorialProvider).completed, contains('picking'));
   });
 
+  test('orders found by the probe bring their warehouse along', () async {
+    final http = FakeHttp({
+      'GET /api/v1/inventory/warehouses': (_) => <Object>[],
+      'GET /api/v1/orders': (_) => {
+        'items': [_order(1), _order(2)],
+      },
+      for (final n in [1, 2])
+        'GET /api/v1/orders/o$n/deliveries': (_) => [_note(n)],
+    });
+    final c = _boot(http);
+    c.listen(warehousesProvider, (_, _) {});
+    await c.read(warehousesProvider.future);
+    await start(c);
+    expect(step(c), 'plan');
+    expect(
+      http.requests.where((r) => r == 'GET /api/v1/inventory/warehouses'),
+      hasLength(2),
+    );
+  });
+
   test('what is already picked and shipped is skipped', () async {
+    final done = _list(['picked', 'picked', 'short']);
     final c = _boot(
       FakeHttp({
         'GET /api/v1/orders': (_) => {
@@ -180,9 +225,9 @@ void main() {
           'GET /api/v1/deliveries/n$n': (_) => {'status': 'shipped'},
         },
         'GET /api/v1/pick-lists': (_) => {
-          'items': [_list(0)],
+          'items': [done],
         },
-        'GET /api/v1/pick-lists/l1': (_) => _list(0),
+        'GET /api/v1/pick-lists/l1': (_) => done,
         'GET /api/v1/deliveries/n1/packing': (_) => {'status': 'shipped'},
       }),
     );
@@ -197,9 +242,12 @@ void main() {
   });
 
   test('the demo data goes on where a failure stopped it', () async {
-    // A server that keeps what it is sent, and fails once while the second order is reserved.
+    // A server that keeps what it is sent, and fails once before the first order is made, and
+    // once while the second one is reserved.
     var ids = 0;
     var fail = true;
+    var failConvert = true;
+    final quotations = <Map>[];
     final products = <Map>[], orders = <Map>[], receipts = <String, Map>{};
     final warehouses = <Map>[], notes = <String, List<Map>>{};
     final reserved = <String, Map>{};
@@ -243,21 +291,38 @@ void main() {
                 answer = receipts['${(r.data as Map)['id']}'] = r.data as Map;
               case 'GET /orders':
                 answer = {'items': orders};
+              case 'GET /quotations':
+                answer = {
+                  'items': [
+                    for (final q in quotations)
+                      if (q['customer_id'] ==
+                              r.queryParameters['customer_id'] &&
+                          q['status'] != 'accepted')
+                        q,
+                  ],
+                };
               case 'POST /quotations':
-                answer = add([], r.data);
+                answer = add(quotations, r.data)..['status'] = 'draft';
+              case _ when path.endsWith('/convert'):
+                if (failConvert) {
+                  failConvert = false;
+                  return handler.reject(DioException(requestOptions: r));
+                }
+                final q = quotations.firstWhere((q) => q['id'] == parts[2])
+                  ..['status'] = 'accepted';
                 orders.add({
-                  'id': 'o${(answer as Map)['id']}',
+                  'id': 'o${q['id']}',
                   'status': 'draft',
-                  'customer_id': answer['customer_id'],
+                  'customer_id': q['customer_id'],
                   'lines': [
-                    for (final (i, l) in (answer['lines'] as List).indexed)
-                      {'id': '${answer['id']}-$i', ...l as Map},
+                    for (final (i, l) in (q['lines'] as List).indexed)
+                      {'id': '${q['id']}-$i', ...l as Map},
                   ],
                 });
-              case _ when path.endsWith('/convert'):
                 answer = {'order': orders.last..addAll(r.data as Map)};
               case _ when path.startsWith('/quotations/'):
-                answer = <String, Object?>{};
+                answer = quotations.firstWhere((q) => q['id'] == parts[2]);
+                if (path.endsWith('/send')) (answer as Map)['status'] = 'sent';
               case _ when path.endsWith('/send'):
                 answer = details(order()..['status'] = 'sent');
               case _ when path.endsWith('/confirm'):
@@ -282,11 +347,14 @@ void main() {
         ),
       );
     final host = ActionHost(dio: dio, context: MissionContext());
-    await expectLater(
-      prepareTutorialPicking(host),
-      throwsA(isA<DioException>()),
-    );
+    for (var i = 0; i < 2; i++) {
+      await expectLater(
+        prepareTutorialPicking(host),
+        throwsA(isA<DioException>()),
+      );
+    }
     final values = await prepareTutorialPicking(host);
+    expect(quotations.map((q) => q['notes']), ['TUT-PICK-1', 'TUT-PICK-2']);
     expect(warehouses, hasLength(1));
     expect(warehouses.single['locations'], hasLength(3));
     expect(products.map((p) => p['code']), [

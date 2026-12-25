@@ -398,6 +398,12 @@ class _PackScreenState extends ConsumerState<PackScreen> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final size = [p.lengthCm, p.widthCm, p.heightCm];
+    final edit = IconButton(
+      key: ValueKey('package-edit-${p.id}'),
+      tooltip: l.edit,
+      icon: const Icon(AppIcons.edit),
+      onPressed: _busy ? null : () => _edit(p),
+    );
     return Card(
       key: ValueKey('package-${p.id}'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -430,15 +436,10 @@ class _PackScreenState extends ConsumerState<PackScreen> {
                     onPressed: _busy ? null : () => _labels(packageId: p.id),
                   ),
                   if (canPack) ...[
-                    TutorialTarget(
-                      id: 'package-edit',
-                      child: IconButton(
-                        key: ValueKey('package-edit-${p.id}'),
-                        tooltip: l.edit,
-                        icon: const Icon(AppIcons.edit),
-                        onPressed: _busy ? null : () => _edit(p),
-                      ),
-                    ),
+                    if (p.id == _packing!.packages.first.id)
+                      TutorialTarget(id: 'package-edit', child: edit)
+                    else
+                      edit,
                     IconButton(
                       key: ValueKey('package-remove-${p.id}'),
                       tooltip: l.whPackageRemove,
