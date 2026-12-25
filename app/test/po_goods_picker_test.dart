@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -298,6 +300,106 @@ void main() {
     expect(lines[1]['product_id'], 'p2');
     expect(lines[1]['quantity'], '30');
     expect(lines[1]['unit_price'], '4.5');
+  });
+
+  testWidgets('the price follows the quantity breaks of the supplier', (
+    tester,
+  ) async {
+    final http = _http();
+    final asked = <Object?>[];
+    http.routes['GET /api/v1/suppliers/s1/products/p2/price'] = (_) {
+      final q = http.queries.last['quantity'];
+      asked.add(q);
+      return {
+        'list': q == '25' ? '4.0000' : '4.5000',
+        'net': q == '25' ? '3.6000' : '4.5000',
+        'valid_from': '2027-01-01',
+      };
+    };
+    await _open(tester, http);
+    await _supplierPick(tester, 'acme', 'SUP-1 · Acme');
+    final qty = find.byKey(const ValueKey('po-goods-qty-p2'));
+    String summary() => tester
+        .widget<Text>(find.byKey(const ValueKey('po-goods-summary')))
+        .data!;
+    await tester.enterText(qty, '10');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(summary(), contains('45'));
+    await tester.enterText(qty, '25');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(summary(), contains('90'));
+    expect(asked, ['10', '25']);
+
+    // Saved at once after typing: the price of the new quantity is asked first.
+    await tester.enterText(qty, '10');
+    await tester.enterText(qty, '20');
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    expect(asked, ['10', '25', '20']);
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect((body['lines']! as List).single, containsPair('unit_price', '4.5'));
+  });
+
+  testWidgets('a quantity changed while saving asks its price gets its own', (
+    tester,
+  ) async {
+    final http = _http();
+    final qty = find.byKey(const ValueKey('po-goods-qty-p2'));
+    final asked = <Object?>[];
+    final wait = Completer<void>();
+    http.routes['GET /api/v1/suppliers/s1/products/p2/price'] = (_) {
+      final q = http.queries.last['quantity'];
+      asked.add(q);
+      final answer = {
+        'list': '4.0000',
+        'net': q == '25' ? '3.6000' : '4.5000',
+        'valid_from': '2027-01-01',
+      };
+      return q == '10' ? wait.future.then((_) => answer) : answer;
+    };
+    await _open(tester, http);
+    await _supplierPick(tester, 'acme', 'SUP-1 · Acme');
+    await tester.enterText(qty, '10');
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pump();
+    // The price of 10 is still on its way.
+    await tester.enterText(qty, '25');
+    wait.complete();
+    await tester.pumpAndSettle();
+    expect(asked, ['10', '25']);
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect(
+      (body['lines']! as List).single,
+      allOf(containsPair('quantity', '25'), containsPair('unit_price', '3.6')),
+    );
+  });
+
+  testWidgets('an order is not saved while its price cannot be asked', (
+    tester,
+  ) async {
+    final http = _http();
+    var down = true;
+    http.routes['GET /api/v1/suppliers/s1/products/p2/price'] = (_) => down
+        ? const FakeStatus(503, {
+            'error': 'unavailable',
+            'message': 'try again later',
+          })
+        : {'list': '3.6000', 'net': '3.6000', 'valid_from': '2027-01-01'};
+    await _open(tester, http);
+    await _supplierPick(tester, 'acme', 'SUP-1 · Acme');
+    await tester.enterText(find.byKey(const ValueKey('po-goods-qty-p2')), '25');
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('po-error')), findsOneWidget);
+    expect(http.requests, isNot(contains('POST /api/v1/purchase-orders')));
+
+    down = false;
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect((body['lines']! as List).single, containsPair('unit_price', '3.6'));
   });
 
   testWidgets('changing the supplier clears the selection with a message', (

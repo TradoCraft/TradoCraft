@@ -367,11 +367,14 @@ class _PriceTile extends StatelessWidget {
           Text(
             p.unitPrice == null ? '—' : '${number(p.unitPrice)} ${p.currency}',
           ),
-          IconButton(
-            key: ValueKey('price-sets-${p.productId}'),
-            tooltip: l.purchPriceSets,
-            onPressed: onPrices,
-            icon: const Icon(AppIcons.editCalendar),
+          TutorialTarget(
+            id: 'price-sets-${p.productCode}',
+            child: IconButton(
+              key: ValueKey('price-sets-${p.productId}'),
+              tooltip: l.purchPriceSets,
+              onPressed: onPrices,
+              icon: const Icon(AppIcons.editCalendar),
+            ),
           ),
           if (onEdit != null)
             IconButton(

@@ -41,6 +41,51 @@ const segment = (page: Page, name: string) => page.getByRole('radio', { name, ex
 const reportChip = (page: Page, name: string) =>
   page.getByRole('checkbox', { name }).or(page.getByRole('radio', { name })).or(page.getByRole('button', { name })).first().click();
 
+/** Takes the nth time that Find a time offers in the meeting form. */
+async function findTime(page: Page, nth: number) {
+  await page.getByRole('button', { name: 'Find a time', exact: true }).click();
+  await page.getByRole('checkbox', { name: /\d\d:\d\d–\d\d:\d\d$/ }).nth(nth).click();
+}
+
+/** Presses Next on the narrator card over the calendar, which has a Next button of its own (the next week). */
+async function cardNext(page: Page) {
+  const button = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(button).toHaveCount(2);
+  await button.last().click();
+}
+
+/** Opens the meeting of the story from the week it is in. */
+async function openMeeting(page: Page, startsAt: string) {
+  // The days since 1970 of the Monday before a moment, in the zone of the calendar.
+  const monday = (d: Date) => {
+    const day = Date.parse(d.toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' })) / 86_400_000;
+    return day - ((day + 3) % 7);
+  };
+  const name = (day: number) => new Date(day * 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const last = monday(new Date(startsAt));
+  for (let week = monday(new Date()); ; week += 7) {
+    // The week has to be on the screen: before that, the only Next button is that of the narrator card.
+    await seen(page, `${name(week)} – ${name(week + 6)}, `);
+    if (week >= last) break;
+    await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+  }
+  await page.getByRole('button', { name: /Installation at Brightwheel/ }).first().click();
+}
+
+/** Adds prices from 1 and from 25 pieces, starting today or in a later month, in the open window. */
+async function newPrices(page: Page, months: number, prices: string[]) {
+  await page.getByRole('button', { name: 'New prices from a date', exact: true }).click();
+  await page.getByRole('button', { name: /^Prices start on/ }).click();
+  if (months > 0) await pickLaterMonth(page, months, 0);
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a quantity break', exact: true }).click();
+  for (const [i, quantity] of ['1', '25'].entries()) {
+    await typeInto(field(page, 'From quantity').nth(i), quantity);
+    await typeInto(field(page, 'Unit price').nth(i), prices[i]);
+  }
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+}
+
 /** Books a goods receipt on the open purchase order into warehouse location MAIN: `qty` of every line. */
 async function receiveGoods(page: Page, qty: number) {
   await page.getByRole('button', { name: /Receive goods/ }).first().click();
@@ -645,7 +690,7 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
   await page.context().storageState({ path: browserState(), indexedDB: true });
 });
 
-test('the tutorial from chapter 15: delivering, the books, paying, the figures and picking', async ({ browser, request }) => {
+test('the tutorial from chapter 15: from delivering to buying again', async ({ browser, request }) => {
   test.skip(!fs.existsSync(browserState()), 'goes on where the test of the first chapters ends');
   const context = await browser.newContext({ storageState: browserState() });
   const page = await context.newPage();
@@ -809,11 +854,40 @@ test('the tutorial from chapter 15: delivering, the books, paying, the figures a
     await segment(page, 'Suppliers');
     await expectStep(page, 'figures', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Reading the figures complete', { exact: true })).toBeVisible();
     await startNextChapter(page);
   });
 
-  await test.step('chapter 20: picking, packing and shipping', async () => {
+  await test.step('chapter 20: barcodes and counting', async () => {
+    const barcode = '2000000000015';
+    await expectStep(page, 'scanning', 'barcode');
+    await takeMeThere(page);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await typeInto(field(page, 'Add a barcode'), barcode);
+    await page.keyboard.press('Enter');
+    await seen(page, barcode);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'scanning', 'count');
+    await railTo(page, 'Stock');
+    await page.getByRole('button', { name: 'Stock counts', exact: true }).click();
+    await page.getByRole('button', { name: 'New count', exact: true }).click();
+    await choose(page, /^Warehouse/, /^MAIN/);
+    await searchPick(page, 'Only one product (optional)', 'CONV-BELT-1M', /^CONV-BELT-1M/);
+    await page.getByRole('button', { name: 'Start count', exact: true }).click();
+    await expectStep(page, 'scanning', 'scan');
+    // Five were built for stock, and one is missing.
+    for (let i = 1; i <= 4; i++) {
+      await scan(page, 'Scan', barcode);
+      // Expected, and the difference.
+      await seen(page, `5 pcs\n${i - 5}`);
+    }
+    await page.getByRole('button', { name: 'Post count', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Post count', exact: true }).click();
+    await expectStep(page, 'scanning', 'done');
+    await next(page);
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 21: picking, packing and shipping', async () => {
     await expectStep(page, 'picking', 'orders');
     await page.getByRole('button', { name: 'Prepare two orders' }).click();
     await expectStep(page, 'picking', 'plan');
@@ -889,6 +963,86 @@ test('the tutorial from chapter 15: delivering, the books, paying, the figures a
     await expectStep(page, 'picking', 'done');
     await next(page);
     await expect(page.getByText('Chapter Picking, packing and shipping complete', { exact: true }).first()).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 22: the calendar', async () => {
+    await expectStep(page, 'calendar', 'open');
+    await railTo(page, 'Calendar');
+    await expectStep(page, 'calendar', 'room');
+    await page.getByRole('button', { name: 'Calendar settings', exact: true }).click();
+    await typeInto(field(page, 'Name'), 'Meeting room');
+    await typeInto(field(page, 'Seats'), '8');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expectStep(page, 'calendar', 'plan');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await takeMeThere(page);
+    await page.getByRole('button', { name: 'Plan meeting', exact: true }).click();
+    await typeInto(field(page, 'Title'), 'Installation at Brightwheel');
+    await page.getByRole('checkbox', { name: 'Add colleague', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Dina Dispatcher' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Meeting room' }).click();
+    await findTime(page, 0);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'calendar', 'look');
+    await takeMeThere(page);
+    const planned = (await (await request.get(`${api}/calendar/events`, { headers })).json())[0];
+    expect(planned).toMatchObject({ record_kind: 'ticket', resources: [{ name: 'Meeting room' }] });
+    await openMeeting(page, planned.starts_at);
+    await seen(page, 'Dina Dispatcher');
+    await next(page);
+    await expectStep(page, 'calendar', 'move');
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await findTime(page, 1);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'calendar', 'people');
+    const moved = (await (await request.get(`${api}/calendar/events`, { headers })).json())[0];
+    expect(moved.starts_at).not.toBe(planned.starts_at);
+    await page.getByRole('button', { name: 'Only me', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Dina Dispatcher' }).click();
+    await page.getByRole('button', { name: 'Show', exact: true }).click();
+    await seen(page, '2 people');
+    await cardNext(page);
+    await expectStep(page, 'calendar', 'done');
+    await cardNext(page);
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 23: buying at the right price', async () => {
+    await expectStep(page, 'offers', 'product');
+    await takeMeThere(page);
+    await page.getByRole('button', { name: 'Add product', exact: true }).click();
+    await searchPick(page, 'Product', 'VFD-3P-055', /^VFD-3P-055/);
+    await typeInto(field(page, 'Lead time (days)'), '5');
+    await typeInto(field(page, 'Min. order qty'), '1');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'offers', 'breaks');
+    // Each row has this button, and the new row may still be on its way.
+    const drive = page.getByRole('group', { name: /^VFD-3P-055/ });
+    await drive.getByRole('button', { name: 'Prices by date', exact: true }).click();
+    await newPrices(page, 0, ['46', '41']);
+    await expectStep(page, 'offers', 'later');
+    await newPrices(page, 1, ['48', '43']);
+    await expectStep(page, 'offers', 'order');
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await railTo(page, 'Purchasing');
+    await overviewTab(page);
+    await segment(page, 'Purchase orders');
+    await page.getByRole('button', { name: 'New purchase order', exact: true }).click();
+    await searchPick(page, 'Supplier', 'Ironbridge', /Ironbridge/);
+    await typeInto(field(page, 'Quantity').last(), '25');
+    // 25 at 41, the price from 25 pieces; the price of the minimum quantity would make 1150.
+    await seen(page, '1.025');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'offers', 'read');
+    const orders = await request.get(`${api}/purchase-orders`, { headers });
+    await expect(orders).toBeOK();
+    expect(await orders.json()).toContainEqual(expect.objectContaining({ supplier_name: 'Ironbridge Frames', subtotal: '1025.00' }));
+    await next(page);
+    await expectStep(page, 'offers', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Buying at the right price complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

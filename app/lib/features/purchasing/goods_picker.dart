@@ -55,10 +55,13 @@ String tickQuantity(SupplierProduct entry) {
 ///
 /// The drafts own new controllers; the caller disposes them. Price and supplier article code
 /// come from the price list entry.
+///
+/// [priceOf] gives the price of the chosen quantity, when it is known.
 List<PoLineDraft> selectedGoodsLines(
   List<SupplierProduct> entries,
-  GoodsSelection selection,
-) => [
+  GoodsSelection selection, {
+  String? Function(SupplierProduct entry)? priceOf,
+}) => [
   for (final e in entries)
     if (selection.isChosen(e.productId))
       PoLineDraft(
@@ -67,7 +70,9 @@ List<PoLineDraft> selectedGoodsLines(
         supplierCode: e.supplierProductCode,
         quantity: selection.qty(e.productId).decimal!,
         // The supplier's price after its discount (ADR 0112); empty when it has none.
-        unitPrice: trimDecimal(e.netUnitPrice ?? e.unitPrice ?? ''),
+        unitPrice: trimDecimal(
+          priceOf?.call(e) ?? e.netUnitPrice ?? e.unitPrice ?? '',
+        ),
       ),
 ];
 
@@ -83,6 +88,7 @@ class SupplierGoodsPicker extends StatefulWidget {
     required this.entries,
     required this.selection,
     required this.onChanged,
+    this.priceOf,
     this.maxHeight = 320,
   });
 
@@ -94,6 +100,10 @@ class SupplierGoodsPicker extends StatefulWidget {
 
   /// Called after every tick or typed quantity.
   final VoidCallback onChanged;
+
+  /// The price of the chosen quantity of a product, null while it is not known: then the price of
+  /// the minimum order quantity shows.
+  final String? Function(SupplierProduct entry)? priceOf;
 
   /// Height of the scrolling list area.
   final double maxHeight;
@@ -175,7 +185,10 @@ class _SupplierGoodsPickerState extends State<SupplierGoodsPicker> {
     final below = chosen && moq != null && q! < moq;
     final parts = [
       if (e.supplierProductCode.isNotEmpty) e.supplierProductCode,
-      money(e.unitPrice, currency: e.currency),
+      money(
+        (chosen ? widget.priceOf?.call(e) : null) ?? e.unitPrice,
+        currency: e.currency,
+      ),
       l.purchMoqValue(number(e.moq)),
     ];
     return Padding(

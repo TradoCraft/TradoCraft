@@ -124,6 +124,22 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part nineteen: reading the figures](docs/media/tutorial-part-19-figures.jpg)](docs/media/tradocraft-tutorial-part-nineteen-reading-the-figures.mp4)
 
+**Tutorial, part twenty: barcodes and counting** (0:48): give a product a barcode, and count your stock with a scanner.
+
+[![TradoCraft tutorial part twenty: barcodes and counting](docs/media/tutorial-part-20-counting.jpg)](docs/media/tradocraft-tutorial-part-twenty-barcodes-and-counting.mp4)
+
+**Tutorial, part twenty-one: picking, packing and shipping** (1:10): fetch the goods of two orders in one walk, pack them and ship them.
+
+[![TradoCraft tutorial part twenty-one: picking, packing and shipping](docs/media/tutorial-part-21-picking.jpg)](docs/media/tradocraft-tutorial-part-twenty-one-picking-packing-and-shipping.mp4)
+
+**Tutorial, part twenty-two: the calendar** (1:04): plan a meeting from a ticket, at a time that suits everybody, with a room.
+
+[![TradoCraft tutorial part twenty-two: the calendar](docs/media/tutorial-part-22-calendar.jpg)](docs/media/tradocraft-tutorial-part-twenty-two-the-calendar.mp4)
+
+**Tutorial, part twenty-three: buying at the right price** (1:05): record supplier prices per quantity and from a date, and order at the price that applies.
+
+[![TradoCraft tutorial part twenty-three: buying at the right price](docs/media/tutorial-part-23-offers.jpg)](docs/media/tradocraft-tutorial-part-twenty-three-buying-at-the-right-price.mp4)
+
 ## Repository layout
 
 ```

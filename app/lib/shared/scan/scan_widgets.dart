@@ -14,6 +14,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../l10n/l10n.dart';
 import '../app_icons.dart';
 import 'scan_service.dart';
+import '../../features/tutorial/targets.dart';
 
 /// Whether this device scans with its camera (phones and tablets).
 bool get cameraScanAvailable =>
@@ -247,27 +248,30 @@ class _ScanFieldState extends ConsumerState<ScanField> {
         }
         return KeyEventResult.ignored;
       },
-      child: TextField(
-        key: const ValueKey('scan-field'),
-        controller: _controller,
-        focusNode: _focus,
-        autofocus: widget.autofocus,
-        // Keeps the text input for the next scan. After "done" Flutter starts it again, and in a
-        // browser with the accessibility tree on (a screen reader) the next scans are then lost.
-        textInputAction: kIsWeb
-            ? TextInputAction.unspecified
-            : TextInputAction.done,
-        onEditingComplete: kIsWeb ? () {} : null,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: widget.label ?? l.scanFieldLabel,
-          hintText: l.scanFieldHint,
-          prefixIcon: const Icon(AppIcons.barcode),
-          suffixIcon: const ScanButton(),
-          helperText: widget.error == null ? widget.message : null,
-          errorText: widget.error,
-          errorMaxLines: 3,
-          helperMaxLines: 2,
+      child: TutorialTarget(
+        id: 'scan-field',
+        child: TextField(
+          key: const ValueKey('scan-field'),
+          controller: _controller,
+          focusNode: _focus,
+          autofocus: widget.autofocus,
+          // Keeps the text input for the next scan. After "done" Flutter starts it again, and in a
+          // browser with the accessibility tree on (a screen reader) the next scans are then lost.
+          textInputAction: kIsWeb
+              ? TextInputAction.unspecified
+              : TextInputAction.done,
+          onEditingComplete: kIsWeb ? () {} : null,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: widget.label ?? l.scanFieldLabel,
+            hintText: l.scanFieldHint,
+            prefixIcon: const Icon(AppIcons.barcode),
+            suffixIcon: const ScanButton(),
+            helperText: widget.error == null ? widget.message : null,
+            errorText: widget.error,
+            errorMaxLines: 3,
+            helperMaxLines: 2,
+          ),
         ),
       ),
     );

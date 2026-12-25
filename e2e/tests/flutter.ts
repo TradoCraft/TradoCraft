@@ -170,6 +170,7 @@ const GROUP_OF: Record<string, string> = {
   Finance: 'appGroupBackOffice',
   Accounting: 'appGroupBackOffice',
   Administration: 'appGroupInsight',
+  Calendar: 'appGroupInsight',
 };
 
 /**
@@ -222,16 +223,19 @@ export async function startNextChapter(page: Page) {
 }
 
 /**
- * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now.
+ * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now
+ * (`ahead` days).
  * While the calendar slides, both months are there: each slide has to end before the next click.
  */
-export async function pickLaterMonth(page: Page, months: number) {
+export async function pickLaterMonth(page: Page, months: number, ahead = 7) {
   const shown = new Date();
-  shown.setDate(shown.getDate() + 7);
-  const day = (ahead: number) => {
-    const d = new Date(shown.getFullYear(), shown.getMonth() + ahead, 15);
-    const month = d.toLocaleString('en', { month: 'long' });
-    return page.getByRole('button', { name: new RegExp(`^15, .*${month} 15, ${d.getFullYear()}`) });
+  // The pickers that open today (ahead 0) take the date in UTC, as the server does.
+  if (ahead === 0) shown.setMinutes(shown.getMinutes() + shown.getTimezoneOffset());
+  shown.setDate(shown.getDate() + ahead);
+  const day = (month: number) => {
+    const d = new Date(shown.getFullYear(), shown.getMonth() + month, 15);
+    const name = d.toLocaleString('en', { month: 'long' });
+    return page.getByRole('button', { name: new RegExp(`^15, .*${name} 15, ${d.getFullYear()}`) });
   };
   for (let i = 1; i <= months; i++) {
     await page.getByRole('button', { name: 'Next month' }).click();

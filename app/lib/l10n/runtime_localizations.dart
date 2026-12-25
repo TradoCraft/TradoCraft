@@ -11526,6 +11526,51 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutFiguresDoneBody => _m('tutFiguresDoneBody', const {}) ?? this.base.tutFiguresDoneBody;
 
   @override
+  String get tutScanningTitle => _m('tutScanningTitle', const {}) ?? this.base.tutScanningTitle;
+
+  @override
+  String get tutScanningSummary => _m('tutScanningSummary', const {}) ?? this.base.tutScanningSummary;
+
+  @override
+  String get tutScanningNeedsTitle => _m('tutScanningNeedsTitle', const {}) ?? this.base.tutScanningNeedsTitle;
+
+  @override
+  String get tutScanningNeedsBody => _m('tutScanningNeedsBody', const {}) ?? this.base.tutScanningNeedsBody;
+
+  @override
+  String get tutScanningBarcodeTitle => _m('tutScanningBarcodeTitle', const {}) ?? this.base.tutScanningBarcodeTitle;
+
+  @override
+  String get tutScanningBarcodeBody => _m('tutScanningBarcodeBody', const {}) ?? this.base.tutScanningBarcodeBody;
+
+  @override
+  String get tutScanningBarcodeHint => _m('tutScanningBarcodeHint', const {}) ?? this.base.tutScanningBarcodeHint;
+
+  @override
+  String get tutScanningCountTitle => _m('tutScanningCountTitle', const {}) ?? this.base.tutScanningCountTitle;
+
+  @override
+  String get tutScanningCountBody => _m('tutScanningCountBody', const {}) ?? this.base.tutScanningCountBody;
+
+  @override
+  String get tutScanningCountHint => _m('tutScanningCountHint', const {}) ?? this.base.tutScanningCountHint;
+
+  @override
+  String get tutScanningScanTitle => _m('tutScanningScanTitle', const {}) ?? this.base.tutScanningScanTitle;
+
+  @override
+  String get tutScanningScanBody => _m('tutScanningScanBody', const {}) ?? this.base.tutScanningScanBody;
+
+  @override
+  String get tutScanningScanHint => _m('tutScanningScanHint', const {}) ?? this.base.tutScanningScanHint;
+
+  @override
+  String get tutScanningDoneTitle => _m('tutScanningDoneTitle', const {}) ?? this.base.tutScanningDoneTitle;
+
+  @override
+  String get tutScanningDoneBody => _m('tutScanningDoneBody', const {}) ?? this.base.tutScanningDoneBody;
+
+  @override
   String get tutPickingTitle => _m('tutPickingTitle', const {}) ?? this.base.tutPickingTitle;
 
   @override
@@ -11650,6 +11695,138 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get tutPickingDoneBody => _m('tutPickingDoneBody', const {}) ?? this.base.tutPickingDoneBody;
+
+  @override
+  String get tutCalendarTitle => _m('tutCalendarTitle', const {}) ?? this.base.tutCalendarTitle;
+
+  @override
+  String get tutCalendarSummary => _m('tutCalendarSummary', const {}) ?? this.base.tutCalendarSummary;
+
+  @override
+  String get tutCalendarNeedsTitle => _m('tutCalendarNeedsTitle', const {}) ?? this.base.tutCalendarNeedsTitle;
+
+  @override
+  String get tutCalendarNeedsBody => _m('tutCalendarNeedsBody', const {}) ?? this.base.tutCalendarNeedsBody;
+
+  @override
+  String get tutCalendarOpenTitle => _m('tutCalendarOpenTitle', const {}) ?? this.base.tutCalendarOpenTitle;
+
+  @override
+  String get tutCalendarOpenBody => _m('tutCalendarOpenBody', const {}) ?? this.base.tutCalendarOpenBody;
+
+  @override
+  String get tutCalendarRoomTitle => _m('tutCalendarRoomTitle', const {}) ?? this.base.tutCalendarRoomTitle;
+
+  @override
+  String get tutCalendarRoomBody => _m('tutCalendarRoomBody', const {}) ?? this.base.tutCalendarRoomBody;
+
+  @override
+  String get tutCalendarRoomHint => _m('tutCalendarRoomHint', const {}) ?? this.base.tutCalendarRoomHint;
+
+  @override
+  String get tutCalendarPlanTitle => _m('tutCalendarPlanTitle', const {}) ?? this.base.tutCalendarPlanTitle;
+
+  @override
+  String get tutCalendarPlanBody => _m('tutCalendarPlanBody', const {}) ?? this.base.tutCalendarPlanBody;
+
+  @override
+  String get tutCalendarPlanHint => _m('tutCalendarPlanHint', const {}) ?? this.base.tutCalendarPlanHint;
+
+  @override
+  String get tutCalendarLookTitle => _m('tutCalendarLookTitle', const {}) ?? this.base.tutCalendarLookTitle;
+
+  @override
+  String get tutCalendarLookBody => _m('tutCalendarLookBody', const {}) ?? this.base.tutCalendarLookBody;
+
+  @override
+  String get tutCalendarLookHint => _m('tutCalendarLookHint', const {}) ?? this.base.tutCalendarLookHint;
+
+  @override
+  String get tutCalendarMoveTitle => _m('tutCalendarMoveTitle', const {}) ?? this.base.tutCalendarMoveTitle;
+
+  @override
+  String get tutCalendarMoveBody => _m('tutCalendarMoveBody', const {}) ?? this.base.tutCalendarMoveBody;
+
+  @override
+  String get tutCalendarMoveHint => _m('tutCalendarMoveHint', const {}) ?? this.base.tutCalendarMoveHint;
+
+  @override
+  String get tutCalendarPeopleTitle => _m('tutCalendarPeopleTitle', const {}) ?? this.base.tutCalendarPeopleTitle;
+
+  @override
+  String get tutCalendarPeopleBody => _m('tutCalendarPeopleBody', const {}) ?? this.base.tutCalendarPeopleBody;
+
+  @override
+  String get tutCalendarPeopleHint => _m('tutCalendarPeopleHint', const {}) ?? this.base.tutCalendarPeopleHint;
+
+  @override
+  String get tutCalendarDoneTitle => _m('tutCalendarDoneTitle', const {}) ?? this.base.tutCalendarDoneTitle;
+
+  @override
+  String get tutCalendarDoneBody => _m('tutCalendarDoneBody', const {}) ?? this.base.tutCalendarDoneBody;
+
+  @override
+  String get tutOffersTitle => _m('tutOffersTitle', const {}) ?? this.base.tutOffersTitle;
+
+  @override
+  String get tutOffersSummary => _m('tutOffersSummary', const {}) ?? this.base.tutOffersSummary;
+
+  @override
+  String get tutOffersNeedsTitle => _m('tutOffersNeedsTitle', const {}) ?? this.base.tutOffersNeedsTitle;
+
+  @override
+  String get tutOffersNeedsBody => _m('tutOffersNeedsBody', const {}) ?? this.base.tutOffersNeedsBody;
+
+  @override
+  String get tutOffersProductTitle => _m('tutOffersProductTitle', const {}) ?? this.base.tutOffersProductTitle;
+
+  @override
+  String get tutOffersProductBody => _m('tutOffersProductBody', const {}) ?? this.base.tutOffersProductBody;
+
+  @override
+  String get tutOffersProductHint => _m('tutOffersProductHint', const {}) ?? this.base.tutOffersProductHint;
+
+  @override
+  String get tutOffersBreaksTitle => _m('tutOffersBreaksTitle', const {}) ?? this.base.tutOffersBreaksTitle;
+
+  @override
+  String get tutOffersBreaksBody => _m('tutOffersBreaksBody', const {}) ?? this.base.tutOffersBreaksBody;
+
+  @override
+  String get tutOffersBreaksHint => _m('tutOffersBreaksHint', const {}) ?? this.base.tutOffersBreaksHint;
+
+  @override
+  String get tutOffersLaterTitle => _m('tutOffersLaterTitle', const {}) ?? this.base.tutOffersLaterTitle;
+
+  @override
+  String get tutOffersLaterBody => _m('tutOffersLaterBody', const {}) ?? this.base.tutOffersLaterBody;
+
+  @override
+  String get tutOffersLaterHint => _m('tutOffersLaterHint', const {}) ?? this.base.tutOffersLaterHint;
+
+  @override
+  String get tutOffersOrderTitle => _m('tutOffersOrderTitle', const {}) ?? this.base.tutOffersOrderTitle;
+
+  @override
+  String get tutOffersOrderBody => _m('tutOffersOrderBody', const {}) ?? this.base.tutOffersOrderBody;
+
+  @override
+  String get tutOffersOrderHint => _m('tutOffersOrderHint', const {}) ?? this.base.tutOffersOrderHint;
+
+  @override
+  String get tutOffersReadTitle => _m('tutOffersReadTitle', const {}) ?? this.base.tutOffersReadTitle;
+
+  @override
+  String get tutOffersReadBody => _m('tutOffersReadBody', const {}) ?? this.base.tutOffersReadBody;
+
+  @override
+  String get tutOffersReadHint => _m('tutOffersReadHint', const {}) ?? this.base.tutOffersReadHint;
+
+  @override
+  String get tutOffersDoneTitle => _m('tutOffersDoneTitle', const {}) ?? this.base.tutOffersDoneTitle;
+
+  @override
+  String get tutOffersDoneBody => _m('tutOffersDoneBody', const {}) ?? this.base.tutOffersDoneBody;
 
   @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
@@ -19210,6 +19387,21 @@ const runtimeMessageKeys = <String>[
   'tutFiguresAgedHint',
   'tutFiguresDoneTitle',
   'tutFiguresDoneBody',
+  'tutScanningTitle',
+  'tutScanningSummary',
+  'tutScanningNeedsTitle',
+  'tutScanningNeedsBody',
+  'tutScanningBarcodeTitle',
+  'tutScanningBarcodeBody',
+  'tutScanningBarcodeHint',
+  'tutScanningCountTitle',
+  'tutScanningCountBody',
+  'tutScanningCountHint',
+  'tutScanningScanTitle',
+  'tutScanningScanBody',
+  'tutScanningScanHint',
+  'tutScanningDoneTitle',
+  'tutScanningDoneBody',
   'tutPickingTitle',
   'tutPickingSummary',
   'tutPickingOrdersTitle',
@@ -19252,6 +19444,50 @@ const runtimeMessageKeys = <String>[
   'tutPickingRestHint',
   'tutPickingDoneTitle',
   'tutPickingDoneBody',
+  'tutCalendarTitle',
+  'tutCalendarSummary',
+  'tutCalendarNeedsTitle',
+  'tutCalendarNeedsBody',
+  'tutCalendarOpenTitle',
+  'tutCalendarOpenBody',
+  'tutCalendarRoomTitle',
+  'tutCalendarRoomBody',
+  'tutCalendarRoomHint',
+  'tutCalendarPlanTitle',
+  'tutCalendarPlanBody',
+  'tutCalendarPlanHint',
+  'tutCalendarLookTitle',
+  'tutCalendarLookBody',
+  'tutCalendarLookHint',
+  'tutCalendarMoveTitle',
+  'tutCalendarMoveBody',
+  'tutCalendarMoveHint',
+  'tutCalendarPeopleTitle',
+  'tutCalendarPeopleBody',
+  'tutCalendarPeopleHint',
+  'tutCalendarDoneTitle',
+  'tutCalendarDoneBody',
+  'tutOffersTitle',
+  'tutOffersSummary',
+  'tutOffersNeedsTitle',
+  'tutOffersNeedsBody',
+  'tutOffersProductTitle',
+  'tutOffersProductBody',
+  'tutOffersProductHint',
+  'tutOffersBreaksTitle',
+  'tutOffersBreaksBody',
+  'tutOffersBreaksHint',
+  'tutOffersLaterTitle',
+  'tutOffersLaterBody',
+  'tutOffersLaterHint',
+  'tutOffersOrderTitle',
+  'tutOffersOrderBody',
+  'tutOffersOrderHint',
+  'tutOffersReadTitle',
+  'tutOffersReadBody',
+  'tutOffersReadHint',
+  'tutOffersDoneTitle',
+  'tutOffersDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

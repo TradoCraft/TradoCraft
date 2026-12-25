@@ -48,5 +48,5 @@ test('chapter 19: reading the figures', async () => {
     await segment(page, 'Suppliers');
     await expectStep(page, 'figures', 'done');
   }, 5000);
-  await r.cut({ last: true });
+  await r.cut();
 });

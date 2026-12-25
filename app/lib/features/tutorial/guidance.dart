@@ -56,6 +56,9 @@ String? tutorialMenuPath(
     ('paying', 'state') => l.finSupplierInvoices,
     ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
     ('figures', 'aged') => l.accAged,
+    ('scanning', 'count' || 'scan') => l.stockCounts,
+    ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,
+    ('offers', 'order') => l.purchOrders,
     ('picking', _) when route.startsWith('/delivery/pick-lists') =>
       l.whPickLists,
     _ => null,

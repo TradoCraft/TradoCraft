@@ -94,7 +94,7 @@ void main() {
     return t;
   }
 
-  test('chapter 20: from the walk to the second delivery', () async {
+  test('chapter 21: from the walk to the second delivery', () async {
     // What the server answers next.
     Object? answer;
     Object? wave;

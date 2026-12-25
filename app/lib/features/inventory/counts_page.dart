@@ -17,6 +17,7 @@ import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 /// Stock counts: start one for a warehouse or location, count, then post the differences.
 class CountsPage extends ConsumerStatefulWidget {
@@ -80,6 +81,7 @@ class _CountsPageState extends ConsumerState<CountsPage> {
         EntityColumn(l.countedBy, (c) => c.createdByName, flex: 2),
       ],
       createLabel: l.countNew,
+      createTargetId: 'count-new',
       onCreate: canWrite
           ? () async {
               final created = await showDialog<String>(
@@ -236,9 +238,12 @@ class _NewCountDialogState extends ConsumerState<_NewCountDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: _busy ? null : _create,
-          child: Text(l.countStart),
+        TutorialTarget(
+          id: 'count-start',
+          child: FilledButton(
+            onPressed: _busy ? null : _create,
+            child: Text(l.countStart),
+          ),
         ),
       ],
     );

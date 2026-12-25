@@ -1,7 +1,7 @@
 import 'model.dart';
 import 'simulated_orders.dart';
 
-/// Chapter 20: two orders picked in one walk, one of them short, then packed and shipped (ADR 0144).
+/// Chapter 21: two orders picked in one walk, one of them short, then packed and shipped (ADR 0144).
 
 /// Whether pick list [json] is the wave of the demo orders: both delivery notes are on it.
 bool _isWave(Object? json, MissionContext ctx) {

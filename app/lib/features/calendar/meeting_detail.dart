@@ -13,6 +13,7 @@ import 'calendar_repository.dart';
 import 'calendar_zone.dart';
 import 'meeting_dialog.dart';
 import 'scope_dialog.dart';
+import '../tutorial/targets.dart';
 
 /// Shows one meeting (an occurrence of a series when [occurrence] is set) with the answers of
 /// the invited people, the buttons to answer it and, for the organizer, to change or cancel it.
@@ -363,10 +364,13 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
             onPressed: _busy ? null : _cancel,
             child: Text(l.calCancelMeeting),
           ),
-          FilledButton(
-            key: const ValueKey('detail-edit'),
-            onPressed: _busy ? null : _edit,
-            child: Text(l.calEdit),
+          TutorialTarget(
+            id: 'meeting-edit',
+            child: FilledButton(
+              key: const ValueKey('detail-edit'),
+              onPressed: _busy ? null : _edit,
+              child: Text(l.calEdit),
+            ),
           ),
         ],
         TextButton(

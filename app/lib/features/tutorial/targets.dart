@@ -22,14 +22,19 @@ class TutorialTargetRegistry {
     if (list.isEmpty) _keys.remove(id);
   }
 
-  /// The newest still-mounted key registered for [id].
+  /// The newest still-mounted key registered for [id]; one in the shown tab goes before one in a
+  /// hidden tab, which stays mounted.
   GlobalKey? operator [](String id) {
     final list = _keys[id];
     if (list == null) return null;
-    for (final k in list.reversed) {
-      if (k.currentContext != null) return k;
+    final mounted = [
+      for (final k in list.reversed)
+        if (k.currentContext != null) k,
+    ];
+    for (final k in mounted) {
+      if (Visibility.of(k.currentContext!)) return k;
     }
-    return list.last;
+    return mounted.firstOrNull ?? list.last;
   }
 }
 

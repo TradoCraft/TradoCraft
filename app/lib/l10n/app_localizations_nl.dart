@@ -12711,7 +12711,61 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFiguresDoneBody =>
-      'De resultatenrekening toont wat je verdiend hebt, de balans waar je staat, en de kasstroom waar het geld naartoe ging. Met PDF of Excel krijg je hetzelfde rapport als bestand, bijvoorbeeld voor je accountant. Van Maya\'s eerste e-mail tot de cijfers van het bedrijf: dit is het hele verhaal van één order. In het laatste hoofdstuk ga je terug naar het magazijn, op een drukkere dag.';
+      'De resultatenrekening toont wat je verdiend hebt, de balans waar je staat, en de kasstroom waar het geld naartoe ging. Met PDF of Excel krijg je hetzelfde rapport als bestand, bijvoorbeeld voor je accountant. Van Maya\'s eerste e-mail tot de cijfers van het bedrijf: dit is het hele verhaal. Hierna: het dagelijkse werk, om te beginnen met de scanner in het magazijn.';
+
+  @override
+  String get tutScanningTitle => 'Barcodes en tellen';
+
+  @override
+  String get tutScanningSummary =>
+      'Hoed: magazijn. Geef de transportband een barcode en tel ze met een scanner.';
+
+  @override
+  String get tutScanningNeedsTitle => 'Eerst hoofdstukken 1 tot 15';
+
+  @override
+  String get tutScanningNeedsBody =>
+      'Dit hoofdstuk telt CONV-BELT-1M en vond dat product niet. Rond eerst hoofdstukken 1 tot 15 af.';
+
+  @override
+  String get tutScanningBarcodeTitle => 'Geef de transportband een barcode';
+
+  @override
+  String get tutScanningBarcodeBody =>
+      'Open CONV-BELT-1M en druk op Bewerken. Typ onder Barcodes 2000000000015 bij Barcode toevoegen en druk op Enter. Druk dan op Opslaan.';
+
+  @override
+  String get tutScanningBarcodeHint =>
+      'Geen scanner bij de hand? Die heb je niet nodig: een scanner typt de code en drukt op Enter, en dat kun jij ook. Dit nummer is bedoeld voor gebruik binnen een bedrijf. Bij je eigen producten scan je de code die op de doos staat.';
+
+  @override
+  String get tutScanningCountTitle => 'Start een inventarisatie';
+
+  @override
+  String get tutScanningCountBody =>
+      'Ligt de voorraad op het scherm ook echt in het rek? Open Voorraad, kies Inventarisaties en druk op Nieuwe inventarisatie. Kies het magazijn MAIN en, bij Slechts één product, CONV-BELT-1M. Druk dan op Inventarisatie starten.';
+
+  @override
+  String get tutScanningCountHint =>
+      'Zonder product tel je het hele magazijn, of één locatie.';
+
+  @override
+  String get tutScanningScanTitle => 'Tel met de scanner';
+
+  @override
+  String get tutScanningScanBody =>
+      'Loop naar het rek: er staat één transportband minder dan het scherm zegt. Scan elke transportband die je ziet: typ 2000000000015 in het veld Scannen en druk op Enter, één keer per transportband. Staat er bij Geteld één minder dan bij Verwacht, druk dan op Inventarisatie boeken en bevestig.';
+
+  @override
+  String get tutScanningScanHint =>
+      'Liever niet scannen? Typ het aantal bij Geteld. Niets in het rek? Typ dan 0. Verplaats geen goederen terwijl je telt: zodra de inventarisatie geboekt is, is wat je geteld hebt de voorraad.';
+
+  @override
+  String get tutScanningDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutScanningDoneBody =>
+      'Een barcode vindt het product en een inventarisatie zet de voorraad recht. Scannen gaat sneller dan typen, en je maakt geen typfouten. Hierna: met de scanner langs de rekken, voor twee orders tegelijk.';
 
   @override
   String get tutPickingTitle => 'Picken, inpakken en verzenden';
@@ -12863,7 +12917,166 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutPickingDoneBody =>
-      'Eén ronde voor meerdere orders, een controle bij elke scan, een reden als er iets ontbreekt, en een levering met wat echt in de doos zat. De rest blijft op de order staan tot je die levert.';
+      'Eén ronde voor meerdere orders, een controle bij elke scan, een reden als er iets ontbreekt, en een levering met wat echt in de doos zat. De rest blijft op de order staan tot je die levert. Hierna: een afspraak met Maya.';
+
+  @override
+  String get tutCalendarTitle => 'De agenda';
+
+  @override
+  String get tutCalendarSummary =>
+      'Hoed: helpdesk. Plan een afspraak vanuit het ticket van Maya, op een moment dat iedereen past, en reserveer er een zaal voor.';
+
+  @override
+  String get tutCalendarNeedsTitle => 'Eerst hoofdstuk 10';
+
+  @override
+  String get tutCalendarNeedsBody =>
+      'Dit hoofdstuk plant een afspraak vanuit het ticket van Maya\'s e-mail en vond dat ticket niet. Rond eerst hoofdstuk 10 af.';
+
+  @override
+  String get tutCalendarOpenTitle => 'Wie doet wat, en wanneer?';
+
+  @override
+  String get tutCalendarOpenBody =>
+      'Maya wil praten over de installatie van haar transportbanden. Open de Agenda in het menu.';
+
+  @override
+  String get tutCalendarRoomTitle => 'Een zaal om af te spreken';
+
+  @override
+  String get tutCalendarRoomBody =>
+      'Druk op het tandwiel, Agenda-instellingen. Typ onder Zalen en middelen de naam Vergaderzaal en 8 plaatsen, en druk op Toevoegen. Sla de instellingen daarna op.';
+
+  @override
+  String get tutCalendarRoomHint =>
+      'Dit doe je één keer. Een bestelwagen of een projector werkt net zo: wat in de lijst staat, kan maar door één afspraak tegelijk gereserveerd worden.';
+
+  @override
+  String get tutCalendarPlanTitle => 'Plan de afspraak vanuit het ticket';
+
+  @override
+  String get tutCalendarPlanBody =>
+      'Open het ticket van Maya en druk bovenaan op de knop met de agenda. Typ een titel, zoals Installatie bij Brightwheel. Druk op Collega toevoegen en kies iemand. Vink de Vergaderzaal of een andere zaal aan. Druk dan op Zoek een moment, kies een van de tijden en druk op Opslaan.';
+
+  @override
+  String get tutCalendarPlanHint =>
+      'Zoek een moment zoekt tijden waarop jij, je collega\'s en de zaal allemaal vrij zijn, binnen de werkuren. Geen collega\'s in deze omgeving? Voeg dan een e-mailadres toe.';
+
+  @override
+  String get tutCalendarLookTitle => 'Daar staat ze';
+
+  @override
+  String get tutCalendarLookBody =>
+      'Ga terug naar de Agenda. De afspraak staat op haar dag. Klik erop om te zien wie uitgenodigd is en over welk ticket ze gaat. Druk op Volgende.';
+
+  @override
+  String get tutCalendarLookHint =>
+      'Niet op het scherm? Druk op de pijl voor de volgende week, of kies Maand. In het echt krijgt iedereen die uitgenodigd is een bericht, tenzij dat uitgezet is, en kan antwoorden.';
+
+  @override
+  String get tutCalendarMoveTitle => 'Maya belt: kan het later?';
+
+  @override
+  String get tutCalendarMoveBody =>
+      'Open de afspraak, druk op Wijzigen, kies een andere tijd met Zoek een moment en druk op Opslaan. In het echt krijgt iedereen die uitgenodigd is vanzelf bericht, tenzij dat uitgezet is.';
+
+  @override
+  String get tutCalendarMoveHint =>
+      'Je kunt een afspraak ook naar een andere tijd slepen: houd ze ingedrukt en verplaats ze.';
+
+  @override
+  String get tutCalendarPeopleTitle => 'Is je collega vrij?';
+
+  @override
+  String get tutCalendarPeopleBody =>
+      'Druk op Alleen ik en vink de collega aan die je uitgenodigd hebt. Druk op Tonen: je ziet nu beide agenda\'s in één. Druk op Volgende.';
+
+  @override
+  String get tutCalendarPeopleHint =>
+      'Heb je alleen een e-mailadres uitgenodigd? Druk dan gewoon op Volgende. Je ziet dat iemand bezet is met een privéafspraak, maar niet waarmee. In Agenda-instellingen kun je deze agenda ook op je telefoon zetten.';
+
+  @override
+  String get tutCalendarDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutCalendarDoneBody =>
+      'Je hebt een afspraak gepland vanuit een ticket, dus iedereen die het ticket leest, weet ervan. TradoCraft vond het moment en hield de zaal vrij. Hierna: inkopen voor de juiste prijs.';
+
+  @override
+  String get tutOffersTitle => 'Inkopen voor de juiste prijs';
+
+  @override
+  String get tutOffersSummary =>
+      'Hoed: inkoop. Leg vast wat een leverancier vraagt per hoeveelheid en vanaf welke datum, en bestel tegen de prijs die geldt.';
+
+  @override
+  String get tutOffersNeedsTitle => 'Eerst hoofdstuk 5';
+
+  @override
+  String get tutOffersNeedsBody =>
+      'Dit hoofdstuk koopt bij de leverancier Ironbridge Frames, TUT-SUP-B, en vond die niet. Rond eerst hoofdstuk 5 af.';
+
+  @override
+  String get tutOffersProductTitle => 'Een tweede aanbod voor de aandrijvingen';
+
+  @override
+  String get tutOffersProductBody =>
+      'Je koopt je aandrijvingen bij Voltaic voor 45 euro. Nu biedt Ironbridge ze ook aan. Open Ironbridge Frames en druk op Product toevoegen. Kies VFD-3P-055, laat de eenheidsprijs leeg, en typ 5 dagen als levertijd en 1 als minimale bestelhoeveelheid. Druk dan op Opslaan.';
+
+  @override
+  String get tutOffersProductHint =>
+      'De prijs blijft leeg omdat Ironbridge er twee heeft, naargelang hoeveel je koopt. Die vul je in de volgende stap in.';
+
+  @override
+  String get tutOffersBreaksTitle => 'Hoe meer je koopt, hoe goedkoper';
+
+  @override
+  String get tutOffersBreaksBody =>
+      'Druk bij VFD-3P-055 op de knop met de kalender, Prijzen per datum, en dan op Nieuwe prijzen vanaf een datum. Kies vandaag. Vul 46 in vanaf hoeveelheid 1, druk op Hoeveelheidsstaffel toevoegen en vul 41 in vanaf hoeveelheid 25. Druk dan op Opslaan.';
+
+  @override
+  String get tutOffersBreaksHint =>
+      'Staat er Gepland bij de prijzen? Dan gaan ze pas later in. Voeg dezelfde prijzen toe met vandaag als begindatum.';
+
+  @override
+  String get tutOffersLaterTitle => 'De prijzen van volgende maand';
+
+  @override
+  String get tutOffersLaterBody =>
+      'Ironbridge heeft nieuwe prijzen aangekondigd. Druk weer op Nieuwe prijzen vanaf een datum en kies een dag in de volgende maand. Vul 48 in vanaf hoeveelheid 1 en 43 vanaf hoeveelheid 25, en druk op Opslaan.';
+
+  @override
+  String get tutOffersLaterHint =>
+      'Deze prijzen zijn Gepland: ze gaan vanzelf in op hun dag. Tot dan kun je ze nog wijzigen. De oude prijzen blijven in de lijst staan, zo zie je altijd wat je betaald hebt.';
+
+  @override
+  String get tutOffersOrderTitle => 'Bestel voor de juiste prijs';
+
+  @override
+  String get tutOffersOrderBody =>
+      'Sluit het venster, open Inkooporders en druk op Nieuwe inkooporder. Kies Ironbridge, vink VFD-3P-055 aan en typ 25 als aantal. De prijs gaat van 46 naar 41. Druk dan op Opslaan.';
+
+  @override
+  String get tutOffersOrderHint =>
+      'Voor 24 aandrijvingen betaal je 1.104 euro, voor 25 maar 1.025. Met die ene extra bespaar je dus geld. Zijn de prijzen van volgende maand al ingegaan? Dan zie je 48 en 43.';
+
+  @override
+  String get tutOffersReadTitle => 'Bekijk de order';
+
+  @override
+  String get tutOffersReadBody =>
+      'Op de order staan 25 aandrijvingen, tegen de prijs vanaf 25 stuks. TradoCraft koos de prijs van vandaag voor dit aantal, en jij hoefde niets op te zoeken. Druk op Volgende.';
+
+  @override
+  String get tutOffersReadHint =>
+      'Vanaf hier gaat het verder zoals in hoofdstuk 6: goedkeuren, verzenden, ontvangen.';
+
+  @override
+  String get tutOffersDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutOffersDoneBody =>
+      'Prijzen veranderen op hun eigen dag, en een order neemt de prijs die geldt. Van Maya\'s eerste e-mail tot de inkoop voor de volgende order: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

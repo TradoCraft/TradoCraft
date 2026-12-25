@@ -12710,7 +12710,61 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutFiguresDoneBody =>
-      'Pérdidas y ganancias muestra lo que ha ganado, el balance dónde está y el flujo de efectivo adónde fue el dinero. Con PDF o Excel obtiene el mismo informe como fichero, por ejemplo para su asesoría. Desde el primer correo de Maya hasta las cifras de la empresa: esta es la historia completa de un pedido. En el último capítulo vuelve al almacén, en un día con más trabajo.';
+      'Pérdidas y ganancias muestra lo que ha ganado, el balance dónde está y el flujo de efectivo adónde fue el dinero. Con PDF o Excel obtiene el mismo informe como fichero, por ejemplo para su asesoría. Desde el primer correo de Maya hasta las cifras de la empresa: esta es la historia completa. A continuación: el trabajo diario, empezando por el escáner en el almacén.';
+
+  @override
+  String get tutScanningTitle => 'Códigos de barras e inventario';
+
+  @override
+  String get tutScanningSummary =>
+      'Sombrero: almacén. Dé un código de barras a la cinta transportadora y cuéntela con un escáner.';
+
+  @override
+  String get tutScanningNeedsTitle => 'Primero los capítulos 1 a 15';
+
+  @override
+  String get tutScanningNeedsBody =>
+      'Este capítulo cuenta CONV-BELT-1M y no encontró ese producto. Termine primero los capítulos 1 a 15.';
+
+  @override
+  String get tutScanningBarcodeTitle => 'Dé un código de barras a la cinta';
+
+  @override
+  String get tutScanningBarcodeBody =>
+      'Abra CONV-BELT-1M y pulse Editar. En Códigos de barras, escriba 2000000000015 en Añadir un código de barras y pulse Intro. Después, guarde.';
+
+  @override
+  String get tutScanningBarcodeHint =>
+      '¿No tiene un escáner a mano? No lo necesita: un escáner escribe el código y pulsa Intro, y usted puede hacer lo mismo. Este número está pensado para usarse dentro de una empresa. En sus propios productos escanee el código que está en la caja.';
+
+  @override
+  String get tutScanningCountTitle => 'Inicie un inventario';
+
+  @override
+  String get tutScanningCountBody =>
+      '¿Lo que dice la pantalla está también en la estantería? Abra Existencias, elija Inventarios y pulse Nuevo inventario. Elija el almacén MAIN y, en Solo un producto, CONV-BELT-1M. Después pulse Iniciar inventario.';
+
+  @override
+  String get tutScanningCountHint =>
+      'Sin producto cuenta todo el almacén, o una sola ubicación.';
+
+  @override
+  String get tutScanningScanTitle => 'Cuente con el escáner';
+
+  @override
+  String get tutScanningScanBody =>
+      'Vaya a la estantería: hay una cinta menos de lo que dice la pantalla. Escanee cada cinta que vea: escriba 2000000000015 en el campo Escanear y pulse Intro, una vez por cinta. Cuando Contado sea uno menos que Esperado, pulse Contabilizar inventario y confirme.';
+
+  @override
+  String get tutScanningScanHint =>
+      '¿Prefiere no escanear? Escriba el número en Contado. ¿No hay nada en la estantería? Entonces escriba 0. No mueva mercancía mientras cuenta: una vez contabilizado el inventario, lo contado pasa a ser la existencia.';
+
+  @override
+  String get tutScanningDoneTitle => 'Lo que ha aprendido';
+
+  @override
+  String get tutScanningDoneBody =>
+      'Un código de barras encuentra el producto y un inventario corrige las existencias. Escanear es más rápido que teclear, y sin errores de tecleo. A continuación: con el escáner a las estanterías, para dos pedidos a la vez.';
 
   @override
   String get tutPickingTitle => 'Preparar, embalar y enviar';
@@ -12862,7 +12916,166 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutPickingDoneBody =>
-      'Un recorrido para varios pedidos, un control en cada escaneo, un motivo cuando falta algo y una entrega con lo que de verdad había en la caja. El resto queda en el pedido hasta que lo entregue.';
+      'Un recorrido para varios pedidos, un control en cada escaneo, un motivo cuando falta algo y una entrega con lo que de verdad había en la caja. El resto queda en el pedido hasta que lo entregue. A continuación: una reunión con Maya.';
+
+  @override
+  String get tutCalendarTitle => 'El calendario';
+
+  @override
+  String get tutCalendarSummary =>
+      'Sombrero: atención al cliente. Planifique una reunión desde el ticket de Maya, a una hora que convenga a todos, y reserve una sala.';
+
+  @override
+  String get tutCalendarNeedsTitle => 'Primero el capítulo 10';
+
+  @override
+  String get tutCalendarNeedsBody =>
+      'Este capítulo planifica una reunión desde el ticket del correo de Maya y no encontró ese ticket. Termine primero el capítulo 10.';
+
+  @override
+  String get tutCalendarOpenTitle => '¿Quién hace qué, y cuándo?';
+
+  @override
+  String get tutCalendarOpenBody =>
+      'Maya quiere hablar de la instalación de sus cintas transportadoras. Abra el Calendario en el menú.';
+
+  @override
+  String get tutCalendarRoomTitle => 'Una sala para reunirse';
+
+  @override
+  String get tutCalendarRoomBody =>
+      'Pulse el engranaje, Ajustes del calendario. En Salas y recursos, escriba el nombre Sala de reuniones y 8 plazas, y pulse Añadir. Después guarde los ajustes.';
+
+  @override
+  String get tutCalendarRoomHint =>
+      'Esto se hace una sola vez. Una furgoneta o un proyector funciona igual: lo que está en la lista solo puede reservarlo una reunión a la vez.';
+
+  @override
+  String get tutCalendarPlanTitle => 'Planifique la reunión desde el ticket';
+
+  @override
+  String get tutCalendarPlanBody =>
+      'Abra el ticket de Maya y pulse el botón de calendario de arriba. Escriba un título, por ejemplo Instalación en Brightwheel. Pulse Añadir compañero y elija a alguien. Marque la Sala de reuniones u otra sala. Después pulse Buscar un hueco, elija una de las horas y guarde.';
+
+  @override
+  String get tutCalendarPlanHint =>
+      'Buscar un hueco encuentra momentos en los que usted, sus compañeros y la sala están libres, dentro del horario de trabajo. ¿No hay compañeros en este entorno? Añada una dirección de correo.';
+
+  @override
+  String get tutCalendarLookTitle => 'Ahí está';
+
+  @override
+  String get tutCalendarLookBody =>
+      'Vuelva al Calendario. La reunión está en su día. Haga clic en ella para ver quién está invitado y de qué ticket trata. Pulse Siguiente.';
+
+  @override
+  String get tutCalendarLookHint =>
+      '¿No está en pantalla? Pulse la flecha para ver la semana siguiente, o elija Mes. En el uso real, cada persona invitada recibe un mensaje, salvo que lo haya desactivado, y puede responder.';
+
+  @override
+  String get tutCalendarMoveTitle => 'Llama Maya: ¿puede ser más tarde?';
+
+  @override
+  String get tutCalendarMoveBody =>
+      'Abra la reunión, pulse Cambiar, elija otra hora con Buscar un hueco y guarde. En el uso real, las personas invitadas reciben el aviso automáticamente, salvo que lo hayan desactivado.';
+
+  @override
+  String get tutCalendarMoveHint =>
+      'También puede arrastrar una reunión a otra hora: manténgala pulsada y muévala.';
+
+  @override
+  String get tutCalendarPeopleTitle => '¿Está libre su compañero?';
+
+  @override
+  String get tutCalendarPeopleBody =>
+      'Pulse Solo yo y marque a la persona que ha invitado. Pulse Mostrar: ahora ve los dos calendarios en uno. Pulse Siguiente.';
+
+  @override
+  String get tutCalendarPeopleHint =>
+      '¿Solo ha invitado una dirección de correo? Entonces pulse simplemente Siguiente. Ve que alguien está ocupado con una reunión privada, pero no con qué. En Ajustes del calendario también puede suscribirse a este calendario en su teléfono.';
+
+  @override
+  String get tutCalendarDoneTitle => 'Lo que ha aprendido';
+
+  @override
+  String get tutCalendarDoneBody =>
+      'Ha planificado una reunión desde un ticket, así que todo el que lea el ticket lo sabe. TradoCraft encontró la hora y mantuvo libre la sala. A continuación: comprar al precio correcto.';
+
+  @override
+  String get tutOffersTitle => 'Comprar al precio correcto';
+
+  @override
+  String get tutOffersSummary =>
+      'Sombrero: compras. Registre lo que pide un proveedor por cantidad y desde qué fecha, y compre al precio vigente.';
+
+  @override
+  String get tutOffersNeedsTitle => 'Primero el capítulo 5';
+
+  @override
+  String get tutOffersNeedsBody =>
+      'Este capítulo compra al proveedor Ironbridge Frames, TUT-SUP-B, y no lo encontró. Termine primero el capítulo 5.';
+
+  @override
+  String get tutOffersProductTitle => 'Una segunda oferta para los variadores';
+
+  @override
+  String get tutOffersProductBody =>
+      'Compra sus variadores a Voltaic por 45 euros. Ahora también los ofrece Ironbridge. Abra Ironbridge Frames y pulse Añadir producto. Elija VFD-3P-055, deje vacío el precio unitario y escriba 5 días de plazo y 1 como cantidad mínima. Después, guarde.';
+
+  @override
+  String get tutOffersProductHint =>
+      'El precio queda vacío porque Ironbridge tiene dos, según cuántos compre. Los introduce en el paso siguiente.';
+
+  @override
+  String get tutOffersBreaksTitle => 'Cuantos más compra, más baratos';
+
+  @override
+  String get tutOffersBreaksBody =>
+      'En VFD-3P-055, pulse el botón de calendario, Precios por fecha, y después Precios nuevos desde una fecha. Elija hoy. Introduzca 46 desde la cantidad 1, pulse Añadir un tramo de cantidad e introduzca 41 desde la cantidad 25. Después, guarde.';
+
+  @override
+  String get tutOffersBreaksHint =>
+      '¿Los precios dicen Previsto? Entonces empiezan más tarde. Añada los mismos precios con la fecha de hoy.';
+
+  @override
+  String get tutOffersLaterTitle => 'Los precios del mes que viene';
+
+  @override
+  String get tutOffersLaterBody =>
+      'Ironbridge ha anunciado precios nuevos. Pulse otra vez Precios nuevos desde una fecha y elija un día del mes que viene. Introduzca 48 desde la cantidad 1 y 43 desde la cantidad 25, y guarde.';
+
+  @override
+  String get tutOffersLaterHint =>
+      'Estos precios están Previstos: empiezan solos en su día. Hasta entonces todavía puede cambiarlos. Los precios antiguos siguen en la lista, así siempre ve lo que pagó.';
+
+  @override
+  String get tutOffersOrderTitle => 'Compre al precio correcto';
+
+  @override
+  String get tutOffersOrderBody =>
+      'Cierre la ventana, abra Pedidos de compra y pulse Nuevo pedido de compra. Elija Ironbridge, marque VFD-3P-055 y escriba 25 como cantidad. El precio pasa de 46 a 41. Después, guarde.';
+
+  @override
+  String get tutOffersOrderHint =>
+      'Por 24 variadores paga 1.104 euros, por 25 solo 1.025. Ese variador de más le ahorra dinero. ¿Ya han entrado en vigor los precios del mes que viene? Entonces verá 48 y 43.';
+
+  @override
+  String get tutOffersReadTitle => 'Mire el pedido';
+
+  @override
+  String get tutOffersReadBody =>
+      'El pedido tiene 25 variadores al precio a partir de 25 unidades. TradoCraft ha tomado el precio de hoy para esta cantidad, y usted no ha tenido que buscarlo. Pulse Siguiente.';
+
+  @override
+  String get tutOffersReadHint =>
+      'A partir de aquí sigue como en el capítulo 6: aprobar, enviar, recibir.';
+
+  @override
+  String get tutOffersDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutOffersDoneBody =>
+      'Los precios cambian en su propio día, y un pedido toma el que está vigente. Desde el primer correo de Maya hasta las compras para el próximo pedido: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

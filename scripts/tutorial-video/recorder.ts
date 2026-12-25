@@ -94,7 +94,8 @@ export class Recorder {
     if (failed) throw failed;
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(this.marks, null, 1));
     if (!last) {
-      await this.page.getByRole('button', { name: 'Next', exact: true }).click();
+      // The last one is on the card: the calendar has a Next button of its own.
+      await this.page.getByRole('button', { name: 'Next', exact: true }).last().click();
       await this.page.getByRole('button', { name: 'Start next chapter' }).click();
       await this.page.waitForTimeout(3000);
       await this.page.context().storageState({ path: path.join(work, 'state-next.json') });

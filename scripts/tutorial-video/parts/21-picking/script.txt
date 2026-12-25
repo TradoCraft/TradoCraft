@@ -1,0 +1,11 @@
+hook | Two orders, and one pair of hands. In part twenty-one, you fetch them both in one walk.
+orders | This chapter has a small warehouse of its own. One button makes it, with two orders that are ready to go.
+plan | Under Deliveries, Pick lists, plan the picking. Tick both deliveries, and make one list.
+place | The list shows one pick at a time, in walking order. Scan the place first. At the wrong shelf, the screen says so.
+goods | Then scan the goods. Two rollers, so two scans. Is a label damaged? Count the pieces, and press the button.
+short | The last pick asks for three belts, but only two are there. Press Less found, and choose what happens with the rest.
+pack | Everything is on your cart. Scan the rollers into the first package, and fill in its weight.
+ship | Press Ship, and add the tracking number of the carrier. The rollers leave the stock.
+second | The second order goes the same way. Put everything in one package, and ship it.
+rest | And the third belt? It stays on the order. When you have it, you plan a new delivery.
+close | One walk, two orders, and nothing in the wrong box. That is what the scanner is for.

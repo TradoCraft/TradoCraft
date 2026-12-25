@@ -1121,11 +1121,14 @@ class _ProductFormState extends ConsumerState<ProductForm> {
           ],
         ),
         gap,
-        ProductBarcodesEditor(
-          barcodes: _barcodes,
-          unit: _unit.text.trim(),
-          productId: (_created ?? p)?.id,
-          onChanged: (b) => _setDirtyState(() => _barcodes = b),
+        TutorialTarget(
+          id: 'product-barcodes',
+          child: ProductBarcodesEditor(
+            barcodes: _barcodes,
+            unit: _unit.text.trim(),
+            productId: (_created ?? p)?.id,
+            onChanged: (b) => _setDirtyState(() => _barcodes = b),
+          ),
         ),
         gap,
         Row(

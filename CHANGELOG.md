@@ -21,6 +21,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
 - Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)
   and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
+- Tutorial: three chapters about daily work: **Barcodes and counting** (a barcode and a stock count with a
+  scanner), **The calendar** (a meeting from a ticket, with suggested times and a room) and **Buying at the right price** (supplier prices per quantity and from a date).
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
@@ -254,6 +256,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks
+  (ADR 0112). It always took the price of the minimum order quantity.
 - A new database could not be set up: two migrations had the same number. A test database that already has the
   asset disposals under their old number has to be made again.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.

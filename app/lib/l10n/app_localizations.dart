@@ -22227,8 +22227,98 @@ abstract class AppLocalizations {
   /// No description provided for @tutFiguresDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story of one order. In the last chapter you go back to the warehouse, on a busier day.'**
+  /// **'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story. Next: daily work, starting with the scanner in the warehouse.'**
   String get tutFiguresDoneBody;
+
+  /// No description provided for @tutScanningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcodes and counting'**
+  String get tutScanningTitle;
+
+  /// No description provided for @tutScanningSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: warehouse. Give the conveyor a barcode, and count it with a scanner.'**
+  String get tutScanningSummary;
+
+  /// No description provided for @tutScanningNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters 1 to 15 first'**
+  String get tutScanningNeedsTitle;
+
+  /// No description provided for @tutScanningNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter counts CONV-BELT-1M, and it could not find that product. Finish chapters 1 to 15 first.'**
+  String get tutScanningNeedsBody;
+
+  /// No description provided for @tutScanningBarcodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the conveyor a barcode'**
+  String get tutScanningBarcodeTitle;
+
+  /// No description provided for @tutScanningBarcodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CONV-BELT-1M and press Edit. Under Barcodes, type 2000000000015 in Add a barcode and press Enter. Then save.'**
+  String get tutScanningBarcodeBody;
+
+  /// No description provided for @tutScanningBarcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanner at hand? You do not need one: a scanner types the code and presses Enter, and you can do the same. This number is meant for use inside a company. On your own products you scan the code that is on the box.'**
+  String get tutScanningBarcodeHint;
+
+  /// No description provided for @tutScanningCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a count'**
+  String get tutScanningCountTitle;
+
+  /// No description provided for @tutScanningCountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the stock on the screen also on the shelf? Open Stock, choose Stock counts and press New count. Choose the warehouse MAIN and, under Only one product, CONV-BELT-1M. Then press Start count.'**
+  String get tutScanningCountBody;
+
+  /// No description provided for @tutScanningCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a product you count the whole warehouse, or one location.'**
+  String get tutScanningCountHint;
+
+  /// No description provided for @tutScanningScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count with the scanner'**
+  String get tutScanningScanTitle;
+
+  /// No description provided for @tutScanningScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk to the shelf: one conveyor fewer is standing there than the screen says. Scan every conveyor you see: type 2000000000015 in the Scan field and press Enter, once per conveyor. When Counted is one less than Expected, press Post count and confirm.'**
+  String get tutScanningScanBody;
+
+  /// No description provided for @tutScanningScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rather not scan? Type the number under Counted. Nothing on the shelf? Then type 0. Do not move goods while you count: once the count is posted, what you counted is the stock.'**
+  String get tutScanningScanHint;
+
+  /// No description provided for @tutScanningDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutScanningDoneTitle;
+
+  /// No description provided for @tutScanningDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A barcode finds the product, and a count puts the stock right. A scan is quicker than typing, and it does not make typing mistakes. Next: with the scanner to the shelves, for two orders at once.'**
+  String get tutScanningDoneBody;
 
   /// No description provided for @tutPickingTitle.
   ///
@@ -22479,8 +22569,272 @@ abstract class AppLocalizations {
   /// No description provided for @tutPickingDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'One walk for several orders, a check at every scan, a reason when something is missing, and a delivery that contains what really was in the box. The rest stays on the order until you deliver it.'**
+  /// **'One walk for several orders, a check at every scan, a reason when something is missing, and a delivery that contains what really was in the box. The rest stays on the order until you deliver it. Next: a meeting with Maya.'**
   String get tutPickingDoneBody;
+
+  /// No description provided for @tutCalendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar'**
+  String get tutCalendarTitle;
+
+  /// No description provided for @tutCalendarSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: helpdesk. Plan a meeting from Maya\'s ticket, at a time that suits everybody, and book a room for it.'**
+  String get tutCalendarSummary;
+
+  /// No description provided for @tutCalendarNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 10 first'**
+  String get tutCalendarNeedsTitle;
+
+  /// No description provided for @tutCalendarNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter plans a meeting from the ticket of Maya\'s e-mail, and it could not find that ticket. Finish chapter 10 first.'**
+  String get tutCalendarNeedsBody;
+
+  /// No description provided for @tutCalendarOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who does what, and when?'**
+  String get tutCalendarOpenTitle;
+
+  /// No description provided for @tutCalendarOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya wants to talk about the installation of her conveyors. Open the Calendar in the menu.'**
+  String get tutCalendarOpenBody;
+
+  /// No description provided for @tutCalendarRoomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A room to meet in'**
+  String get tutCalendarRoomTitle;
+
+  /// No description provided for @tutCalendarRoomBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the gear, Calendar settings. Under Rooms and resources, type the name Meeting room and 8 seats, and press Add. Then save the settings.'**
+  String get tutCalendarRoomBody;
+
+  /// No description provided for @tutCalendarRoomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You do this once. A van or a projector works the same way: whatever is in the list can be booked by one meeting at a time.'**
+  String get tutCalendarRoomHint;
+
+  /// No description provided for @tutCalendarPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan the meeting from the ticket'**
+  String get tutCalendarPlanTitle;
+
+  /// No description provided for @tutCalendarPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Maya\'s ticket and press the calendar button at the top. Type a title, such as Installation at Brightwheel. Press Add colleague and choose somebody. Tick the Meeting room or another room. Then press Find a time, choose one of the times and save.'**
+  String get tutCalendarPlanBody;
+
+  /// No description provided for @tutCalendarPlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a time looks for moments when you, your colleagues and the room are all free, within working hours. No colleagues in this environment? Add an e-mail address instead.'**
+  String get tutCalendarPlanHint;
+
+  /// No description provided for @tutCalendarLookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There it is'**
+  String get tutCalendarLookTitle;
+
+  /// No description provided for @tutCalendarLookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the Calendar. The meeting stands on its day. Click it to see who is invited and which ticket it is about. Press Next.'**
+  String get tutCalendarLookBody;
+
+  /// No description provided for @tutCalendarLookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the screen? Press the arrow for the next week, or choose Month. In real use everybody invited gets a message, unless they switched that off, and can answer Accept, Maybe or Decline.'**
+  String get tutCalendarLookHint;
+
+  /// No description provided for @tutCalendarMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya calls: can it be later?'**
+  String get tutCalendarMoveTitle;
+
+  /// No description provided for @tutCalendarMoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the meeting, press Change, choose another time with Find a time and save. In real use everybody invited gets a message about it, unless they switched that off.'**
+  String get tutCalendarMoveBody;
+
+  /// No description provided for @tutCalendarMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also drag a meeting to another time: press and hold it, then move it.'**
+  String get tutCalendarMoveHint;
+
+  /// No description provided for @tutCalendarPeopleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is your colleague free?'**
+  String get tutCalendarPeopleTitle;
+
+  /// No description provided for @tutCalendarPeopleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Only me and tick the colleague you invited. Press Show: you now see both calendars in one. Press Next.'**
+  String get tutCalendarPeopleBody;
+
+  /// No description provided for @tutCalendarPeopleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you invite only an e-mail address? Then just press Next. You see that somebody is busy with a private meeting, but not with what. In Calendar settings you can also subscribe to this calendar on your phone.'**
+  String get tutCalendarPeopleHint;
+
+  /// No description provided for @tutCalendarDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you learned'**
+  String get tutCalendarDoneTitle;
+
+  /// No description provided for @tutCalendarDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You planned a meeting from a ticket, so everybody who reads the ticket knows about it. TradoCraft found the time and kept the room free. Next: buying at the right price.'**
+  String get tutCalendarDoneBody;
+
+  /// No description provided for @tutOffersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying at the right price'**
+  String get tutOffersTitle;
+
+  /// No description provided for @tutOffersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: buyer. Record what a supplier charges per quantity and from which date, and order at the price that applies.'**
+  String get tutOffersSummary;
+
+  /// No description provided for @tutOffersNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 5 first'**
+  String get tutOffersNeedsTitle;
+
+  /// No description provided for @tutOffersNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter buys from the supplier Ironbridge Frames, TUT-SUP-B, and could not find it. Finish chapter 5 first.'**
+  String get tutOffersNeedsBody;
+
+  /// No description provided for @tutOffersProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A second offer for the drives'**
+  String get tutOffersProductTitle;
+
+  /// No description provided for @tutOffersProductBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You buy your drives from Voltaic for 45 euros. Ironbridge now offers them too. Open Ironbridge Frames and press Add product. Choose VFD-3P-055, leave the unit price empty, and type 5 days as the lead time and 1 as the minimum order quantity. Then save.'**
+  String get tutOffersProductBody;
+
+  /// No description provided for @tutOffersProductHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price stays empty because Ironbridge has two of them, depending on how many you buy. You enter those in the next step.'**
+  String get tutOffersProductHint;
+
+  /// No description provided for @tutOffersBreaksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The more you buy, the cheaper'**
+  String get tutOffersBreaksTitle;
+
+  /// No description provided for @tutOffersBreaksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At VFD-3P-055, press the calendar button, Prices by date, and then New prices from a date. Choose today. Enter 46 from quantity 1, press Add a quantity break and enter 41 from quantity 25. Then save.'**
+  String get tutOffersBreaksBody;
+
+  /// No description provided for @tutOffersBreaksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the prices say Planned? Then they start on a later day. Add the same prices with today as the start date.'**
+  String get tutOffersBreaksHint;
+
+  /// No description provided for @tutOffersLaterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month\'s prices'**
+  String get tutOffersLaterTitle;
+
+  /// No description provided for @tutOffersLaterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ironbridge has announced new prices. Press New prices from a date again and choose a day next month. Enter 48 from quantity 1 and 43 from quantity 25, and save.'**
+  String get tutOffersLaterBody;
+
+  /// No description provided for @tutOffersLaterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These prices are Planned: they start by themselves on their day. Until then you can still change them. The old prices stay on the list, so you can always see what you paid.'**
+  String get tutOffersLaterHint;
+
+  /// No description provided for @tutOffersOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order at the right price'**
+  String get tutOffersOrderTitle;
+
+  /// No description provided for @tutOffersOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window, open Purchase orders and press New purchase order. Choose Ironbridge, tick VFD-3P-055 and type 25 as the quantity. The price goes from 46 to 41. Then save.'**
+  String get tutOffersOrderBody;
+
+  /// No description provided for @tutOffersOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With 24 drives you pay 1,104 euros, with 25 only 1,025. That one extra drive saves you money. Have the prices of next month started already? Then you see 48 and 43.'**
+  String get tutOffersOrderHint;
+
+  /// No description provided for @tutOffersReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the order'**
+  String get tutOffersReadTitle;
+
+  /// No description provided for @tutOffersReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order has 25 drives at the price from 25 drives. TradoCraft chose the price of today for this quantity, and you did not have to look it up. Press Next.'**
+  String get tutOffersReadBody;
+
+  /// No description provided for @tutOffersReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From here it goes on as in chapter 6: approve, send, receive.'**
+  String get tutOffersReadHint;
+
+  /// No description provided for @tutOffersDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutOffersDoneTitle;
+
+  /// No description provided for @tutOffersDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices change on their own day, and an order takes the one that applies. From Maya\'s first e-mail to buying for the next order: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutOffersDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

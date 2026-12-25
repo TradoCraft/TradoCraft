@@ -1,0 +1,8 @@
+hook | Maya wants to talk about her new conveyors. In part twenty-two, you find a time that suits everybody.
+room | First, a room to meet in. Open Calendar settings, and add it under Rooms and resources. A van or a projector works the same way. You do this once.
+plan | Now open Maya's ticket, and press the calendar button at the top. The meeting is about this ticket, so everybody can find it there. Invite a colleague, and tick the room.
+time | Press Find a time. TradoCraft looks for moments when you, your colleague and the room are all free. Choose one, and save.
+look | There it is, in the calendar. Open it to see who is invited, and who has answered.
+move | Then Maya calls. Can it be later? Press Change, find another time, and save. Everybody who is invited hears about it.
+people | Would you like to see when your colleagues are busy? Choose them here, and their calendars appear with yours. A private meeting only shows that they are busy.
+close | One meeting, with the right people, a free room, and the ticket it is about.
