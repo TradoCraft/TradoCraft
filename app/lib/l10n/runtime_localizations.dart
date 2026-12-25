@@ -11187,6 +11187,195 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutAttributesDoneBody => _m('tutAttributesDoneBody', const {}) ?? this.base.tutAttributesDoneBody;
 
   @override
+  String get tutDeliveringTitle => _m('tutDeliveringTitle', const {}) ?? this.base.tutDeliveringTitle;
+
+  @override
+  String get tutDeliveringSummary => _m('tutDeliveringSummary', const {}) ?? this.base.tutDeliveringSummary;
+
+  @override
+  String get tutDeliveringNeedsTitle => _m('tutDeliveringNeedsTitle', const {}) ?? this.base.tutDeliveringNeedsTitle;
+
+  @override
+  String get tutDeliveringNeedsBody => _m('tutDeliveringNeedsBody', const {}) ?? this.base.tutDeliveringNeedsBody;
+
+  @override
+  String get tutDeliveringOpenOrderTitle => _m('tutDeliveringOpenOrderTitle', const {}) ?? this.base.tutDeliveringOpenOrderTitle;
+
+  @override
+  String get tutDeliveringOpenOrderBody => _m('tutDeliveringOpenOrderBody', const {}) ?? this.base.tutDeliveringOpenOrderBody;
+
+  @override
+  String get tutDeliveringReserveTitle => _m('tutDeliveringReserveTitle', const {}) ?? this.base.tutDeliveringReserveTitle;
+
+  @override
+  String get tutDeliveringReserveBody => _m('tutDeliveringReserveBody', const {}) ?? this.base.tutDeliveringReserveBody;
+
+  @override
+  String get tutDeliveringReserveHint => _m('tutDeliveringReserveHint', const {}) ?? this.base.tutDeliveringReserveHint;
+
+  @override
+  String get tutDeliveringPlanTitle => _m('tutDeliveringPlanTitle', const {}) ?? this.base.tutDeliveringPlanTitle;
+
+  @override
+  String get tutDeliveringPlanBody => _m('tutDeliveringPlanBody', const {}) ?? this.base.tutDeliveringPlanBody;
+
+  @override
+  String get tutDeliveringShipTitle => _m('tutDeliveringShipTitle', const {}) ?? this.base.tutDeliveringShipTitle;
+
+  @override
+  String get tutDeliveringShipBody => _m('tutDeliveringShipBody', const {}) ?? this.base.tutDeliveringShipBody;
+
+  @override
+  String get tutDeliveringShipHint => _m('tutDeliveringShipHint', const {}) ?? this.base.tutDeliveringShipHint;
+
+  @override
+  String get tutDeliveringTurnoverTitle => _m('tutDeliveringTurnoverTitle', const {}) ?? this.base.tutDeliveringTurnoverTitle;
+
+  @override
+  String get tutDeliveringTurnoverBody => _m('tutDeliveringTurnoverBody', const {}) ?? this.base.tutDeliveringTurnoverBody;
+
+  @override
+  String get tutDeliveringTurnoverHint => _m('tutDeliveringTurnoverHint', const {}) ?? this.base.tutDeliveringTurnoverHint;
+
+  @override
+  String get tutDeliveringDraftTitle => _m('tutDeliveringDraftTitle', const {}) ?? this.base.tutDeliveringDraftTitle;
+
+  @override
+  String get tutDeliveringDraftBody => _m('tutDeliveringDraftBody', const {}) ?? this.base.tutDeliveringDraftBody;
+
+  @override
+  String get tutDeliveringDraftHint => _m('tutDeliveringDraftHint', const {}) ?? this.base.tutDeliveringDraftHint;
+
+  @override
+  String get tutDeliveringPostTitle => _m('tutDeliveringPostTitle', const {}) ?? this.base.tutDeliveringPostTitle;
+
+  @override
+  String get tutDeliveringPostBody => _m('tutDeliveringPostBody', const {}) ?? this.base.tutDeliveringPostBody;
+
+  @override
+  String get tutDeliveringPostHint => _m('tutDeliveringPostHint', const {}) ?? this.base.tutDeliveringPostHint;
+
+  @override
+  String get tutDeliveringDoneTitle => _m('tutDeliveringDoneTitle', const {}) ?? this.base.tutDeliveringDoneTitle;
+
+  @override
+  String get tutDeliveringDoneBody => _m('tutDeliveringDoneBody', const {}) ?? this.base.tutDeliveringDoneBody;
+
+  @override
+  String get tutBooksTitle => _m('tutBooksTitle', const {}) ?? this.base.tutBooksTitle;
+
+  @override
+  String get tutBooksSummary => _m('tutBooksSummary', const {}) ?? this.base.tutBooksSummary;
+
+  @override
+  String get tutBooksNeedsTitle => _m('tutBooksNeedsTitle', const {}) ?? this.base.tutBooksNeedsTitle;
+
+  @override
+  String get tutBooksNeedsBody => _m('tutBooksNeedsBody', const {}) ?? this.base.tutBooksNeedsBody;
+
+  @override
+  String get tutBooksOpenTitle => _m('tutBooksOpenTitle', const {}) ?? this.base.tutBooksOpenTitle;
+
+  @override
+  String get tutBooksOpenBody => _m('tutBooksOpenBody', const {}) ?? this.base.tutBooksOpenBody;
+
+  @override
+  String get tutBooksSetupTitle => _m('tutBooksSetupTitle', const {}) ?? this.base.tutBooksSetupTitle;
+
+  @override
+  String get tutBooksSetupBody => _m('tutBooksSetupBody', const {}) ?? this.base.tutBooksSetupBody;
+
+  @override
+  String get tutBooksSetupHint => _m('tutBooksSetupHint', const {}) ?? this.base.tutBooksSetupHint;
+
+  @override
+  String get tutBooksAutomaticTitle => _m('tutBooksAutomaticTitle', const {}) ?? this.base.tutBooksAutomaticTitle;
+
+  @override
+  String get tutBooksAutomaticBody => _m('tutBooksAutomaticBody', const {}) ?? this.base.tutBooksAutomaticBody;
+
+  @override
+  String get tutBooksEarlierTitle => _m('tutBooksEarlierTitle', const {}) ?? this.base.tutBooksEarlierTitle;
+
+  @override
+  String get tutBooksEarlierBody => _m('tutBooksEarlierBody', const {}) ?? this.base.tutBooksEarlierBody;
+
+  @override
+  String get tutBooksEarlierHint => _m('tutBooksEarlierHint', const {}) ?? this.base.tutBooksEarlierHint;
+
+  @override
+  String get tutBooksEntryTitle => _m('tutBooksEntryTitle', const {}) ?? this.base.tutBooksEntryTitle;
+
+  @override
+  String get tutBooksEntryBody => _m('tutBooksEntryBody', const {}) ?? this.base.tutBooksEntryBody;
+
+  @override
+  String get tutBooksEntryHint => _m('tutBooksEntryHint', const {}) ?? this.base.tutBooksEntryHint;
+
+  @override
+  String get tutBooksReadTitle => _m('tutBooksReadTitle', const {}) ?? this.base.tutBooksReadTitle;
+
+  @override
+  String get tutBooksReadBody => _m('tutBooksReadBody', const {}) ?? this.base.tutBooksReadBody;
+
+  @override
+  String get tutBooksDoneTitle => _m('tutBooksDoneTitle', const {}) ?? this.base.tutBooksDoneTitle;
+
+  @override
+  String get tutBooksDoneBody => _m('tutBooksDoneBody', const {}) ?? this.base.tutBooksDoneBody;
+
+  @override
+  String get tutBankTitle => _m('tutBankTitle', const {}) ?? this.base.tutBankTitle;
+
+  @override
+  String get tutBankSummary => _m('tutBankSummary', const {}) ?? this.base.tutBankSummary;
+
+  @override
+  String get tutBankNeedsTitle => _m('tutBankNeedsTitle', const {}) ?? this.base.tutBankNeedsTitle;
+
+  @override
+  String get tutBankNeedsBody => _m('tutBankNeedsBody', const {}) ?? this.base.tutBankNeedsBody;
+
+  @override
+  String get tutBankAccountTitle => _m('tutBankAccountTitle', const {}) ?? this.base.tutBankAccountTitle;
+
+  @override
+  String get tutBankAccountBody => _m('tutBankAccountBody', const {}) ?? this.base.tutBankAccountBody;
+
+  @override
+  String get tutBankAccountHint => _m('tutBankAccountHint', const {}) ?? this.base.tutBankAccountHint;
+
+  @override
+  String get tutBankStatementTitle => _m('tutBankStatementTitle', const {}) ?? this.base.tutBankStatementTitle;
+
+  @override
+  String get tutBankStatementBody => _m('tutBankStatementBody', const {}) ?? this.base.tutBankStatementBody;
+
+  @override
+  String get tutBankStatementAction => _m('tutBankStatementAction', const {}) ?? this.base.tutBankStatementAction;
+
+  @override
+  String get tutBankConfirmTitle => _m('tutBankConfirmTitle', const {}) ?? this.base.tutBankConfirmTitle;
+
+  @override
+  String get tutBankConfirmBody => _m('tutBankConfirmBody', const {}) ?? this.base.tutBankConfirmBody;
+
+  @override
+  String get tutBankConfirmHint => _m('tutBankConfirmHint', const {}) ?? this.base.tutBankConfirmHint;
+
+  @override
+  String get tutBankPaidTitle => _m('tutBankPaidTitle', const {}) ?? this.base.tutBankPaidTitle;
+
+  @override
+  String get tutBankPaidBody => _m('tutBankPaidBody', const {}) ?? this.base.tutBankPaidBody;
+
+  @override
+  String get tutBankDoneTitle => _m('tutBankDoneTitle', const {}) ?? this.base.tutBankDoneTitle;
+
+  @override
+  String get tutBankDoneBody => _m('tutBankDoneBody', const {}) ?? this.base.tutBankDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -13651,6 +13840,19 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint => _m('accAutomaticPostingHint', const {}) ?? this.base.accAutomaticPostingHint;
+
+  @override
+  String get accSetupTitle => _m('accSetupTitle', const {}) ?? this.base.accSetupTitle;
+
+  @override
+  String get accSetupHint => _m('accSetupHint', const {}) ?? this.base.accSetupHint;
+
+  @override
+  String get accSetupRun => _m('accSetupRun', const {}) ?? this.base.accSetupRun;
+
+  @override
+  String accSetupDone(int accounts, int journals) =>
+      _m('accSetupDone', {'accounts': accounts, 'journals': journals}) ?? this.base.accSetupDone(accounts, journals);
 
   @override
   String get accBackfill => _m('accBackfill', const {}) ?? this.base.accBackfill;
@@ -18455,6 +18657,69 @@ const runtimeMessageKeys = <String>[
   'tutAttributesFillPropertiesHint',
   'tutAttributesDoneTitle',
   'tutAttributesDoneBody',
+  'tutDeliveringTitle',
+  'tutDeliveringSummary',
+  'tutDeliveringNeedsTitle',
+  'tutDeliveringNeedsBody',
+  'tutDeliveringOpenOrderTitle',
+  'tutDeliveringOpenOrderBody',
+  'tutDeliveringReserveTitle',
+  'tutDeliveringReserveBody',
+  'tutDeliveringReserveHint',
+  'tutDeliveringPlanTitle',
+  'tutDeliveringPlanBody',
+  'tutDeliveringShipTitle',
+  'tutDeliveringShipBody',
+  'tutDeliveringShipHint',
+  'tutDeliveringTurnoverTitle',
+  'tutDeliveringTurnoverBody',
+  'tutDeliveringTurnoverHint',
+  'tutDeliveringDraftTitle',
+  'tutDeliveringDraftBody',
+  'tutDeliveringDraftHint',
+  'tutDeliveringPostTitle',
+  'tutDeliveringPostBody',
+  'tutDeliveringPostHint',
+  'tutDeliveringDoneTitle',
+  'tutDeliveringDoneBody',
+  'tutBooksTitle',
+  'tutBooksSummary',
+  'tutBooksNeedsTitle',
+  'tutBooksNeedsBody',
+  'tutBooksOpenTitle',
+  'tutBooksOpenBody',
+  'tutBooksSetupTitle',
+  'tutBooksSetupBody',
+  'tutBooksSetupHint',
+  'tutBooksAutomaticTitle',
+  'tutBooksAutomaticBody',
+  'tutBooksEarlierTitle',
+  'tutBooksEarlierBody',
+  'tutBooksEarlierHint',
+  'tutBooksEntryTitle',
+  'tutBooksEntryBody',
+  'tutBooksEntryHint',
+  'tutBooksReadTitle',
+  'tutBooksReadBody',
+  'tutBooksDoneTitle',
+  'tutBooksDoneBody',
+  'tutBankTitle',
+  'tutBankSummary',
+  'tutBankNeedsTitle',
+  'tutBankNeedsBody',
+  'tutBankAccountTitle',
+  'tutBankAccountBody',
+  'tutBankAccountHint',
+  'tutBankStatementTitle',
+  'tutBankStatementBody',
+  'tutBankStatementAction',
+  'tutBankConfirmTitle',
+  'tutBankConfirmBody',
+  'tutBankConfirmHint',
+  'tutBankPaidTitle',
+  'tutBankPaidBody',
+  'tutBankDoneTitle',
+  'tutBankDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',
@@ -19245,6 +19510,10 @@ const runtimeMessageKeys = <String>[
   'accPosting',
   'accAutomaticPosting',
   'accAutomaticPostingHint',
+  'accSetupTitle',
+  'accSetupHint',
+  'accSetupRun',
+  'accSetupDone',
   'accBackfill',
   'accBackfillHint',
   'accBackfillPreview',

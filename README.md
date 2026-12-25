@@ -104,6 +104,18 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part fourteen: custom product properties](docs/media/tutorial-part-14-attributes.jpg)](docs/media/tradocraft-tutorial-part-fourteen-custom-product-properties.mp4)
 
+**Tutorial, part fifteen: delivering and invoicing** (1:03): reserve the conveyors, ship them to the customer, and invoice what was shipped.
+
+[![TradoCraft tutorial part fifteen: delivering and invoicing](docs/media/tutorial-part-15-delivering.jpg)](docs/media/tradocraft-tutorial-part-fifteen-delivering-and-invoicing.mp4)
+
+**Tutorial, part sixteen: starting the books** (0:58): set up the accounts, switch on automatic posting, and read the entry of an invoice.
+
+[![TradoCraft tutorial part sixteen: starting the books](docs/media/tutorial-part-16-books.jpg)](docs/media/tradocraft-tutorial-part-sixteen-starting-the-books.mp4)
+
+**Tutorial, part seventeen: getting paid** (0:51): import a bank statement, confirm the match, and see the invoice turn to paid.
+
+[![TradoCraft tutorial part seventeen: getting paid](docs/media/tutorial-part-17-bank.jpg)](docs/media/tradocraft-tutorial-part-seventeen-getting-paid.mp4)
+
 ## Repository layout
 
 ```

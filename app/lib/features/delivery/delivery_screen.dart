@@ -13,6 +13,7 @@ import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
 import '../planning/board_model.dart';
 import '../../shared/file_export.dart';
+import '../tutorial/targets.dart';
 
 /// A line of the note being edited: what is picked, from where, and which serial number.
 class _Pick {
@@ -658,14 +659,20 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
                   ),
                 ),
               if (canShip)
-                FilledButton.icon(
-                  key: const ValueKey('ship-delivery'),
-                  onPressed:
-                      _busy || _saveBlocked || _picks.isEmpty || n.openPicks > 0
-                      ? null
-                      : _ship,
-                  icon: const Icon(AppIcons.outbox),
-                  label: Text(l.deliveryShip),
+                TutorialTarget(
+                  id: 'delivery-ship',
+                  child: FilledButton.icon(
+                    key: const ValueKey('ship-delivery'),
+                    onPressed:
+                        _busy ||
+                            _saveBlocked ||
+                            _picks.isEmpty ||
+                            n.openPicks > 0
+                        ? null
+                        : _ship,
+                    icon: const Icon(AppIcons.outbox),
+                    label: Text(l.deliveryShip),
+                  ),
                 ),
               if (canWrite)
                 TextButton(

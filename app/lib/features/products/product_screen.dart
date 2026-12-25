@@ -21,6 +21,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/custom_fields_section.dart';
 import '../../shared/external_refs_section.dart';
+import '../tutorial/targets.dart';
 
 final productProvider = FutureProvider.autoDispose.family<Product, String>(
   (ref, id) => ref.watch(apiProvider).products.getProduct(id: id),
@@ -133,24 +134,27 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             ],
             actions: [
               if (canWrite)
-                OutlinedButton.icon(
-                  icon: const Icon(AppIcons.edit),
-                  label: Text(context.l10n.edit),
-                  onPressed: () async {
-                    if (TabScope.maybeOf(context) != null) {
-                      if (!await confirmCustomFieldsLeave(
-                        context,
-                        _fieldsDirty,
-                      )) {
+                TutorialTarget(
+                  id: 'product-edit',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(AppIcons.edit),
+                    label: Text(context.l10n.edit),
+                    onPressed: () async {
+                      if (TabScope.maybeOf(context) != null) {
+                        if (!await confirmCustomFieldsLeave(
+                          context,
+                          _fieldsDirty,
+                        )) {
+                          return;
+                        }
+                        if (mounted) setState(() => _editing = true);
                         return;
                       }
-                      if (mounted) setState(() => _editing = true);
-                      return;
-                    }
-                    if (await showProductForm(context, product: p) != null) {
-                      ref.invalidate(productProvider(id));
-                    }
-                  },
+                      if (await showProductForm(context, product: p) != null) {
+                        ref.invalidate(productProvider(id));
+                      }
+                    },
+                  ),
                 ),
             ],
             body: Column(

@@ -1,3 +1,4 @@
+import 'missions_accounting.dart';
 import 'missions_attributes.dart';
 import 'missions_helpdesk.dart';
 import 'missions_production.dart';
@@ -24,6 +25,9 @@ final List<Mission> allMissions = [
   changeMission,
   helpdeskMission,
   attributesMission,
+  deliveringMission,
+  booksMission,
+  bankMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.
@@ -227,7 +231,9 @@ Future<Map<String, dynamic>> _readStoryDraft(ActionHost host) async {
   final bomId = host.context.values['bomId'];
   final cartId = host.context.values[finishedProduct.idKey];
   if (bomId == null || cartId == null) {
-    throw StateError('Create the conveyor assembly and its BOM revision first.');
+    throw StateError(
+      'Create the conveyor assembly and its BOM revision first.',
+    );
   }
   final response = await host.dio.get<Map<String, dynamic>>(
     '/api/v1/boms/$bomId',

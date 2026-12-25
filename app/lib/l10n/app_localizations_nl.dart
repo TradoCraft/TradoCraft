@@ -8574,7 +8574,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChangeReadyBody =>
-      'Open de order opnieuw: met alle regels geproduceerd is hij klaar voor verzending. Levering (picken, verzenden, de klant factureren) valt buiten deze tutorial. Druk op Volgende.';
+      'Open de order opnieuw: met alle regels geproduceerd is hij klaar voor verzending. De levering en de factuur aan de klant volgen in hoofdstuk 15. Druk op Volgende.';
 
   @override
   String get tutChangeStockTitle => 'Enkele extra voor voorraad';
@@ -8592,7 +8592,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChangeDoneBody =>
-      'Je ging van leveranciers naar inkoop, facturen, productie, prijzen, een ticket, een nieuwe klant, een herziene offerte, een order en productie voor de order en voor voorraad. Wat nu: leveringen en verzending, herstellingen, buitendienst en rapporten hebben elk hun eigen menu-item. Elk hoofdstuk kan opnieuw gespeeld worden vanuit de hoofdstukkaart; stappen die al klaar zijn worden overgeslagen.';
+      'Je ging van leveranciers naar inkoop, facturen, productie, prijzen, een ticket, een nieuwe klant, een herziene offerte, een order en productie voor de order en voor voorraad. Wat nu: hoofdstuk 15 levert en factureert deze order; herstellingen, buitendienst en rapporten hebben elk hun eigen menu-item. Elk hoofdstuk kan opnieuw gespeeld worden vanuit de hoofdstukkaart; stappen die al klaar zijn worden overgeslagen.';
 
   @override
   String get tutHelpdeskTitle => 'Een ticket afhandelen';
@@ -12308,6 +12308,232 @@ class AppLocalizationsNl extends AppLocalizations {
       'PLC-BASE bevat nu getypeerde, gevalideerde eigenschappen voor uw productlijn. Configurators en CRM-matchregels kunnen ze direct gebruiken zonder het databaseschema te wijzigen.';
 
   @override
+  String get tutDeliveringTitle => 'Leveren en factureren';
+
+  @override
+  String get tutDeliveringSummary =>
+      'Hoeden: magazijn en boekhouding. Reserveer de transportbanden, verzend ze naar Brightwheel en factureer wat verzonden is.';
+
+  @override
+  String get tutDeliveringNeedsTitle => 'Eerst hoofdstuk 12';
+
+  @override
+  String get tutDeliveringNeedsBody =>
+      'Dit hoofdstuk heeft de order van Brightwheel uit hoofdstuk 12 nodig, met klantreferentie TUT-PO-1 en volledig geproduceerd, en vond ze niet. Rond eerst hoofdstuk 12 af.';
+
+  @override
+  String get tutDeliveringOpenOrderTitle =>
+      'Terug naar de order van Brightwheel';
+
+  @override
+  String get tutDeliveringOpenOrderBody =>
+      'Tien transportbanden zijn gebouwd en staan klaar in het magazijn. Open de order: de status zegt dat ze klaar is voor verzending.';
+
+  @override
+  String get tutDeliveringReserveTitle => 'Reserveer de voorraad';
+
+  @override
+  String get tutDeliveringReserveBody =>
+      'Bij Voorraadbeschikbaarheid zie je wat er ligt en wat nog vrij is. Druk op Reserveren: vanaf nu worden deze tien transportbanden voor Brightwheel bewaard en kan niemand ze nog aan een andere klant beloven.';
+
+  @override
+  String get tutDeliveringReserveHint =>
+      'Een levering stelt voor wat voor de order gereserveerd is. Zonder reservering is de pickinglijst leeg.';
+
+  @override
+  String get tutDeliveringPlanTitle => 'Plan de levering';
+
+  @override
+  String get tutDeliveringPlanBody =>
+      'Druk bij Leveringen op Nieuwe levering. Er opent een leverbon met het adres van de klant en een pickinglijst: wat je pakt, hoeveel, en van welke locatie.';
+
+  @override
+  String get tutDeliveringShipTitle => 'Verzend ze';
+
+  @override
+  String get tutDeliveringShipBody =>
+      'Controleer de pickinglijst en druk op Verzenden. De transportbanden gaan uit de voorraad, de reservering is opgebruikt en de order wordt verzonden.';
+
+  @override
+  String get tutDeliveringShipHint =>
+      'Een vervoerder en een trackingnummer zijn niet verplicht. Een fout in het aantal verbeter je hier, voordat je verzendt.';
+
+  @override
+  String get tutDeliveringTurnoverTitle => 'Eén vraag voor de eerste factuur';
+
+  @override
+  String get tutDeliveringTurnoverBody =>
+      'Klanten kunnen korting krijgen op wat ze in een jaar kopen. Daarom moet elk product zeggen of het meetelt. Open CONV-BELT-1M, druk op Bewerken, zet Telt mee voor de omzetkorting op Ja en sla op.';
+
+  @override
+  String get tutDeliveringTurnoverHint =>
+      'Je stelt dit één keer per product in. Een factuur met een product waarvoor het niet is ingesteld, kan niet worden geboekt.';
+
+  @override
+  String get tutDeliveringDraftTitle => 'Maak de factuur in concept';
+
+  @override
+  String get tutDeliveringDraftBody =>
+      'Kies in Financiën Klantfacturen en druk op Nieuwe klantfactuur. Kies de verzonden levering van Brightwheel en druk op Concept opslaan. De regels en prijzen komen uit de levering en de order.';
+
+  @override
+  String get tutDeliveringDraftHint =>
+      'Typ Brightwheel in het vak Verzonden levering om ze te vinden. Je factureert wat verzonden is, niet wat besteld is.';
+
+  @override
+  String get tutDeliveringPostTitle => 'Boek de factuur';
+
+  @override
+  String get tutDeliveringPostBody =>
+      'Open het concept in de lijst, controleer het en druk op Document boeken. De factuur krijgt haar nummer en een mededeling bij betaling: die zet de klant op de betaling, en je hebt ze nodig in hoofdstuk 17.';
+
+  @override
+  String get tutDeliveringPostHint =>
+      'Een geboekte factuur kan niet meer gewijzigd worden. Een fout corrigeer je met een creditnota.';
+
+  @override
+  String get tutDeliveringDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutDeliveringDoneBody =>
+      'Reserveren houdt de goederen vast voor één klant, een levering haalt ze uit de voorraad, en de factuur volgt wat verzonden is. Volgende stap: de boekhouding starten.';
+
+  @override
+  String get tutBooksTitle => 'De boekhouding starten';
+
+  @override
+  String get tutBooksSummary =>
+      'Hoed: boekhouding. Zet een rekeningschema klaar, laat documenten vanzelf boeken en lees de boeking van je factuur.';
+
+  @override
+  String get tutBooksNeedsTitle => 'Eerst hoofdstuk 15';
+
+  @override
+  String get tutBooksNeedsBody =>
+      'Dit hoofdstuk heeft de geboekte factuur aan Brightwheel uit hoofdstuk 15 nodig en vond ze niet. Rond eerst hoofdstuk 15 af.';
+
+  @override
+  String get tutBooksOpenTitle => 'Open Boekhouding';
+
+  @override
+  String get tutBooksOpenBody =>
+      'Je hebt gekocht, geproduceerd, verzonden en gefactureerd. Het grootboek zet dat allemaal om in euro\'s. Het is nog leeg: open Boekhouding, onder Backoffice.';
+
+  @override
+  String get tutBooksSetupTitle => 'Zet de rekeningen klaar';
+
+  @override
+  String get tutBooksSetupBody =>
+      'Kies Boeken en druk op Boekhouding instellen. Je krijgt een rekeningschema, de dagboeken en voor elk soort verrichting de rekening waarop ze terechtkomt.';
+
+  @override
+  String get tutBooksSetupHint =>
+      'Dit is een algemene start. Laat in je eigen bedrijf je boekhouder de rekeningen nakijken voordat je ze gebruikt.';
+
+  @override
+  String get tutBooksAutomaticTitle => 'Laat documenten vanzelf boeken';
+
+  @override
+  String get tutBooksAutomaticBody =>
+      'Zet Automatisch boeken aan. Vanaf nu maakt een factuur, een goederenontvangst of een levering zelf haar boeking, en hoeft niemand ze over te typen.';
+
+  @override
+  String get tutBooksEarlierTitle => 'Boek wat er al was';
+
+  @override
+  String get tutBooksEarlierBody =>
+      'De documenten van de vorige hoofdstukken staan nog niet in de boeken. Druk bij Eerdere documenten boeken op Boeken. Je ziet eerst wat er geboekt zou worden; druk nog eens op Boeken om het te doen.';
+
+  @override
+  String get tutBooksEarlierHint =>
+      'Elk document wordt op zijn eigen datum geboekt. Een concept of een betwiste factuur blijft erbuiten.';
+
+  @override
+  String get tutBooksEntryTitle => 'Open de boeking van je factuur';
+
+  @override
+  String get tutBooksEntryBody =>
+      'Kies Boekingen. Daar staan ze: de goederenontvangsten, de leveranciersfactuur, de levering en je klantfactuur. Open die van het verkoopdagboek, waarvan het nummer met SAL begint.';
+
+  @override
+  String get tutBooksEntryHint =>
+      'De eerste letters zijn het dagboek: PUR voor aankopen, SAL voor verkopen, STK voor voorraad.';
+
+  @override
+  String get tutBooksReadTitle => 'Lees de boeking';
+
+  @override
+  String get tutBooksReadBody =>
+      'Elke boeking heeft twee kanten die gelijk zijn. Hier zegt debet dat Brightwheel je het geld verschuldigd is, en credit dat je het met een verkoop hebt verdiend. Met een verschil kun je een boeking niet maken. Druk op Volgende.';
+
+  @override
+  String get tutBooksDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutBooksDoneBody =>
+      'De instelling geeft je de rekeningen, automatisch boeken houdt de boeken bij terwijl anderen hun werk doen, en elke boeking leidt terug naar haar document. Volgende stap: betaald worden.';
+
+  @override
+  String get tutBankTitle => 'Betaald worden';
+
+  @override
+  String get tutBankSummary =>
+      'Hoed: boekhouding. Voeg je bankrekening toe, ontvang een afschrift en koppel de betaling aan de factuur.';
+
+  @override
+  String get tutBankNeedsTitle => 'Eerst hoofdstuk 16';
+
+  @override
+  String get tutBankNeedsBody =>
+      'Dit hoofdstuk heeft de factuur aan Brightwheel in de boeken nodig, en ze staat er (nog) niet in. Rond eerst hoofdstuk 16 af.';
+
+  @override
+  String get tutBankAccountTitle => 'Voeg je bankrekening toe';
+
+  @override
+  String get tutBankAccountBody =>
+      'Kies in Boekhouding Bank en druk op Bankrekeningen, daarna op Nieuwe bankrekening. Typ IBAN BE68 5390 0754 7034 en sla op. Het bankdagboek is al ingevuld.';
+
+  @override
+  String get tutBankAccountHint =>
+      'Dit is een voorbeeldnummer. Een afschrift van een rekening die je niet hebt toegevoegd, wordt geweigerd.';
+
+  @override
+  String get tutBankStatementTitle => 'De bank stuurt een afschrift';
+
+  @override
+  String get tutBankStatementBody =>
+      'Sluit het venster met de rekeningen. Normaal download je een afschrift bij je bank (CODA of CAMT.053) en druk je op Afschrift importeren. Hier doet de knop hieronder het voor je: Brightwheel heeft betaald.';
+
+  @override
+  String get tutBankStatementAction => 'Bankafschrift simuleren';
+
+  @override
+  String get tutBankConfirmTitle => 'Bevestig de koppeling';
+
+  @override
+  String get tutBankConfirmBody =>
+      'Open het afschrift onder Bank. De betaling draagt de mededeling van je factuur en precies het juiste bedrag, dus TradoCraft weet zeker waarvoor ze is. Druk op 1 zekere bevestigen.';
+
+  @override
+  String get tutBankConfirmHint =>
+      'Er wordt niets geboekt voordat iemand het bevestigt. Ontbreekt de mededeling, dan wijs je de betaling zelf toe.';
+
+  @override
+  String get tutBankPaidTitle => 'De factuur is betaald';
+
+  @override
+  String get tutBankPaidBody =>
+      'Bekijk in Financiën opnieuw Klantfacturen. Bij de factuur van Brightwheel staat nu betaald. Niemand heeft dat met de hand ingesteld: het volgt uit de betaling. Druk op Volgende.';
+
+  @override
+  String get tutBankDoneTitle => 'Wat je geleerd hebt';
+
+  @override
+  String get tutBankDoneBody =>
+      'De mededeling op de factuur komt terug op het afschrift, en zo vinden die twee elkaar. Van Maya\'s eerste e-mail tot het geld op de bank heb je één order helemaal gevolgd.';
+
+  @override
   String get cbAddLine => 'Regel toevoegen';
 
   @override
@@ -15039,6 +15265,21 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Verkoopfacturen en creditnota\'s komen in het grootboek wanneer het document wordt geboekt, goederenontvangsten wanneer ze worden vastgelegd en inkoopfacturen wanneer ze worden goedgekeurd. Kan pas aan als elke boekingsrol een rekening heeft.';
+
+  @override
+  String get accSetupTitle => 'Begin met een standaardset rekeningen';
+
+  @override
+  String get accSetupHint =>
+      'Voegt een algemeen rekeningschema, de dagboeken, een rekening voor elke boekingsrol, de btw-tarieven van je land en een boekjaar voor dit kalenderjaar toe. Wat er al is, blijft zoals het is.';
+
+  @override
+  String get accSetupRun => 'Boekhouding instellen';
+
+  @override
+  String accSetupDone(int accounts, int journals) {
+    return 'De boekhouding is ingesteld: $accounts rekeningen en $journals dagboeken toegevoegd.';
+  }
 
   @override
   String get accBackfill => 'Eerdere documenten boeken';

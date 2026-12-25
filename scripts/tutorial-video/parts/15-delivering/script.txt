@@ -1,0 +1,8 @@
+hook | Ten conveyors are built, and Brightwheel is waiting. In part fifteen, you deliver them and send the invoice.
+reserve | Open the order, and press Reserve. These ten conveyors are now kept for Brightwheel, and nobody can promise them to someone else.
+plan | Press New delivery. You get a delivery note with the address, and a picking list: what to take, how many, and from where.
+ship | Check it, and press Ship. The conveyors leave the stock, and the order is shipped.
+turnover | One question before the first invoice. Does this product count toward the yearly rebate of a customer? Edit it, choose Yes, and save. You do this once per product.
+draft | Now the invoice. Under Finance, Customer invoices, make a new one and pick the shipped delivery. You invoice what was shipped, not what was ordered.
+post | Open the draft, and post it. It gets a number and a payment reference, and from now on it can't be changed.
+close | Reserve, ship, invoice. Each step follows from the one before, and nothing is typed twice.

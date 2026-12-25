@@ -5,6 +5,8 @@ the way a user would. `tests/tutorial.spec.ts` plays the story-mission tutorial 
 chapter (ADR 0045): each step waits for the narrator card to show that step (its title is read
 from `app/lib/l10n/app_en.arb`), does what the step asks through the UI, and the tutorial's own
 completion detection moves it on, so a broken screen or API path stops the run at that step.
+The tutorial is played by two tests: chapters 0–14, and then chapter 15 onwards, which starts from the browser
+state and the database the first one leaves. Run on its own (`-g "from chapter 15"`), the second is skipped.
 
 ## Run
 

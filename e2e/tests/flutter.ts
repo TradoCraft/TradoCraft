@@ -89,8 +89,8 @@ export const field = (scope: Page | Locator, label: string) =>
     .getByRole('textbox', { name: label, exact: true })
     .and(scope.locator('[data-semantics-role="text-field"]'));
 
-/** Opens the Flutter web app, turns on its accessibility tree and signs in as a development user. */
-export async function boot(page: Page, user = 'admin') {
+/** Opens the Flutter web app and turns on its accessibility tree. */
+export async function openApp(page: Page) {
   // A refused API call is often the real reason a later step never appears: say so in the test output.
   page.on('response', async (r) => {
     if (r.url().includes('/api/v1/') && r.status() >= 400) {
@@ -102,6 +102,11 @@ export async function boot(page: Page, user = 'admin') {
   await page.waitForSelector('flt-glass-pane', { state: 'attached', timeout: 60_000 });
   // Flutter draws to a canvas; the semantics tree (what Playwright sees) is off until asked for.
   await page.evaluate(() => (document.querySelector('flt-semantics-placeholder') as HTMLElement)?.click());
+}
+
+/** Opens the app and signs in as a development user. */
+export async function boot(page: Page, user = 'admin') {
+  await openApp(page);
   await typeInto(page.getByRole('textbox', { name: 'Server' }), `http://127.0.0.1:${API_PORT}`);
   await page.getByRole('checkbox', { name: user, exact: true }).click();
   // The page rebuilds while it asks the server which environment it is: press Sign in until it is gone.
@@ -163,6 +168,7 @@ const GROUP_OF: Record<string, string> = {
   Products: 'appGroupMasterData',
   Purchasing: 'appGroupBackOffice',
   Finance: 'appGroupBackOffice',
+  Accounting: 'appGroupBackOffice',
   Administration: 'appGroupInsight',
 };
 

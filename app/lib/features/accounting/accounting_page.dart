@@ -7,6 +7,7 @@ import '../../framework/search/filter_model.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 import 'accounts_page.dart';
 import 'aged_page.dart';
@@ -62,7 +63,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             showSelectedIcon: false,
             segments: [
               for (final s in segments)
-                ButtonSegment(value: s.$1, label: Text(s.$2)),
+                ButtonSegment(
+                  value: s.$1,
+                  label: TutorialTarget(
+                    id: 'accounting-segment-${s.$1}',
+                    child: Text(s.$2),
+                  ),
+                ),
             ],
             selected: {current.$1},
             onSelectionChanged: (v) => setState(() => _selected = v.first),

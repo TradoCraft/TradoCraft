@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, overviewTab, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, railTo, searchPick, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -34,6 +34,9 @@ async function addSupplierPrice(page: Page, code: string, price: number, leadDay
   await page.getByRole('button', { name: 'Save' }).click();
 }
 
+/** Picks a view in the segmented control at the top of a page. */
+const segment = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).or(page.getByRole('button', { name, exact: true })).first().click();
+
 /** Books a goods receipt on the open purchase order into warehouse location MAIN: `qty` of every line. */
 async function receiveGoods(page: Page, qty: number) {
   await page.getByRole('button', { name: /Receive goods/ }).first().click();
@@ -44,6 +47,9 @@ async function receiveGoods(page: Page, qty: number) {
   await dialog.getByRole('button', { name: 'Receive goods' }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** The browser after chapter 14: chapters 15 and later go on from it. Playwright empties this folder before a run. */
+const browserState = () => path.join(test.info().project.outputDir, 'tutorial-after-14.json');
 
 test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
   // The tutorial environment starts without a warehouse: chapter 3 teaches creating one (MAIN, with its
@@ -628,7 +634,109 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
         expect.objectContaining({ key: 'licensed_outputs_tier', kind: 'number', value: '10' }),
       ]),
     );
+    await startNextChapter(page);
   });
+  // The app saves the progress a moment after the step.
+  await page.waitForTimeout(2000);
+  await page.context().storageState({ path: browserState(), indexedDB: true });
+});
+
+test('the tutorial from chapter 15: delivering, the books and the bank', async ({ browser, request }) => {
+  test.skip(!fs.existsSync(browserState()), 'goes on where the test of the first chapters ends');
+  const context = await browser.newContext({ storageState: browserState() });
+  const page = await context.newPage();
+  await openApp(page);
+  // After a reload the tutorial is paused.
+  await page.getByRole('button', { name: 'Resume' }).click();
+
+  /** The invoice of the story, as the server has it. */
+  const invoice = async () => {
+    const list = await request.get(`${api}/customer-invoices`, { headers, params: { kind: 'invoice' } });
+    await expect(list).toBeOK();
+    const all = await list.json();
+    expect(all).toHaveLength(1);
+    return all[0];
+  };
+
+  await test.step('chapter 15: delivering and invoicing', async () => {
+    // The order of chapter 12 is found, so `needs` is skipped automatically.
+    await expectStep(page, 'delivering', 'openOrder');
+    await takeMeThere(page);
+    await expectStep(page, 'delivering', 'reserve');
+    await page.getByRole('button', { name: 'Reserve', exact: true }).click();
+    await expectStep(page, 'delivering', 'plan');
+    await page.getByRole('button', { name: 'New delivery' }).click();
+    await expectStep(page, 'delivering', 'ship');
+    await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    await expectStep(page, 'delivering', 'turnover');
+    await takeMeThere(page);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await choose(page, /^Counts toward rebate turnover/, 'Yes');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'delivering', 'draft');
+    await railTo(page, 'Finance');
+    await segment(page, 'Customer invoices');
+    await page.getByRole('button', { name: 'New customer invoice' }).click();
+    await searchPick(page, 'Shipped delivery', 'Brightwheel', /Brightwheel/);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expectStep(page, 'delivering', 'post');
+    await page.getByRole('button', { name: /Brightwheel/ }).first().click();
+    await page.getByRole('button', { name: 'Post document' }).click();
+    await expectStep(page, 'delivering', 'done');
+    expect(await invoice()).toMatchObject({ status: 'posted', gross_total: '14500.00' });
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await next(page);
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 16: starting the books', async () => {
+    await expectStep(page, 'books', 'open');
+    await railTo(page, 'Accounting');
+    await expectStep(page, 'books', 'setup');
+    await segment(page, 'Posting');
+    await page.getByRole('button', { name: 'Set up accounting' }).click();
+    await expectStep(page, 'books', 'automatic');
+    await page.getByRole('switch', { name: /^Automatic posting/ }).click();
+    await expectStep(page, 'books', 'earlier');
+    await page.getByRole('button', { name: 'Post them', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Post them', exact: true }).click();
+    await expectStep(page, 'books', 'entry');
+    await segment(page, 'Entries');
+    await page.getByRole('button', { name: /SAL/ }).first().click();
+    await expectStep(page, 'books', 'read');
+    await next(page);
+    await expectStep(page, 'books', 'done');
+    const entries = await request.get(`${api}/accounting/entries`, { headers });
+    await expect(entries).toBeOK();
+    const sources = (await entries.json()).items.map((e: { source_type: string }) => e.source_type);
+    expect(sources).toEqual(expect.arrayContaining(['customer_invoice', 'supplier_invoice']));
+    await next(page);
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 17: getting paid', async () => {
+    await expectStep(page, 'bank', 'account');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Bank');
+    await page.getByRole('button', { name: 'Bank accounts' }).click();
+    await page.getByRole('button', { name: 'New bank account' }).click();
+    await typeInto(field(page, 'IBAN'), 'BE68 5390 0754 7034');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'bank', 'statement');
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Simulate bank statement' }).click();
+    await expectStep(page, 'bank', 'confirm');
+    await page.getByRole('button', { name: /BE68539007547034/ }).first().click();
+    await page.getByRole('button', { name: 'Confirm 1 certain' }).click();
+    await expectStep(page, 'bank', 'paid');
+    expect(await invoice()).toMatchObject({ payment_state: 'paid' });
+    await next(page);
+    await expectStep(page, 'bank', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Getting paid complete', { exact: true })).toBeVisible();
+  });
+  await context.close();
 });
 
 const tutorialAttrKeys = [

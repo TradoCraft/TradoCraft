@@ -17,6 +17,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Tutorial: three chapters that finish the story of the first order: **Delivering and invoicing**,
+  **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
+- Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
+  (`POST /accounting/setup` had no screen). Accounting is now listed under **Back office** in the
+  application switcher.
 - Accounting: a **general ledger** (ADR 0123, ADR 0127; phase L1), in a new module
   `accounting` with the permissions `accounting.read`, `accounting.write`, `accounting.post` and
   `accounting.admin` and a new role `accountant`. It has a chart of accounts, fiscal years with monthly

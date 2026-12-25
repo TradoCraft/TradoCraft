@@ -630,6 +630,77 @@ Map<String, Object? Function(Object?)> _postingRoutes(
 };
 
 void postingTests() {
+  Map<String, Object? Function(Object?)> unset(
+    List<String> perms, {
+    List<Object?> Function()? mappings,
+  }) => {
+    ..._postingRoutes(
+      perms,
+      settings: () => [
+        {
+          'mode': 'export',
+          'lock_date': null,
+          'automatic_posting': false,
+          'automatic_depreciation': false,
+        },
+      ],
+    ),
+    'GET /api/v1/accounting/account-mappings': (_) =>
+        mappings?.call() ?? <Object>[],
+  };
+
+  testWidgets('a company without accounts is set up with one button', (
+    tester,
+  ) async {
+    var done = false;
+    final http = FakeHttp({
+      ...unset(
+        _all,
+        mappings: () => [if (done) _mapping('m1', 'stock', _accounts[0])],
+      ),
+      'POST /api/v1/accounting/setup': (_) {
+        done = true;
+        return {
+          'accounts_created': 32,
+          'journals_created': 8,
+          'dimensions_created': 3,
+          'mappings_created': 21,
+          'tax_mappings_created': 14,
+          'fiscal_year_id': 'fy1',
+        };
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-setup')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Accounting is set up: 32 accounts and 8 journals added.'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('acc-setup')),
+      findsNothing,
+      reason: 'the offer goes away once there are accounts',
+    );
+  });
+
+  testWidgets('only an accounting administrator can set up the accounts', (
+    tester,
+  ) async {
+    final http = FakeHttp(
+      unset(_all.where((p) => p != 'accounting.admin').toList()),
+    );
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('acc-setup')),
+    );
+    expect(button.onPressed, isNull);
+  });
+
   testWidgets('the posting settings show the roles, overrides and taxes and '
       'switch automatic posting on', (tester) async {
     final settings = [

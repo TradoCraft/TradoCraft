@@ -21,6 +21,9 @@ saved-progress keys.
 | 12 · `change` | The sent quotation and its ID, the customer, `CONV-BELT-1M`, ticket thread, and the stock and active BOM needed for order production | A revised quotation, a confirmed order, completed production for the order, and a separate stock build |
 | 13 · `helpdesk` | Maya's tutorial ticket, which this chapter can find by sender and capture by ID | An internal note, tag, time entry, escalation, and a tour of prepared answers |
 | 14 · `attributes` | `PLC-BASE` (Standard PLC), which this chapter can find by code or create via Assist | Seven company-specific `product`-scope attribute definitions (`relay_count`, `fet_count`, `digital_inputs`, `analog_4_20ma_inputs`, `rs485_ports`, `i2c_bus`, `licensed_outputs_tier`) and their typed values on `PLC-BASE` |
+| 15 · `delivering` | The order of chapter 12, found by customer reference `TUT-PO-1` and fully produced | A stock reservation, a shipped delivery, the rebate turnover setting of `CONV-BELT-1M`, and a posted customer invoice |
+| 16 · `books` | A posted customer invoice to Brightwheel | The generic chart of accounts, journals and account mappings, automatic posting, and entries for the earlier documents |
+| 17 · `bank` | The Brightwheel invoice posted to the ledger (it has a payment state) | The company's bank account, a simulated CAMT.053 statement, and the invoice paid by its confirmed match |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path
@@ -45,6 +48,10 @@ Keep the full-story Playwright walkthrough to exercise module handoffs. Give the
 Sales and Helpdesk paths separate fresh-start tests. Fixture setup can create starting
 records. The learner's actions should go through the UI, with outcomes checked from
 the saved record or API.
+
+The walkthrough is two tests, because one test has a 20-minute limit. The first plays
+chapters 0–14 and saves the state of the browser. The second goes on from there, on the
+same database, with chapters 15 and later. It is skipped when the first did not finish.
 
 On the baseline at `2a3deb9`, all 97 focused Flutter tutorial tests passed, including
 the required localization keys in all five languages. The full Playwright walkthrough

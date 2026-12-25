@@ -11,6 +11,7 @@ import '../../shared/actions.dart';
 import '../../shared/csv_transfer.dart';
 import '../../shared/format.dart' as fmt;
 import '../field/offline/kv_store.dart';
+import '../tutorial/targets.dart';
 import 'bank_accounts_dialog.dart';
 import 'bank_match_dialog.dart';
 
@@ -118,15 +119,18 @@ class _BankPageState extends ConsumerState<BankPage> {
                 label: Text(l.accBankImport),
                 onPressed: _busy || noAccount ? null : _import,
               ),
-            OutlinedButton(
-              key: const ValueKey('acc-bank-accounts'),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => BankAccountsDialog(
-                  readOnly: !permissions.contains('accounting.admin'),
+            TutorialTarget(
+              id: 'acc-bank-accounts',
+              child: OutlinedButton(
+                key: const ValueKey('acc-bank-accounts'),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => BankAccountsDialog(
+                    readOnly: !permissions.contains('accounting.admin'),
+                  ),
                 ),
+                child: Text(l.accBankAccounts),
               ),
-              child: Text(l.accBankAccounts),
             ),
           ],
         ),
@@ -140,25 +144,28 @@ class _BankPageState extends ConsumerState<BankPage> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(l.accBankNone),
                 ),
-              for (final s in list)
-                ListTile(
-                  key: ValueKey('acc-bank-statement-${s.id}'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_statementTitle(s)),
-                  subtitle: Text(
-                    [
-                      _statementBalance(l, s),
-                      if (s.gap) l.accBankGap,
-                      if (s.duplicateLines > 0)
-                        l.accBankDuplicates(s.duplicateLines),
-                    ].join(' · '),
+              for (final (i, s) in list.indexed)
+                TutorialTarget(
+                  id: i == 0 ? 'acc-bank-statement' : 'acc-bank-statement-$i',
+                  child: ListTile(
+                    key: ValueKey('acc-bank-statement-${s.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_statementTitle(s)),
+                    subtitle: Text(
+                      [
+                        _statementBalance(l, s),
+                        if (s.gap) l.accBankGap,
+                        if (s.duplicateLines > 0)
+                          l.accBankDuplicates(s.duplicateLines),
+                      ].join(' · '),
+                    ),
+                    trailing: Text(
+                      s.openLines == 0
+                          ? l.accBankDone
+                          : l.accBankToDo(s.openLines, s.lines),
+                    ),
+                    onTap: () => setState(() => _open = s.id),
                   ),
-                  trailing: Text(
-                    s.openLines == 0
-                        ? l.accBankDone
-                        : l.accBankToDo(s.openLines, s.lines),
-                  ),
-                  onTap: () => setState(() => _open = s.id),
                 ),
             ],
           ),
@@ -329,35 +336,38 @@ class _StatementViewState extends ConsumerState<_StatementView> {
               onPressed: widget.onBack,
             ),
             if (canPost && certain > 0)
-              FilledButton(
-                key: const ValueKey('acc-bank-confirm-all'),
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        () => ref
-                            .read(apiProvider)
-                            .accounting
-                            .confirmBankStatement(
-                              id: widget.id,
-                              // What is on the screen, and nothing that became certain since.
-                              body: ConfirmBankStatement(
-                                lines: [
-                                  for (final x in lines)
-                                    if (x.proposal?.confidence == 'certain')
-                                      ConfirmedLine(
-                                        id: x.id,
-                                        lineIds: [
-                                          for (final p in x.proposal!.parts)
-                                            ...p.lineIds,
-                                        ],
-                                        paymentRunId:
-                                            x.proposal!.paymentRun?.id,
-                                      ),
-                                ],
+              TutorialTarget(
+                id: 'acc-bank-confirm-all',
+                child: FilledButton(
+                  key: const ValueKey('acc-bank-confirm-all'),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                          () => ref
+                              .read(apiProvider)
+                              .accounting
+                              .confirmBankStatement(
+                                id: widget.id,
+                                // What is on the screen, and nothing that became certain since.
+                                body: ConfirmBankStatement(
+                                  lines: [
+                                    for (final x in lines)
+                                      if (x.proposal?.confidence == 'certain')
+                                        ConfirmedLine(
+                                          id: x.id,
+                                          lineIds: [
+                                            for (final p in x.proposal!.parts)
+                                              ...p.lineIds,
+                                          ],
+                                          paymentRunId:
+                                              x.proposal!.paymentRun?.id,
+                                        ),
+                                  ],
+                                ),
                               ),
-                            ),
-                      ),
-                child: Text(l.accBankConfirmCertain(certain)),
+                        ),
+                  child: Text(l.accBankConfirmCertain(certain)),
+                ),
               ),
             if (canPost && d != null && untouched)
               TextButton(

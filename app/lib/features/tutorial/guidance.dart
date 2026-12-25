@@ -42,8 +42,14 @@ String? tutorialMenuPath(
           'rs485Ports' ||
           'i2cBus' ||
           'licensedOutputs',
-    ) => l.adminAttributes,
+    ) =>
+      l.adminAttributes,
     ('attributes', 'suitabilityTab' || 'fillProperties') => l.suitabilityTab,
+    ('delivering', 'draft' || 'post') ||
+    ('bank', 'paid') => l.cbCustomerInvoices,
+    ('books', 'setup' || 'automatic' || 'earlier') => l.accPosting,
+    ('books', 'entry') => l.accEntries,
+    ('bank', 'account' || 'statement' || 'confirm') => l.accBank,
     _ => null,
   };
   return [...module, ?tab].join(' › ');
@@ -62,7 +68,10 @@ List<String> tutorialManualActions(
     l.save,
   ],
   ('conveyors', 'motor1p' || 'motor' || 'vfd' || 'conveyor') ||
-  ('plc', 'base' || 'lic30' || 'lic50' || 'lic100' || 'expansion' || 'master') ||
+  (
+    'plc',
+    'base' || 'lic30' || 'lic50' || 'lic100' || 'expansion' || 'master',
+  ) ||
   ('displays', 'display' || 'swipe' || 'temp') ||
   ('sensors', 'ir' || 'analog' || 'pusher' || 'labeler') => [
     l.newProduct,
@@ -137,11 +146,12 @@ List<String> tutorialManualActions(
         'rs485Ports' ||
         'i2cBus' ||
         'licensedOutputs',
-  ) => [
-    l.newAttrDef,
-    [l.attrKey, l.attrLabel, l.type, l.attrScope].join(', '),
-    l.save,
-  ],
+  ) =>
+    [
+      l.newAttrDef,
+      [l.attrKey, l.attrLabel, l.type, l.attrScope].join(', '),
+      l.save,
+    ],
   ('attributes', 'fillProperties') => [l.suitabilityTab, l.save],
   _ => const [],
 };

@@ -1,0 +1,7 @@
+hook | You bought, built, shipped and invoiced. In part sixteen, all of that goes into the books, in euros.
+setup | Under Accounting, Posting, press Set up accounting. You get a chart of accounts, the journals, and the right account for every kind of transaction. In your own company, let your accountant check them first.
+automatic | Switch on Automatic posting. From now on, an invoice or a delivery makes its own entry.
+earlier | The documents of the earlier chapters are not in the books yet. Press Post them. You first see what will be posted. Then post them, each on its own date.
+entries | And there they are, under Entries: the goods receipts, the supplier invoice, the delivery, and your sale.
+read | Open the sale. Debit says that Brightwheel owes you the money. Credit says that you earned it. The two sides are always equal.
+close | Set up once, and the books keep themselves up to date, while everybody else does their own work.
