@@ -17049,4 +17049,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => 'Sin asientos de cierre';
+
+  @override
+  String get analyticChoose => 'Elegir';
+
+  @override
+  String purchBudgetOver(String name, String amount) {
+    return '$name supera su presupuesto en $amount';
+  }
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) {
+    return 'Presupuesto $budget, ya contabilizado y pedido $used, este pedido $order';
+  }
+
+  @override
+  String purchBudgetCheckFailed(String error) {
+    return 'No se pudo comprobar el presupuesto: $error';
+  }
+
+  @override
+  String get purchBudgetConfirm => '¿Aprobar este pedido de todos modos?';
+
+  @override
+  String get accReportOrderBudget => 'Presupuesto con pedidos';
+
+  @override
+  String get accOrderBudgetReceived => 'Recibido';
+
+  @override
+  String get accOrderBudgetOpen => 'Pendiente de recibir';
+
+  @override
+  String get accOrderBudgetAvailable => 'Disponible';
+
+  @override
+  String get accOrderBudgetHint =>
+      'Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales.';
+
+  @override
+  String get accOrderBudgetEmpty =>
+      'Nada previsto, contabilizado ni pedido en este año.';
 }

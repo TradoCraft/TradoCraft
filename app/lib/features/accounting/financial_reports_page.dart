@@ -116,6 +116,20 @@ final _budgetReportProvider = FutureProvider.autoDispose
           ),
     );
 
+typedef _OrderBudgetQuery = ({String dimension, String? year, String? budget});
+
+final _orderBudgetProvider = FutureProvider.autoDispose
+    .family<OrderBudgetReport, _OrderBudgetQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .purchasing
+          .orderBudgetReport(
+            dimensionId: q.dimension,
+            fiscalYearId: q.year,
+            budgetId: q.budget,
+          ),
+    );
+
 /// An amount of a table: nothing for zero, so that the rest stands out.
 String _amount(String v) =>
     (Decimal.tryParse(v) ?? Decimal.zero) == Decimal.zero ? '' : fmt.number(v);
@@ -148,6 +162,9 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   /// The budget compared with; none is the one of the year that was approved last.
   String? _budget;
+
+  /// The dimension of the budget with orders; none is the project.
+  String? _orderDimension;
   bool _accounts = true;
   bool _busy = false;
 
@@ -156,6 +173,16 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   /// Whether the report can be of analytic values.
   bool get _perAnalytic => const {'profit_loss', 'budget'}.contains(_report);
+
+  /// Budget, expenses and purchase orders of a whole year, which is only on the screen.
+  bool get _orders => _report == 'order_budget';
+
+  String? _dimension(List<AnalyticDimension> dimensions) =>
+      _orderDimension ??
+      (dimensions.where((d) => d.code == 'project').firstOrNull ??
+              dimensions.firstOrNull)
+          ?.id;
+
   bool get _fileOnly =>
       const {'general_ledger', 'journals', 'fixed_assets'}.contains(_report);
 
@@ -252,10 +279,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
         if (x.kind == _report) x,
     ];
     final generic = layouts.every((x) => x.id == null);
-    final dimensions = ref.watch(_dimensionsProvider).value ?? const [];
+    final dimensions =
+        ref.watch(_dimensionsProvider).value ?? const <AnalyticDimension>[];
     final analytics = ref.watch(_analyticsProvider).value ?? const [];
     final budgets = [
-      if (_report == 'budget')
+      if (_report == 'budget' || _orders)
         for (final b in ref.watch(_budgetsProvider).value ?? const <Budget>[])
           if (b.fiscalYearId == year?.id) b,
     ];
@@ -280,32 +308,42 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
           }),
           width: 140,
         ),
-        _choice<int?>(
-          'acc-report-from',
-          l.accReportFrom,
-          _from,
-          [
-            (null, l.accReportFirst),
-            for (final p in periods) (p.number, month(p)),
-          ],
-          (v) => setState(() {
-            _from = v;
-            if (v != null && _to != null && _to! < v) _to = v;
-          }),
-        ),
-        _choice<int?>(
-          'acc-report-to',
-          l.accReportTo,
-          _to,
-          [
-            (null, l.accReportLast),
-            for (final p in periods) (p.number, month(p)),
-          ],
-          (v) => setState(() {
-            _to = v;
-            if (v != null && _from != null && _from! > v) _from = v;
-          }),
-        ),
+        if (!_orders) ...[
+          _choice<int?>(
+            'acc-report-from',
+            l.accReportFrom,
+            _from,
+            [
+              (null, l.accReportFirst),
+              for (final p in periods) (p.number, month(p)),
+            ],
+            (v) => setState(() {
+              _from = v;
+              if (v != null && _to != null && _to! < v) _to = v;
+            }),
+          ),
+          _choice<int?>(
+            'acc-report-to',
+            l.accReportTo,
+            _to,
+            [
+              (null, l.accReportLast),
+              for (final p in periods) (p.number, month(p)),
+            ],
+            (v) => setState(() {
+              _to = v;
+              if (v != null && _from != null && _from! > v) _from = v;
+            }),
+          ),
+        ],
+        if (_orders && dimensions.isNotEmpty)
+          _choice<String?>(
+            'acc-report-dimension',
+            l.accReportAnalytic,
+            _dimension(dimensions),
+            [for (final d in dimensions) (d.id, d.name)],
+            (v) => setState(() => _orderDimension = v),
+          ),
         if (_statement && _query.dimension == null)
           _choice<String?>('acc-report-compare', l.accReportCompare, _compare, [
             (null, l.accReportNoCompare),
@@ -313,7 +351,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
             ('previous_period', l.accReportPreviousPeriod),
             ('periods', l.accReportPerPeriod),
           ], (v) => setState(() => _compare = v)),
-        if (_report == 'budget')
+        if (_report == 'budget' || _orders)
           _choice<String?>('acc-report-budget', l.accBudget, _budget, [
             (null, l.accReportLatestBudget),
             for (final b in budgets)
@@ -373,6 +411,22 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
   Widget _body(AppLocalizations l) {
     final q = _query;
     if (_fileOnly) return Text(l.accReportFileOnly);
+    if (_orders) {
+      return _wait(
+        ref.watch(_dimensionsProvider).whenData((all) {
+          final dimension = _dimension(all);
+          if (dimension == null) return Text(l.accOrderBudgetEmpty);
+          final report = _orderBudgetProvider((
+            dimension: dimension,
+            year: _year,
+            budget: _budget,
+          ));
+          return _wait(
+            ref.watch(report).whenData((r) => _OrderBudgetTable(report: r)),
+          );
+        }),
+      );
+    }
     return _wait(switch (_report) {
       'vat' =>
         ref.watch(_vatProvider(q)).whenData((v) => _VatTable(query: q, vat: v)),
@@ -411,6 +465,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       ('journals', l.accJournals),
       ('fixed_assets', l.accReportFixedAssets),
       ('budget', l.accReportBudget),
+      if (can(ref, 'purchasing.read')) ('order_budget', l.accReportOrderBudget),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -436,9 +491,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
           runSpacing: 8,
           children: [
             for (final (format, name) in [
-              ('pdf', 'PDF'),
-              ('xlsx', 'Excel'),
-              ('csv', 'CSV'),
+              if (!_orders) ...[
+                ('pdf', 'PDF'),
+                ('xlsx', 'Excel'),
+                ('csv', 'CSV'),
+              ],
             ])
               OutlinedButton.icon(
                 key: ValueKey('acc-report-file-$format'),
@@ -781,6 +838,67 @@ class _BudgetTable extends StatelessWidget {
             ...totals('total', report.totals),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// What is left of the budget per project or other value, after what was booked and ordered.
+class _OrderBudgetTable extends StatelessWidget {
+  const _OrderBudgetTable({required this.report});
+
+  final OrderBudgetReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final error = TextStyle(color: Theme.of(context).colorScheme.error);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${report.budgetName} (${budgetStatusLabel(l, report.budgetStatus)})',
+          key: const ValueKey('acc-budget-report-name'),
+        ),
+        const SizedBox(height: 4),
+        Text(l.accOrderBudgetHint),
+        const SizedBox(height: 8),
+        if (report.rows.isEmpty)
+          Text(l.accOrderBudgetEmpty)
+        else
+          _Table(
+            key: const ValueKey('acc-report-table'),
+            columns: [
+              DataColumn(
+                label: Text('${report.dimensionName} (${report.currency})'),
+              ),
+              for (final h in [
+                l.accBudget,
+                l.accBudgetActual,
+                l.accOrderBudgetReceived,
+                l.accOrderBudgetOpen,
+                l.accOrderBudgetAvailable,
+              ])
+                DataColumn(label: Text(h), numeric: true),
+            ],
+            rows: [
+              for (final r in report.rows)
+                DataRow(
+                  key: ValueKey('acc-order-budget-${r.analyticAccountId}'),
+                  cells: [
+                    DataCell(Text(r.name)),
+                    for (final v in [r.budget, r.actual, r.received, r.open])
+                      DataCell(Text(_amount(v))),
+                    DataCell(
+                      Text(
+                        fmt.number(r.available),
+                        style: r.available.startsWith('-') ? error : null,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }

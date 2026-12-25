@@ -17071,4 +17071,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => 'Sans écritures de clôture';
+
+  @override
+  String get analyticChoose => 'Choisir';
+
+  @override
+  String purchBudgetOver(String name, String amount) {
+    return '$name dépasse son budget de $amount';
+  }
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) {
+    return 'Budget $budget, déjà comptabilisé et commandé $used, cette commande $order';
+  }
+
+  @override
+  String purchBudgetCheckFailed(String error) {
+    return 'Le budget n’a pas pu être vérifié : $error';
+  }
+
+  @override
+  String get purchBudgetConfirm => 'Approuver quand même cette commande ?';
+
+  @override
+  String get accReportOrderBudget => 'Budget avec commandes';
+
+  @override
+  String get accOrderBudgetReceived => 'Reçu';
+
+  @override
+  String get accOrderBudgetOpen => 'Reste à recevoir';
+
+  @override
+  String get accOrderBudgetAvailable => 'Disponible';
+
+  @override
+  String get accOrderBudgetHint =>
+      'Charges de toute l’année, avec les commandes de cette année à leurs prix hors TVA. Les marchandises reçues sont en stock, pas dans les charges réelles.';
+
+  @override
+  String get accOrderBudgetEmpty =>
+      'Rien de prévu, comptabilisé ou commandé cette année.';
 }

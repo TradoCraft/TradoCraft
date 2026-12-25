@@ -1,6 +1,7 @@
 //! Purchasing: suppliers, price lists, purchase orders, and goods receipts (ADR 0031).
 
 pub mod catalogue_import;
+pub mod commitments;
 pub mod ledger;
 pub mod orders;
 pub mod receipts;

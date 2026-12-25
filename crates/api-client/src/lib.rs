@@ -220,7 +220,7 @@ pub use sales::{
 };
 pub use setup::{AdminSummary, BootstrapRequest, BootstrapResult, ProvisionSpec, SetupStatus};
 pub use suppliers::{
-    CreateSupplierRequest, GoodsReceiptDetail, GoodsReceiptLine, GoodsReceiptSummary,
+    AnalyticTag, CreateSupplierRequest, GoodsReceiptDetail, GoodsReceiptLine, GoodsReceiptSummary,
     ListPurchaseOrdersParams, ListSuppliersParams, NewPoLineInput, NewPurchaseOrderInput,
     PurchaseOrderDetail, PurchaseOrderLine, PurchaseOrderSummary, ReceiveGoodsInput,
     ReceiveGoodsLineInput, SetSupplierProductInput, Supplier, SupplierClosure,

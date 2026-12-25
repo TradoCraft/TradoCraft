@@ -413,6 +413,7 @@ async fn convert_proposal(
                     unit_price,
                     vat_rate: None,
                 }],
+                analytics: vec![],
             },
         )
         .await?;

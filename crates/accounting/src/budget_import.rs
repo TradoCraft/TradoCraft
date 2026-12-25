@@ -11,7 +11,7 @@ use tradocraft_core::import::{
     self, AuditEvent, CellValue, Cells, Column, ColumnKind, ExportTable, ImportEntity, Importable,
     Row, Table,
 };
-use tradocraft_core::{AppResult, CurrentUser, Permission};
+use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use uuid::Uuid;
 
 use crate::budgets::{
@@ -196,6 +196,24 @@ async fn dimension_codes(
             .into_iter()
             .collect(),
     )
+}
+
+/// Locks the budget and checks that it is still a draft: one that was renamed or made while the file
+/// was read is not among those locked at the start, and can have been approved since.
+async fn still_draft(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM accounting.budgets WHERE company_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_optional(conn)
+    .await?;
+    match status.as_deref() {
+        Some("draft") => Ok(()),
+        _ => Err(AppError::Conflict(
+            "a budget of the file was approved or deleted meanwhile: run the import again".into(),
+        )),
+    }
 }
 
 /// Budget lines, keyed by fiscal year, budget, account and analytic accounts.
@@ -452,6 +470,7 @@ impl Importable for BudgetLines {
         id: Uuid,
         change: &BudgetLineChange,
     ) -> AppResult<()> {
+        still_draft(&mut *conn, user.company_id, change.budget_id).await?;
         insert_line(
             &mut *conn,
             user.company_id,
@@ -478,6 +497,7 @@ impl Importable for BudgetLines {
         id: Uuid,
         change: &BudgetLineChange,
     ) -> AppResult<()> {
+        still_draft(&mut *conn, user.company_id, change.budget_id).await?;
         sqlx::query(
             "UPDATE accounting.budget_lines SET notes = $3, updated_at = now()
               WHERE company_id = $1 AND id = $2",

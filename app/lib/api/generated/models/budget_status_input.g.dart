@@ -7,7 +7,7 @@ part of 'budget_status_input.dart';
 // **************************************************************************
 
 BudgetStatusInput _$BudgetStatusInputFromJson(Map<String, dynamic> json) =>
-    BudgetStatusInput(version: (json['version'] as num?)?.toInt());
+    BudgetStatusInput(version: (json['version'] as num).toInt());
 
 Map<String, dynamic> _$BudgetStatusInputToJson(BudgetStatusInput instance) =>
-    <String, dynamic>{'version': ?instance.version};
+    <String, dynamic>{'version': instance.version};

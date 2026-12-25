@@ -927,6 +927,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(get_zone_markups, put_zone_markups))
         .routes(routes!(get_zone_price_proposal, apply_zone_price_proposal))
         .routes(routes!(list_orders, create_order))
+        .routes(routes!(crate::commitments::order_budget_report))
+        .routes(routes!(crate::commitments::order_budget_check))
         .routes(routes!(get_order, update_order))
         .routes(routes!(approve_order))
         .routes(routes!(send_order))

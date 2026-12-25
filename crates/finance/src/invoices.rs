@@ -10,6 +10,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, QueryBuilder};
 use std::collections::HashMap;
+use tradocraft_accounting::tags::{check_tags, describe_tags, tag_ids, AnalyticTag};
 use tradocraft_core::{audit, new_id, numbering, today, AppError, AppResult, CurrentUser};
 use tradocraft_inventory::costing;
 use tradocraft_purchasing::orders::PurchaseOrderDetail;
@@ -148,6 +149,9 @@ pub struct InvoiceLine {
     /// Net plus VAT.
     #[schema(value_type = String)]
     pub line_gross: Decimal,
+    /// The cost centre, project and other analytic accounts it is booked on, by dimension.
+    #[sqlx(skip)]
+    pub analytics: Vec<AnalyticTag>,
 }
 
 /// An invoice with its lines and the live match report.
@@ -190,6 +194,9 @@ pub struct InvoiceLineInput {
     /// domestic suppliers and 0 for foreign suppliers).
     #[schema(value_type = Option<String>)]
     pub vat_rate: Option<Decimal>,
+    /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase
+    /// order.
+    pub analytics: Option<Vec<Uuid>>,
 }
 
 /// Payload to register a draft invoice.
@@ -353,6 +360,7 @@ struct ValidLine {
     vat_rate: Decimal,
     net: Decimal,
     vat: Decimal,
+    analytics: Vec<AnalyticTag>,
 }
 
 /// Validates line input against the purchase order (if any), resolves default VAT rates, and computes the line amounts.
@@ -363,6 +371,7 @@ async fn validate_lines(
     invoice_date: NaiveDate,
     inputs: Vec<InvoiceLineInput>,
     po: Option<&PurchaseOrderDetail>,
+    kept: &[Uuid],
 ) -> AppResult<Vec<ValidLine>> {
     if inputs.is_empty() {
         return Err(AppError::Validation(
@@ -375,7 +384,7 @@ async fn validate_lines(
         .eq_ignore_ascii_case(&company.country_code);
     let default_standard = if domestic {
         tradocraft_core::vat_rates::resolve_vat_rate(
-            conn,
+            &mut *conn,
             &tradocraft_core::vat_rates::VatResolutionContext {
                 country_code: &company.country_code,
                 category: "standard",
@@ -391,6 +400,8 @@ async fn validate_lines(
         Decimal::ZERO
     };
 
+    let of_order = po.map(|p| tag_ids(&p.analytics)).unwrap_or_default();
+    let kept: Vec<Uuid> = kept.iter().chain(&of_order).copied().collect();
     let mut out = Vec::new();
     for (idx, l) in inputs.into_iter().enumerate() {
         let n = idx + 1;
@@ -442,6 +453,13 @@ async fn validate_lines(
         if net.checked_add(vat).is_none_or(|gross| gross > MAX_AMOUNT) {
             return Err(overflow());
         }
+        let ids = l.analytics.as_ref().unwrap_or(&of_order);
+        let analytics = check_tags(&mut *conn, company_id, ids, &kept)
+            .await
+            .map_err(|e| match e {
+                AppError::Validation(m) => bad(&m),
+                other => other,
+            })?;
         out.push(ValidLine {
             po_line_id: l.purchase_order_line_id,
             credited_line_id: None,
@@ -452,6 +470,7 @@ async fn validate_lines(
             vat_rate,
             net,
             vat,
+            analytics,
         });
     }
     Ok(out)
@@ -460,18 +479,20 @@ async fn validate_lines(
 /// Stores the validated lines and returns the net and VAT totals.
 async fn insert_lines(
     conn: &mut PgConnection,
+    company_id: Uuid,
     invoice_id: Uuid,
     lines: &[ValidLine],
 ) -> AppResult<(Decimal, Decimal)> {
     let (mut net, mut vat) = (Decimal::ZERO, Decimal::ZERO);
     for (i, l) in lines.iter().enumerate() {
+        let line_id = new_id();
         sqlx::query(
             "INSERT INTO finance.supplier_invoice_lines
                 (id, invoice_id, line_number, purchase_order_line_id, product_id, description,
                  quantity, unit_price, vat_rate, line_net, line_vat, line_gross, credited_line_id)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
         )
-        .bind(new_id())
+        .bind(line_id)
         .bind(invoice_id)
         .bind(i as i32 + 1)
         .bind(l.po_line_id)
@@ -486,6 +507,19 @@ async fn insert_lines(
         .bind(l.credited_line_id)
         .execute(&mut *conn)
         .await?;
+        for t in &l.analytics {
+            sqlx::query(
+                "INSERT INTO finance.supplier_invoice_line_analytics
+                    (company_id, line_id, dimension_id, analytic_account_id)
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(company_id)
+            .bind(line_id)
+            .bind(t.dimension_id)
+            .bind(t.analytic_account_id)
+            .execute(&mut *conn)
+            .await?;
+        }
         net += l.net;
         vat += l.vat;
         if net + vat > MAX_AMOUNT {
@@ -747,15 +781,36 @@ pub(crate) async fn load_lines(
     conn: &mut PgConnection,
     invoice_id: Uuid,
 ) -> AppResult<Vec<InvoiceLine>> {
-    sqlx::query_as::<_, InvoiceLine>(
+    let mut lines = sqlx::query_as::<_, InvoiceLine>(
         "SELECT id, invoice_id, line_number, purchase_order_line_id, credited_line_id, product_id,
                 description, quantity, unit_price, vat_rate, line_net, line_vat, line_gross
          FROM finance.supplier_invoice_lines WHERE invoice_id = $1 ORDER BY line_number",
     )
     .bind(invoice_id)
-    .fetch_all(conn)
-    .await
-    .map_err(Into::into)
+    .fetch_all(&mut *conn)
+    .await?;
+    let tags: Vec<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT a.company_id, a.line_id, a.analytic_account_id
+           FROM finance.supplier_invoice_line_analytics a
+           JOIN finance.supplier_invoice_lines l ON l.id = a.line_id
+          WHERE l.invoice_id = $1",
+    )
+    .bind(invoice_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let Some(company_id) = tags.first().map(|t| t.0) else {
+        return Ok(lines);
+    };
+    let ids: Vec<Uuid> = tags.iter().map(|t| t.2).collect();
+    let known = describe_tags(conn, company_id, &ids).await?;
+    for line in &mut lines {
+        let of_line = |k: &&AnalyticTag| {
+            tags.iter()
+                .any(|t| t.1 == line.id && t.2 == k.analytic_account_id)
+        };
+        line.analytics = known.iter().filter(of_line).cloned().collect();
+    }
+    Ok(lines)
 }
 
 /// Loads an invoice with its lines and the live match report.
@@ -887,6 +942,7 @@ async fn prefill(
                 quantity: open,
                 unit_price: l.unit_price,
                 vat_rate: Some(l.vat_rate),
+                analytics: None,
             })
         })
         .collect())
@@ -984,6 +1040,7 @@ pub async fn create(
         input.invoice_date,
         lines,
         po.as_ref(),
+        &[],
     )
     .await?;
     let due_date = input
@@ -1015,7 +1072,7 @@ pub async fn create(
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
-    let (net, vat) = insert_lines(conn, id, &valid).await?;
+    let (net, vat) = insert_lines(conn, user.company_id, id, &valid).await?;
     set_totals(conn, id, net, vat).await?;
     audit::record(
         conn,
@@ -1123,6 +1180,7 @@ pub async fn create_credit_note(
             vat_rate: line.vat_rate,
             net,
             vat,
+            analytics: line.analytics.clone(),
         });
     }
     let id = new_id();
@@ -1149,7 +1207,7 @@ pub async fn create_credit_note(
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
-    let (net, vat) = insert_lines(conn, id, &valid).await?;
+    let (net, vat) = insert_lines(conn, user.company_id, id, &valid).await?;
     set_totals(conn, id, net, vat).await?;
     audit::record(
         conn,
@@ -1263,6 +1321,11 @@ pub async fn update(
             None => None,
         };
         let supplier = suppliers::load(conn, user.company_id, inv.supplier_id).await?;
+        let kept: Vec<Uuid> = load_lines(conn, id)
+            .await?
+            .iter()
+            .flat_map(|l| tag_ids(&l.analytics))
+            .collect();
         let invoice_date = input.invoice_date.unwrap_or(inv.invoice_date);
         let valid = validate_lines(
             conn,
@@ -1271,13 +1334,14 @@ pub async fn update(
             invoice_date,
             lines,
             po.as_ref(),
+            &kept,
         )
         .await?;
         sqlx::query("DELETE FROM finance.supplier_invoice_lines WHERE invoice_id = $1")
             .bind(id)
             .execute(&mut *conn)
             .await?;
-        let (net, vat) = insert_lines(conn, id, &valid).await?;
+        let (net, vat) = insert_lines(conn, user.company_id, id, &valid).await?;
         set_totals(conn, id, net, vat).await?;
     }
     audit::record(

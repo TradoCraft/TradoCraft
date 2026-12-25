@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'analytic_tag.dart';
 import 'purchase_order_line.dart';
 
 part 'purchase_order_detail.g.dart';
@@ -27,6 +28,7 @@ class PurchaseOrderDetail {
     required this.taxTotal,
     required this.total,
     required this.updatedAt,
+    required this.analytics,
     required this.lines,
     this.approvedByUserId,
     this.expectedDeliveryDate,
@@ -63,6 +65,9 @@ class PurchaseOrderDetail {
   final String total;
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
+
+  /// The cost centre, project and other analytic accounts it is for, by dimension.
+  final List<AnalyticTag> analytics;
   final List<PurchaseOrderLine> lines;
 
   Map<String, Object?> toJson() => _$PurchaseOrderDetailToJson(this);

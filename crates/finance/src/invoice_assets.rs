@@ -155,7 +155,7 @@ async fn create(
             prior_until: None,
             // Already on the asset account when the purchases are mapped to it.
             from_account_id: Some(from_account_id).filter(|a| *a != category.asset_account_id),
-            analytics: vec![],
+            analytics: tradocraft_accounting::tags::tag_ids(&line.analytics),
             version: None,
         };
         let source = AssetSource {

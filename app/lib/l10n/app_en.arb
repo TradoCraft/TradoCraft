@@ -8580,5 +8580,46 @@
   "accLedgerAnalyticOnly": "Only the chosen analytic value",
   "accLedgerWithoutOnly": "Only without an analytic value",
   "impEntityBudgetLines": "Budget lines",
-  "accLedgerNoClosing": "Without closing entries"
+  "accLedgerNoClosing": "Without closing entries",
+  "analyticChoose": "Choose",
+  "purchBudgetOver": "{name} goes {amount} over its budget",
+  "@purchBudgetOver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "purchBudgetDetail": "Budget {budget}, booked and ordered so far {used}, this order {order}",
+  "@purchBudgetDetail": {
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      },
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "purchBudgetCheckFailed": "The budget could not be checked: {error}",
+  "@purchBudgetCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchBudgetConfirm": "Approve this order anyway?",
+  "accReportOrderBudget": "Budget with orders",
+  "accOrderBudgetReceived": "Received",
+  "accOrderBudgetOpen": "Still to come",
+  "accOrderBudgetAvailable": "Available",
+  "accOrderBudgetHint": "Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses.",
+  "accOrderBudgetEmpty": "Nothing planned, booked or ordered in this year."
 }

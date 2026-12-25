@@ -222,6 +222,7 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
             currency: (!cur.is_empty()).then_some(cur),
             notes: Some(edit_notes.get_untracked().trim().to_string()),
             lines: Some(lines_built),
+            analytics: None,
         };
         busy.set(true);
         fb.clear();

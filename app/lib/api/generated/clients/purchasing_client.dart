@@ -12,6 +12,8 @@ import '../models/goods_receipt_summary.dart';
 import '../models/new_purchase_order_input.dart';
 import '../models/new_supplier_closure_input.dart';
 import '../models/new_supplier_input.dart';
+import '../models/order_budget_check.dart';
+import '../models/order_budget_report.dart';
 import '../models/price_set.dart';
 import '../models/price_set_input.dart';
 import '../models/purchase_order_detail.dart';
@@ -98,6 +100,20 @@ abstract class PurchasingClient {
     @Body() required NewPurchaseOrderInput body,
   });
 
+  /// Expense budget, expenses and purchase orders of a fiscal year per value of a dimension.
+  ///
+  /// [dimensionId] - A row per value of this dimension.
+  ///
+  /// [fiscalYearId] - Default: that of the budget, else the fiscal year that holds today.
+  ///
+  /// [budgetId] - Default: the budget of the fiscal year that was approved last.
+  @GET('/api/v1/purchase-orders/budget-report')
+  Future<OrderBudgetReport> orderBudgetReport({
+    @Query('dimension_id') required String dimensionId,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('budget_id') String? budgetId,
+  });
+
   /// [id] - Purchase Order ID
   @GET('/api/v1/purchase-orders/{id}')
   Future<PurchaseOrderDetail> getOrder({
@@ -114,6 +130,13 @@ abstract class PurchasingClient {
   /// [id] - Purchase Order ID
   @POST('/api/v1/purchase-orders/{id}/approve')
   Future<PurchaseOrderDetail> approveOrder({
+    @Path('id') required String id,
+  });
+
+  /// Whether a purchase order goes over what is left of the budgets of its cost centre, project or.
+  /// other analytic accounts. It is advice: an order over budget can be approved.
+  @GET('/api/v1/purchase-orders/{id}/budget-check')
+  Future<OrderBudgetCheck> orderBudgetCheck({
     @Path('id') required String id,
   });
 

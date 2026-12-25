@@ -6,11 +6,13 @@ import '../../app/api.dart';
 import '../../app/workspace.dart' show TabScope;
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
+import '../../shared/analytic_fields.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../finance/invoice_form.dart';
 import '../tutorial/controller.dart';
 import '../tutorial/targets.dart';
+import 'order_budget.dart';
 import 'po_form.dart';
 import 'po_lines.dart';
 import 'receive_dialog.dart';
@@ -46,6 +48,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   Map<String, SupplierProduct> _prices = {};
   DateTime? _expected;
   final _notes = TextEditingController();
+  ChosenAnalytics _analytics = const {};
+
+  // What the draft on the screen does to the budgets of its cost centre and project.
+  OrderBudgetCheck? _budget;
+  String? _budgetError;
 
   PurchasingClient get _api => ref.read(apiProvider).purchasing;
 
@@ -143,7 +150,50 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
 
   void _applyLoaded(PurchaseOrderDetail po) {
     TabScope.reportTitle(context, po.number);
-    setState(() => _po = po);
+    setState(() {
+      _po = po;
+      _budget = null;
+      _budgetError = null;
+    });
+    if (po.status == 'draft' && po.analytics.isNotEmpty) _checkBudget(po);
+  }
+
+  Future<void> _checkBudget(PurchaseOrderDetail po) async {
+    OrderBudgetCheck? check;
+    String? error;
+    try {
+      check = await _api.orderBudgetCheck(id: po.id);
+    } catch (e) {
+      error = errorMessage(e);
+    }
+    // The order can have been changed meanwhile.
+    if (!mounted || !identical(_po, po)) return;
+    setState(() {
+      _budget = check;
+      _budgetError = error;
+    });
+  }
+
+  /// Approves the order; one that goes over a budget is asked about first. The budget is looked at
+  /// again, as others order too.
+  Future<void> _approve() async {
+    final po = _po!;
+    if (po.analytics.isNotEmpty) {
+      setState(() => _busy = true);
+      await _checkBudget(po);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final check = _budget;
+      if (check == null || overBudget(check).isNotEmpty) {
+        final ok = await confirmOverBudget(
+          context,
+          check: check,
+          error: _budgetError,
+        );
+        if (!ok || !mounted) return;
+      }
+    }
+    await _transition(() => _api.approveOrder(id: widget.id));
   }
 
   Future<void> _startEdit() async {
@@ -155,6 +205,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
       _lines = [for (final l in po.lines) PoLineDraft.fromLine(l)];
       _expected = po.expectedDeliveryDate;
       _notes.text = po.notes;
+      _analytics = chosenAnalytics(po.analytics);
     });
     try {
       final list = await _api.listSupplierProducts(id: po.supplierId);
@@ -199,6 +250,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           clearExpectedDeliveryDate: _expected == null ? true : null,
           notes: _notes.text.trim(),
           lines: lines,
+          analytics: [..._analytics.values],
         ),
       );
       if (!mounted) return;
@@ -271,9 +323,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           id: 'po-approve',
           child: FilledButton(
             key: const ValueKey('po-approve'),
-            onPressed: _busy
-                ? null
-                : () => _transition(() => _api.approveOrder(id: widget.id)),
+            onPressed: _busy ? null : _approve,
             child: Text(l.purchApprove),
           ),
         ),
@@ -382,9 +432,13 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             InfoItem(l.purchSubtotal, money(s.subtotal, currency: s.currency)),
             InfoItem(l.purchTax, money(s.taxTotal, currency: s.currency)),
             InfoItem(l.total, money(s.total, currency: s.currency)),
+            if (!editing)
+              for (final a in s.analytics)
+                InfoItem(a.dimensionName, '${a.code} ${a.name}'),
             if (!editing) InfoItem(l.notes, s.notes),
           ],
         ),
+        if (!editing) OrderBudgetWarning(check: _budget, error: _budgetError),
         if (editing) ...[
           PoDateField(
             label: l.purchExpectedDate,
@@ -402,6 +456,15 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
             decoration: InputDecoration(labelText: l.notes),
             maxLines: 2,
             onChanged: (_) => _dirty(),
+          ),
+          const SizedBox(height: 12),
+          AnalyticFields(
+            value: _analytics,
+            enabled: !_busy,
+            onChanged: (v) {
+              setState(() => _analytics = v);
+              _dirty();
+            },
           ),
         ],
         const Divider(height: 32),

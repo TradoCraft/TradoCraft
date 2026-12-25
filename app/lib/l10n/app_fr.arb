@@ -5502,5 +5502,16 @@
   "accLedgerAnalyticOnly": "Seulement la valeur analytique choisie",
   "accLedgerWithoutOnly": "Seulement sans valeur analytique",
   "impEntityBudgetLines": "Lignes de budget",
-  "accLedgerNoClosing": "Sans écritures de clôture"
+  "accLedgerNoClosing": "Sans écritures de clôture",
+  "analyticChoose": "Choisir",
+  "purchBudgetOver": "{name} dépasse son budget de {amount}",
+  "purchBudgetDetail": "Budget {budget}, déjà comptabilisé et commandé {used}, cette commande {order}",
+  "purchBudgetCheckFailed": "Le budget n’a pas pu être vérifié : {error}",
+  "purchBudgetConfirm": "Approuver quand même cette commande ?",
+  "accReportOrderBudget": "Budget avec commandes",
+  "accOrderBudgetReceived": "Reçu",
+  "accOrderBudgetOpen": "Reste à recevoir",
+  "accOrderBudgetAvailable": "Disponible",
+  "accOrderBudgetHint": "Charges de toute l’année, avec les commandes de cette année à leurs prix hors TVA. Les marchandises reçues sont en stock, pas dans les charges réelles.",
+  "accOrderBudgetEmpty": "Rien de prévu, comptabilisé ou commandé cette année."
 }

@@ -155,6 +155,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   filled in by hand, copied from another budget or imported (`budget_lines`), and no longer changes once
   approved. The new report **Budget against actual** compares it with what was booked, on the screen, as a PDF, Excel or
   CSV file or by e-mail. The ledger of an account can be limited to one analytic value.
+- Accounting: a **cost centre, project or other analytic account on purchase orders and supplier invoice
+  lines** (ADR 0147, second part of phase L5). Invoice lines take those of the order, and the expenses are
+  booked on them. A draft order that goes over the budget of its cost centre or project says so, and
+  approving it asks for a confirmation. The new report **Budget with orders** shows per value the budget, the
+  expenses, the goods received and still to come, and what is left. Approving a budget
+  (`POST /accounting/budgets/{id}/approve`) and taking it back to draft now need its `version`.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less

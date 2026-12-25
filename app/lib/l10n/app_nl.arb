@@ -5502,5 +5502,16 @@
   "accLedgerAnalyticOnly": "Alleen de gekozen analytische waarde",
   "accLedgerWithoutOnly": "Alleen zonder analytische waarde",
   "impEntityBudgetLines": "Budgetlijnen",
-  "accLedgerNoClosing": "Zonder afsluitboekingen"
+  "accLedgerNoClosing": "Zonder afsluitboekingen",
+  "analyticChoose": "Kiezen",
+  "purchBudgetOver": "{name} gaat {amount} over het budget",
+  "purchBudgetDetail": "Budget {budget}, al geboekt en besteld {used}, deze bestelling {order}",
+  "purchBudgetCheckFailed": "Het budget kon niet worden gecontroleerd: {error}",
+  "purchBudgetConfirm": "Deze bestelling toch goedkeuren?",
+  "accReportOrderBudget": "Budget met bestellingen",
+  "accOrderBudgetReceived": "Ontvangen",
+  "accOrderBudgetOpen": "Nog te ontvangen",
+  "accOrderBudgetAvailable": "Beschikbaar",
+  "accOrderBudgetHint": "Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten.",
+  "accOrderBudgetEmpty": "Niets gepland, geboekt of besteld in dit jaar."
 }

@@ -325,17 +325,23 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
           child: Text(l.finSubmitMatch),
         ),
       if (open && canApprove)
-        TutorialTarget(id: 'inv-approve', child: FilledButton(
-          key: const ValueKey('inv-approve'),
-          onPressed: _busy ? null : _approve,
-          child: Text(l.finApprove),
-        )),
+        TutorialTarget(
+          id: 'inv-approve',
+          child: FilledButton(
+            key: const ValueKey('inv-approve'),
+            onPressed: _busy ? null : _approve,
+            child: Text(l.finApprove),
+          ),
+        ),
       if ((open || st == 'approved') && canWrite)
-        TutorialTarget(id: 'inv-dispute', child: TextButton(
-          key: const ValueKey('inv-dispute'),
-          onPressed: _busy ? null : _dispute,
-          child: Text(l.finDispute),
-        )),
+        TutorialTarget(
+          id: 'inv-dispute',
+          child: TextButton(
+            key: const ValueKey('inv-dispute'),
+            onPressed: _busy ? null : _dispute,
+            child: Text(l.finDispute),
+          ),
+        ),
       if (st == 'approved' && !note && canWrite)
         OutlinedButton.icon(
           key: const ValueKey('inv-credit-note'),
@@ -433,7 +439,10 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
             if (s.overrideReason.isNotEmpty)
               InfoItem(l.finOverrideShown, s.overrideReason),
             if (s.amountDue != null)
-              InfoItem(l.finAmountDue, money(s.amountDue!, currency: s.currency)),
+              InfoItem(
+                l.finAmountDue,
+                money(s.amountDue!, currency: s.currency),
+              ),
           ],
         ),
         if (s.creditedInvoiceId != null)
@@ -547,46 +556,49 @@ class _MatchBanner extends StatelessWidget {
     final l = context.l10n;
     final ok = report.matched;
     final color = ok ? Colors.green : Colors.orange;
-    return TutorialTarget(id: 'inv-match-banner', child: Container(
-      key: const ValueKey('inv-match-banner'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            ok ? Icons.check_circle_outline : Icons.warning_amber_outlined,
-            color: color.shade800,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ok ? l.finMatches : l.finNotMatches,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: color.shade800,
-                  ),
-                ),
-                Text(
-                  l.finTolerances(
-                    number(report.quantityTolerancePct),
-                    number(report.priceTolerancePct),
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+    return TutorialTarget(
+      id: 'inv-match-banner',
+      child: Container(
+        key: const ValueKey('inv-match-banner'),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          border: Border.all(color: color.withValues(alpha: 0.5)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              ok ? Icons.check_circle_outline : Icons.warning_amber_outlined,
+              color: color.shade800,
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ok ? l.finMatches : l.finNotMatches,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: color.shade800,
+                    ),
+                  ),
+                  Text(
+                    l.finTolerances(
+                      number(report.quantityTolerancePct),
+                      number(report.priceTolerancePct),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
   }
 }
 
@@ -604,6 +616,7 @@ class _LinesTable extends StatelessWidget {
       for (final m in invoice.matchReport.lines) m.invoiceLineId: m,
     };
     final cur = invoice.currency;
+    final analytic = invoice.lines.any((x) => x.analytics.isNotEmpty);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -616,6 +629,7 @@ class _LinesTable extends StatelessWidget {
           DataColumn(label: Text(l.unitPrice), numeric: true),
           DataColumn(label: Text(l.vatPercent), numeric: true),
           DataColumn(label: Text(l.purchLineTotal), numeric: true),
+          if (analytic) DataColumn(label: Text(l.accReportAnalytic)),
           DataColumn(label: Text(l.finMatchColumn)),
           if (onAsset != null) const DataColumn(label: Text('')),
         ],
@@ -630,6 +644,14 @@ class _LinesTable extends StatelessWidget {
                 DataCell(Text(money(line.unitPrice, currency: cur))),
                 DataCell(Text(number(line.vatRate))),
                 DataCell(Text(money(line.lineNet, currency: cur))),
+                if (analytic)
+                  DataCell(
+                    Text(
+                      [for (final a in line.analytics) '${a.code} ${a.name}']
+                          .join('\n'),
+                      key: ValueKey('inv-line-analytics-${line.lineNumber}'),
+                    ),
+                  ),
                 DataCell(
                   _MatchCell(
                     n: line.lineNumber,

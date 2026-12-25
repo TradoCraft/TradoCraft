@@ -400,4 +400,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(http.queries.last['without_dimension_id'], 'd1');
   });
+
+  testWidgets('the budget with orders shows what is left per value', (
+    tester,
+  ) async {
+    Map<String, Object?> row(String id, String available) => {
+      'analytic_account_id': id,
+      'name': id.toUpperCase(),
+      'budget': '100.00',
+      'actual': '10.00',
+      'received': '20.00',
+      'open': '95.00',
+      'available': available,
+    };
+    const uri = 'GET /api/v1/purchase-orders/budget-report';
+    final http = FakeHttp({
+      ..._routes(perms: [..._all, 'purchasing.read']),
+      uri: (_) => {
+        'budget_id': 'b1',
+        'budget_name': 'First',
+        'budget_status': 'approved',
+        'fiscal_year_id': 'y1',
+        'from_date': '2027-01-01',
+        'to_date': '2027-03-31',
+        'currency': 'EUR',
+        'dimension_id': 'd1',
+        'dimension_name': 'Cost centre',
+        'rows': [row('c1', '-25.00'), row('c2', '70.00')],
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Financial reports'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('acc-report-order_budget'));
+    await tester.pumpAndSettle();
+    // There is no project dimension here, so it opens with the first one.
+    expect(http.queries[http.requests.lastIndexOf(uri)]['dimension_id'], 'd1');
+    expect(find.text('First (Approved)'), findsOneWidget);
+    expect(find.text('-25'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('-25')).style?.color, isNotNull);
+    expect(tester.widget<Text>(find.text('70')).style?.color, isNull);
+    // A whole year, only on the screen.
+    expect(_key('acc-report-from-null'), findsNothing);
+    expect(_key('acc-report-file-pdf'), findsNothing);
+  });
+
+  testWidgets('the budget with orders needs the right to purchasing', (
+    tester,
+  ) async {
+    await _app(tester, FakeHttp(_routes()), initial: '/accounting');
+    await tester.tap(find.text('Financial reports'));
+    await tester.pumpAndSettle();
+    expect(_key('acc-report-budget'), findsOneWidget);
+    expect(_key('acc-report-order_budget'), findsNothing);
+  });
 }

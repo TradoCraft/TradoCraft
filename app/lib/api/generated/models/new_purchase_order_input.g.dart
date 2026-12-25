@@ -13,6 +13,9 @@ NewPurchaseOrderInput _$NewPurchaseOrderInputFromJson(
       .map((e) => NewPoLineInput.fromJson(e as Map<String, dynamic>))
       .toList(),
   supplierId: json['supplier_id'] as String,
+  analytics: (json['analytics'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   currency: json['currency'] as String?,
   expectedDeliveryDate: json['expected_delivery_date'] == null
       ? null
@@ -26,6 +29,7 @@ NewPurchaseOrderInput _$NewPurchaseOrderInputFromJson(
 Map<String, dynamic> _$NewPurchaseOrderInputToJson(
   NewPurchaseOrderInput instance,
 ) => <String, dynamic>{
+  'analytics': ?instance.analytics,
   'currency': ?instance.currency,
   'expected_delivery_date': ?instance.expectedDeliveryDate?.toIso8601String(),
   'lines': instance.lines,

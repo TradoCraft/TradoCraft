@@ -28,6 +28,7 @@ pub mod revaluation;
 pub mod scheduled;
 pub mod setup;
 pub mod statements;
+pub mod tags;
 pub mod vat_report;
 
 use tradocraft_core::AppState;

@@ -14,6 +14,7 @@ class NewPurchaseOrderInput {
   const NewPurchaseOrderInput({
     required this.lines,
     required this.supplierId,
+    this.analytics,
     this.currency,
     this.expectedDeliveryDate,
     this.notes,
@@ -22,6 +23,9 @@ class NewPurchaseOrderInput {
   
   factory NewPurchaseOrderInput.fromJson(Map<String, Object?> json) => _$NewPurchaseOrderInputFromJson(json);
   
+  /// Analytic accounts, at most one per dimension: a cost centre, a project.
+  @JsonKey(includeIfNull: false)
+  final List<String>? analytics;
   @JsonKey(includeIfNull: false)
   final String? currency;
   @JsonKey(includeIfNull: false,name: 'expected_delivery_date')

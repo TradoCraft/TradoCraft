@@ -5502,5 +5502,16 @@
   "accLedgerAnalyticOnly": "Nur der gewählte analytische Wert",
   "accLedgerWithoutOnly": "Nur ohne analytischen Wert",
   "impEntityBudgetLines": "Budgetzeilen",
-  "accLedgerNoClosing": "Ohne Abschlussbuchungen"
+  "accLedgerNoClosing": "Ohne Abschlussbuchungen",
+  "analyticChoose": "Wählen",
+  "purchBudgetOver": "{name} überschreitet das Budget um {amount}",
+  "purchBudgetDetail": "Budget {budget}, bereits gebucht und bestellt {used}, diese Bestellung {order}",
+  "purchBudgetCheckFailed": "Das Budget konnte nicht geprüft werden: {error}",
+  "purchBudgetConfirm": "Diese Bestellung trotzdem genehmigen?",
+  "accReportOrderBudget": "Budget mit Bestellungen",
+  "accOrderBudgetReceived": "Erhalten",
+  "accOrderBudgetOpen": "Noch ausstehend",
+  "accOrderBudgetAvailable": "Verfügbar",
+  "accOrderBudgetHint": "Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand.",
+  "accOrderBudgetEmpty": "In diesem Jahr ist nichts geplant, gebucht oder bestellt."
 }

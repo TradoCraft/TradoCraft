@@ -4,12 +4,15 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'analytic_tag.dart';
+
 part 'invoice_line.g.dart';
 
 /// A supplier invoice line.
 @JsonSerializable()
 class InvoiceLine {
   const InvoiceLine({
+    required this.analytics,
     required this.description,
     required this.id,
     required this.invoiceId,
@@ -27,6 +30,9 @@ class InvoiceLine {
   
   factory InvoiceLine.fromJson(Map<String, Object?> json) => _$InvoiceLineFromJson(json);
   
+  /// The cost centre, project and other analytic accounts it is booked on, by dimension.
+  final List<AnalyticTag> analytics;
+
   /// The invoice line a credit note line credits.
   @JsonKey(includeIfNull: false,name: 'credited_line_id')
   final String? creditedLineId;

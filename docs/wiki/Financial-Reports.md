@@ -25,7 +25,7 @@ It shows what your company owns and owes at the end of the last period you picke
 
 ## Did we stay within the budget?
 
-Choose **Budget against actual**. See [[Budgets]].
+Choose **Budget against actual**, or **Budget with orders** to count your purchase orders too. See [[Budgets]].
 
 ## Where did the money go?
 

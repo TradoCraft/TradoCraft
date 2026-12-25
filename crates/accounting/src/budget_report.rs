@@ -16,7 +16,8 @@ use uuid::Uuid;
 
 use crate::balances::period_range;
 use crate::layouts::localized;
-use crate::statements::{movements, report_language, snapshot};
+pub use crate::statements::snapshot;
+use crate::statements::{movements, report_language};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -328,8 +329,42 @@ async fn choose(
     })
 }
 
+/// The budget of the fiscal year holding the day that was approved last, if there is one.
+pub async fn approved_on(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    day: NaiveDate,
+) -> AppResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT b.id FROM accounting.budgets b
+           JOIN accounting.fiscal_years y ON y.company_id = b.company_id AND y.id = b.fiscal_year_id
+          WHERE b.company_id = $1 AND $2 BETWEEN y.start_date AND y.end_date AND b.status = 'approved'
+          ORDER BY b.approved_at DESC, b.id DESC LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(day)
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// The analytic accounts of a dimension with their code and name, by code.
+pub async fn values_of(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    dimension: Uuid,
+) -> AppResult<Vec<(Uuid, String)>> {
+    Ok(sqlx::query_as(
+        "SELECT id, code || ' ' || name FROM accounting.analytic_accounts
+          WHERE company_id = $1 AND dimension_id = $2 ORDER BY code",
+    )
+    .bind(company_id)
+    .bind(dimension)
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Makes the report, in the caller's transaction (one snapshot).
-pub(crate) async fn make(
+pub async fn make(
     conn: &mut PgConnection,
     company_id: Uuid,
     p: &BudgetReportParams,
