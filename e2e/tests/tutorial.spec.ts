@@ -1109,7 +1109,87 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'assets', 'done');
     await next(page);
-    await expect(page.getByText('Chapter A machine of your own complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 25: a plan for the money', async () => {
+    const dialog = page.getByRole('alertdialog');
+    const press = (name: string) => page.getByRole('button', { name, exact: true }).last().click();
+    const line = async (code: string, amount: string, centre = false) => {
+      await press('Add a line');
+      await pickAccount(page, 'Account', code);
+      if (centre) await choose(page, /^Cost centre/, 'WORK Workshop');
+      await typeInto(field(page, 'Amount of the year'), amount);
+      await press('Save');
+    };
+    await expectStep(page, 'budgets', 'centre');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Cost centres');
+    await press('New cost centre or project');
+    await choose(page, /^Type/, 'Cost centre');
+    await typeInto(field(page, 'Code'), 'WORK');
+    await typeInto(field(page, 'Name'), 'Workshop');
+    await press('Save');
+    await expectStep(page, 'budgets', 'budget');
+    await segment(page, 'Budgets');
+    await press('New budget');
+    await typeInto(field(page, 'Name'), 'Plan');
+    await press('Save');
+    await expectStep(page, 'budgets', 'year');
+    await line('6100', '2400');
+    await expectStep(page, 'budgets', 'workshop');
+    await line('6000', '500', true);
+    await expectStep(page, 'budgets', 'approve');
+    await press('Approve');
+    await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expectStep(page, 'budgets', 'compare');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Financial reports');
+    await reportChip(page, 'Budget against actual');
+    await expectStep(page, 'budgets', 'read');
+    await seen(page, '-2.200');
+    await next(page);
+    await expectStep(page, 'budgets', 'order');
+    await railTo(page, 'Purchasing');
+    await overviewTab(page);
+    await segment(page, 'Purchase orders');
+    await press('New purchase order');
+    await searchPick(page, 'Supplier', 'Ironbridge', /Ironbridge/);
+    await choose(page, /^Cost centre/, 'WORK Workshop');
+    await typeInto(field(page, 'Quantity').last(), '15');
+    await seen(page, '690');
+    await press('Save');
+    await expectStep(page, 'budgets', 'warning');
+    await seen(page, 'over its budget');
+    await next(page);
+    await expectStep(page, 'budgets', 'copy');
+    await takeMeThere(page);
+    await press('Copy');
+    await typeInto(field(page, 'Name'), 'Plan 2');
+    await press('Save');
+    await expectStep(page, 'budgets', 'raise');
+    await page.getByRole('cell', { name: 'Workshop' }).last().click();
+    await segment(page, 'Per year');
+    await typeInto(field(page, 'Amount of the year'), '1000');
+    await press('Save');
+    await expectStep(page, 'budgets', 'again');
+    await press('Approve');
+    await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expectStep(page, 'budgets', 'buy');
+    await takeMeThere(page);
+    // It fits now, so nothing is asked.
+    await press('Approve');
+    await expectStep(page, 'budgets', 'done');
+    const plans = await request.get(`${api}/accounting/budgets`, { headers });
+    await expect(plans).toBeOK();
+    expect(await plans.json()).toMatchObject([
+      { name: 'Plan', status: 'approved', expense: '2900.00' },
+      { name: 'Plan 2', status: 'approved', expense: '3400.00' },
+    ]);
+    await next(page);
+    await expect(page.getByText('Chapter A plan for the money complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

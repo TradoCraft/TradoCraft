@@ -357,4 +357,115 @@ void main() {
     await send(c, 'GET', '/accounting/reports/statement', null);
     expect(step(c), 'read');
   });
+
+  test('chapter 25: a budget, an order over it and a second budget', () async {
+    Map<String, Object?> line(String account, String total, {String? centre}) =>
+        {
+          'id': 'l$account',
+          'account_code': account,
+          'total': total,
+          'analytics': [
+            if (centre != null) {'analytic_account_id': centre},
+          ],
+        };
+    Map<String, Object?> budget(String id, {String status = 'draft'}) => {
+      'budget': {'id': id, 'status': status},
+      'lines': <Object>[],
+    };
+    Map<String, Object?> order({String? centre}) => {
+      'id': 'po1',
+      'status': 'draft',
+      'analytics': [
+        if (centre != null) {'analytic_account_id': centre},
+      ],
+    };
+    final http = FakeHttp({
+      'GET /api/v1/accounting/settings': (_) => {'automatic_posting': true},
+      'GET /api/v1/accounting/analytic-accounts': (_) => [
+        {'id': 'w0', 'code': 'WORK2', 'active': true},
+      ],
+      'POST /api/v1/accounting/analytic-accounts': (b) => b,
+      // Only the first budget is there, also when the copy is looked for.
+      'GET /api/v1/accounting/budgets': (_) => <Object>[],
+      'POST /api/v1/accounting/budgets': (b) => b,
+      for (final id in ['b1', 'b2']) ...{
+        'GET /api/v1/accounting/budgets/$id': (_) => budget(id),
+        'POST /api/v1/accounting/budgets/$id/lines': (b) => b,
+        'PUT /api/v1/accounting/budgets/$id/lines/l6000': (b) => b,
+        'POST /api/v1/accounting/budgets/$id/approve': (b) => b,
+      },
+      'GET /api/v1/accounting/budget-report': (_) => <String, Object?>{},
+      'GET /api/v1/purchase-orders': (_) => [
+        {'id': 'po0'},
+      ],
+      'GET /api/v1/purchase-orders/po0': (_) => order(),
+      'GET /api/v1/purchase-orders/po1': (_) => order(centre: 'w1'),
+      'POST /api/v1/purchase-orders': (b) => b,
+      'POST /api/v1/purchase-orders/po1/approve': (b) => b,
+    });
+    final c = _boot(http, active: 'budgets');
+    await start(c);
+    expect(step(c), 'centre');
+    Future<void> play(List<(String, String, Object?, String)> calls) async {
+      for (final (method, path, body, after) in calls) {
+        await send(c, method, path, body);
+        expect(step(c), after);
+      }
+    }
+
+    const budgets = '/accounting/budgets';
+    await play([
+      (
+        'POST',
+        '/accounting/analytic-accounts',
+        {'id': 'w2', 'code': 'OFFICE', 'active': true},
+        'centre',
+      ),
+      (
+        'POST',
+        '/accounting/analytic-accounts',
+        {'id': 'w1', 'code': 'WORK', 'active': true},
+        'budget',
+      ),
+      ('POST', budgets, budget('b1'), 'year'),
+      ('POST', '$budgets/b1/lines', line('6000', '500'), 'year'),
+      ('POST', '$budgets/b1/lines', line('6100', '2400'), 'workshop'),
+      ('POST', '$budgets/b1/lines', line('6000', '500'), 'workshop'),
+      (
+        'POST',
+        '$budgets/b1/lines',
+        line('6000', '500', centre: 'w1'),
+        'approve',
+      ),
+      ('POST', '$budgets/b1/approve', {'status': 'approved'}, 'compare'),
+      ('GET', '/accounting/budget-report', null, 'read'),
+    ]);
+    c.read(tutorialProvider.notifier).next();
+    await pumpEventQueue();
+    await play([
+      ('POST', '/purchase-orders', order(), 'order'),
+      ('POST', '/purchase-orders', order(centre: 'w1'), 'warning'),
+    ]);
+    c.read(tutorialProvider.notifier).next();
+    await pumpEventQueue();
+    await play([
+      ('POST', budgets, budget('b2'), 'raise'),
+      (
+        'PUT',
+        '$budgets/b2/lines/l6000',
+        line('6000', '500.00', centre: 'w1'),
+        'raise',
+      ),
+      (
+        'PUT',
+        '$budgets/b2/lines/l6000',
+        line('6000', '1000.00', centre: 'w1'),
+        'again',
+      ),
+      // The first budget is not the one to approve now.
+      ('POST', '$budgets/b1/approve', {'status': 'approved'}, 'again'),
+      ('POST', '$budgets/b2/approve', {'status': 'approved'}, 'buy'),
+      ('POST', '/purchase-orders/po1/approve', order(centre: 'w1'), 'done'),
+    ]);
+  });
 }

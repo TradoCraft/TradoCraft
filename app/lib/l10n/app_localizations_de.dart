@@ -13216,11 +13216,163 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nächsten Monat folgen weitere 200, und so weiter, bis die Maschine in den Büchern nichts mehr wert ist.';
 
   @override
-  String get tutAssetsDoneTitle => 'Das Ende der Geschichte';
+  String get tutAssetsDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutAssetsDoneBody =>
-      'Was Sie jahrelang nutzen, bezahlen Sie einmal und rechnen es in Stücken. Verkaufen Sie die Maschine eines Tages, oder geht sie kaputt, drücken Sie bei der Anlage Verkaufen oder ausbuchen. Von Mayas erster E-Mail bis zur eigenen Maschine: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Was Sie jahrelang nutzen, bezahlen Sie einmal und rechnen es in Stücken. Verkaufen Sie die Maschine eines Tages, oder geht sie kaputt, drücken Sie bei der Anlage Verkaufen oder ausbuchen. Als Nächstes: ein Plan für das Geld.';
+
+  @override
+  String get tutBudgetsTitle => 'Ein Plan für das Geld';
+
+  @override
+  String get tutBudgetsSummary =>
+      'Hut: Buchhaltung. Erstellen Sie ein Budget für das Jahr, sehen Sie eine Bestellung darüber hinausgehen, und ändern Sie den Plan.';
+
+  @override
+  String get tutBudgetsNeedsTitle => 'Zuerst Kapitel 16';
+
+  @override
+  String get tutBudgetsNeedsBody =>
+      'Dieses Kapitel braucht die Buchhaltung aus Kapitel 16 mit eingeschalteter automatischer Buchung. Schließen Sie zuerst Kapitel 16 ab.';
+
+  @override
+  String get tutBudgetsCentreTitle => 'Wer gibt das Geld aus?';
+
+  @override
+  String get tutBudgetsCentreBody =>
+      'Die Werkstatt bekommt ein eigenes Budget, also muss TradoCraft die Werkstatt kennen. Wählen Sie in der Buchhaltung Kostenstellen und drücken Sie Neue Kostenstelle oder neues Projekt. Wählen Sie Cost centre als Art, WORK als Code und Werkstatt als Name. Speichern Sie dann.';
+
+  @override
+  String get tutBudgetsCentreHint =>
+      'Eine Kostenstelle ist ein Teil des Unternehmens, der Geld ausgibt. Ein Projekt funktioniert genauso, endet aber eines Tages.';
+
+  @override
+  String get tutBudgetsBudgetTitle => 'Ein Budget erstellen';
+
+  @override
+  String get tutBudgetsBudgetBody =>
+      'Wählen Sie Budgets und drücken Sie Neues Budget. Nennen Sie es Plan, lassen Sie dieses Jahr stehen und speichern Sie.';
+
+  @override
+  String get tutBudgetsBudgetHint =>
+      'Ein Budget ist das, was Sie in einem Jahr einzunehmen und auszugeben erwarten.';
+
+  @override
+  String get tutBudgetsYearTitle => 'Was Sie schon wissen';
+
+  @override
+  String get tutBudgetsYearBody =>
+      'Die Maschine kostet 200 im Monat: 2.400 in einem ganzen Jahr. Drücken Sie Zeile hinzufügen, wählen Sie Konto 6100 und tippen Sie 2400 als Betrag des Jahres ein. Speichern Sie dann.';
+
+  @override
+  String get tutBudgetsYearHint =>
+      'TradoCraft verteilt den Betrag auf die zwölf Monate. Mit Pro Periode füllen Sie jeden Monat selbst aus. Kapitel 24 nicht gemacht? Die Zeile funktioniert auch ohne die Maschine.';
+
+  @override
+  String get tutBudgetsWorkshopTitle => 'Geld für die Werkstatt';
+
+  @override
+  String get tutBudgetsWorkshopBody =>
+      'Drücken Sie noch einmal Zeile hinzufügen. Wählen Sie Konto 6000, wählen Sie die Kostenstelle Werkstatt und tippen Sie 500 als Betrag des Jahres ein. Speichern Sie dann.';
+
+  @override
+  String get tutBudgetsApproveTitle => 'Das Budget genehmigen';
+
+  @override
+  String get tutBudgetsApproveBody =>
+      'Stimmt der Plan? Drücken Sie Genehmigen und bestätigen Sie. Ab jetzt vergleichen die Berichte mit diesem Budget.';
+
+  @override
+  String get tutBudgetsApproveHint =>
+      'Ein genehmigtes Budget kann sich nicht mehr ändern, also sehen alle denselben Plan.';
+
+  @override
+  String get tutBudgetsCompareTitle => 'Plan und Wirklichkeit';
+
+  @override
+  String get tutBudgetsCompareBody =>
+      'Gehen Sie zurück zur Buchhaltung, wählen Sie Finanzberichte und dann Budget und Ist.';
+
+  @override
+  String get tutBudgetsReadTitle => '200 von 2.400';
+
+  @override
+  String get tutBudgetsReadBody =>
+      'Suchen Sie Konto 6100: geplant 2.400, gebucht 200. Die Abweichung ist das, was dieses Jahr noch kommt. Drücken Sie Weiter.';
+
+  @override
+  String get tutBudgetsReadHint =>
+      'Konten ohne Plan stehen auch in der Liste, mit leerem Budget.';
+
+  @override
+  String get tutBudgetsOrderTitle => 'Die Werkstatt möchte Ersatzumrichter';
+
+  @override
+  String get tutBudgetsOrderBody =>
+      'Öffnen Sie im Einkauf die Bestellungen und drücken Sie Neue Bestellung. Wählen Sie Ironbridge, wählen Sie die Kostenstelle Werkstatt, haken Sie VFD-3P-055 an und tippen Sie 15 als Menge ein. Speichern Sie dann.';
+
+  @override
+  String get tutBudgetsOrderHint =>
+      'Die Kostenstelle sagt, für wen die Bestellung ist. Ohne sie kann TradoCraft die Bestellung nicht mit dem Budget der Werkstatt vergleichen.';
+
+  @override
+  String get tutBudgetsWarningTitle => 'Zu viel für den Plan';
+
+  @override
+  String get tutBudgetsWarningBody =>
+      'Die Bestellung sagt in Rot, dass die Werkstatt über ihr Budget geht: 500 sind geplant, und die Bestellung ist höher. Das sehen Sie vor dem Kauf, nicht erst, wenn die Rechnung kommt. Drücken Sie Weiter.';
+
+  @override
+  String get tutBudgetsWarningHint =>
+      '15 Umrichter zu 46 sind 690, also 190 zu viel. Gilt der nächste Preis aus Kapitel 23 schon? Dann sind es 220.';
+
+  @override
+  String get tutBudgetsCopyTitle => 'Ein zweiter Plan';
+
+  @override
+  String get tutBudgetsCopyBody =>
+      'Die Umrichter werden wirklich gebraucht, also muss sich der Plan ändern. Öffnen Sie das Budget Plan und drücken Sie Kopieren. Nennen Sie die Kopie Plan 2, lassen Sie den Prozentsatz leer und speichern Sie.';
+
+  @override
+  String get tutBudgetsCopyHint =>
+      'Mit einem Prozentsatz steigen alle Beträge auf einmal. Das ist praktisch für das Budget des nächsten Jahres.';
+
+  @override
+  String get tutBudgetsRaiseTitle => 'Mehr für die Werkstatt';
+
+  @override
+  String get tutBudgetsRaiseBody =>
+      'Klicken Sie auf die Zeile der Werkstatt. Wählen Sie Pro Jahr, tippen Sie 1000 ein und speichern Sie.';
+
+  @override
+  String get tutBudgetsRaiseHint =>
+      'Die Zeile öffnet sich mit einem Betrag pro Monat. Mit Pro Jahr bekommen Sie wieder einen einzigen Betrag.';
+
+  @override
+  String get tutBudgetsAgainTitle => 'Den zweiten Plan genehmigen';
+
+  @override
+  String get tutBudgetsAgainBody =>
+      'Drücken Sie Genehmigen und bestätigen Sie. Es zählt das Budget, das zuletzt genehmigt wurde.';
+
+  @override
+  String get tutBudgetsAgainHint =>
+      'Der erste Plan bleibt bestehen, also können Sie immer sehen, was Sie vorher erwartet haben.';
+
+  @override
+  String get tutBudgetsBuyTitle => 'Jetzt passt es';
+
+  @override
+  String get tutBudgetsBuyBody =>
+      'Gehen Sie zurück zur Bestellung und drücken Sie Genehmigen. TradoCraft prüft das Budget noch einmal und fragt diesmal nichts.';
+
+  @override
+  String get tutBudgetsDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutBudgetsDoneBody =>
+      'Sie machen einen Plan, Sie sehen rechtzeitig, wenn etwas nicht passt, und dann entscheiden Sie. Die Warnung ist ein Rat: Mit einem guten Grund können Sie eine zu teure Bestellung trotzdem genehmigen. Von Mayas erster E-Mail bis zum eigenen Budget: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

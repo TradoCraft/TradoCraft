@@ -13183,11 +13183,163 @@ class AppLocalizationsEs extends AppLocalizations {
       'El mes que viene siguen otros 200, y así hasta que la máquina no valga nada en los libros.';
 
   @override
-  String get tutAssetsDoneTitle => 'El final de la historia';
+  String get tutAssetsDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutAssetsDoneBody =>
-      'Lo que usa durante años lo paga una vez y lo cuenta por partes. Si un día vende la máquina, o se estropea, pulse Vender o dar de baja en el activo. Desde el primer correo de Maya hasta su propia máquina: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Lo que usa durante años lo paga una vez y lo cuenta por partes. Si un día vende la máquina, o se estropea, pulse Vender o dar de baja en el activo. A continuación: un plan para el dinero.';
+
+  @override
+  String get tutBudgetsTitle => 'Un plan para el dinero';
+
+  @override
+  String get tutBudgetsSummary =>
+      'Sombrero: contabilidad. Haga un presupuesto para el año, vea cómo un pedido lo supera y cambie el plan.';
+
+  @override
+  String get tutBudgetsNeedsTitle => 'Primero el capítulo 16';
+
+  @override
+  String get tutBudgetsNeedsBody =>
+      'Este capítulo necesita la contabilidad del capítulo 16, con la contabilización automática activada. Termine antes el capítulo 16.';
+
+  @override
+  String get tutBudgetsCentreTitle => '¿Quién gasta el dinero?';
+
+  @override
+  String get tutBudgetsCentreBody =>
+      'El taller recibe su propio presupuesto, así que TradoCraft debe conocer el taller. En Contabilidad, elija Centros de coste y pulse Nuevo centro de coste o proyecto. Elija Cost centre como tipo, WORK como código y Taller como nombre. Después, guarde.';
+
+  @override
+  String get tutBudgetsCentreHint =>
+      'Un centro de coste es una parte de la empresa que gasta dinero. Un proyecto funciona igual, pero un día termina.';
+
+  @override
+  String get tutBudgetsBudgetTitle => 'Haga un presupuesto';
+
+  @override
+  String get tutBudgetsBudgetBody =>
+      'Elija Presupuestos y pulse Nuevo presupuesto. Llámelo Plan, deje este año y guarde.';
+
+  @override
+  String get tutBudgetsBudgetHint =>
+      'Un presupuesto es lo que espera ganar y gastar en un año.';
+
+  @override
+  String get tutBudgetsYearTitle => 'Lo que ya sabe';
+
+  @override
+  String get tutBudgetsYearBody =>
+      'La máquina cuesta 200 al mes: 2.400 en un año entero. Pulse Añadir una línea, elija la cuenta 6100 y escriba 2400 como importe del ejercicio. Después, guarde.';
+
+  @override
+  String get tutBudgetsYearHint =>
+      'TradoCraft reparte el importe entre los doce meses. Con Por periodo rellena cada mes usted mismo. ¿No ha hecho el capítulo 24? La línea también funciona sin la máquina.';
+
+  @override
+  String get tutBudgetsWorkshopTitle => 'Dinero para el taller';
+
+  @override
+  String get tutBudgetsWorkshopBody =>
+      'Pulse otra vez Añadir una línea. Elija la cuenta 6000, elija el centro de coste Taller y escriba 500 como importe del ejercicio. Después, guarde.';
+
+  @override
+  String get tutBudgetsApproveTitle => 'Apruebe el presupuesto';
+
+  @override
+  String get tutBudgetsApproveBody =>
+      '¿Está bien el plan? Pulse Aprobar y confirme. A partir de ahora, los informes comparan con este presupuesto.';
+
+  @override
+  String get tutBudgetsApproveHint =>
+      'Un presupuesto aprobado ya no puede cambiar, así que todos miran el mismo plan.';
+
+  @override
+  String get tutBudgetsCompareTitle => 'El plan y la realidad';
+
+  @override
+  String get tutBudgetsCompareBody =>
+      'Vuelva a Contabilidad, elija Informes financieros y después Presupuesto y real.';
+
+  @override
+  String get tutBudgetsReadTitle => '200 de 2.400';
+
+  @override
+  String get tutBudgetsReadBody =>
+      'Busque la cuenta 6100: previsto 2.400, contabilizado 200. La diferencia es lo que aún falta este año. Pulse Siguiente.';
+
+  @override
+  String get tutBudgetsReadHint =>
+      'Las cuentas sin plan también están en la lista, con el presupuesto vacío.';
+
+  @override
+  String get tutBudgetsOrderTitle => 'El taller quiere variadores de repuesto';
+
+  @override
+  String get tutBudgetsOrderBody =>
+      'En Compras, abra Pedidos de compra y pulse Nuevo pedido de compra. Elija Ironbridge, elija el centro de coste Taller, marque VFD-3P-055 y escriba 15 como cantidad. Después, guarde.';
+
+  @override
+  String get tutBudgetsOrderHint =>
+      'El centro de coste dice para quién es el pedido. Sin él, TradoCraft no puede comparar el pedido con el presupuesto del taller.';
+
+  @override
+  String get tutBudgetsWarningTitle => 'Demasiado para el plan';
+
+  @override
+  String get tutBudgetsWarningBody =>
+      'El pedido dice en rojo que el taller supera su presupuesto: hay 500 previstos, y el pedido es mayor. Lo ve antes de comprar, no cuando llega la factura. Pulse Siguiente.';
+
+  @override
+  String get tutBudgetsWarningHint =>
+      '15 variadores a 46 son 690, es decir, 190 de más. ¿Ya ha empezado el próximo precio del capítulo 23? Entonces son 220.';
+
+  @override
+  String get tutBudgetsCopyTitle => 'Un segundo plan';
+
+  @override
+  String get tutBudgetsCopyBody =>
+      'Los variadores hacen falta de verdad, así que el plan debe cambiar. Abra el presupuesto Plan y pulse Copiar. Llame a la copia Plan 2, deje el porcentaje vacío y guarde.';
+
+  @override
+  String get tutBudgetsCopyHint =>
+      'Con un porcentaje, todos los importes suben de una vez. Es práctico para el presupuesto del año que viene.';
+
+  @override
+  String get tutBudgetsRaiseTitle => 'Más para el taller';
+
+  @override
+  String get tutBudgetsRaiseBody =>
+      'Haga clic en la línea del taller. Elija Por ejercicio, escriba 1000 y guarde.';
+
+  @override
+  String get tutBudgetsRaiseHint =>
+      'La línea se abre con un importe por mes. Por ejercicio le da otra vez un solo importe.';
+
+  @override
+  String get tutBudgetsAgainTitle => 'Apruebe el segundo plan';
+
+  @override
+  String get tutBudgetsAgainBody =>
+      'Pulse Aprobar y confirme. Cuenta el presupuesto que se aprobó el último.';
+
+  @override
+  String get tutBudgetsAgainHint =>
+      'El primer plan se queda, así que siempre puede ver lo que esperaba antes.';
+
+  @override
+  String get tutBudgetsBuyTitle => 'Ahora sí cabe';
+
+  @override
+  String get tutBudgetsBuyBody =>
+      'Vuelva al pedido y pulse Aprobar. TradoCraft mira otra vez el presupuesto y esta vez no pregunta nada.';
+
+  @override
+  String get tutBudgetsDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutBudgetsDoneBody =>
+      'Usted hace un plan, ve a tiempo cuándo algo no cabe y entonces decide. La advertencia es un consejo: con una buena razón, puede aprobar un pedido demasiado caro. Desde el primer correo de Maya hasta su propio presupuesto: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

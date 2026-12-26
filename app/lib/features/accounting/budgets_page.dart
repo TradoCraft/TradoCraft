@@ -9,6 +9,7 @@ import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 
 /// The localized status of a budget.
@@ -246,10 +247,13 @@ class _NewBudgetDialogState extends ConsumerState<NewBudgetDialog> {
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-budget-save'),
-          onPressed: _saving || !complete ? null : () => _save(year),
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'acc-budget-save',
+          child: FilledButton(
+            key: const ValueKey('acc-budget-save'),
+            onPressed: _saving || !complete ? null : () => _save(year),
+            child: Text(l.save),
+          ),
         ),
       ],
     );

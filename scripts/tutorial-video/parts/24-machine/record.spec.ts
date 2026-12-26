@@ -89,6 +89,9 @@ test('chapter 24: a machine of your own', async () => {
     await segment('Financial reports');
     await expectStep(page, 'assets', 'read');
     await seen(page, '6100');
-  }, 6000);
-  await r.cut({ last: true });
+    await page.waitForTimeout(4500);
+    await press('Next');
+    await expectStep(page, 'assets', 'done');
+  }, 3000);
+  await r.cut();
 });

@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/analytic_fields.dart';
 import '../../shared/entity_list.dart';
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 
 /// The cost centres, projects and values of the other dimensions (ADR 0127). One is switched off
@@ -212,10 +213,13 @@ class _AnalyticAccountFormState extends ConsumerState<_AnalyticAccountForm> {
             child: Text(editable ? l.cancel : l.close),
           ),
           if (editable)
-            FilledButton(
-              key: const ValueKey('acc-analytic-save'),
-              onPressed: _saving || !_complete ? null : _save,
-              child: Text(l.save),
+            TutorialTarget(
+              id: 'acc-analytic-save',
+              child: FilledButton(
+                key: const ValueKey('acc-analytic-save'),
+                onPressed: _saving || !_complete ? null : _save,
+                child: Text(l.save),
+              ),
             ),
         ],
       ),
