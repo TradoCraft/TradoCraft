@@ -141,6 +141,8 @@ final _allDestinations = [
     (l) => l.production,
     AppIcons.precisionManufacturing,
     'production.read',
+    // The planning proposals open from both lists; without production they belong to purchasing.
+    alsoPaths: ['/mrp'],
   ),
   _Dest(
     '/shipping',
@@ -179,7 +181,7 @@ final _allDestinations = [
     (l) => l.purchasing,
     AppIcons.shoppingCart,
     'purchasing.read',
-    alsoPaths: ['/suppliers', '/purchase-orders', '/goods-receipts'],
+    alsoPaths: ['/suppliers', '/purchase-orders', '/goods-receipts', '/mrp'],
   ),
   _Dest(
     '/finance',

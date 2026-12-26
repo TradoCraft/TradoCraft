@@ -11,6 +11,7 @@ import 'package:tradocraft_app/features/tutorial/api_events.dart';
 import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
 import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
+import 'package:tradocraft_app/features/tutorial/model.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
 
@@ -467,5 +468,107 @@ void main() {
       ('POST', '$budgets/b2/approve', {'status': 'approved'}, 'buy'),
       ('POST', '/purchase-orders/po1/approve', order(centre: 'w1'), 'done'),
     ]);
+  });
+
+  test('chapter 26: a big order, its proposals and nothing left', () async {
+    Map<String, Object?> proposal(
+      String kind,
+      String code, {
+      String? order,
+      String status = 'converted',
+    }) => {
+      'kind': kind,
+      'product_code': code,
+      'status': status,
+      'converted_to': order,
+    };
+    Map<String, Object?> order(String status) => {
+      'order': {'id': 'o1', 'status': status},
+      'lines': <Object>[],
+    };
+    final sent = <Object?>[];
+    final late = proposal('reschedule_in', 'VFD-3P-055', status: 'open');
+    var toMove = [late];
+    final http = FakeHttp({
+      'GET /api/v1/orders': (_) => {'items': <Object>[]},
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'p1', 'code': 'CONV-BELT-1M'},
+        ],
+      },
+      'GET /api/v1/customers': (_) => {
+        'items': [
+          {'id': 'c1', 'code': 'TUT-CUST'},
+        ],
+      },
+      'GET /api/v1/quotations': (_) => {'items': <Object>[]},
+      'POST /api/v1/quotations': (b) {
+        sent.add(b);
+        return {'id': 'q1', 'status': 'draft'};
+      },
+      'POST /api/v1/quotations/q1/send': (_) => {'id': 'q1'},
+      'POST /api/v1/quotations/q1/convert': (_) => order('draft'),
+      'GET /api/v1/orders/o1': (_) => order('draft'),
+      'POST /api/v1/orders/o1/send': (_) => order('sent'),
+      'POST /api/v1/orders/o1/confirm': (_) => order('confirmed'),
+      'GET /api/v1/mrp/proposals': (_) => toMove,
+      'POST /api/v1/mrp/runs': (b) => b,
+      'POST /api/v1/mrp/proposals/x/convert': (b) => b,
+      'GET /api/v1/purchase-orders/po1': (_) => {'status': 'draft'},
+      'POST /api/v1/purchase-orders/po1/approve': (b) => b,
+    });
+    final c = _boot(http, active: 'planning');
+    await start(c);
+    expect(step(c), 'order');
+    await c.read(tutorialProvider.notifier).runAction();
+    await pumpEventQueue();
+    expect(sent, [
+      {
+        'customer_id': 'c1',
+        'notes': 'TUT-PLAN',
+        'lines': [
+          {'product_id': 'p1', 'quantity': '32'},
+        ],
+      },
+    ]);
+    expect(step(c), 'run');
+    await send(c, 'POST', '/mrp/runs', {'proposals': 3});
+    expect(step(c), 'read');
+    c.read(tutorialProvider.notifier).next();
+    await pumpEventQueue();
+    const convert = '/mrp/proposals/x/convert';
+    for (final (path, body, after) in [
+      // Another proposal than the one of the step does not finish it.
+      (convert, proposal('purchase', 'MOT-3P-055', order: 'po0'), 'build'),
+      (convert, proposal('production', 'CONV-BELT-1M', order: 'm1'), 'buy'),
+      (convert, proposal('purchase', 'MOT-3P-055', order: 'po1'), 'approve'),
+      ('/purchase-orders/po1/approve', null, 'sooner'),
+      (convert, late, 'again'),
+      ('/mrp/runs', null, 'done'),
+    ]) {
+      if (after == 'again') toMove = [];
+      await send(
+        c,
+        'POST',
+        path,
+        path == convert
+            ? {'proposal': body, 'converted_to': body!['converted_to']}
+            : {'ok': true},
+      );
+      expect(step(c), after);
+    }
+  });
+
+  test('chapter 26: with nothing to move, that step is done already', () async {
+    final mission = allMissions.firstWhere((m) => m.id == 'planning');
+    final probe = mission.steps.firstWhere((s) => s.id == 'sooner').probe!;
+    final context = MissionContext();
+    expect(probe.done(<Object>[], context), isTrue);
+    expect(
+      probe.done([
+        {'kind': 'reschedule_out'},
+      ], context),
+      isFalse,
+    );
   });
 }

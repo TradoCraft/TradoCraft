@@ -1189,7 +1189,50 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       { name: 'Plan 2', status: 'approved', expense: '3400.00' },
     ]);
     await next(page);
-    await expect(page.getByText('Chapter A plan for the money complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 26: what do we need?', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expectStep(page, 'planning', 'order');
+    await button('Take the big order').click();
+    await expectStep(page, 'planning', 'run');
+    await railTo(page, 'Production');
+    await overviewTab(page);
+    await button('Planning proposals').click();
+    await button('Run planning').click();
+    await expectStep(page, 'planning', 'read');
+    const open = await request.get(`${api}/mrp/proposals`, { headers });
+    await expect(open).toBeOK();
+    expect(await open.json()).toMatchObject([
+      { kind: 'production', product_code: 'CONV-BELT-1M', quantity: '24.0000' },
+      { kind: 'purchase', product_code: 'MOT-3P-055', quantity: '13.0000' },
+      { kind: 'reschedule_in', product_code: 'VFD-3P-055', quantity: '15.0000' },
+    ]);
+    await next(page);
+    await expectStep(page, 'planning', 'build');
+    await button('Create order').first().click();
+    await expectStep(page, 'planning', 'buy');
+    // The list is read again after each order; the motors are the only ones left to create.
+    await expect(button('Create order')).toHaveCount(1);
+    await button('Create order').click();
+    await choose(page, /no preferred supplier/, 'Voltaic Drives Ltd');
+    await button('Create order').last().click();
+    await expectStep(page, 'planning', 'approve');
+    await takeMeThere(page);
+    await button('Approve').last().click();
+    await expectStep(page, 'planning', 'sooner');
+    await takeMeThere(page);
+    await button('Reschedule').click();
+    await expectStep(page, 'planning', 'again');
+    await button('Run planning').click();
+    await expectStep(page, 'planning', 'done');
+    await seen(page, 'Nothing to buy or build.');
+    const orders = await request.get(`${api}/purchase-orders`, { headers });
+    await expect(orders).toBeOK();
+    expect((await orders.json())[0]).toMatchObject({ supplier_name: 'Voltaic Drives Ltd', status: 'approved' });
+    await next(page);
+    await expect(page.getByText('Chapter What do we need? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

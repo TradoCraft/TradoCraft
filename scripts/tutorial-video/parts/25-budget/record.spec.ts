@@ -115,5 +115,5 @@ test('chapter 25: a plan for the money', async () => {
     await press('Approve');
     await expectStep(page, 'budgets', 'done');
   }, 8000);
-  await r.cut({ last: true });
+  await r.cut();
 });

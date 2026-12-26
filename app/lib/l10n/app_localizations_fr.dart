@@ -13359,11 +13359,117 @@ class AppLocalizationsFr extends AppLocalizations {
       'Revenez à la commande et appuyez sur Approuver. TradoCraft regarde encore le budget et ne demande rien cette fois.';
 
   @override
-  String get tutBudgetsDoneTitle => 'La fin de l\'histoire';
+  String get tutBudgetsDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutBudgetsDoneBody =>
-      'Vous faites un plan, vous voyez à temps quand quelque chose ne passe pas, puis vous décidez. L\'avertissement est un conseil : avec une bonne raison, vous pouvez approuver une commande trop chère. Du premier e-mail de Maya à votre propre budget : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Vous faites un plan, vous voyez à temps quand quelque chose ne passe pas, puis vous décidez. L\'avertissement est un conseil : avec une bonne raison, vous pouvez approuver une commande trop chère. Ensuite : de quoi avons-nous besoin pour une très grosse commande ?';
+
+  @override
+  String get tutPlanningTitle => 'De quoi avons-nous besoin ?';
+
+  @override
+  String get tutPlanningSummary =>
+      'Casquette : planification. Une grosse commande arrive. Laissez TradoCraft calculer ce qu\'il faut fabriquer, acheter et recevoir plus tôt.';
+
+  @override
+  String get tutPlanningOrderTitle => 'Une très grosse commande';
+
+  @override
+  String get tutPlanningOrderBody =>
+      'Brightwheel ouvre un deuxième entrepôt et commande 32 convoyeurs d\'un coup. Y en a-t-il assez ? Et assez de moteurs ? Le bouton ci-dessous met la commande dans TradoCraft.';
+
+  @override
+  String get tutPlanningOrderHint =>
+      'Le bouton fait un devis, le transforme en commande et la confirme. Vous l\'avez fait vous-même aux chapitres 11 et 12.';
+
+  @override
+  String get tutPlanningOrderAction => 'Prendre la grosse commande';
+
+  @override
+  String get tutPlanningRunTitle => 'Laissez TradoCraft compter';
+
+  @override
+  String get tutPlanningRunBody =>
+      'Ouvrez Production et appuyez en haut sur le bouton Propositions de planification, celui avec la liste. Appuyez ensuite sur Lancer la planification.';
+
+  @override
+  String get tutPlanningRunHint =>
+      'Le bouton se trouve aussi sur la liste des commandes d\'achat. 90 jours veut dire : regarder tout ce qu\'il faut dans les 90 prochains jours.';
+
+  @override
+  String get tutPlanningReadTitle => 'Trois propositions';
+
+  @override
+  String get tutPlanningReadBody =>
+      'Fabriquer 24 convoyeurs : 32 sont commandés, et 8 sont en stock ou en fabrication. Acheter 13 moteurs : TradoCraft regarde dans la nomenclature et compte aussi les pièces. Et 15 variateurs sont en route, mais ils arrivent trop tard. Appuyez sur Suivant.';
+
+  @override
+  String get tutPlanningReadHint =>
+      'Vous voyez d\'autres nombres ? Alors vous avez fabriqué, acheté ou utilisé plus que dans l\'histoire. Ce n\'est pas grave. Une proposition n\'est qu\'un conseil : la croix la met de côté.';
+
+  @override
+  String get tutPlanningBuildTitle => 'Fabriquer les convoyeurs';
+
+  @override
+  String get tutPlanningBuildBody =>
+      'Cherchez la ligne CONV-BELT-1M et appuyez sur Créer la commande. L\'atelier reçoit un ordre de production pour 24 convoyeurs.';
+
+  @override
+  String get tutPlanningBuildHint =>
+      'L\'ordre de production est lancé tout de suite et garde les pièces pour lui. Vous le trouvez dans Production.';
+
+  @override
+  String get tutPlanningBuyTitle => 'Acheter les moteurs';
+
+  @override
+  String get tutPlanningBuyBody =>
+      'Cherchez la ligne MOT-3P-055 et appuyez sur Créer la commande. TradoCraft demande chez qui vous achetez. Choisissez Voltaic Drives Ltd et appuyez encore sur Créer la commande.';
+
+  @override
+  String get tutPlanningBuyHint =>
+      'Donnez à un produit un fournisseur préféré, et TradoCraft ne demande plus rien. Le prix vient de la liste de prix de ce fournisseur.';
+
+  @override
+  String get tutPlanningApproveTitle => 'Regarder avant d\'acheter';
+
+  @override
+  String get tutPlanningApproveBody =>
+      'La planification a fait un brouillon de commande d\'achat : 13 moteurs chez Voltaic. Vérifiez-le et appuyez sur Approuver.';
+
+  @override
+  String get tutPlanningApproveHint =>
+      'Un brouillon ne compte pas encore. Si vous relancez la planification avant d\'approuver, elle demande encore les mêmes moteurs.';
+
+  @override
+  String get tutPlanningSoonerTitle =>
+      'Les variateurs doivent arriver plus tôt';
+
+  @override
+  String get tutPlanningSoonerBody =>
+      'Revenez aux propositions de planification. La ligne VFD-3P-055 montre une commande qui arrive trop tard. Appuyez sur Replanifier.';
+
+  @override
+  String get tutPlanningSoonerHint =>
+      'Cela change la date prévue de la commande dans TradoCraft. Dans la réalité, vous appelez aussi le fournisseur. Ce sont les variateurs du chapitre 25.';
+
+  @override
+  String get tutPlanningAgainTitle => 'Tout est-il réglé ?';
+
+  @override
+  String get tutPlanningAgainBody =>
+      'Appuyez encore une fois sur Lancer la planification. Rien à acheter ni à fabriquer : chaque convoyeur de la grosse commande est prévu.';
+
+  @override
+  String get tutPlanningAgainHint =>
+      'Il reste une ligne ? Alors il manque encore quelque chose. Créez la commande, ou mettez la ligne de côté avec la croix.';
+
+  @override
+  String get tutPlanningDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutPlanningDoneBody =>
+      'TradoCraft compte, et vous décidez. Lancez la planification chaque jour ou chaque semaine, et vous ne découvrirez jamais trop tard qu\'il manque une pièce. Du premier e-mail de Maya à un deuxième entrepôt plein de convoyeurs : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

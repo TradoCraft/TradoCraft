@@ -16,6 +16,9 @@ const tutorialPickCarrier = 'Demo Express';
 /// The customer references of the two demo orders; the first is packed first.
 const tutorialPickReferences = ['TUT-PICK-1', 'TUT-PICK-2'];
 
+/// The conveyor that the story builds and sells.
+const tutorialConveyorCode = 'CONV-BELT-1M';
+
 typedef _Goods = ({
   String product,
   String name,
@@ -81,15 +84,80 @@ Map? tutorialPickNote(Object? json) => tutorialRecords(json)
     )
     .firstOrNull;
 
+/// Reading and sending through the API of [host].
+({
+  Future<Object?> Function(String path, [Map<String, Object?>? query]) read,
+  Future<Map> Function(String path, [Object data]) post,
+})
+_api(ActionHost host) => (
+  read: (path, [query]) async => (await host.dio.get<Object?>(
+    '/api/v1$path',
+    queryParameters: query,
+  )).data,
+  post: (path, [data = const <String, Object?>{}]) async =>
+      (await host.dio.post<Object?>('/api/v1$path', data: data)).data as Map,
+);
+
+/// The confirmed order with [reference] for the customer with the code [customer]. It goes on with
+/// order [id], or with the quotation of an attempt that stopped before there was an order.
+Future<Map> _confirmedOrder(
+  ActionHost host, {
+  required Object? id,
+  required String reference,
+  required String customer,
+  required List<Map<String, Object?>> lines,
+}) async {
+  final (:read, :post) = _api(host);
+  if (id == null) {
+    final buyer = tutorialRecords(
+      await read('/customers', {'q': customer, 'limit': 20}),
+    ).where((c) => c['code'] == customer).firstOrNull;
+    if (buyer == null) {
+      throw StateError('Customer $customer of the demo data is missing.');
+    }
+    // The notes name the order, so an attempt that stopped before the order goes on with it.
+    Map? quotation;
+    for (final q in tutorialRecords(
+      await read('/quotations', {
+        'customer_id': buyer['id'],
+        'status': 'draft,sent',
+        'limit': 20,
+      }),
+    )) {
+      final found = await read('/quotations/${q['id']}') as Map;
+      if (found['notes'] == reference) {
+        quotation = found;
+        break;
+      }
+    }
+    quotation ??= await post('/quotations', {
+      'customer_id': buyer['id'],
+      'notes': reference,
+      'lines': lines,
+    });
+    if (quotation['status'] != 'sent') {
+      await post('/quotations/${quotation['id']}/send');
+    }
+    final made = await post('/quotations/${quotation['id']}/convert', {
+      'customer_reference': reference,
+    });
+    id = (made['order'] as Map)['id'];
+  }
+  var order = await read('/orders/$id') as Map;
+  if ((order['order'] as Map)['status'] == 'draft') {
+    order = await post('/orders/$id/send');
+  }
+  if ((order['order'] as Map)['status'] == 'sent') {
+    order = await post('/orders/$id/confirm');
+  }
+  return order;
+}
+
 /// Makes the demo data. What is there already is kept, so the button can be pressed again after a
 /// failure, and it goes on where it stopped.
 Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
   final dio = host.dio;
-  Future<Object?> read(String path, [Map<String, Object?>? query]) async =>
-      (await dio.get<Object?>('/api/v1$path', queryParameters: query)).data;
-  Future<Map> post(String path, [Object data = const {}]) async =>
-      (await dio.post<Object?>('/api/v1$path', data: data)).data as Map;
-
+  final (:read, :post) = _api(host);
   final products = <String, String>{};
   final locations = <String, String>{};
   Future<void> stock() async {
@@ -153,57 +221,21 @@ Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
         : tutorialPickNote(await read('/orders/$id/deliveries'));
     if (note == null) {
       await stock();
-      if (id == null) {
-        final customer = tutorialRecords(
-          await read('/customers', {'q': o.customer, 'limit': 20}),
-        ).where((c) => c['code'] == o.customer).firstOrNull;
-        if (customer == null) {
-          throw StateError(
-            'Customer ${o.customer} of the demo data is missing.',
-          );
-        }
-        // The notes name the order, so an attempt that stopped before the order goes on with it.
-        Map? quotation;
-        for (final q in tutorialRecords(
-          await read('/quotations', {
-            'customer_id': customer['id'],
-            'status': 'draft,sent',
-            'limit': 20,
-          }),
-        )) {
-          final found = await read('/quotations/${q['id']}') as Map;
-          if (found['notes'] == o.reference) {
-            quotation = found;
-            break;
-          }
-        }
-        quotation ??= await post('/quotations', {
-          'customer_id': customer['id'],
-          'notes': o.reference,
-          'lines': [
-            for (final g in o.goods)
-              {
-                'product_id': products[g.product],
-                'quantity': '${g.stock}',
-                'unit_price': g.price,
-              },
-          ],
-        });
-        if (quotation['status'] != 'sent') {
-          await post('/quotations/${quotation['id']}/send');
-        }
-        final made = await post('/quotations/${quotation['id']}/convert', {
-          'customer_reference': o.reference,
-        });
-        id = (made['order'] as Map)['id'];
-      }
-      var order = await read('/orders/$id') as Map;
-      if ((order['order'] as Map)['status'] == 'draft') {
-        order = await post('/orders/$id/send');
-      }
-      if ((order['order'] as Map)['status'] == 'sent') {
-        order = await post('/orders/$id/confirm');
-      }
+      final order = await _confirmedOrder(
+        host,
+        id: id,
+        reference: o.reference,
+        customer: o.customer,
+        lines: [
+          for (final g in o.goods)
+            {
+              'product_id': products[g.product],
+              'quantity': '${g.stock}',
+              'unit_price': g.price,
+            },
+        ],
+      );
+      id = (order['order'] as Map)['id'];
       for (final line in tutorialRecords(order['lines'])) {
         final code = products.entries
             .where((p) => p.value == line['product_id'])
@@ -223,4 +255,36 @@ Future<Map<String, String>> prepareTutorialPicking(ActionHost host) async {
     values['pickNote${i + 1}Id'] = '${note['id']}';
   }
   return values;
+}
+
+/// The customer reference of the big order of the planning chapter.
+const tutorialPlanReference = 'TUT-PLAN';
+
+/// How many conveyors that order asks for: more than there are, and more than there are motors for.
+const tutorialPlanQuantity = 32;
+
+/// Makes the big order of the planning chapter: conveyors for Brightwheel. Pressed again after a
+/// failure, it goes on where it stopped.
+Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async {
+  final (:read, post: _) = _api(host);
+  final id = tutorialPickOrder(
+    await read('/orders', {'q': tutorialPlanReference, 'limit': 20}),
+    tutorialPlanReference,
+  )?['id'];
+  final conveyor = tutorialRecords(
+    await read('/products', {'q': tutorialConveyorCode, 'limit': 20}),
+  ).where((p) => p['code'] == tutorialConveyorCode).firstOrNull;
+  if (conveyor == null) {
+    throw StateError('Product $tutorialConveyorCode is missing.');
+  }
+  final order = await _confirmedOrder(
+    host,
+    id: id,
+    reference: tutorialPlanReference,
+    customer: 'TUT-CUST',
+    lines: [
+      {'product_id': conveyor['id'], 'quantity': '$tutorialPlanQuantity'},
+    ],
+  );
+  return {'planOrderId': '${(order['order'] as Map)['id']}'};
 }

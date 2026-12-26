@@ -222,11 +222,14 @@ class _ProductionQueuePageState extends ConsumerState<ProductionQueuePage> {
           icon: const Icon(AppIcons.barChart),
           onPressed: () => context.push('/production/capacity'),
         ),
-        IconButton(
-          key: const ValueKey('mrp'),
-          tooltip: l.mrpTitle,
-          icon: const Icon(AppIcons.checklist),
-          onPressed: () => context.push('/mrp'),
+        TutorialTarget(
+          id: 'mrp-open',
+          child: IconButton(
+            key: const ValueKey('mrp'),
+            tooltip: l.mrpTitle,
+            icon: const Icon(AppIcons.checklist),
+            onPressed: () => context.push('/mrp'),
+          ),
         ),
         IconButton(
           key: const ValueKey('work-centres'),

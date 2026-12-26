@@ -13272,11 +13272,116 @@ class AppLocalizationsEn extends AppLocalizations {
       'Go back to the order and press Approve. TradoCraft looks at the budget again, and asks nothing this time.';
 
   @override
-  String get tutBudgetsDoneTitle => 'The end of the story';
+  String get tutBudgetsDoneTitle => 'What you learned';
 
   @override
   String get tutBudgetsDoneBody =>
-      'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. From Maya\'s first e-mail to a budget of your own: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. Next: what do we need for a very big order?';
+
+  @override
+  String get tutPlanningTitle => 'What do we need?';
+
+  @override
+  String get tutPlanningSummary =>
+      'Hat: planner. A big order comes in. Let TradoCraft work out what to build, what to buy and what must come sooner.';
+
+  @override
+  String get tutPlanningOrderTitle => 'A very big order';
+
+  @override
+  String get tutPlanningOrderBody =>
+      'Brightwheel opens a second warehouse and orders 32 conveyors at once. Are there enough? And enough motors? The button below puts the order in TradoCraft.';
+
+  @override
+  String get tutPlanningOrderHint =>
+      'The button makes a quotation, turns it into an order and confirms it. You did that yourself in chapters 11 and 12.';
+
+  @override
+  String get tutPlanningOrderAction => 'Take the big order';
+
+  @override
+  String get tutPlanningRunTitle => 'Let TradoCraft count';
+
+  @override
+  String get tutPlanningRunBody =>
+      'Open Production and press the button Planning proposals at the top, the one with the checklist. Then press Run planning.';
+
+  @override
+  String get tutPlanningRunHint =>
+      'The button is on the list of purchase orders too. 90 days means: look at everything that is needed in the next 90 days.';
+
+  @override
+  String get tutPlanningReadTitle => 'Three proposals';
+
+  @override
+  String get tutPlanningReadBody =>
+      'Build 24 conveyors: 32 are ordered, and 8 are in stock or being made. Buy 13 motors: TradoCraft looks in the bill of materials and counts the parts too. And 15 drives are on their way, but they come too late. Press Next.';
+
+  @override
+  String get tutPlanningReadHint =>
+      'Do you see other numbers? Then you built, bought or used something more than the story does. That is fine. A proposal is only advice: with the cross you set it aside.';
+
+  @override
+  String get tutPlanningBuildTitle => 'Build the conveyors';
+
+  @override
+  String get tutPlanningBuildBody =>
+      'Look for the line CONV-BELT-1M and press Create order. The workshop gets a production order for 24 conveyors.';
+
+  @override
+  String get tutPlanningBuildHint =>
+      'The production order is released straight away, and keeps the parts for itself. You find it in Production.';
+
+  @override
+  String get tutPlanningBuyTitle => 'Buy the motors';
+
+  @override
+  String get tutPlanningBuyBody =>
+      'Look for the line MOT-3P-055 and press Create order. TradoCraft asks who you buy it from. Choose Voltaic Drives Ltd and press Create order again.';
+
+  @override
+  String get tutPlanningBuyHint =>
+      'Give a product a preferred supplier, and TradoCraft no longer asks. The price comes from that supplier\'s price list.';
+
+  @override
+  String get tutPlanningApproveTitle => 'Look before you buy';
+
+  @override
+  String get tutPlanningApproveBody =>
+      'The planning made a draft purchase order: 13 motors for Voltaic. Check it and press Approve.';
+
+  @override
+  String get tutPlanningApproveHint =>
+      'A draft does not count yet. If you run the planning again before you approve, it asks for the same motors again.';
+
+  @override
+  String get tutPlanningSoonerTitle => 'The drives must come sooner';
+
+  @override
+  String get tutPlanningSoonerBody =>
+      'Go back to the planning proposals. The line VFD-3P-055 shows an order that comes too late. Press Reschedule.';
+
+  @override
+  String get tutPlanningSoonerHint =>
+      'This changes the expected date of the order in TradoCraft. In real life you also call the supplier. These are the drives of chapter 25.';
+
+  @override
+  String get tutPlanningAgainTitle => 'Is everything arranged?';
+
+  @override
+  String get tutPlanningAgainBody =>
+      'Press Run planning once more. Nothing to buy or build: every conveyor of the big order is taken care of.';
+
+  @override
+  String get tutPlanningAgainHint =>
+      'Is there still a line? Then something is still missing. Create the order, or set the line aside with the cross.';
+
+  @override
+  String get tutPlanningDoneTitle => 'The end of the story';
+
+  @override
+  String get tutPlanningDoneBody =>
+      'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. From Maya\'s first e-mail to a second warehouse full of conveyors: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

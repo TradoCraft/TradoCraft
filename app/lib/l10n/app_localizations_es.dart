@@ -13335,11 +13335,116 @@ class AppLocalizationsEs extends AppLocalizations {
       'Vuelva al pedido y pulse Aprobar. TradoCraft mira otra vez el presupuesto y esta vez no pregunta nada.';
 
   @override
-  String get tutBudgetsDoneTitle => 'El final de la historia';
+  String get tutBudgetsDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutBudgetsDoneBody =>
-      'Usted hace un plan, ve a tiempo cuándo algo no cabe y entonces decide. La advertencia es un consejo: con una buena razón, puede aprobar un pedido demasiado caro. Desde el primer correo de Maya hasta su propio presupuesto: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Usted hace un plan, ve a tiempo cuándo algo no cabe y entonces decide. La advertencia es un consejo: con una buena razón, puede aprobar un pedido demasiado caro. A continuación: ¿qué necesitamos para un pedido muy grande?';
+
+  @override
+  String get tutPlanningTitle => '¿Qué necesitamos?';
+
+  @override
+  String get tutPlanningSummary =>
+      'Sombrero: planificación. Llega un pedido grande. Deje que TradoCraft calcule qué hay que fabricar, qué hay que comprar y qué debe llegar antes.';
+
+  @override
+  String get tutPlanningOrderTitle => 'Un pedido muy grande';
+
+  @override
+  String get tutPlanningOrderBody =>
+      'Brightwheel abre un segundo almacén y pide 32 cintas transportadoras de una vez. ¿Hay suficientes? ¿Y hay suficientes motores? El botón de abajo pone el pedido en TradoCraft.';
+
+  @override
+  String get tutPlanningOrderHint =>
+      'El botón hace un presupuesto, lo convierte en pedido y lo confirma. Usted mismo lo hizo en los capítulos 11 y 12.';
+
+  @override
+  String get tutPlanningOrderAction => 'Aceptar el pedido grande';
+
+  @override
+  String get tutPlanningRunTitle => 'Deje que TradoCraft calcule';
+
+  @override
+  String get tutPlanningRunBody =>
+      'Abra Producción y pulse arriba el botón Propuestas de planificación, el de la lista. Después, pulse Ejecutar la planificación.';
+
+  @override
+  String get tutPlanningRunHint =>
+      'El botón también está en la lista de pedidos de compra. 90 días significa: mirar todo lo que hace falta en los próximos 90 días.';
+
+  @override
+  String get tutPlanningReadTitle => 'Tres propuestas';
+
+  @override
+  String get tutPlanningReadBody =>
+      'Fabricar 24 cintas transportadoras: hay 32 pedidas, y 8 están en stock o en fabricación. Comprar 13 motores: TradoCraft mira en la lista de materiales y cuenta también las piezas. Y 15 variadores están en camino, pero llegan demasiado tarde. Pulse Siguiente.';
+
+  @override
+  String get tutPlanningReadHint =>
+      '¿Ve otros números? Entonces ha fabricado, comprado o usado más que en la historia. No pasa nada. Una propuesta es solo un consejo: con la cruz la deja a un lado.';
+
+  @override
+  String get tutPlanningBuildTitle => 'Fabricar las cintas';
+
+  @override
+  String get tutPlanningBuildBody =>
+      'Busque la línea CONV-BELT-1M y pulse Crear el pedido. El taller recibe una orden de producción para 24 cintas transportadoras.';
+
+  @override
+  String get tutPlanningBuildHint =>
+      'La orden de producción se libera enseguida y se queda con las piezas. La encuentra en Producción.';
+
+  @override
+  String get tutPlanningBuyTitle => 'Comprar los motores';
+
+  @override
+  String get tutPlanningBuyBody =>
+      'Busque la línea MOT-3P-055 y pulse Crear el pedido. TradoCraft pregunta a quién se lo compra. Elija Voltaic Drives Ltd y pulse otra vez Crear el pedido.';
+
+  @override
+  String get tutPlanningBuyHint =>
+      'Dé a un producto un proveedor preferido y TradoCraft ya no pregunta. El precio viene de la lista de precios de ese proveedor.';
+
+  @override
+  String get tutPlanningApproveTitle => 'Mirar antes de comprar';
+
+  @override
+  String get tutPlanningApproveBody =>
+      'La planificación hizo un borrador de pedido de compra: 13 motores a Voltaic. Revíselo y pulse Aprobar.';
+
+  @override
+  String get tutPlanningApproveHint =>
+      'Un borrador todavía no cuenta. Si ejecuta otra vez la planificación antes de aprobarlo, vuelve a pedir los mismos motores.';
+
+  @override
+  String get tutPlanningSoonerTitle => 'Los variadores deben llegar antes';
+
+  @override
+  String get tutPlanningSoonerBody =>
+      'Vuelva a las propuestas de planificación. La línea VFD-3P-055 muestra un pedido que llega demasiado tarde. Pulse Reprogramar.';
+
+  @override
+  String get tutPlanningSoonerHint =>
+      'Esto cambia la fecha prevista del pedido en TradoCraft. En la vida real, también llama al proveedor. Son los variadores del capítulo 25.';
+
+  @override
+  String get tutPlanningAgainTitle => '¿Está todo arreglado?';
+
+  @override
+  String get tutPlanningAgainBody =>
+      'Pulse otra vez Ejecutar la planificación. Nada que comprar ni fabricar: todas las cintas del pedido grande están previstas.';
+
+  @override
+  String get tutPlanningAgainHint =>
+      '¿Queda alguna línea? Entonces todavía falta algo. Cree el pedido, o deje la línea a un lado con la cruz.';
+
+  @override
+  String get tutPlanningDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutPlanningDoneBody =>
+      'TradoCraft calcula y usted decide. Ejecute la planificación cada día o cada semana y nunca descubrirá demasiado tarde que falta una pieza. Desde el primer correo de Maya hasta un segundo almacén lleno de cintas transportadoras: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

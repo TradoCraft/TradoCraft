@@ -8,4 +8,4 @@ warning | And there is the warning, in red. The workshop goes one hundred and ni
 copy | The drives are really needed. So copy the budget, and call the copy Plan 2.
 raise | Click the line of the workshop, choose Per year, and give it one thousand euros. Then approve it. The budget that was approved last is the one that counts.
 buy | Back to the order. Press Approve, and TradoCraft asks nothing. It fits.
-close | From the first e-mail of a new customer, to a budget of your own. You have now seen the whole company at work. Enjoy TradoCraft.
+close | You make a plan, TradoCraft warns you in time, and you decide. Next, a very big order. What do we need to build, and what do we need to buy?

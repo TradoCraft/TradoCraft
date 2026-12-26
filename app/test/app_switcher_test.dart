@@ -64,6 +64,7 @@ Future<ProviderContainer> _pump(
             '/customers',
             '/products',
             '/reports',
+            '/mrp',
           ])
             GoRoute(path: p, builder: (_, _) => list('LIST $p')),
           GoRoute(
@@ -119,6 +120,15 @@ Future<void> _openSwitcher(WidgetTester tester) async {
 }
 
 void main() {
+  for (final permission in ['production.read', 'purchasing.read']) {
+    testWidgets('the planning proposals stay open with $permission', (
+      tester,
+    ) async {
+      await _pump(tester, ['orders.read', permission], start: '/mrp');
+      expect(find.text('LIST /mrp'), findsOneWidget);
+    });
+  }
+
   test('groups are visible when one of their paths is permitted', () {
     expect(visibleGroups(['/orders']).map((g) => g.id), ['sales']);
     expect(visibleGroups(['/kb', '/customers']).map((g) => g.id), [
