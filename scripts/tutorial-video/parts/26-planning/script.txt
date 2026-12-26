@@ -8,4 +8,4 @@ buy | Then the motors. TradoCraft asks who you buy them from. Choose Voltaic Dri
 approve | That order is still a draft. Check it, and press Approve. Only then does the planning count on it.
 sooner | The drives of the last chapter must come sooner. Press Reschedule, and call the supplier too.
 again | Run the planning once more. Nothing to buy or build. Everything for the big order is arranged.
-close | TradoCraft counts, and you decide. From the first e-mail of a new customer, to a second warehouse full of conveyors. You have now seen the whole company at work. Enjoy TradoCraft.
+close | TradoCraft counts, and you decide. Run the planning every day, and you never find out too late that a part is missing. Next, a conveyor comes back.

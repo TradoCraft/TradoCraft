@@ -1,5 +1,5 @@
 PART='twenty-six'; TITLE='What do we need?'; SUB='Chapter 26: what to build, what to buy, what must come sooner'; HAT='Your hat: planner'
-ENDLINE='Tutorial, part twenty-six: what do we need?'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part twenty-six: what do we need?'; NEXT='Next: a conveyor comes back'
 ITEMS=[
  P('o_order','A big order','32 conveyors for Brightwheel','S.order.start+0.5','S.open.start-0.1',center=True),
  P('o_open','Planning proposals','the checklist in Production','S.open.start+0.5','S.run.start-0.1',center=True),
@@ -10,5 +10,5 @@ ITEMS=[
  P('o_approve','Approve','a draft does not count yet','S.approve.start+0.5','S.sooner.start-0.1',center=True),
  P('o_sooner','Reschedule','15 drives, sooner','S.sooner.start+0.5','S.again.start-0.1',center=True),
  P('o_again','Run planning again','nothing left to do','S.again.start+0.5','S.close.start-0.1',center=True),
- P('o_close','The whole story','sell · build · deliver · plan','S.close.start','endIn+0.4',center=True),
+ P('o_close','Count and decide','no part missing, no surprise','S.close.start','endIn+0.4',center=True),
 ]
