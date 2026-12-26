@@ -184,7 +184,7 @@ class _PostingPageState extends ConsumerState<PostingPage> {
     setState(() => _busy = false);
     final p = preview;
     if (!ok || p == null) return;
-    if (p.kinds.isEmpty) {
+    if (p.kinds.isEmpty && p.blocked.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.accBackfillNothing)));
       return;
@@ -198,10 +198,23 @@ class _PostingPageState extends ConsumerState<PostingPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.accBackfillPreview(p.entries)),
+            Text(
+              p.kinds.isEmpty
+                  ? l.accBackfillNothing
+                  : l.accBackfillPreview(p.entries),
+            ),
             const SizedBox(height: 8),
             for (final k in p.kinds)
               Text('${l.accBackfillKind(k.sourceType)}: ${k.documents}'),
+            if (p.blocked.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(l.accBackfillBlocked),
+              const SizedBox(height: 8),
+              for (final b in p.blocked)
+                Text(
+                  '${l.accBackfillKind(b.sourceType)}: ${b.label} (${b.blockedBy})',
+                ),
+            ],
           ],
         ),
         actions: [
@@ -209,14 +222,15 @@ class _PostingPageState extends ConsumerState<PostingPage> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l.cancel),
           ),
-          TutorialTarget(
-            id: 'acc-backfill-run',
-            child: FilledButton(
-              key: const ValueKey('acc-backfill-run'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l.accBackfillRun),
+          if (p.kinds.isNotEmpty)
+            TutorialTarget(
+              id: 'acc-backfill-run',
+              child: FilledButton(
+                key: const ValueKey('acc-backfill-run'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l.accBackfillRun),
+              ),
             ),
-          ),
         ],
       ),
     );

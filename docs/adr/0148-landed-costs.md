@@ -43,7 +43,8 @@ comes after the goods, covers several receipts, and has no purchase order of its
 
 8. **With automatic posting off** only the stock value changes, and the backfill posts it later, after the approvals. The
    expense then leaves its account at the rate the approval is booked at; if that rate was changed since the cost was spread, the
-   difference is a price difference. With it on, a line
+   difference is a price difference. When an accountant reversed the entry of the invoice or of a credit note on the line, or the
+   credit note was booked on another account, the backfill leaves the cost out and its report names it, to book by hand. With it on, a line
    whose approval is not in the ledger is refused until the backfill has run, so that the stock account and the stock value stay equal.
 
 9. **No FIFO.** The plan has it only for when a user needs it, and nobody has asked. Average cost stays the only method.

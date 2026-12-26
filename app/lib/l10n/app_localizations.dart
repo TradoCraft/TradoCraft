@@ -27822,6 +27822,12 @@ abstract class AppLocalizations {
   /// **'There are no earlier documents to post.'**
   String get accBackfillNothing;
 
+  /// No description provided for @accBackfillBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'These cannot be posted automatically, because the entry of the document in brackets was reversed or is on another account. Book them by hand:'**
+  String get accBackfillBlocked;
+
   /// No description provided for @accBackfillRun.
   ///
   /// In en, this message translates to:

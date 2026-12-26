@@ -162,7 +162,7 @@ Lines of a purchase order have no button, because their price is in the stock va
 
 **It was wrong**: under **Landed costs** on the invoice, press **Take back**, then spread the line again. You also have to do this before you dispute the invoice, or approve or dispute a credit note for that line.
 
-If you are told that the invoice or a credit note is not in the ledger, it was usually approved while automatic posting was off. Have the earlier documents posted first, under **Accounting > Posting**. If the message stays, its entry was reversed in the ledger: ask your accountant.
+If you are told that the invoice or a credit note is not in the ledger, it was usually approved while automatic posting was off. Have the earlier documents posted first, under **Accounting > Posting**. If the message stays, its entry was reversed in the ledger, or the credit note was booked on another account: ask your accountant.
 
 ### How do I enter a supplier's bank account?
 

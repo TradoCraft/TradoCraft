@@ -848,6 +848,7 @@ void postingTests() {
             {'source_type': 'customer_invoice', 'documents': 2, 'entries': 2},
             {'source_type': 'stock_move', 'documents': 1, 'entries': 1},
           ],
+          'blocked': <Object>[],
         };
       },
     });
@@ -865,6 +866,42 @@ void postingTests() {
     await tester.pumpAndSettle();
     expect(runs, [true, false]);
     expect(find.text('3 entries posted.'), findsOneWidget);
+  });
+
+  testWidgets('what earlier documents cannot be posted is named', (
+    tester,
+  ) async {
+    final settings = [
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': true,
+        'automatic_depreciation': false,
+      },
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'POST /api/v1/accounting/backfill': (_) => {
+        'dry_run': true,
+        'entries': 0,
+        'kinds': <Object>[],
+        'blocked': [
+          {
+            'source_type': 'landed_cost',
+            'label': 'Sea freight',
+            'blocked_by': 'SI2027-00001',
+          },
+        ],
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-backfill')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Book them by hand'), findsOneWidget);
+    expect(find.textContaining('Sea freight (SI2027-00001)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-backfill-run')), findsNothing);
   });
 
   testWidgets('the entry of a customer invoice opens the invoice', (

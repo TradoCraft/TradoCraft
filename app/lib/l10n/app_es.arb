@@ -5206,6 +5206,7 @@
   "accBackfillPreview": "Se contabilizarían {count} asientos. Sus fechas necesitan periodos abiertos.",
   "accBackfillDone": "{count} asientos contabilizados.",
   "accBackfillNothing": "No hay documentos anteriores que contabilizar.",
+  "accBackfillBlocked": "Estos no se pueden contabilizar automáticamente, porque el asiento del documento entre paréntesis se anuló o está en otra cuenta. Contabilícelos a mano:",
   "accBackfillRun": "Contabilizar",
   "accBackfillKind": "{kind, select, customer_invoice{Facturas de cliente} customer_credit_note{Abonos} goods_receipt{Recepciones de mercancía} stock_opening_value{Valor inicial del stock} delivery_note{Envíos} production_order{Órdenes de producción} stock_count{Recuentos de stock} stock_move{Movimientos de stock} supplier_invoice{Facturas de proveedor} replaced_invoice_lines{Revalorizaciones de líneas de factura sustituidas} landed_cost{Gastos accesorios de compra} deleted_landed_cost{Gastos accesorios deshechos de facturas eliminadas} other{{kind}}}",
   "accExports": "Exportaciones",

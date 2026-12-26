@@ -8190,6 +8190,7 @@
   "accBackfillDone": "{count} entries posted.",
   "@accBackfillDone": {"placeholders": {"count": {"type": "int"}}},
   "accBackfillNothing": "There are no earlier documents to post.",
+  "accBackfillBlocked": "These cannot be posted automatically, because the entry of the document in brackets was reversed or is on another account. Book them by hand:",
   "accBackfillRun": "Post them",
   "accBackfillKind": "{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} landed_cost{Landed costs} deleted_landed_cost{Landed costs taken back, of deleted invoices} other{{kind}}}",
   "@accBackfillKind": {"placeholders": {"kind": {"type": "String"}}},

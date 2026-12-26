@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'backfill_blocked.dart';
 import 'backfill_kind.dart';
 
 part 'backfill_report.g.dart';
@@ -12,6 +13,7 @@ part 'backfill_report.g.dart';
 @JsonSerializable()
 class BackfillReport {
   const BackfillReport({
+    required this.blocked,
     required this.dryRun,
     required this.entries,
     required this.kinds,
@@ -19,6 +21,8 @@ class BackfillReport {
   
   factory BackfillReport.fromJson(Map<String, Object?> json) => _$BackfillReportFromJson(json);
   
+  /// What was left out and has to be booked by hand.
+  final List<BackfillBlocked> blocked;
   @JsonKey(name: 'dry_run')
   final bool dryRun;
 

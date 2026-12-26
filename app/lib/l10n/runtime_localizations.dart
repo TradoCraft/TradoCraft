@@ -14418,6 +14418,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accBackfillNothing => _m('accBackfillNothing', const {}) ?? this.base.accBackfillNothing;
 
   @override
+  String get accBackfillBlocked => _m('accBackfillBlocked', const {}) ?? this.base.accBackfillBlocked;
+
+  @override
   String get accBackfillRun => _m('accBackfillRun', const {}) ?? this.base.accBackfillRun;
 
   @override
@@ -20522,6 +20525,7 @@ const runtimeMessageKeys = <String>[
   'accBackfillPreview',
   'accBackfillDone',
   'accBackfillNothing',
+  'accBackfillBlocked',
   'accBackfillRun',
   'accBackfillKind',
   'accExports',

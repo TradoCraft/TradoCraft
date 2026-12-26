@@ -5206,6 +5206,7 @@
   "accBackfillPreview": "{count} écritures seraient passées. Leurs dates doivent être dans des périodes ouvertes.",
   "accBackfillDone": "{count} écritures passées.",
   "accBackfillNothing": "Aucun document antérieur à comptabiliser.",
+  "accBackfillBlocked": "Ceux-ci ne peuvent pas être comptabilisés automatiquement, car l'écriture du document entre parenthèses a été extournée ou se trouve sur un autre compte. Comptabilisez-les à la main :",
   "accBackfillRun": "Comptabiliser",
   "accBackfillKind": "{kind, select, customer_invoice{Factures clients} customer_credit_note{Avoirs} goods_receipt{Réceptions de marchandises} stock_opening_value{Valeur d'ouverture du stock} delivery_note{Livraisons} production_order{Ordres de fabrication} stock_count{Inventaires} stock_move{Mouvements de stock} supplier_invoice{Factures fournisseurs} replaced_invoice_lines{Réévaluations de lignes de facture remplacées} landed_cost{Frais accessoires d'achat} deleted_landed_cost{Frais accessoires repris de factures supprimées} other{{kind}}}",
   "accExports": "Exports",

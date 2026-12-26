@@ -55611,6 +55611,29 @@
           }
         }
       },
+      "BackfillBlocked": {
+        "type": "object",
+        "description": "A document the backfill cannot post, which is booked by hand.",
+        "required": [
+          "source_type",
+          "label",
+          "blocked_by"
+        ],
+        "properties": {
+          "blocked_by": {
+            "type": "string",
+            "description": "The number of the document whose entry is missing: an accountant reversed it, or it is on\nanother account."
+          },
+          "label": {
+            "type": "string",
+            "description": "The document, such as the description of the landed cost."
+          },
+          "source_type": {
+            "type": "string",
+            "description": "The source its entry would have, such as `landed_cost`."
+          }
+        }
+      },
       "BackfillInput": {
         "type": "object",
         "description": "What to backfill.",
@@ -55652,9 +55675,17 @@
         "required": [
           "dry_run",
           "kinds",
+          "blocked",
           "entries"
         ],
         "properties": {
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackfillBlocked"
+            },
+            "description": "What was left out and has to be booked by hand."
+          },
           "dry_run": {
             "type": "boolean"
           },

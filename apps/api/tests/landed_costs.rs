@@ -800,3 +800,157 @@ async fn a_credit_note_at_another_rate_leaves_nothing_on_the_expense_account(db:
     assert_eq!(e.balance(DIFFERENCE).await, q("-4"));
     e.check().await;
 }
+
+impl Env {
+    /// A credit note for `price` on the first line of an invoice, approved; returns its number.
+    async fn credited(&self, invoice: &Value, number: &str, price: &str) -> String {
+        let note = self
+            .ok(
+                &format!("/supplier-invoices/{}/credit-notes", id(invoice)),
+                json!({ "invoice_number": number, "invoice_date": tradocraft_core::today(),
+                        "lines": [{ "credited_line_id": id(&invoice["lines"][0]),
+                                    "quantity": "1", "unit_price": price }] }),
+            )
+            .await;
+        self.ok(
+            &format!("/supplier-invoices/{}/approve", id(&note)),
+            json!({}),
+        )
+        .await;
+        note["number"].as_str().unwrap().to_string()
+    }
+}
+
+/// A credit note of nothing has no entry; that does not hold the line back.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_credit_note_of_nothing_does_not_block(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+    let inv = e.freight("ON", "EUR", &[("Freight", "80")]).await;
+    e.credited(&inv, "CN-1", "0").await;
+    e.ok(&spread_uri(&inv, 0), input.clone()).await;
+    assert_eq!(e.balance(EXPENSE).await, Decimal::ZERO);
+
+    e.posting(false).await;
+    let inv = e.freight("OFF", "EUR", &[("Freight", "20")]).await;
+    e.credited(&inv, "CN-2", "0").await;
+    e.ok(&spread_uri(&inv, 0), input).await;
+    e.posting(true).await;
+    let report = e.ok("/accounting/backfill", json!({})).await;
+    assert_eq!(report["blocked"], json!([]));
+    assert_eq!(e.balance(EXPENSE).await, Decimal::ZERO);
+    e.check().await;
+}
+
+/// A credit note booked on another account than its invoice, and an approval that was reversed by
+/// hand: the line is refused, and the backfill names what it leaves out.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_names_what_it_cannot_post(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+    let expense_is = |code: &'static str| {
+        let db = e.db.clone();
+        async move {
+            let done = sqlx::query(
+                "UPDATE accounting.account_mappings m SET account_id = a.id
+                   FROM accounting.accounts a
+                  WHERE m.company_id = $1::uuid AND m.role = 'purchase_expense'
+                    AND a.company_id = m.company_id AND a.code = $2",
+            )
+            .bind(COMPANY)
+            .bind(code)
+            .execute(&db)
+            .await
+            .unwrap();
+            assert_eq!(done.rows_affected(), 1);
+        }
+    };
+    let moved = e.freight("MOVED", "EUR", &[("Sea freight", "80")]).await;
+    expense_is(DIFFERENCE).await;
+    let note = e.credited(&moved, "CN-1", "20").await;
+    expense_is(EXPENSE).await;
+    let why = e
+        .refused(&spread_uri(&moved, 0), input.clone(), StatusCode::CONFLICT)
+        .await;
+    assert!(why.contains(&note), "{why}");
+
+    let reversed = e.freight("REVERSED", "EUR", &[("Duties", "10")]).await;
+    let entry: Uuid =
+        sqlx::query_scalar("SELECT id FROM accounting.journal_entries WHERE source_id = $1::uuid")
+            .bind(id(&reversed))
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    e.ok(&format!("/accounting/entries/{entry}/reverse"), json!({}))
+        .await;
+
+    e.posting(false).await;
+    e.ok(&spread_uri(&moved, 0), input.clone()).await;
+    e.ok(&spread_uri(&reversed, 0), input).await;
+    e.posting(true).await;
+    let report = e
+        .ok("/accounting/backfill", json!({ "dry_run": true }))
+        .await;
+    assert_eq!(report["kinds"], json!([]));
+    assert_eq!(
+        report["blocked"],
+        json!([
+            { "source_type": "landed_cost", "label": "Sea freight", "blocked_by": note },
+            { "source_type": "landed_cost", "label": "Duties", "blocked_by": reversed["number"] },
+        ])
+    );
+}
+
+/// A receipt whose reversal is not committed yet is waited for, and then refused.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_that_is_being_reversed_is_refused(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let inv = e.freight("FREIGHT", "EUR", &[("Freight", "80")]).await;
+    let uri = spread_uri(&inv, 0);
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+
+    let mut reversal = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM inventory.product_costs WHERE product_id = $1::uuid FOR UPDATE")
+        .bind(FRAME)
+        .execute(&mut *reversal)
+        .await
+        .unwrap();
+    let moved = sqlx::query(
+        "INSERT INTO inventory.stock_moves
+                (id, company_id, product_id, quantity, from_location_id, to_location_id, kind,
+                 reason, unit_cost, currency, reversed_of, created_by)
+         SELECT gen_random_uuid(), company_id, product_id, quantity, to_location_id,
+                from_location_id, kind, 'reversal', unit_cost, currency, id, created_by
+           FROM inventory.stock_moves
+          WHERE reference_type = 'goods_receipt' AND reference_id = $1::uuid",
+    )
+    .bind(id(&gr))
+    .execute(&mut *reversal)
+    .await
+    .unwrap();
+    assert_eq!(moved.rows_affected(), 1);
+
+    let commit = async {
+        // Until the spread waits for the reversal.
+        for _ in 0..200 {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                 WHERE datname = current_database() AND wait_event_type = 'Lock')",
+            )
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+            if waiting {
+                reversal.commit().await.unwrap();
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+        panic!("the spread did not wait for the reversal");
+    };
+    let (why, ()) = tokio::join!(e.refused(&uri, input, StatusCode::CONFLICT), commit);
+    assert!(why.contains("was reversed"), "{why}");
+}

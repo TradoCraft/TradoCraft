@@ -15995,6 +15995,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accBackfillNothing => 'Es gibt keine früheren Belege zu buchen.';
 
   @override
+  String get accBackfillBlocked =>
+      'Diese können nicht automatisch gebucht werden, weil die Buchung des Belegs in Klammern storniert wurde oder auf einem anderen Konto steht. Buchen Sie sie von Hand:';
+
+  @override
   String get accBackfillRun => 'Buchen';
 
   @override

@@ -107,6 +107,7 @@ export 'models/attribute_kind.dart';
 export 'models/audit_event.dart';
 export 'models/audit_facets.dart';
 export 'models/audit_page.dart';
+export 'models/backfill_blocked.dart';
 export 'models/backfill_input.dart';
 export 'models/backfill_kind.dart';
 export 'models/backfill_report.dart';

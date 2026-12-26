@@ -19,7 +19,8 @@
 //! 5. the revaluations booked on supplier invoice lines that were replaced or deleted since and
 //!    that no invoice entry took, in one entry of the company;
 //! 6. costs of supplier invoices spread over goods receipts (ADR 0148), in the order they were
-//!    spread, dated on that day.
+//!    spread, dated on that day. One whose invoice or credit note has no outstanding entry on the
+//!    expense account is left out and named in the report: it is posted by hand.
 //!
 //! A reversal of a goods receipt move whose accounts are not known (the receipt was posted to
 //! several stock accounts before each move kept its accounts) is left out: it is posted by hand.
@@ -37,6 +38,8 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
+
+use crate::landed_costs::Posted;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -59,12 +62,26 @@ pub struct BackfillKind {
     pub entries: i64,
 }
 
+/// A document the backfill cannot post, which is booked by hand.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BackfillBlocked {
+    /// The source its entry would have, such as `landed_cost`.
+    pub source_type: String,
+    /// The document, such as the description of the landed cost.
+    pub label: String,
+    /// The number of the document whose entry is missing: an accountant reversed it, or it is on
+    /// another account.
+    pub blocked_by: String,
+}
+
 /// What the backfill posted, or would post in a dry run.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct BackfillReport {
     pub dry_run: bool,
     /// Per kind of document, in the order they were posted; kinds without documents are left out.
     pub kinds: Vec<BackfillKind>,
+    /// What was left out and has to be booked by hand.
+    pub blocked: Vec<BackfillBlocked>,
     /// All entries written.
     pub entries: i64,
 }
@@ -388,12 +405,19 @@ pub async fn run(
         seen(crate::ledger::REPLACED_LINES_SOURCE);
     }
 
+    let mut blocked: Vec<BackfillBlocked> = Vec::new();
     for (id, label, day) in crate::landed_costs::unposted(&mut *conn, company_id).await? {
-        if let Some(kind) = crate::landed_costs::post_unposted(&mut *conn, user, id, day)
+        let posted = crate::landed_costs::post_unposted(&mut *conn, user, id, day)
             .await
-            .map_err(|e| in_document(e, &format!("landed cost {label}")))?
-        {
-            seen(kind);
+            .map_err(|e| in_document(e, &format!("landed cost {label}")))?;
+        match posted {
+            Posted::As(kind) => seen(kind),
+            Posted::BlockedBy(blocked_by) => blocked.push(BackfillBlocked {
+                source_type: crate::landed_costs::SOURCE.into(),
+                label,
+                blocked_by,
+            }),
+            Posted::Nothing => {}
         }
     }
 
@@ -421,6 +445,7 @@ pub async fn run(
     Ok(BackfillReport {
         dry_run,
         kinds,
+        blocked,
         entries,
     })
 }

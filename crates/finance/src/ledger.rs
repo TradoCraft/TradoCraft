@@ -930,18 +930,27 @@ pub(crate) async fn approval_is_posted(
         .is_some())
 }
 
-/// The rate that the approval of an invoice or credit note was booked at, when it has an entry that
-/// is neither withdrawn nor reversed.
-pub(crate) async fn approval_rate(
+/// The rate at which the approval of a credit note took something off `account`, when it has an entry
+/// that did and that is neither withdrawn nor reversed.
+pub(crate) async fn rate_of_credit(
     conn: &mut PgConnection,
     company_id: Uuid,
-    kind: &str,
-    id: Uuid,
+    note_id: Uuid,
+    account: Uuid,
 ) -> AppResult<Option<Decimal>> {
-    let Some((entry_id, _)) = outstanding_approval(&mut *conn, company_id, kind, id).await? else {
+    let Some((entry_id, _)) =
+        outstanding_approval(&mut *conn, company_id, "credit_note", note_id).await?
+    else {
         return Ok(None);
     };
     let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    if !entry
+        .lines
+        .iter()
+        .any(|l| l.account_id == account && l.credit > Decimal::ZERO)
+    {
+        return Ok(None);
+    }
     let rate = entry.lines.iter().find_map(|l| l.rate);
     Ok(Some(rate.unwrap_or(Decimal::ONE)))
 }

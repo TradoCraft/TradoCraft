@@ -5206,6 +5206,7 @@
   "accBackfillPreview": "Er zouden {count} boekingen gemaakt worden. Hun datums hebben open periodes nodig.",
   "accBackfillDone": "{count} boekingen gemaakt.",
   "accBackfillNothing": "Er zijn geen eerdere documenten om te boeken.",
+  "accBackfillBlocked": "Deze kunnen niet automatisch geboekt worden, omdat de boeking van het document tussen haakjes teruggedraaid is of op een andere rekening staat. Boek ze met de hand:",
   "accBackfillRun": "Boeken",
   "accBackfillKind": "{kind, select, customer_invoice{Verkoopfacturen} customer_credit_note{Creditnota's} goods_receipt{Goederenontvangsten} stock_opening_value{Beginwaarde voorraad} delivery_note{Leveringen} production_order{Productieorders} stock_count{Voorraadtellingen} stock_move{Voorraadbewegingen} supplier_invoice{Inkoopfacturen} replaced_invoice_lines{Herwaarderingen van vervangen factuurregels} landed_cost{Bijkomende aankoopkosten} deleted_landed_cost{Teruggenomen bijkomende kosten van verwijderde facturen} other{{kind}}}",
   "accExports": "Exports",

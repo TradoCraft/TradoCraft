@@ -5206,6 +5206,7 @@
   "accBackfillPreview": "{count} Buchungen würden erstellt. Ihre Daten brauchen offene Perioden.",
   "accBackfillDone": "{count} Buchungen erstellt.",
   "accBackfillNothing": "Es gibt keine früheren Belege zu buchen.",
+  "accBackfillBlocked": "Diese können nicht automatisch gebucht werden, weil die Buchung des Belegs in Klammern storniert wurde oder auf einem anderen Konto steht. Buchen Sie sie von Hand:",
   "accBackfillRun": "Buchen",
   "accBackfillKind": "{kind, select, customer_invoice{Ausgangsrechnungen} customer_credit_note{Gutschriften} goods_receipt{Wareneingänge} stock_opening_value{Anfangswert des Bestands} delivery_note{Lieferungen} production_order{Fertigungsaufträge} stock_count{Inventuren} stock_move{Lagerbewegungen} supplier_invoice{Eingangsrechnungen} replaced_invoice_lines{Neubewertungen ersetzter Rechnungszeilen} landed_cost{Bezugsnebenkosten} deleted_landed_cost{Zurückgenommene Bezugsnebenkosten gelöschter Rechnungen} other{{kind}}}",
   "accExports": "Exporte",

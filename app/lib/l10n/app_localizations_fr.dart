@@ -15989,6 +15989,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accBackfillNothing => 'Aucun document antérieur à comptabiliser.';
 
   @override
+  String get accBackfillBlocked =>
+      'Ceux-ci ne peuvent pas être comptabilisés automatiquement, car l\'écriture du document entre parenthèses a été extournée ou se trouve sur un autre compte. Comptabilisez-les à la main :';
+
+  @override
   String get accBackfillRun => 'Comptabiliser';
 
   @override

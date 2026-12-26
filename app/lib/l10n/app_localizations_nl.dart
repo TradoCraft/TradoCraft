@@ -15960,6 +15960,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Er zijn geen eerdere documenten om te boeken.';
 
   @override
+  String get accBackfillBlocked =>
+      'Deze kunnen niet automatisch geboekt worden, omdat de boeking van het document tussen haakjes teruggedraaid is of op een andere rekening staat. Boek ze met de hand:';
+
+  @override
   String get accBackfillRun => 'Boeken';
 
   @override

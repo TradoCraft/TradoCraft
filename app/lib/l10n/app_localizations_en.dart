@@ -15877,6 +15877,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accBackfillNothing => 'There are no earlier documents to post.';
 
   @override
+  String get accBackfillBlocked =>
+      'These cannot be posted automatically, because the entry of the document in brackets was reversed or is on another account. Book them by hand:';
+
+  @override
   String get accBackfillRun => 'Post them';
 
   @override

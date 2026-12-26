@@ -15967,6 +15967,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay documentos anteriores que contabilizar.';
 
   @override
+  String get accBackfillBlocked =>
+      'Estos no se pueden contabilizar automáticamente, porque el asiento del documento entre paréntesis se anuló o está en otra cuenta. Contabilícelos a mano:';
+
+  @override
   String get accBackfillRun => 'Contabilizar';
 
   @override

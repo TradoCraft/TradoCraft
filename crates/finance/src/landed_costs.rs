@@ -7,7 +7,7 @@
 //! The ledger follows in one entry: the expense is credited, stock and price difference debited.
 //! Taking it back undoes both.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -33,7 +33,7 @@ use crate::ledger;
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// Source kind of the entries. Their source id is the invoice; the purpose names the landed cost.
-const SOURCE: &str = "landed_cost";
+pub(crate) const SOURCE: &str = "landed_cost";
 
 /// Source kind of the entry of a landed cost that was taken back and whose invoice was deleted
 /// since. Its source id is the landed cost, which has no screen.
@@ -262,19 +262,21 @@ pub(crate) async fn net_of_credits(
 }
 
 /// What the approvals of the invoice and of its credit notes left of the line on its expense
-/// account, when the invoice was booked at `rate`: a credit note is booked at its own rate. `Err`
-/// has the number of an approved credit note that is not in the ledger.
+/// `account`, when the invoice was booked at `rate`: a credit note is booked at its own rate. `Err`
+/// has the number of an approved credit note that is not in the ledger, or not on that account. One
+/// that credits nothing has no entry and does not count.
 async fn expense_left(
     conn: &mut PgConnection,
     company_id: Uuid,
     line: &InvoiceLine,
+    account: Uuid,
     rate: Decimal,
 ) -> AppResult<Result<Decimal, String>> {
     let credits: Vec<(Uuid, String, Decimal)> = sqlx::query_as(
         "SELECT i.id, i.number, l.line_net FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
-            AND l.credited_line_id = $2
+            AND l.credited_line_id = $2 AND l.line_net <> 0
           ORDER BY i.number, l.id",
     )
     .bind(company_id)
@@ -283,7 +285,7 @@ async fn expense_left(
     .await?;
     let mut left = money(line.line_net * rate);
     for (note, number, net) in credits {
-        match ledger::approval_rate(&mut *conn, company_id, "credit_note", note).await? {
+        match ledger::rate_of_credit(&mut *conn, company_id, note, account).await? {
             Some(rate) => left -= money(net * rate),
             None => return Ok(Err(number)),
         }
@@ -321,6 +323,19 @@ pub(crate) async fn refuse_if_spread(
     )))
 }
 
+/// Locks the cost rows of the products in one order (by product id), as invoices lock them.
+async fn lock_costs(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    lines: impl Iterator<Item = &Received>,
+) -> AppResult<()> {
+    let products: BTreeSet<Uuid> = lines.map(|l| l.product_id).collect();
+    for product in products {
+        costing::lock_product_cost(&mut *conn, company_id, product).await?;
+    }
+    Ok(())
+}
+
 /// Brings the revaluation of every receipt line to its share, or to nothing when `live` is false.
 /// Returns the last revaluation there was before.
 async fn revalue(
@@ -329,13 +344,7 @@ async fn revalue(
     lines: &[(Uuid, Received, Decimal)],
     live: bool,
 ) -> AppResult<i64> {
-    // The cost rows are locked in one order (by product id), as invoices lock them.
-    let mut products: Vec<Uuid> = lines.iter().map(|l| l.1.product_id).collect();
-    products.sort();
-    products.dedup();
-    for product in products {
-        costing::lock_product_cost(&mut *conn, user.company_id, product).await?;
-    }
+    lock_costs(&mut *conn, user.company_id, lines.iter().map(|l| &l.1)).await?;
     let ids: Vec<Uuid> = lines.iter().map(|l| l.0).collect();
     let before =
         costing::last_revaluation(&mut *conn, user.company_id, costing::LANDED_COST_LINE, &ids)
@@ -434,6 +443,9 @@ async fn create(
             "nothing is left of the line after its credit notes".into(),
         ));
     }
+    // Read again under the lock of the costs: a receipt that is being reversed holds it.
+    let found = received(&mut *conn, company_id, &ids).await?;
+    lock_costs(&mut *conn, company_id, found.iter()).await?;
     let received = received(&mut *conn, company_id, &ids).await?;
     if received.len() != ids.len() {
         return Err(AppError::NotFound("goods receipt line"));
@@ -629,11 +641,11 @@ async fn post(
         return Ok(());
     }
     let (expense, rate) = ledger::expense_of_line(&mut *conn, company_id, inv, line).await?;
-    let left = expense_left(&mut *conn, company_id, line, rate)
+    let left = expense_left(&mut *conn, company_id, line, expense, rate)
         .await?
         .map_err(|note| {
             AppError::Conflict(format!(
-                "credit note {note} is not in the ledger: post the earlier documents first (Accounting, Posting), or book it by hand"
+                "credit note {note} is not in the ledger on the expense account of its invoice: post the earlier documents first (Accounting, Posting), or book it by hand"
             ))
         })?;
     let stock = stock_parts(&mut *conn, company_id, line_ids, before).await?;
@@ -798,16 +810,25 @@ pub(crate) async fn unposted(
     .await?)
 }
 
+/// What the backfill did with a landed cost.
+pub(crate) enum Posted {
+    /// Posted, with this source kind.
+    As(&'static str),
+    /// Left out, to be booked by hand: the invoice or credit note with this number has no
+    /// outstanding approval in the ledger on the expense account.
+    BlockedBy(String),
+    /// It was taken back meanwhile.
+    Nothing,
+}
+
 /// Posts a landed cost that was spread, and perhaps taken back, while automatic posting was off,
-/// after the approval of its invoice. One whose invoice, or a credit note on its line, has no
-/// outstanding approval in the ledger (an accountant reversed it) is left out: it is booked by hand. Returns the source kind it was
-/// posted with.
+/// after the approval of its invoice.
 pub(crate) async fn post_unposted(
     conn: &mut PgConnection,
     user: &CurrentUser,
     id: Uuid,
     day: NaiveDate,
-) -> AppResult<Option<&'static str>> {
+) -> AppResult<Posted> {
     let company_id = user.company_id;
     let cost = stored(&mut *conn, company_id, id).await?;
     let line_ids: Vec<Uuid> = sqlx::query_scalar(
@@ -839,27 +860,26 @@ pub(crate) async fn post_unposted(
             vec![],
         )
         .await?;
-        return Ok(Some(source.0));
+        return Ok(Posted::As(source.0));
     };
     let inv = invoices::lock(&mut *conn, company_id, invoice_id).await?;
-    if stored(&mut *conn, company_id, id).await?.cancelled
-        || !ledger::approval_is_posted(&mut *conn, company_id, &inv).await?
-    {
-        return Ok(None);
+    if stored(&mut *conn, company_id, id).await?.cancelled {
+        return Ok(Posted::Nothing);
+    }
+    if !ledger::approval_is_posted(&mut *conn, company_id, &inv).await? {
+        return Ok(Posted::BlockedBy(inv.number));
     }
     let lines = invoices::load_lines(&mut *conn, invoice_id).await?;
     let line = lines
         .iter()
         .find(|l| l.id == line_id)
         .ok_or(AppError::NotFound("invoice line"))?;
-    if expense_left(&mut *conn, company_id, line, Decimal::ONE)
-        .await?
-        .is_err()
-    {
-        return Ok(None);
+    let (expense, rate) = ledger::expense_of_line(&mut *conn, company_id, &inv, line).await?;
+    if let Err(note) = expense_left(&mut *conn, company_id, line, expense, rate).await? {
+        return Ok(Posted::BlockedBy(note));
     }
     post(conn, user, &inv, line, id, &line_ids, 0, day).await?;
-    Ok(Some(SOURCE))
+    Ok(Posted::As(SOURCE))
 }
 
 /// The landed costs of an invoice, newest first, or the one with `id`.
