@@ -13120,11 +13120,163 @@ class AppLocalizationsEn extends AppLocalizations {
       'Next month another 200 follows, and so on, until the machine is worth nothing in the books.';
 
   @override
-  String get tutAssetsDoneTitle => 'The end of the story';
+  String get tutAssetsDoneTitle => 'What you learned';
 
   @override
   String get tutAssetsDoneBody =>
-      'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. From Maya\'s first e-mail to your own machine: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. Next: a plan for the money.';
+
+  @override
+  String get tutBudgetsTitle => 'A plan for the money';
+
+  @override
+  String get tutBudgetsSummary =>
+      'Hat: accountant. Make a budget for the year, see an order go over it, and change the plan.';
+
+  @override
+  String get tutBudgetsNeedsTitle => 'Chapter 16 first';
+
+  @override
+  String get tutBudgetsNeedsBody =>
+      'This chapter needs the books of chapter 16, with automatic posting switched on. Finish chapter 16 first.';
+
+  @override
+  String get tutBudgetsCentreTitle => 'Who spends the money?';
+
+  @override
+  String get tutBudgetsCentreBody =>
+      'The workshop gets its own budget, so TradoCraft must know the workshop. In Accounting, choose Cost centres and press New cost centre or project. Choose Cost centre as the type, WORK as the code and Workshop as the name. Then save.';
+
+  @override
+  String get tutBudgetsCentreHint =>
+      'A cost centre is a part of the company that spends money. A project works in the same way, but it ends one day.';
+
+  @override
+  String get tutBudgetsBudgetTitle => 'Make a budget';
+
+  @override
+  String get tutBudgetsBudgetBody =>
+      'Choose Budgets and press New budget. Name it Plan, leave this year, and save.';
+
+  @override
+  String get tutBudgetsBudgetHint =>
+      'A budget is what you expect to earn and spend in a year.';
+
+  @override
+  String get tutBudgetsYearTitle => 'What you know already';
+
+  @override
+  String get tutBudgetsYearBody =>
+      'The machine costs 200 a month: 2,400 in a whole year. Press Add a line, choose account 6100 and type 2400 as the amount of the year. Then save.';
+
+  @override
+  String get tutBudgetsYearHint =>
+      'TradoCraft spreads the amount over the twelve months. With Per period you fill in each month yourself. No chapter 24? The line works without the machine too.';
+
+  @override
+  String get tutBudgetsWorkshopTitle => 'Money for the workshop';
+
+  @override
+  String get tutBudgetsWorkshopBody =>
+      'Press Add a line again. Choose account 6000, choose the cost centre Workshop, and type 500 as the amount of the year. Then save.';
+
+  @override
+  String get tutBudgetsApproveTitle => 'Approve the budget';
+
+  @override
+  String get tutBudgetsApproveBody =>
+      'Is the plan right? Press Approve and confirm. From now on, the reports compare with this budget.';
+
+  @override
+  String get tutBudgetsApproveHint =>
+      'An approved budget can no longer change, so everybody looks at the same plan.';
+
+  @override
+  String get tutBudgetsCompareTitle => 'Plan and reality';
+
+  @override
+  String get tutBudgetsCompareBody =>
+      'Go back to Accounting, choose Financial reports, and then Budget against actual.';
+
+  @override
+  String get tutBudgetsReadTitle => '200 of 2,400';
+
+  @override
+  String get tutBudgetsReadBody =>
+      'Look for account 6100: planned 2,400, booked 200. The difference is what is still to come this year. Press Next.';
+
+  @override
+  String get tutBudgetsReadHint =>
+      'Accounts without a plan are in the list too, with 0 as their budget.';
+
+  @override
+  String get tutBudgetsOrderTitle => 'The workshop wants spare drives';
+
+  @override
+  String get tutBudgetsOrderBody =>
+      'In Purchasing, open Purchase orders and press New purchase order. Choose Ironbridge, choose the cost centre Workshop, tick VFD-3P-055 and type 15 as the quantity. Then save.';
+
+  @override
+  String get tutBudgetsOrderHint =>
+      'The cost centre says who the order is for. Without it, TradoCraft cannot compare the order with the budget of the workshop.';
+
+  @override
+  String get tutBudgetsWarningTitle => 'Too much for the plan';
+
+  @override
+  String get tutBudgetsWarningBody =>
+      'The order says in red that the workshop goes over its budget: 500 is planned, and the order is more. You see this before you buy, not when the invoice comes. Press Next.';
+
+  @override
+  String get tutBudgetsWarningHint =>
+      '15 drives at 46 are 690, so 190 too much. Has the next price of chapter 23 started already? Then it is 220.';
+
+  @override
+  String get tutBudgetsCopyTitle => 'A second plan';
+
+  @override
+  String get tutBudgetsCopyBody =>
+      'The drives are really needed, so the plan must change. Open the budget Plan and press Copy. Name the copy Plan 2, leave the percentage empty, and save.';
+
+  @override
+  String get tutBudgetsCopyHint =>
+      'With a percentage, all amounts go up at once. That is handy for the budget of next year.';
+
+  @override
+  String get tutBudgetsRaiseTitle => 'More for the workshop';
+
+  @override
+  String get tutBudgetsRaiseBody =>
+      'Click the line of the workshop. Choose Per year, type 1000 and save.';
+
+  @override
+  String get tutBudgetsRaiseHint =>
+      'The line opens with an amount per month. Per year gives you one amount again.';
+
+  @override
+  String get tutBudgetsAgainTitle => 'Approve the second plan';
+
+  @override
+  String get tutBudgetsAgainBody =>
+      'Press Approve and confirm. The budget that was approved last is the one that counts.';
+
+  @override
+  String get tutBudgetsAgainHint =>
+      'The first plan stays, so you can always see what you expected before.';
+
+  @override
+  String get tutBudgetsBuyTitle => 'Now it fits';
+
+  @override
+  String get tutBudgetsBuyBody =>
+      'Go back to the order and press Approve. TradoCraft looks at the budget again, and asks nothing this time.';
+
+  @override
+  String get tutBudgetsDoneTitle => 'The end of the story';
+
+  @override
+  String get tutBudgetsDoneBody =>
+      'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. From Maya\'s first e-mail to a budget of your own: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

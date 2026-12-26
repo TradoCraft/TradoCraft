@@ -11922,6 +11922,132 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutAssetsDoneBody => _m('tutAssetsDoneBody', const {}) ?? this.base.tutAssetsDoneBody;
 
   @override
+  String get tutBudgetsTitle => _m('tutBudgetsTitle', const {}) ?? this.base.tutBudgetsTitle;
+
+  @override
+  String get tutBudgetsSummary => _m('tutBudgetsSummary', const {}) ?? this.base.tutBudgetsSummary;
+
+  @override
+  String get tutBudgetsNeedsTitle => _m('tutBudgetsNeedsTitle', const {}) ?? this.base.tutBudgetsNeedsTitle;
+
+  @override
+  String get tutBudgetsNeedsBody => _m('tutBudgetsNeedsBody', const {}) ?? this.base.tutBudgetsNeedsBody;
+
+  @override
+  String get tutBudgetsCentreTitle => _m('tutBudgetsCentreTitle', const {}) ?? this.base.tutBudgetsCentreTitle;
+
+  @override
+  String get tutBudgetsCentreBody => _m('tutBudgetsCentreBody', const {}) ?? this.base.tutBudgetsCentreBody;
+
+  @override
+  String get tutBudgetsCentreHint => _m('tutBudgetsCentreHint', const {}) ?? this.base.tutBudgetsCentreHint;
+
+  @override
+  String get tutBudgetsBudgetTitle => _m('tutBudgetsBudgetTitle', const {}) ?? this.base.tutBudgetsBudgetTitle;
+
+  @override
+  String get tutBudgetsBudgetBody => _m('tutBudgetsBudgetBody', const {}) ?? this.base.tutBudgetsBudgetBody;
+
+  @override
+  String get tutBudgetsBudgetHint => _m('tutBudgetsBudgetHint', const {}) ?? this.base.tutBudgetsBudgetHint;
+
+  @override
+  String get tutBudgetsYearTitle => _m('tutBudgetsYearTitle', const {}) ?? this.base.tutBudgetsYearTitle;
+
+  @override
+  String get tutBudgetsYearBody => _m('tutBudgetsYearBody', const {}) ?? this.base.tutBudgetsYearBody;
+
+  @override
+  String get tutBudgetsYearHint => _m('tutBudgetsYearHint', const {}) ?? this.base.tutBudgetsYearHint;
+
+  @override
+  String get tutBudgetsWorkshopTitle => _m('tutBudgetsWorkshopTitle', const {}) ?? this.base.tutBudgetsWorkshopTitle;
+
+  @override
+  String get tutBudgetsWorkshopBody => _m('tutBudgetsWorkshopBody', const {}) ?? this.base.tutBudgetsWorkshopBody;
+
+  @override
+  String get tutBudgetsApproveTitle => _m('tutBudgetsApproveTitle', const {}) ?? this.base.tutBudgetsApproveTitle;
+
+  @override
+  String get tutBudgetsApproveBody => _m('tutBudgetsApproveBody', const {}) ?? this.base.tutBudgetsApproveBody;
+
+  @override
+  String get tutBudgetsApproveHint => _m('tutBudgetsApproveHint', const {}) ?? this.base.tutBudgetsApproveHint;
+
+  @override
+  String get tutBudgetsCompareTitle => _m('tutBudgetsCompareTitle', const {}) ?? this.base.tutBudgetsCompareTitle;
+
+  @override
+  String get tutBudgetsCompareBody => _m('tutBudgetsCompareBody', const {}) ?? this.base.tutBudgetsCompareBody;
+
+  @override
+  String get tutBudgetsReadTitle => _m('tutBudgetsReadTitle', const {}) ?? this.base.tutBudgetsReadTitle;
+
+  @override
+  String get tutBudgetsReadBody => _m('tutBudgetsReadBody', const {}) ?? this.base.tutBudgetsReadBody;
+
+  @override
+  String get tutBudgetsReadHint => _m('tutBudgetsReadHint', const {}) ?? this.base.tutBudgetsReadHint;
+
+  @override
+  String get tutBudgetsOrderTitle => _m('tutBudgetsOrderTitle', const {}) ?? this.base.tutBudgetsOrderTitle;
+
+  @override
+  String get tutBudgetsOrderBody => _m('tutBudgetsOrderBody', const {}) ?? this.base.tutBudgetsOrderBody;
+
+  @override
+  String get tutBudgetsOrderHint => _m('tutBudgetsOrderHint', const {}) ?? this.base.tutBudgetsOrderHint;
+
+  @override
+  String get tutBudgetsWarningTitle => _m('tutBudgetsWarningTitle', const {}) ?? this.base.tutBudgetsWarningTitle;
+
+  @override
+  String get tutBudgetsWarningBody => _m('tutBudgetsWarningBody', const {}) ?? this.base.tutBudgetsWarningBody;
+
+  @override
+  String get tutBudgetsWarningHint => _m('tutBudgetsWarningHint', const {}) ?? this.base.tutBudgetsWarningHint;
+
+  @override
+  String get tutBudgetsCopyTitle => _m('tutBudgetsCopyTitle', const {}) ?? this.base.tutBudgetsCopyTitle;
+
+  @override
+  String get tutBudgetsCopyBody => _m('tutBudgetsCopyBody', const {}) ?? this.base.tutBudgetsCopyBody;
+
+  @override
+  String get tutBudgetsCopyHint => _m('tutBudgetsCopyHint', const {}) ?? this.base.tutBudgetsCopyHint;
+
+  @override
+  String get tutBudgetsRaiseTitle => _m('tutBudgetsRaiseTitle', const {}) ?? this.base.tutBudgetsRaiseTitle;
+
+  @override
+  String get tutBudgetsRaiseBody => _m('tutBudgetsRaiseBody', const {}) ?? this.base.tutBudgetsRaiseBody;
+
+  @override
+  String get tutBudgetsRaiseHint => _m('tutBudgetsRaiseHint', const {}) ?? this.base.tutBudgetsRaiseHint;
+
+  @override
+  String get tutBudgetsAgainTitle => _m('tutBudgetsAgainTitle', const {}) ?? this.base.tutBudgetsAgainTitle;
+
+  @override
+  String get tutBudgetsAgainBody => _m('tutBudgetsAgainBody', const {}) ?? this.base.tutBudgetsAgainBody;
+
+  @override
+  String get tutBudgetsAgainHint => _m('tutBudgetsAgainHint', const {}) ?? this.base.tutBudgetsAgainHint;
+
+  @override
+  String get tutBudgetsBuyTitle => _m('tutBudgetsBuyTitle', const {}) ?? this.base.tutBudgetsBuyTitle;
+
+  @override
+  String get tutBudgetsBuyBody => _m('tutBudgetsBuyBody', const {}) ?? this.base.tutBudgetsBuyBody;
+
+  @override
+  String get tutBudgetsDoneTitle => _m('tutBudgetsDoneTitle', const {}) ?? this.base.tutBudgetsDoneTitle;
+
+  @override
+  String get tutBudgetsDoneBody => _m('tutBudgetsDoneBody', const {}) ?? this.base.tutBudgetsDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -19663,6 +19789,48 @@ const runtimeMessageKeys = <String>[
   'tutAssetsReadHint',
   'tutAssetsDoneTitle',
   'tutAssetsDoneBody',
+  'tutBudgetsTitle',
+  'tutBudgetsSummary',
+  'tutBudgetsNeedsTitle',
+  'tutBudgetsNeedsBody',
+  'tutBudgetsCentreTitle',
+  'tutBudgetsCentreBody',
+  'tutBudgetsCentreHint',
+  'tutBudgetsBudgetTitle',
+  'tutBudgetsBudgetBody',
+  'tutBudgetsBudgetHint',
+  'tutBudgetsYearTitle',
+  'tutBudgetsYearBody',
+  'tutBudgetsYearHint',
+  'tutBudgetsWorkshopTitle',
+  'tutBudgetsWorkshopBody',
+  'tutBudgetsApproveTitle',
+  'tutBudgetsApproveBody',
+  'tutBudgetsApproveHint',
+  'tutBudgetsCompareTitle',
+  'tutBudgetsCompareBody',
+  'tutBudgetsReadTitle',
+  'tutBudgetsReadBody',
+  'tutBudgetsReadHint',
+  'tutBudgetsOrderTitle',
+  'tutBudgetsOrderBody',
+  'tutBudgetsOrderHint',
+  'tutBudgetsWarningTitle',
+  'tutBudgetsWarningBody',
+  'tutBudgetsWarningHint',
+  'tutBudgetsCopyTitle',
+  'tutBudgetsCopyBody',
+  'tutBudgetsCopyHint',
+  'tutBudgetsRaiseTitle',
+  'tutBudgetsRaiseBody',
+  'tutBudgetsRaiseHint',
+  'tutBudgetsAgainTitle',
+  'tutBudgetsAgainBody',
+  'tutBudgetsAgainHint',
+  'tutBudgetsBuyTitle',
+  'tutBudgetsBuyBody',
+  'tutBudgetsDoneTitle',
+  'tutBudgetsDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

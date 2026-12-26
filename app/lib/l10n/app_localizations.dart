@@ -23013,14 +23013,266 @@ abstract class AppLocalizations {
   /// No description provided for @tutAssetsDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutAssetsDoneTitle;
 
   /// No description provided for @tutAssetsDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. From Maya\'s first e-mail to your own machine: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. Next: a plan for the money.'**
   String get tutAssetsDoneBody;
+
+  /// No description provided for @tutBudgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan for the money'**
+  String get tutBudgetsTitle;
+
+  /// No description provided for @tutBudgetsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Make a budget for the year, see an order go over it, and change the plan.'**
+  String get tutBudgetsSummary;
+
+  /// No description provided for @tutBudgetsNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 16 first'**
+  String get tutBudgetsNeedsTitle;
+
+  /// No description provided for @tutBudgetsNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the books of chapter 16, with automatic posting switched on. Finish chapter 16 first.'**
+  String get tutBudgetsNeedsBody;
+
+  /// No description provided for @tutBudgetsCentreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who spends the money?'**
+  String get tutBudgetsCentreTitle;
+
+  /// No description provided for @tutBudgetsCentreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The workshop gets its own budget, so TradoCraft must know the workshop. In Accounting, choose Cost centres and press New cost centre or project. Choose Cost centre as the type, WORK as the code and Workshop as the name. Then save.'**
+  String get tutBudgetsCentreBody;
+
+  /// No description provided for @tutBudgetsCentreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A cost centre is a part of the company that spends money. A project works in the same way, but it ends one day.'**
+  String get tutBudgetsCentreHint;
+
+  /// No description provided for @tutBudgetsBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a budget'**
+  String get tutBudgetsBudgetTitle;
+
+  /// No description provided for @tutBudgetsBudgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Budgets and press New budget. Name it Plan, leave this year, and save.'**
+  String get tutBudgetsBudgetBody;
+
+  /// No description provided for @tutBudgetsBudgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A budget is what you expect to earn and spend in a year.'**
+  String get tutBudgetsBudgetHint;
+
+  /// No description provided for @tutBudgetsYearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you know already'**
+  String get tutBudgetsYearTitle;
+
+  /// No description provided for @tutBudgetsYearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The machine costs 200 a month: 2,400 in a whole year. Press Add a line, choose account 6100 and type 2400 as the amount of the year. Then save.'**
+  String get tutBudgetsYearBody;
+
+  /// No description provided for @tutBudgetsYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft spreads the amount over the twelve months. With Per period you fill in each month yourself. No chapter 24? The line works without the machine too.'**
+  String get tutBudgetsYearHint;
+
+  /// No description provided for @tutBudgetsWorkshopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money for the workshop'**
+  String get tutBudgetsWorkshopTitle;
+
+  /// No description provided for @tutBudgetsWorkshopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Add a line again. Choose account 6000, choose the cost centre Workshop, and type 500 as the amount of the year. Then save.'**
+  String get tutBudgetsWorkshopBody;
+
+  /// No description provided for @tutBudgetsApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the budget'**
+  String get tutBudgetsApproveTitle;
+
+  /// No description provided for @tutBudgetsApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the plan right? Press Approve and confirm. From now on, the reports compare with this budget.'**
+  String get tutBudgetsApproveBody;
+
+  /// No description provided for @tutBudgetsApproveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An approved budget can no longer change, so everybody looks at the same plan.'**
+  String get tutBudgetsApproveHint;
+
+  /// No description provided for @tutBudgetsCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan and reality'**
+  String get tutBudgetsCompareTitle;
+
+  /// No description provided for @tutBudgetsCompareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Accounting, choose Financial reports, and then Budget against actual.'**
+  String get tutBudgetsCompareBody;
+
+  /// No description provided for @tutBudgetsReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'200 of 2,400'**
+  String get tutBudgetsReadTitle;
+
+  /// No description provided for @tutBudgetsReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for account 6100: planned 2,400, booked 200. The difference is what is still to come this year. Press Next.'**
+  String get tutBudgetsReadBody;
+
+  /// No description provided for @tutBudgetsReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts without a plan are in the list too, with 0 as their budget.'**
+  String get tutBudgetsReadHint;
+
+  /// No description provided for @tutBudgetsOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The workshop wants spare drives'**
+  String get tutBudgetsOrderTitle;
+
+  /// No description provided for @tutBudgetsOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Purchasing, open Purchase orders and press New purchase order. Choose Ironbridge, choose the cost centre Workshop, tick VFD-3P-055 and type 15 as the quantity. Then save.'**
+  String get tutBudgetsOrderBody;
+
+  /// No description provided for @tutBudgetsOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost centre says who the order is for. Without it, TradoCraft cannot compare the order with the budget of the workshop.'**
+  String get tutBudgetsOrderHint;
+
+  /// No description provided for @tutBudgetsWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much for the plan'**
+  String get tutBudgetsWarningTitle;
+
+  /// No description provided for @tutBudgetsWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order says in red that the workshop goes over its budget: 500 is planned, and the order is more. You see this before you buy, not when the invoice comes. Press Next.'**
+  String get tutBudgetsWarningBody;
+
+  /// No description provided for @tutBudgetsWarningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'15 drives at 46 are 690, so 190 too much. Has the next price of chapter 23 started already? Then it is 220.'**
+  String get tutBudgetsWarningHint;
+
+  /// No description provided for @tutBudgetsCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A second plan'**
+  String get tutBudgetsCopyTitle;
+
+  /// No description provided for @tutBudgetsCopyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The drives are really needed, so the plan must change. Open the budget Plan and press Copy. Name the copy Plan 2, leave the percentage empty, and save.'**
+  String get tutBudgetsCopyBody;
+
+  /// No description provided for @tutBudgetsCopyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With a percentage, all amounts go up at once. That is handy for the budget of next year.'**
+  String get tutBudgetsCopyHint;
+
+  /// No description provided for @tutBudgetsRaiseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More for the workshop'**
+  String get tutBudgetsRaiseTitle;
+
+  /// No description provided for @tutBudgetsRaiseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the line of the workshop. Choose Per year, type 1000 and save.'**
+  String get tutBudgetsRaiseBody;
+
+  /// No description provided for @tutBudgetsRaiseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The line opens with an amount per month. Per year gives you one amount again.'**
+  String get tutBudgetsRaiseHint;
+
+  /// No description provided for @tutBudgetsAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the second plan'**
+  String get tutBudgetsAgainTitle;
+
+  /// No description provided for @tutBudgetsAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Approve and confirm. The budget that was approved last is the one that counts.'**
+  String get tutBudgetsAgainBody;
+
+  /// No description provided for @tutBudgetsAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first plan stays, so you can always see what you expected before.'**
+  String get tutBudgetsAgainHint;
+
+  /// No description provided for @tutBudgetsBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now it fits'**
+  String get tutBudgetsBuyTitle;
+
+  /// No description provided for @tutBudgetsBuyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the order and press Approve. TradoCraft looks at the budget again, and asks nothing this time.'**
+  String get tutBudgetsBuyBody;
+
+  /// No description provided for @tutBudgetsDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutBudgetsDoneTitle;
+
+  /// No description provided for @tutBudgetsDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. From Maya\'s first e-mail to a budget of your own: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutBudgetsDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

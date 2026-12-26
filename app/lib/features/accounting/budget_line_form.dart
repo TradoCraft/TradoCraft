@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'account_field.dart';
 import 'accounting_repository.dart';
 
@@ -240,7 +241,16 @@ class _FormState extends ConsumerState<_Form> {
               key: const ValueKey('acc-budget-mode'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: false, label: Text(l.accBudgetPerYear)),
+                ButtonSegment(
+                  value: false,
+                  label: TutorialTarget(
+                    // Pointed at until it is chosen.
+                    id: _perPeriod
+                        ? 'acc-budget-per-year'
+                        : 'acc-budget-per-year-chosen',
+                    child: Text(l.accBudgetPerYear),
+                  ),
+                ),
                 ButtonSegment(value: true, label: Text(l.accBudgetPerPeriod)),
               ],
               selected: {_perPeriod},
@@ -310,10 +320,13 @@ class _FormState extends ConsumerState<_Form> {
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-budget-line-save'),
-          onPressed: _saving || !_complete ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'acc-budget-line-save',
+          child: FilledButton(
+            key: const ValueKey('acc-budget-line-save'),
+            onPressed: _saving || !_complete ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );

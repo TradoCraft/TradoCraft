@@ -61,7 +61,10 @@ String? tutorialMenuPath(
     ('offers', 'order') => l.purchOrders,
     ('assets', 'category' || 'month') => l.accAssets,
     ('assets', 'invoice') => l.finSupplierInvoices,
-    ('assets', 'profit') => l.accReports,
+    ('assets', 'profit') || ('budgets', 'compare') => l.accReports,
+    ('budgets', 'centre') => l.accCostCentres,
+    ('budgets', 'budget') => l.accBudgets,
+    ('budgets', 'order') => l.purchOrders,
     ('picking', _) when route.startsWith('/delivery/pick-lists') =>
       l.whPickLists,
     _ => null,

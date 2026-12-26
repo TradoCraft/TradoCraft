@@ -6,4 +6,4 @@ create | Now the whole amount is a cost of this month. Press Create asset on the
 activate | Check it, and activate it. The twelve thousand moves from your costs to what the company owns. And here is the plan: two hundred euros a month.
 month | Back in Fixed assets, press Depreciation. Choose this month, and post it. TradoCraft can also do this by itself, every month.
 read | In profit and loss, the machine now costs two hundred euros, instead of twelve thousand. The rest is on the balance sheet.
-close | From the first e-mail of a new customer, to a machine of your own. You have now seen the whole company at work. Enjoy TradoCraft.
+close | What you use for years, you pay once, and count in pieces. Next, a plan for the money.

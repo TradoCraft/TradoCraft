@@ -7,6 +7,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 import 'budget_line_form.dart';
 import 'budgets_page.dart';
@@ -49,10 +50,13 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('acc-budget-ask-yes'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
+          TutorialTarget(
+            id: 'acc-budget-ask-yes',
+            child: FilledButton(
+              key: const ValueKey('acc-budget-ask-yes'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(action),
+            ),
           ),
         ],
       ),
@@ -129,10 +133,13 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     final canApprove = permissions.contains('accounting.admin');
     final draft = b.status == 'draft';
     Widget button(String key, String label, VoidCallback onPressed) =>
-        OutlinedButton(
-          key: ValueKey('acc-budget-$key'),
-          onPressed: _busy ? null : onPressed,
-          child: Text(label),
+        TutorialTarget(
+          id: 'acc-budget-$key',
+          child: OutlinedButton(
+            key: ValueKey('acc-budget-$key'),
+            onPressed: _busy ? null : onPressed,
+            child: Text(label),
+          ),
         );
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -152,12 +159,15 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
               label: Text(budgetStatusLabel(l, b.status)),
             ),
             if (draft && canWrite)
-              FilledButton(
-                key: const ValueKey('acc-budget-add-line'),
-                onPressed: _busy
-                    ? null
-                    : () => _open(BudgetLineForm(budget: d)),
-                child: Text(l.accBudgetAddLine),
+              TutorialTarget(
+                id: 'acc-budget-add-line',
+                child: FilledButton(
+                  key: const ValueKey('acc-budget-add-line'),
+                  onPressed: _busy
+                      ? null
+                      : () => _open(BudgetLineForm(budget: d)),
+                  child: Text(l.accBudgetAddLine),
+                ),
               ),
             if (draft && canApprove)
               button(
@@ -237,7 +247,12 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                   ),
                 ),
                 DataCell(
-                  Text([for (final a in x.analytics) a.name].join(' · ')),
+                  TutorialTarget(
+                    id: 'acc-budget-line-${x.analytics.firstOrNull?.code ?? x.id}',
+                    child: Text(
+                      [for (final a in x.analytics) a.name].join(' · '),
+                    ),
+                  ),
                 ),
                 DataCell(
                   Text(

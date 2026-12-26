@@ -13184,11 +13184,163 @@ class AppLocalizationsNl extends AppLocalizations {
       'Volgende maand komt er weer 200 bij, enzovoort, tot de machine in de boeken niets meer waard is.';
 
   @override
-  String get tutAssetsDoneTitle => 'Het einde van het verhaal';
+  String get tutAssetsDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutAssetsDoneBody =>
-      'Wat je jaren gebruikt, betaal je één keer en reken je in stukjes. Verkoop je de machine ooit, of gaat ze stuk, druk dan op Verkopen of afvoeren bij het activum. Van Maya\'s eerste e-mail tot je eigen machine: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Wat je jaren gebruikt, betaal je één keer en reken je in stukjes. Verkoop je de machine ooit, of gaat ze stuk, druk dan op Verkopen of afvoeren bij het activum. Hierna: een plan voor het geld.';
+
+  @override
+  String get tutBudgetsTitle => 'Een plan voor het geld';
+
+  @override
+  String get tutBudgetsSummary =>
+      'Hoed: boekhouding. Maak een budget voor het jaar, zie een order erover gaan, en pas het plan aan.';
+
+  @override
+  String get tutBudgetsNeedsTitle => 'Eerst hoofdstuk 16';
+
+  @override
+  String get tutBudgetsNeedsBody =>
+      'Dit hoofdstuk heeft de boekhouding van hoofdstuk 16 nodig, met automatisch boeken aan. Rond eerst hoofdstuk 16 af.';
+
+  @override
+  String get tutBudgetsCentreTitle => 'Wie geeft het geld uit?';
+
+  @override
+  String get tutBudgetsCentreBody =>
+      'De werkplaats krijgt een eigen budget, dus TradoCraft moet de werkplaats kennen. Kies in Boekhouding Kostenplaatsen en druk op Nieuwe kostenplaats of project. Kies Cost centre als soort, WORK als code en Werkplaats als naam. Druk dan op Opslaan.';
+
+  @override
+  String get tutBudgetsCentreHint =>
+      'Een kostenplaats is een deel van het bedrijf dat geld uitgeeft. Een project werkt net zo, maar houdt ooit op.';
+
+  @override
+  String get tutBudgetsBudgetTitle => 'Maak een budget';
+
+  @override
+  String get tutBudgetsBudgetBody =>
+      'Kies Budgetten en druk op Nieuw budget. Noem het Plan, laat dit jaar staan en druk op Opslaan.';
+
+  @override
+  String get tutBudgetsBudgetHint =>
+      'Een budget is wat je in een jaar verwacht te verdienen en uit te geven.';
+
+  @override
+  String get tutBudgetsYearTitle => 'Wat je al weet';
+
+  @override
+  String get tutBudgetsYearBody =>
+      'De machine kost 200 per maand: 2.400 in een heel jaar. Druk op Lijn toevoegen, kies rekening 6100 en typ 2400 als bedrag van het jaar. Druk dan op Opslaan.';
+
+  @override
+  String get tutBudgetsYearHint =>
+      'TradoCraft spreidt het bedrag over de twaalf maanden. Met Per periode vul je elke maand zelf in. Geen hoofdstuk 24 gedaan? De lijn werkt ook zonder de machine.';
+
+  @override
+  String get tutBudgetsWorkshopTitle => 'Geld voor de werkplaats';
+
+  @override
+  String get tutBudgetsWorkshopBody =>
+      'Druk nog eens op Lijn toevoegen. Kies rekening 6000, kies de kostenplaats Werkplaats en typ 500 als bedrag van het jaar. Druk dan op Opslaan.';
+
+  @override
+  String get tutBudgetsApproveTitle => 'Keur het budget goed';
+
+  @override
+  String get tutBudgetsApproveBody =>
+      'Klopt het plan? Druk op Goedkeuren en bevestig. Vanaf nu vergelijken de rapporten met dit budget.';
+
+  @override
+  String get tutBudgetsApproveHint =>
+      'Een goedgekeurd budget kan niet meer veranderen, dus iedereen kijkt naar hetzelfde plan.';
+
+  @override
+  String get tutBudgetsCompareTitle => 'Plan en werkelijkheid';
+
+  @override
+  String get tutBudgetsCompareBody =>
+      'Ga terug naar Boekhouding, kies Financiële rapporten en dan Budget tegenover werkelijk.';
+
+  @override
+  String get tutBudgetsReadTitle => '200 van 2.400';
+
+  @override
+  String get tutBudgetsReadBody =>
+      'Zoek rekening 6100: gepland 2.400, geboekt 200. Het verschil is wat dit jaar nog komt. Druk op Volgende.';
+
+  @override
+  String get tutBudgetsReadHint =>
+      'Rekeningen zonder plan staan ook in de lijst, met 0 als budget.';
+
+  @override
+  String get tutBudgetsOrderTitle => 'De werkplaats wil reserveregelaars';
+
+  @override
+  String get tutBudgetsOrderBody =>
+      'Open in Inkoop de Inkooporders en druk op Nieuwe inkooporder. Kies Ironbridge, kies de kostenplaats Werkplaats, vink VFD-3P-055 aan en typ 15 als aantal. Druk dan op Opslaan.';
+
+  @override
+  String get tutBudgetsOrderHint =>
+      'De kostenplaats zegt voor wie de order is. Zonder kostenplaats kan TradoCraft de order niet met het budget van de werkplaats vergelijken.';
+
+  @override
+  String get tutBudgetsWarningTitle => 'Te veel voor het plan';
+
+  @override
+  String get tutBudgetsWarningBody =>
+      'De order zegt in het rood dat de werkplaats over haar budget gaat: 500 is gepland, en de order is meer. Je ziet dit voor je koopt, niet pas als de factuur komt. Druk op Volgende.';
+
+  @override
+  String get tutBudgetsWarningHint =>
+      '15 regelaars van 46 zijn 690, dus 190 te veel. Is de volgende prijs van hoofdstuk 23 al begonnen? Dan is het 220.';
+
+  @override
+  String get tutBudgetsCopyTitle => 'Een tweede plan';
+
+  @override
+  String get tutBudgetsCopyBody =>
+      'De regelaars zijn echt nodig, dus het plan moet anders. Open het budget Plan en druk op Kopiëren. Noem de kopie Plan 2, laat het percentage leeg en druk op Opslaan.';
+
+  @override
+  String get tutBudgetsCopyHint =>
+      'Met een percentage gaan alle bedragen in één keer omhoog. Dat is handig voor het budget van volgend jaar.';
+
+  @override
+  String get tutBudgetsRaiseTitle => 'Meer voor de werkplaats';
+
+  @override
+  String get tutBudgetsRaiseBody =>
+      'Klik op de lijn van de werkplaats. Kies Per jaar, typ 1000 en druk op Opslaan.';
+
+  @override
+  String get tutBudgetsRaiseHint =>
+      'De lijn opent met een bedrag per maand. Met Per jaar krijg je weer één bedrag.';
+
+  @override
+  String get tutBudgetsAgainTitle => 'Keur het tweede plan goed';
+
+  @override
+  String get tutBudgetsAgainBody =>
+      'Druk op Goedkeuren en bevestig. Het budget dat het laatst is goedgekeurd, telt.';
+
+  @override
+  String get tutBudgetsAgainHint =>
+      'Het eerste plan blijft staan, dus je kunt altijd zien wat je eerder verwachtte.';
+
+  @override
+  String get tutBudgetsBuyTitle => 'Nu past het';
+
+  @override
+  String get tutBudgetsBuyBody =>
+      'Ga terug naar de order en druk op Goedkeuren. TradoCraft kijkt opnieuw naar het budget en vraagt deze keer niets.';
+
+  @override
+  String get tutBudgetsDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutBudgetsDoneBody =>
+      'Je maakt een plan, je ziet op tijd wanneer iets niet past, en dan beslis jij. De waarschuwing is een advies: met een goede reden kun je een te dure order toch goedkeuren. Van Maya\'s eerste e-mail tot je eigen budget: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

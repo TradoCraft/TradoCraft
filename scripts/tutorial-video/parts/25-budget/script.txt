@@ -1,0 +1,11 @@
+hook | Buying is easy. But is there still money for it? In part twenty-five, you make a budget, and TradoCraft warns you before you spend too much.
+centre | First, TradoCraft must know who spends the money. In Accounting, open Cost centres, and add the workshop.
+budget | Then open Budgets, and make a new budget for this year. Call it Plan.
+lines | It gets two lines. The machine costs two thousand four hundred euros a year. And the workshop may spend five hundred. Approve the budget, and it can no longer change.
+compare | In Financial reports, Budget against actual puts the plan next to the books. Of the two thousand four hundred euros, two hundred is booked.
+order | Now the workshop wants fifteen spare drives. Make a purchase order for Ironbridge, and choose the cost centre Workshop. Fifteen drives cost six hundred and ninety euros.
+warning | And there is the warning, in red. The workshop goes one hundred and ninety euros over its budget. You see it before you buy, not when the invoice comes.
+copy | The drives are really needed. So copy the budget, and call the copy Plan 2.
+raise | Click the line of the workshop, choose Per year, and give it one thousand euros. Then approve it. The budget that was approved last is the one that counts.
+buy | Back to the order. Press Approve, and TradoCraft asks nothing. It fits.
+close | From the first e-mail of a new customer, to a budget of your own. You have now seen the whole company at work. Enjoy TradoCraft.
