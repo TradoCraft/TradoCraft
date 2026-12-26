@@ -30857,6 +30857,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switched off it can no longer be chosen. What was booked on it stays.'**
   String get accAnalyticActiveHint;
+
+  /// No description provided for @accYears.
+  ///
+  /// In en, this message translates to:
+  /// **'Fiscal years'**
+  String get accYears;
+
+  /// No description provided for @accYearNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New fiscal year'**
+  String get accYearNew;
+
+  /// No description provided for @accYearStart.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the fiscal year'**
+  String get accYearStart;
+
+  /// No description provided for @accYearNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no fiscal year yet.'**
+  String get accYearNone;
+
+  /// No description provided for @accYearOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get accYearOpen;
+
+  /// No description provided for @accYearClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get accYearClosed;
+
+  /// No description provided for @accYearLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get accYearLocked;
+
+  /// No description provided for @accYearResult.
+  ///
+  /// In en, this message translates to:
+  /// **'result {amount}'**
+  String accYearResult(String amount);
+
+  /// No description provided for @accYearClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the year'**
+  String get accYearClose;
+
+  /// No description provided for @accYearEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing entry {number}'**
+  String accYearEntry(String number);
+
+  /// No description provided for @accYearReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the year'**
+  String get accYearReopen;
+
+  /// No description provided for @accYearReopenAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen {name}? Its closing entry is reversed. The months stay closed: reopen the ones you need.'**
+  String accYearReopenAsk(String name);
+
+  /// No description provided for @accYearLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock for good'**
+  String get accYearLock;
+
+  /// No description provided for @accYearLockAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {name} for good? Nobody can reopen it after this.'**
+  String accYearLockAsk(String name);
+
+  /// No description provided for @accPeriodClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get accPeriodClose;
+
+  /// No description provided for @accPeriodReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get accPeriodReopen;
+
+  /// No description provided for @accBookOfRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft is our official ledger'**
+  String get accBookOfRecord;
+
+  /// No description provided for @accBookOfRecordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: your entries go to another accounting package, and the year is closed there.'**
+  String get accBookOfRecordHint;
+
+  /// No description provided for @accBookOfRecordOnAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Make TradoCraft your official ledger? Ask your accountant first.'**
+  String get accBookOfRecordOnAsk;
+
+  /// No description provided for @accBookOfRecordOffAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your official ledger in another package? You can no longer close a year here.'**
+  String get accBookOfRecordOffAsk;
+
+  /// No description provided for @accYearCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This moves the result of the year to equity and closes all its months. The other balances carry over to the next year by themselves.'**
+  String get accYearCloseHint;
+
+  /// No description provided for @accYearIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get accYearIncome;
+
+  /// No description provided for @accYearExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get accYearExpenses;
+
+  /// No description provided for @accYearProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit of {amount} to {account}'**
+  String accYearProfit(String amount, String account);
+
+  /// No description provided for @accYearLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss of {amount} to {account}'**
+  String accYearLoss(String amount, String account);
+
+  /// No description provided for @accYearProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix this first:'**
+  String get accYearProblems;
+
+  /// No description provided for @accYearWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this before you close:'**
+  String get accYearWarnings;
+
+  /// No description provided for @accYearIssueExportMode.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft is not your official ledger. Turn that on under Fiscal years, or close the year in your accounting package.'**
+  String get accYearIssueExportMode;
+
+  /// No description provided for @accYearIssueNotEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The year has not ended yet.'**
+  String get accYearIssueNotEnded;
+
+  /// No description provided for @accYearIssueEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier fiscal year is still open. Close that one first.'**
+  String get accYearIssueEarlier;
+
+  /// No description provided for @accYearIssueDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'There are draft entries in this year. Post or delete them.'**
+  String get accYearIssueDrafts;
+
+  /// No description provided for @accYearIssueLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'The balances do not match the entries. Ask your administrator to rebuild them.'**
+  String get accYearIssueLedger;
+
+  /// No description provided for @accYearIssueAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No equity account is set for the result. Choose one under Posting, at retained_earnings.'**
+  String get accYearIssueAccount;
+
+  /// No description provided for @accYearIssueJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no active journal of the kind Closing. Add one under Journals.'**
+  String get accYearIssueJournal;
+
+  /// No description provided for @accYearIssueDepreciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed assets still have depreciation to post for this year.'**
+  String get accYearIssueDepreciation;
+
+  /// No description provided for @accYearIssuePostingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic posting is off: invoices and stock moves may be missing.'**
+  String get accYearIssuePostingOff;
+
+  /// No description provided for @accYearIssueNextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no next fiscal year yet. Add it, or nothing can be posted after this year.'**
+  String get accYearIssueNextYear;
 }
 
 class _AppLocalizationsDelegate

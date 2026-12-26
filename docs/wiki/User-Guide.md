@@ -21,6 +21,7 @@ Each page is written as a list of tasks: "How do I...?". For each task you get w
 | See who is late with paying, send a statement, revalue foreign currency | [[Aged-Balances-and-Statements]] |
 | Keep a list of machines, cars and computers and depreciate them | [[Fixed-Assets]] |
 | Plan revenue and costs, and compare them with what was booked | [[Budgets]] |
+| Close a month or a fiscal year | [[Closing-the-Year]] |
 | See the result and the balance sheet, check the VAT, download the books | [[Financial-Reports]] |
 | Build something, finish an operation, plan the workshop | [[Production-and-Planning]] |
 | Do a job at a customer, log my work, get a signature, handle a repair | [[Field-Service]] |

@@ -16029,6 +16029,123 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accAnalyticActiveHint => _m('accAnalyticActiveHint', const {}) ?? this.base.accAnalyticActiveHint;
+
+  @override
+  String get accYears => _m('accYears', const {}) ?? this.base.accYears;
+
+  @override
+  String get accYearNew => _m('accYearNew', const {}) ?? this.base.accYearNew;
+
+  @override
+  String get accYearStart => _m('accYearStart', const {}) ?? this.base.accYearStart;
+
+  @override
+  String get accYearNone => _m('accYearNone', const {}) ?? this.base.accYearNone;
+
+  @override
+  String get accYearOpen => _m('accYearOpen', const {}) ?? this.base.accYearOpen;
+
+  @override
+  String get accYearClosed => _m('accYearClosed', const {}) ?? this.base.accYearClosed;
+
+  @override
+  String get accYearLocked => _m('accYearLocked', const {}) ?? this.base.accYearLocked;
+
+  @override
+  String accYearResult(String amount) =>
+      _m('accYearResult', {'amount': amount}) ?? this.base.accYearResult(amount);
+
+  @override
+  String get accYearClose => _m('accYearClose', const {}) ?? this.base.accYearClose;
+
+  @override
+  String accYearEntry(String number) =>
+      _m('accYearEntry', {'number': number}) ?? this.base.accYearEntry(number);
+
+  @override
+  String get accYearReopen => _m('accYearReopen', const {}) ?? this.base.accYearReopen;
+
+  @override
+  String accYearReopenAsk(String name) =>
+      _m('accYearReopenAsk', {'name': name}) ?? this.base.accYearReopenAsk(name);
+
+  @override
+  String get accYearLock => _m('accYearLock', const {}) ?? this.base.accYearLock;
+
+  @override
+  String accYearLockAsk(String name) =>
+      _m('accYearLockAsk', {'name': name}) ?? this.base.accYearLockAsk(name);
+
+  @override
+  String get accPeriodClose => _m('accPeriodClose', const {}) ?? this.base.accPeriodClose;
+
+  @override
+  String get accPeriodReopen => _m('accPeriodReopen', const {}) ?? this.base.accPeriodReopen;
+
+  @override
+  String get accBookOfRecord => _m('accBookOfRecord', const {}) ?? this.base.accBookOfRecord;
+
+  @override
+  String get accBookOfRecordHint => _m('accBookOfRecordHint', const {}) ?? this.base.accBookOfRecordHint;
+
+  @override
+  String get accBookOfRecordOnAsk => _m('accBookOfRecordOnAsk', const {}) ?? this.base.accBookOfRecordOnAsk;
+
+  @override
+  String get accBookOfRecordOffAsk => _m('accBookOfRecordOffAsk', const {}) ?? this.base.accBookOfRecordOffAsk;
+
+  @override
+  String get accYearCloseHint => _m('accYearCloseHint', const {}) ?? this.base.accYearCloseHint;
+
+  @override
+  String get accYearIncome => _m('accYearIncome', const {}) ?? this.base.accYearIncome;
+
+  @override
+  String get accYearExpenses => _m('accYearExpenses', const {}) ?? this.base.accYearExpenses;
+
+  @override
+  String accYearProfit(String amount, String account) =>
+      _m('accYearProfit', {'amount': amount, 'account': account}) ?? this.base.accYearProfit(amount, account);
+
+  @override
+  String accYearLoss(String amount, String account) =>
+      _m('accYearLoss', {'amount': amount, 'account': account}) ?? this.base.accYearLoss(amount, account);
+
+  @override
+  String get accYearProblems => _m('accYearProblems', const {}) ?? this.base.accYearProblems;
+
+  @override
+  String get accYearWarnings => _m('accYearWarnings', const {}) ?? this.base.accYearWarnings;
+
+  @override
+  String get accYearIssueExportMode => _m('accYearIssueExportMode', const {}) ?? this.base.accYearIssueExportMode;
+
+  @override
+  String get accYearIssueNotEnded => _m('accYearIssueNotEnded', const {}) ?? this.base.accYearIssueNotEnded;
+
+  @override
+  String get accYearIssueEarlier => _m('accYearIssueEarlier', const {}) ?? this.base.accYearIssueEarlier;
+
+  @override
+  String get accYearIssueDrafts => _m('accYearIssueDrafts', const {}) ?? this.base.accYearIssueDrafts;
+
+  @override
+  String get accYearIssueLedger => _m('accYearIssueLedger', const {}) ?? this.base.accYearIssueLedger;
+
+  @override
+  String get accYearIssueAccount => _m('accYearIssueAccount', const {}) ?? this.base.accYearIssueAccount;
+
+  @override
+  String get accYearIssueJournal => _m('accYearIssueJournal', const {}) ?? this.base.accYearIssueJournal;
+
+  @override
+  String get accYearIssueDepreciation => _m('accYearIssueDepreciation', const {}) ?? this.base.accYearIssueDepreciation;
+
+  @override
+  String get accYearIssuePostingOff => _m('accYearIssuePostingOff', const {}) ?? this.base.accYearIssuePostingOff;
+
+  @override
+  String get accYearIssueNextYear => _m('accYearIssueNextYear', const {}) ?? this.base.accYearIssueNextYear;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -21157,4 +21274,41 @@ const runtimeMessageKeys = <String>[
   'accNewAnalyticAccount',
   'accAnalyticDimension',
   'accAnalyticActiveHint',
+  'accYears',
+  'accYearNew',
+  'accYearStart',
+  'accYearNone',
+  'accYearOpen',
+  'accYearClosed',
+  'accYearLocked',
+  'accYearResult',
+  'accYearClose',
+  'accYearEntry',
+  'accYearReopen',
+  'accYearReopenAsk',
+  'accYearLock',
+  'accYearLockAsk',
+  'accPeriodClose',
+  'accPeriodReopen',
+  'accBookOfRecord',
+  'accBookOfRecordHint',
+  'accBookOfRecordOnAsk',
+  'accBookOfRecordOffAsk',
+  'accYearCloseHint',
+  'accYearIncome',
+  'accYearExpenses',
+  'accYearProfit',
+  'accYearLoss',
+  'accYearProblems',
+  'accYearWarnings',
+  'accYearIssueExportMode',
+  'accYearIssueNotEnded',
+  'accYearIssueEarlier',
+  'accYearIssueDrafts',
+  'accYearIssueLedger',
+  'accYearIssueAccount',
+  'accYearIssueJournal',
+  'accYearIssueDepreciation',
+  'accYearIssuePostingOff',
+  'accYearIssueNextYear',
 ];

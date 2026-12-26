@@ -5354,6 +5354,266 @@
         }
       }
     },
+    "/api/v1/accounting/fiscal-years/{id}/close": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Closes a fiscal year (audited): books its result to equity and closes its periods.",
+        "description": "Needs `accounting.admin` and `accounting.post`. The closing entry is posted whether the last\nperiod is still open or not, and whatever the lock date.",
+        "operationId": "close_year",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearCloseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalYear"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A problem of the preview, or the result changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/fiscal-years/{id}/close-preview": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "What closing a fiscal year would book, and what stands in its way.",
+        "operationId": "preview_year_close",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearClosePreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/fiscal-years/{id}/lock": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Locks a closed fiscal year for good (audited): it can never be reopened.",
+        "operationId": "lock_year",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalYear"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/fiscal-years/{id}/reopen": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Reopens a closed fiscal year (audited): reverses its closing entry. Its periods stay closed.",
+        "description": "Needs `accounting.admin` and `accounting.post`. Refused when a later year is closed, or when\nthe last period of the year is locked.",
+        "operationId": "reopen_year",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalYear"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/integrity": {
       "get": {
         "tags": [
@@ -5841,7 +6101,7 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Reopens a closed period (audited). A locked period stays locked.",
+        "summary": "Reopens a closed period (audited). A locked period stays locked, and so do the periods of a\nclosed year until the year is reopened.",
         "operationId": "reopen_period",
         "parameters": [
           {
@@ -66160,6 +66420,28 @@
           "periods"
         ],
         "properties": {
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the year was closed; empty while it is not."
+          },
+          "closing_entry_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The entry that took the result to equity. A closed year without any income or expense has\nnone."
+          },
+          "closing_entry_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "end_date": {
             "type": "string",
             "format": "date"
@@ -66176,6 +66458,13 @@
             "items": {
               "$ref": "#/components/schemas/FiscalPeriod"
             }
+          },
+          "result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The profit (positive) or loss of a closed year."
           },
           "start_date": {
             "type": "string",
@@ -92523,6 +92812,139 @@
           },
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "YearCloseInput": {
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "properties": {
+          "result": {
+            "type": "string",
+            "description": "The result of the preview that was seen: when it changed since, nothing is closed (409).",
+            "example": "1250.00"
+          }
+        }
+      },
+      "YearCloseIssue": {
+        "type": "object",
+        "description": "Something to look at before the year is closed.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Blocking: export_mode, not_ended, earlier_year_open, drafts, ledger_differs, account or\njournal. Not blocking: depreciation_due, posting_off or no_next_year."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "YearCloseLine": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "code",
+          "name",
+          "kind",
+          "balance"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balance": {
+            "type": "string",
+            "description": "The balance that is moved, positive for a debit."
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "income | expense"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "YearClosePreview": {
+        "type": "object",
+        "required": [
+          "fiscal_year_id",
+          "currency",
+          "income",
+          "expenses",
+          "result",
+          "lines",
+          "problems",
+          "warnings"
+        ],
+        "properties": {
+          "account_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The equity account it goes to."
+          },
+          "account_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "expenses": {
+            "type": "string"
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "income": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearCloseLine"
+            },
+            "description": "The accounts with a balance to move, by code."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearCloseIssue"
+            },
+            "description": "What keeps the year from being closed."
+          },
+          "result": {
+            "type": "string",
+            "description": "The profit (positive) or loss that goes to equity."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearCloseIssue"
+            },
+            "description": "What does not, but can no longer be booked in the year afterwards."
           }
         }
       },

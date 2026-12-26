@@ -794,6 +794,19 @@ pub async fn open_period(
     }
 }
 
+/// The period that holds `date`, whatever its status.
+async fn period_of(conn: &mut PgConnection, company_id: Uuid, date: NaiveDate) -> AppResult<Uuid> {
+    sqlx::query_scalar(
+        "SELECT id FROM accounting.fiscal_periods
+          WHERE company_id = $1 AND $2 BETWEEN start_date AND end_date FOR SHARE",
+    )
+    .bind(company_id)
+    .bind(date)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(AppError::NotFound("fiscal period"))
+}
+
 /// How strictly a draft is checked before it is posted.
 #[derive(Clone, Copy, PartialEq)]
 enum Checks {
@@ -804,6 +817,16 @@ enum Checks {
     /// A reversal copies a posted entry: it may use accounts deactivated since, and needs no
     /// dimension that was made required since.
     Reversal,
+    /// As `Reversal`, for the entry that closes a fiscal year or takes that back: it also goes
+    /// into a period that is no longer open, and before the lock date.
+    Closing,
+}
+
+impl Checks {
+    /// Whether what the entry uses may have been switched off since.
+    fn lenient(self) -> bool {
+        matches!(self, Checks::Reversal | Checks::Closing)
+    }
 }
 
 /// Posts a draft: checks it, numbers it and adds it to the balances. Returns its number.
@@ -839,7 +862,7 @@ async fn post_checked(
         .bind(id)
         .fetch_one(&mut *conn)
         .await?;
-    if !journal_active && checks != Checks::Reversal {
+    if !journal_active && !checks.lenient() {
         return Err(AppError::Validation(format!(
             "the journal {journal_code} is not active"
         )));
@@ -862,7 +885,7 @@ async fn post_checked(
             "the entry does not balance: debit {debit}, credit {credit}"
         )));
     }
-    if checks != Checks::Reversal {
+    if !checks.lenient() {
         // Hold the accounts and analytic accounts used until the posting commits, so an edit of
         // their kind or state cannot slip in between these checks and the post.
         sqlx::query(
@@ -943,7 +966,10 @@ async fn post_checked(
             )));
         }
     }
-    let period_id = open_period(&mut *conn, company_id, entry_date).await?;
+    let period_id = match checks {
+        Checks::Closing => period_of(&mut *conn, company_id, entry_date).await?,
+        _ => open_period(&mut *conn, company_id, entry_date).await?,
+    };
     let year = entry_date.year();
     let seq = numbering::next_number(
         &mut *conn,
@@ -1040,6 +1066,26 @@ pub async fn reverse_entry(
     date: Option<NaiveDate>,
     memo: Option<&str>,
 ) -> AppResult<Uuid> {
+    reverse(conn, user, id, date, memo, Checks::Reversal).await
+}
+
+/// [`reverse_entry`] for the closing entry of a fiscal year, on its own day.
+pub(crate) async fn reverse_closing_entry(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<Uuid> {
+    reverse(conn, user, id, None, None, Checks::Closing).await
+}
+
+async fn reverse(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    date: Option<NaiveDate>,
+    memo: Option<&str>,
+    checks: Checks,
+) -> AppResult<Uuid> {
     let (status, _) = lock_entry(&mut *conn, user.company_id, id).await?;
     if status != "posted" {
         return Err(AppError::Conflict(
@@ -1122,7 +1168,7 @@ pub async fn reverse_entry(
         &lines,
     )
     .await?;
-    post_checked(&mut *conn, user, reversal, None, Checks::Reversal).await?;
+    post_checked(&mut *conn, user, reversal, None, checks).await?;
     crate::reconcile::reconcile_reversal(&mut *conn, user, id, reversal).await?;
     audit::record(
         &mut *conn,
@@ -1155,6 +1201,15 @@ pub async fn post_document_entry(
     entry: NewEntry,
 ) -> AppResult<JournalEntry> {
     post_new(conn, user, entry, Checks::Document).await
+}
+
+/// [`post_entry`] for the entry that closes a fiscal year.
+pub(crate) async fn post_closing_entry(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entry: NewEntry,
+) -> AppResult<JournalEntry> {
+    post_new(conn, user, entry, Checks::Closing).await
 }
 
 async fn post_new(

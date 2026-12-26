@@ -17,6 +17,7 @@ import 'bank_page.dart';
 import 'budgets_page.dart';
 import 'exports_page.dart';
 import 'financial_reports_page.dart';
+import 'fiscal_years_page.dart';
 import 'open_items_page.dart';
 import 'journals_page.dart';
 import 'posting_page.dart';
@@ -55,6 +56,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('assets', l.accAssets, (_) => const AssetsPage()),
       ('budgets', l.accBudgets, (_) => const BudgetsPage()),
       ('reports', l.accReports, (_) => const FinancialReportsPage()),
+      ('years', l.accYears, (_) => const FiscalYearsPage()),
       ('exports', l.accExports, (_) => const ExportsPage()),
     ];
     final current = segments.firstWhere((s) => s.$1 == _selected);

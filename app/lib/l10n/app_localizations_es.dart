@@ -17815,4 +17815,140 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accAnalyticActiveHint =>
       'Desactivado ya no se puede elegir. Lo contabilizado en él se conserva.';
+
+  @override
+  String get accYears => 'Ejercicios';
+
+  @override
+  String get accYearNew => 'Nuevo ejercicio';
+
+  @override
+  String get accYearStart => 'Primer día del ejercicio';
+
+  @override
+  String get accYearNone => 'Todavía no hay ningún ejercicio.';
+
+  @override
+  String get accYearOpen => 'Abierto';
+
+  @override
+  String get accYearClosed => 'Cerrado';
+
+  @override
+  String get accYearLocked => 'Bloqueado';
+
+  @override
+  String accYearResult(String amount) {
+    return 'resultado $amount';
+  }
+
+  @override
+  String get accYearClose => 'Cerrar el ejercicio';
+
+  @override
+  String accYearEntry(String number) {
+    return 'Asiento de cierre $number';
+  }
+
+  @override
+  String get accYearReopen => 'Reabrir el ejercicio';
+
+  @override
+  String accYearReopenAsk(String name) {
+    return '¿Reabrir $name? Se anula su asiento de cierre. Los meses siguen cerrados: reabra los que necesite.';
+  }
+
+  @override
+  String get accYearLock => 'Bloquear definitivamente';
+
+  @override
+  String accYearLockAsk(String name) {
+    return '¿Bloquear $name definitivamente? Después nadie podrá reabrirlo.';
+  }
+
+  @override
+  String get accPeriodClose => 'Cerrar';
+
+  @override
+  String get accPeriodReopen => 'Reabrir';
+
+  @override
+  String get accBookOfRecord => 'TradoCraft es nuestra contabilidad oficial';
+
+  @override
+  String get accBookOfRecordHint =>
+      'Desactivado: sus asientos van a otro programa de contabilidad, y el ejercicio se cierra allí.';
+
+  @override
+  String get accBookOfRecordOnAsk =>
+      '¿Hacer de TradoCraft su contabilidad oficial? Consulte antes a su contable.';
+
+  @override
+  String get accBookOfRecordOffAsk =>
+      '¿Llevar su contabilidad oficial en otro programa? Ya no podrá cerrar ejercicios aquí.';
+
+  @override
+  String get accYearCloseHint =>
+      'El resultado del ejercicio pasa al patrimonio neto y se cierran todos sus meses. Los demás saldos pasan solos al ejercicio siguiente.';
+
+  @override
+  String get accYearIncome => 'Ingresos';
+
+  @override
+  String get accYearExpenses => 'Gastos';
+
+  @override
+  String accYearProfit(String amount, String account) {
+    return 'Beneficio de $amount a $account';
+  }
+
+  @override
+  String accYearLoss(String amount, String account) {
+    return 'Pérdida de $amount a $account';
+  }
+
+  @override
+  String get accYearProblems => 'Corrija esto primero:';
+
+  @override
+  String get accYearWarnings => 'Compruebe esto antes de cerrar:';
+
+  @override
+  String get accYearIssueExportMode =>
+      'TradoCraft no es su contabilidad oficial. Actívelo en Ejercicios, o cierre el ejercicio en su programa de contabilidad.';
+
+  @override
+  String get accYearIssueNotEnded => 'El ejercicio todavía no ha terminado.';
+
+  @override
+  String get accYearIssueEarlier =>
+      'Hay un ejercicio anterior abierto. Ciérrelo primero.';
+
+  @override
+  String get accYearIssueDrafts =>
+      'Hay asientos en borrador en este ejercicio. Regístrelos o elimínelos.';
+
+  @override
+  String get accYearIssueLedger =>
+      'Los saldos no coinciden con los asientos. Pida a su administrador que los reconstruya.';
+
+  @override
+  String get accYearIssueAccount =>
+      'No hay cuenta de patrimonio neto para el resultado. Elija una en la configuración de contabilización, en retained_earnings.';
+
+  @override
+  String get accYearIssueJournal =>
+      'No hay ningún diario activo del tipo Cierre. Añada uno en Diarios.';
+
+  @override
+  String get accYearIssueDepreciation =>
+      'Quedan amortizaciones de este ejercicio por registrar.';
+
+  @override
+  String get accYearIssuePostingOff =>
+      'La contabilización automática está desactivada: pueden faltar facturas y movimientos de stock.';
+
+  @override
+  String get accYearIssueNextYear =>
+      'Todavía no existe el ejercicio siguiente. Añádalo, o no se podrá registrar nada después de este.';
 }

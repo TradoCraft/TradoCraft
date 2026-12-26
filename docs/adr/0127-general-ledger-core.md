@@ -95,7 +95,7 @@ analytic dimensions and the balances. Nothing posts automatically yet (that is L
 * L2 can post documents with `post_entry` in their own transaction, with the source link for
   idempotency and the backfill.
 * The trial balance does not close income and expense into equity at year end; the closing entry
-  and the year-end close are L8. Until then the opening balance of a new year includes the result
+  and the year-end close are in [ADR 0149](0149-year-end-close.md). Until then the opening balance of a new year includes the result
   of earlier years on the income and expense accounts.
 * Partners are ids only; the ledger does not know whether a customer exists. Reconciliation (L3)
   matches lines per partner on the reconcilable accounts.

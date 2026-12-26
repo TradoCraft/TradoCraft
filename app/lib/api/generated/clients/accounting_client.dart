@@ -94,6 +94,8 @@ import '../models/undo_asset_input.dart';
 import '../models/undo_bank_line.dart';
 import '../models/vat_report.dart';
 import '../models/vat_report_lines.dart';
+import '../models/year_close_input.dart';
+import '../models/year_close_preview.dart';
 
 part 'accounting_client.g.dart';
 
@@ -717,6 +719,37 @@ abstract class AccountingClient {
     @Body() required FiscalYearInput body,
   });
 
+  /// Closes a fiscal year (audited): books its result to equity and closes its periods.
+  ///
+  /// Needs `accounting.admin` and `accounting.post`. The closing entry is posted whether the last.
+  /// period is still open or not, and whatever the lock date.
+  @POST('/api/v1/accounting/fiscal-years/{id}/close')
+  Future<FiscalYear> closeYear({
+    @Path('id') required String id,
+    @Body() required YearCloseInput body,
+  });
+
+  /// What closing a fiscal year would book, and what stands in its way.
+  @GET('/api/v1/accounting/fiscal-years/{id}/close-preview')
+  Future<YearClosePreview> previewYearClose({
+    @Path('id') required String id,
+  });
+
+  /// Locks a closed fiscal year for good (audited): it can never be reopened.
+  @POST('/api/v1/accounting/fiscal-years/{id}/lock')
+  Future<FiscalYear> lockYear({
+    @Path('id') required String id,
+  });
+
+  /// Reopens a closed fiscal year (audited): reverses its closing entry. Its periods stay closed.
+  ///
+  /// Needs `accounting.admin` and `accounting.post`. Refused when a later year is closed, or when.
+  /// the last period of the year is locked.
+  @POST('/api/v1/accounting/fiscal-years/{id}/reopen')
+  Future<FiscalYear> reopenYear({
+    @Path('id') required String id,
+  });
+
   /// Compares the balance projections with the posted lines, and lists posted entries that do not.
   /// balance (there should never be any).
   @GET('/api/v1/accounting/integrity')
@@ -768,7 +801,8 @@ abstract class AccountingClient {
     @Path('id') required String id,
   });
 
-  /// Reopens a closed period (audited). A locked period stays locked.
+  /// Reopens a closed period (audited). A locked period stays locked, and so do the periods of a.
+  /// closed year until the year is reopened.
   @POST('/api/v1/accounting/periods/{id}/reopen')
   Future<FiscalPeriod> reopenPeriod({
     @Path('id') required String id,

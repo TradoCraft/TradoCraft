@@ -1728,6 +1728,47 @@ pub async fn run(
     Ok(out)
 }
 
+/// The assets with depreciation that is due up to a day and not posted.
+pub(crate) async fn due_through(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    through: NaiveDate,
+) -> AppResult<Vec<DueDepreciation>> {
+    let year_start = year_start_month(&mut *conn, company_id).await?;
+    let assets = depreciable(&mut *conn, company_id).await?;
+    let ids: Vec<Uuid> = assets.iter().map(|a| a.id).collect();
+    // In one query: a register can hold thousands of assets.
+    let rows: Vec<(Uuid, NaiveDate, Decimal)> = sqlx::query_as(
+        "SELECT asset_id, month_end, amount FROM accounting.asset_depreciations
+          WHERE company_id = $1 AND asset_id = ANY($2) AND undone_at IS NULL",
+    )
+    .bind(company_id)
+    .bind(&ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut done: std::collections::HashMap<Uuid, Vec<(NaiveDate, Decimal)>> = Default::default();
+    for (id, month, amount) in rows {
+        done.entry(id).or_default().push((month, amount));
+    }
+    let mut list = Vec::new();
+    for a in assets {
+        let mut plan =
+            terms(&a, year_start).plan(done.get(&a.id).map(Vec::as_slice).unwrap_or_default());
+        plan.retain(|m| m.month_end <= through);
+        if let Some(last) = plan.last() {
+            list.push(DueDepreciation {
+                asset_id: a.id,
+                number: a.number,
+                name: a.name,
+                months: plan.len() as i32,
+                until: last.month_end,
+                amount: plan.iter().map(|m| m.amount).sum(),
+            });
+        }
+    }
+    Ok(list)
+}
+
 /// The depreciation that is due up to a day. Books nothing.
 #[utoipa::path(get, path = "/accounting/depreciation", tag = "accounting", params(DepreciationParams),
     responses((status = 200, body = DepreciationPreview), (status = 403, body = ErrorBody),
@@ -1740,38 +1781,7 @@ pub(crate) async fn preview_depreciation(
     user.require(Permission::AccountingRead)?;
     check_through(p.through)?;
     let mut conn = state.db.acquire().await?;
-    let year_start = year_start_month(&mut conn, user.company_id).await?;
-    let assets = depreciable(&mut conn, user.company_id).await?;
-    let ids: Vec<Uuid> = assets.iter().map(|a| a.id).collect();
-    // In one query: a register can hold thousands of assets.
-    let rows: Vec<(Uuid, NaiveDate, Decimal)> = sqlx::query_as(
-        "SELECT asset_id, month_end, amount FROM accounting.asset_depreciations
-          WHERE company_id = $1 AND asset_id = ANY($2) AND undone_at IS NULL",
-    )
-    .bind(user.company_id)
-    .bind(&ids)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut done: std::collections::HashMap<Uuid, Vec<(NaiveDate, Decimal)>> = Default::default();
-    for (id, month, amount) in rows {
-        done.entry(id).or_default().push((month, amount));
-    }
-    let mut list = Vec::new();
-    for a in assets {
-        let mut plan =
-            terms(&a, year_start).plan(done.get(&a.id).map(Vec::as_slice).unwrap_or_default());
-        plan.retain(|m| m.month_end <= p.through);
-        if let Some(last) = plan.last() {
-            list.push(DueDepreciation {
-                asset_id: a.id,
-                number: a.number,
-                name: a.name,
-                months: plan.len() as i32,
-                until: last.month_end,
-                amount: plan.iter().map(|m| m.amount).sum(),
-            });
-        }
-    }
+    let list = due_through(&mut conn, user.company_id, p.through).await?;
     let (automatic, automatic_problem): (bool, String) = sqlx::query_as(
         "SELECT automatic_depreciation, depreciation_problem FROM accounting.settings
           WHERE company_id = $1",
