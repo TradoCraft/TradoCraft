@@ -20,8 +20,9 @@ VAT was missing in the ledger, so no VAT return could be made from it.
 3. **A line has a separate `reverse_charge_rate`.** `vat_rate` stays what the supplier charged. At most one of the two is above 0. The
    totals, the three-way match, the payable and payments therefore do not change; the VAT owed is shown apart.
 
-4. **The default rate** is that of the order line, else the standard rate of the company's country. For goods from outside the EU it is 0,
-   since customs charges that VAT on import. A company that reports import VAT in its own return enters the rate. A program that
+4. **The default rate** is that of the order line when above 0, else the standard rate of the company's country. For a line outside the EU
+   with a product that is no service it is 0, whatever the order says, since customs charges that VAT on import. A line without a
+   product is not known to be goods, so there the user enters 0. A company that reports import VAT in its own return enters the rate. A program that
    does not send the rate leaves that of an unchanged line as it is.
 
 5. **The VAT mapping has a second account and second list of grids**, for the VAT due. Approval posts the VAT per rate twice: debit on the

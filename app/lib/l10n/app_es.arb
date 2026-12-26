@@ -5755,7 +5755,7 @@
   "purchRegimeIntraEu": "Otro país de la UE, sin IVA cobrado",
   "purchRegimeOutsideEu": "Fuera de la UE, sin IVA cobrado",
   "finVatRegimeAuto": "Automático, según el país del proveedor",
-  "finVatChargedHint": "Deje vacío el IVA % si el proveedor no lo ha cobrado.",
+  "finVatChargedHint": "Indique 0 como IVA % si el proveedor no lo ha cobrado.",
   "finReverseChargeHint": "Este IVA lo debe usted. Se registra como devengado y como deducible, y no se suma a lo que paga al proveedor.",
   "finReverseChargeRate": "IVA que debe %",
   "finReverseChargeVat": "IVA que debe usted",

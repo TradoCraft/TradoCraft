@@ -5755,7 +5755,7 @@
   "purchRegimeIntraEu": "Autre pays de l’UE, sans TVA facturée",
   "purchRegimeOutsideEu": "Hors UE, sans TVA facturée",
   "finVatRegimeAuto": "Automatique, selon le pays du fournisseur",
-  "finVatChargedHint": "Laissez la TVA % vide si le fournisseur n’en a pas facturé.",
+  "finVatChargedHint": "Saisissez 0 comme TVA % si le fournisseur n’en a pas facturé.",
   "finReverseChargeHint": "Vous devez cette TVA vous-même. Elle est comptabilisée comme due et comme déductible, et ne s’ajoute pas à ce que vous payez au fournisseur.",
   "finReverseChargeRate": "TVA due %",
   "finReverseChargeVat": "TVA due par vous-même",

@@ -121,7 +121,7 @@ Choose the **VAT regime** on the invoice. **Automatic** looks at the country of 
 | Another EU country, no VAT charged | Goods or services from a supplier in another EU country |
 | Outside the EU, no VAT charged | Services, or goods from outside the EU |
 
-In the last three you owe the VAT yourself. Each line has **VAT you owe %** instead of **VAT %**. Leave it empty for the standard rate of your country. For goods from outside the EU it becomes 0, because customs charges that VAT. The invoice shows **VAT you owe yourself**; what you pay the supplier does not change.
+In the last three you owe the VAT yourself. Each line has **VAT you owe %** instead of **VAT %**. Leave it empty for the rate of the order line, or the standard rate of your country if the order has none. For goods from outside the EU customs charges the VAT: a line with a product that is no service then gets 0. On a line without a product, enter 0 yourself for such goods. The invoice shows **VAT you owe yourself**; what you pay the supplier does not change.
 
 On approval the ledger gets this VAT twice, as VAT due and as deductible VAT. TradoCraft deducts all of it. Ask your accountant if you may deduct only a part.
 

@@ -17870,7 +17870,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get finVatChargedHint =>
-      'Leave the VAT % empty if the supplier charged none.';
+      'Enter 0 as the VAT % if the supplier charged none.';
 
   @override
   String get finReverseChargeHint =>

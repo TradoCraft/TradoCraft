@@ -17963,7 +17963,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get finVatChargedHint =>
-      'Laat de btw % leeg als de leverancier geen btw aanrekent.';
+      'Vul 0 in als btw % als de leverancier geen btw aanrekent.';
 
   @override
   String get finReverseChargeHint =>

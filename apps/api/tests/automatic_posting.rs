@@ -3663,7 +3663,7 @@ async fn reverse_charge_books_the_vat_due_and_deductible(db: PgPool) {
 
     // A credit note takes it back in part.
     let (s, note) = credit_note(&e, &id(&inv), "RC1-C", &[(1, "1", None)]).await;
-    assert_eq!(s, StatusCode::CREATED, "{note}");
+    assert_eq!(s, StatusCode::CREATED);
     assert_eq!(note["vat_regime"], "intra_eu");
     assert_eq!(dec(&note["gross_total"]), d("50"));
     let (s, v) = approve(&e, &note).await;
@@ -3773,6 +3773,27 @@ async fn the_vat_regime_of_a_purchase_is_proposed_and_can_be_changed(db: PgPool)
     let (s, v) = put(&e.app, ADMIN, &uri, json!({ "lines": line(json!({})) })).await;
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(rates(&v), (n(0), n(6)));
+    // Two lines with the same description each keep their own.
+    let two = |rates: [Value; 2]| -> Value {
+        let lines = rates.into_iter().zip(["100", "50"]).map(|(more, price)| {
+            let mut l = line(more)[0].clone();
+            l["unit_price"] = json!(price);
+            l
+        });
+        lines.collect()
+    };
+    let own = |r: &str| json!({ "reverse_charge_rate": r });
+    for lines in [two([own("6"), own("21")]), two([json!({}), json!({})])] {
+        let (s, v) = put(&e.app, ADMIN, &uri, json!({ "lines": lines })).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        let kept: Vec<Decimal> = v["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| dec(&l["reverse_charge_rate"]))
+            .collect();
+        assert_eq!(kept, [n(6), n(21)]);
+    }
     for body in [
         json!({ "vat_regime": "domestic" }),
         json!({ "vat_regime": "export", "lines": line(json!({})) }),

@@ -31113,7 +31113,7 @@ abstract class AppLocalizations {
   /// No description provided for @finVatChargedHint.
   ///
   /// In en, this message translates to:
-  /// **'Leave the VAT % empty if the supplier charged none.'**
+  /// **'Enter 0 as the VAT % if the supplier charged none.'**
   String get finVatChargedHint;
 
   /// No description provided for @finReverseChargeHint.

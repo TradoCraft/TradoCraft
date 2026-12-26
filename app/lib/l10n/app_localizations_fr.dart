@@ -17992,7 +17992,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get finVatChargedHint =>
-      'Laissez la TVA % vide si le fournisseur n’en a pas facturé.';
+      'Saisissez 0 comme TVA % si le fournisseur n’en a pas facturé.';
 
   @override
   String get finReverseChargeHint =>

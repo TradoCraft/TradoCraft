@@ -8872,7 +8872,7 @@
   "purchRegimeIntraEu": "Another EU country, no VAT charged",
   "purchRegimeOutsideEu": "Outside the EU, no VAT charged",
   "finVatRegimeAuto": "Automatic, by the country of the supplier",
-  "finVatChargedHint": "Leave the VAT % empty if the supplier charged none.",
+  "finVatChargedHint": "Enter 0 as the VAT % if the supplier charged none.",
   "finReverseChargeHint": "You owe this VAT yourself. It is booked as due and as deductible, and is not added to what you pay the supplier.",
   "finReverseChargeRate": "VAT you owe %",
   "finReverseChargeVat": "VAT you owe yourself",

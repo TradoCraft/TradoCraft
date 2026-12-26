@@ -5755,7 +5755,7 @@
   "purchRegimeIntraEu": "Ander EU-land, geen btw aangerekend",
   "purchRegimeOutsideEu": "Buiten de EU, geen btw aangerekend",
   "finVatRegimeAuto": "Automatisch, volgens het land van de leverancier",
-  "finVatChargedHint": "Laat de btw % leeg als de leverancier geen btw aanrekent.",
+  "finVatChargedHint": "Vul 0 in als btw % als de leverancier geen btw aanrekent.",
   "finReverseChargeHint": "Deze btw ben je zelf verschuldigd. Ze wordt geboekt als verschuldigd en als aftrekbaar, en komt niet bij wat je de leverancier betaalt.",
   "finReverseChargeRate": "Zelf verschuldigd %",
   "finReverseChargeVat": "Zelf verschuldigde btw",

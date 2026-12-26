@@ -17998,7 +17998,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get finVatChargedHint =>
-      'Lassen Sie die MwSt. % leer, wenn der Lieferant keine berechnet hat.';
+      'Geben Sie 0 als MwSt. % ein, wenn der Lieferant keine berechnet hat.';
 
   @override
   String get finReverseChargeHint =>

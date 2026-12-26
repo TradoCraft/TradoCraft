@@ -5755,7 +5755,7 @@
   "purchRegimeIntraEu": "Anderes EU-Land, keine MwSt. berechnet",
   "purchRegimeOutsideEu": "Außerhalb der EU, keine MwSt. berechnet",
   "finVatRegimeAuto": "Automatisch, nach dem Land des Lieferanten",
-  "finVatChargedHint": "Lassen Sie die MwSt. % leer, wenn der Lieferant keine berechnet hat.",
+  "finVatChargedHint": "Geben Sie 0 als MwSt. % ein, wenn der Lieferant keine berechnet hat.",
   "finReverseChargeHint": "Diese MwSt. schulden Sie selbst. Sie wird als fällig und als abziehbar gebucht und kommt nicht zu dem hinzu, was Sie dem Lieferanten zahlen.",
   "finReverseChargeRate": "Selbst geschuldet %",
   "finReverseChargeVat": "Selbst geschuldete MwSt.",

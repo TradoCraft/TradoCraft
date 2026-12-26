@@ -1392,13 +1392,14 @@ pub(crate) async fn lock(
     load_summary(conn, company_id, id, true).await
 }
 
-/// A program that does not know analytic accounts sends the lines without any. That is not a choice:
-/// the lines that are still there keep those they have. Unchanged lines are found first. One that
-/// changed takes those of the lines it can be, when they all have the same; else those of the order.
-fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
-    if lines.iter().any(|l| l.analytics.is_some()) {
-        return;
-    }
+/// What each line keeps of the stored lines, for a program that does not send it. Unchanged lines are
+/// found first, each stored line once. One that changed takes that of the lines it can be, when they
+/// all have the same; else nothing.
+fn kept<T: PartialEq>(
+    lines: &[InvoiceLineInput],
+    old: &[InvoiceLine],
+    of: impl Fn(&InvoiceLine) -> T,
+) -> Vec<Option<T>> {
     let alike = |l: &InvoiceLineInput, o: &InvoiceLine| {
         let description = l.description.as_deref().unwrap_or_default().trim();
         o.purchase_order_line_id == l.purchase_order_line_id
@@ -1410,32 +1411,44 @@ fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
             && (description.is_empty() || o.description == description)
             && (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
             && l.vat_rate.is_none_or(|v| v == o.vat_rate)
+            && l.reverse_charge_rate
+                .is_none_or(|v| v == o.reverse_charge_rate)
     };
     let mut left: Vec<&InvoiceLine> = old.iter().collect();
-    for l in lines.iter_mut() {
-        if let Some(same) = left.iter().position(|o| unchanged(l, o)) {
-            l.analytics = Some(tag_ids(&left.remove(same).analytics));
+    let mut out: Vec<Option<T>> = lines
+        .iter()
+        .map(|l| {
+            let same = left.iter().position(|o| unchanged(l, o))?;
+            Some(of(left.remove(same)))
+        })
+        .collect();
+    for (l, slot) in lines.iter().zip(&mut out).filter(|(_, s)| s.is_none()) {
+        let mut can_be = left.iter().filter(|o| alike(l, o));
+        let first = can_be.next().map(|o| of(o));
+        if can_be.all(|o| Some(of(o)) == first) {
+            *slot = first;
         }
     }
-    for l in lines.iter_mut().filter(|l| l.analytics.is_none()) {
-        let mut can_be = left.iter().filter(|o| alike(l, o));
-        let tags = can_be.next().map(|o| tag_ids(&o.analytics));
-        if can_be.all(|o| Some(tag_ids(&o.analytics)) == tags) {
-            l.analytics = tags;
-        }
+    out
+}
+
+/// A program that does not know analytic accounts sends the lines without any. That is not a choice:
+/// the lines that are still there keep those they have; else they take those of the order.
+fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
+    if lines.iter().any(|l| l.analytics.is_some()) {
+        return;
+    }
+    let found = kept(lines, old, |o| tag_ids(&o.analytics));
+    for (l, tags) in lines.iter_mut().zip(found) {
+        l.analytics = tags;
     }
 }
 
-/// A program that does not know the reverse charge sends the lines without its rate: a line that is
-/// still there keeps it.
+/// The same for a program that does not know the reverse charge.
 fn keep_reverse_charge(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
-    for l in lines.iter_mut().filter(|l| l.reverse_charge_rate.is_none()) {
-        let description = l.description.as_deref().unwrap_or_default().trim();
-        let same = old.iter().find(|o| {
-            o.purchase_order_line_id == l.purchase_order_line_id
-                && (l.purchase_order_line_id.is_some() || o.description == description)
-        });
-        l.reverse_charge_rate = same.map(|o| o.reverse_charge_rate);
+    let found = kept(lines, old, |o| o.reverse_charge_rate);
+    for (l, rate) in lines.iter_mut().zip(found) {
+        l.reverse_charge_rate = l.reverse_charge_rate.or(rate);
     }
 }
 

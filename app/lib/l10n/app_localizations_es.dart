@@ -17970,7 +17970,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get finVatChargedHint =>
-      'Deje vacío el IVA % si el proveedor no lo ha cobrado.';
+      'Indique 0 como IVA % si el proveedor no lo ha cobrado.';
 
   @override
   String get finReverseChargeHint =>
