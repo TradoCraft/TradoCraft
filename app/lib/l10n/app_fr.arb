@@ -4428,7 +4428,7 @@
   "tutBudgetsCompareBody": "Revenez à Comptabilité, choisissez Rapports financiers, puis Budget et réel.",
   "tutBudgetsReadTitle": "200 sur 2 400",
   "tutBudgetsReadBody": "Cherchez le compte 6100 : prévu 2 400, comptabilisé 200. L'écart est ce qui vient encore cette année. Appuyez sur Suivant.",
-  "tutBudgetsReadHint": "Les comptes sans plan sont aussi dans la liste, avec 0 comme budget.",
+  "tutBudgetsReadHint": "Les comptes sans plan sont aussi dans la liste, avec un budget vide.",
   "tutBudgetsOrderTitle": "L'atelier veut des variateurs de réserve",
   "tutBudgetsOrderBody": "Dans Achats, ouvrez Commandes d'achat et appuyez sur Nouvelle commande d'achat. Choisissez Ironbridge, choisissez le centre de coûts Atelier, cochez VFD-3P-055 et tapez la quantité 15. Enregistrez ensuite.",
   "tutBudgetsOrderHint": "Le centre de coûts dit pour qui est la commande. Sans lui, TradoCraft ne peut pas comparer la commande avec le budget de l'atelier.",

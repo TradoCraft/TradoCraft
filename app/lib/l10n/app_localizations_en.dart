@@ -13207,7 +13207,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutBudgetsReadHint =>
-      'Accounts without a plan are in the list too, with 0 as their budget.';
+      'Accounts without a plan are in the list too, with an empty budget.';
 
   @override
   String get tutBudgetsOrderTitle => 'The workshop wants spare drives';

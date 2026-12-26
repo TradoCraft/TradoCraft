@@ -13270,7 +13270,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutBudgetsReadHint =>
-      'Las cuentas sin plan también están en la lista, con 0 como presupuesto.';
+      'Las cuentas sin plan también están en la lista, con el presupuesto vacío.';
 
   @override
   String get tutBudgetsOrderTitle => 'El taller quiere variadores de repuesto';

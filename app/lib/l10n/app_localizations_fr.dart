@@ -13293,7 +13293,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutBudgetsReadHint =>
-      'Les comptes sans plan sont aussi dans la liste, avec 0 comme budget.';
+      'Les comptes sans plan sont aussi dans la liste, avec un budget vide.';
 
   @override
   String get tutBudgetsOrderTitle =>

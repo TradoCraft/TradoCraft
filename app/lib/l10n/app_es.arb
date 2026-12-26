@@ -4428,7 +4428,7 @@
   "tutBudgetsCompareBody": "Vuelva a Contabilidad, elija Informes financieros y después Presupuesto y real.",
   "tutBudgetsReadTitle": "200 de 2.400",
   "tutBudgetsReadBody": "Busque la cuenta 6100: previsto 2.400, contabilizado 200. La diferencia es lo que aún falta este año. Pulse Siguiente.",
-  "tutBudgetsReadHint": "Las cuentas sin plan también están en la lista, con 0 como presupuesto.",
+  "tutBudgetsReadHint": "Las cuentas sin plan también están en la lista, con el presupuesto vacío.",
   "tutBudgetsOrderTitle": "El taller quiere variadores de repuesto",
   "tutBudgetsOrderBody": "En Compras, abra Pedidos de compra y pulse Nuevo pedido de compra. Elija Ironbridge, elija el centro de coste Taller, marque VFD-3P-055 y escriba 15 como cantidad. Después, guarde.",
   "tutBudgetsOrderHint": "El centro de coste dice para quién es el pedido. Sin él, TradoCraft no puede comparar el pedido con el presupuesto del taller.",

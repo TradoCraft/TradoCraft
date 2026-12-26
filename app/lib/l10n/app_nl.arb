@@ -4428,7 +4428,7 @@
   "tutBudgetsCompareBody": "Ga terug naar Boekhouding, kies Financiële rapporten en dan Budget tegenover werkelijk.",
   "tutBudgetsReadTitle": "200 van 2.400",
   "tutBudgetsReadBody": "Zoek rekening 6100: gepland 2.400, geboekt 200. Het verschil is wat dit jaar nog komt. Druk op Volgende.",
-  "tutBudgetsReadHint": "Rekeningen zonder plan staan ook in de lijst, met 0 als budget.",
+  "tutBudgetsReadHint": "Rekeningen zonder plan staan ook in de lijst, met een leeg budget.",
   "tutBudgetsOrderTitle": "De werkplaats wil reserveregelaars",
   "tutBudgetsOrderBody": "Open in Inkoop de Inkooporders en druk op Nieuwe inkooporder. Kies Ironbridge, kies de kostenplaats Werkplaats, vink VFD-3P-055 aan en typ 15 als aantal. Druk dan op Opslaan.",
   "tutBudgetsOrderHint": "De kostenplaats zegt voor wie de order is. Zonder kostenplaats kan TradoCraft de order niet met het budget van de werkplaats vergelijken.",

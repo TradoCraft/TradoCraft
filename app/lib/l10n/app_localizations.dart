@@ -23157,7 +23157,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutBudgetsReadHint.
   ///
   /// In en, this message translates to:
-  /// **'Accounts without a plan are in the list too, with 0 as their budget.'**
+  /// **'Accounts without a plan are in the list too, with an empty budget.'**
   String get tutBudgetsReadHint;
 
   /// No description provided for @tutBudgetsOrderTitle.

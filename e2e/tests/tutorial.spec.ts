@@ -1147,7 +1147,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await railTo(page, 'Accounting');
     await overviewTab(page);
     await segment(page, 'Financial reports');
-    await segment(page, 'Budget against actual');
+    await reportChip(page, 'Budget against actual');
     await expectStep(page, 'budgets', 'read');
     await seen(page, '-2.200');
     await next(page);
@@ -1170,7 +1170,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await typeInto(field(page, 'Name'), 'Plan 2');
     await press('Save');
     await expectStep(page, 'budgets', 'raise');
-    await page.getByText('Workshop', { exact: true }).last().click();
+    await page.getByRole('cell', { name: 'Workshop' }).last().click();
     await segment(page, 'Per year');
     await typeInto(field(page, 'Amount of the year'), '1000');
     await press('Save');

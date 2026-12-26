@@ -1,10 +1,14 @@
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { choose, expectStep, field, overviewTab, pickAccount, railTo, searchPick, seen, takeMeThere, typeInto } from '../../../../e2e/tests/flutter';
 import { Recorder } from '../../recorder';
+
+const reportChip = (page: Page, name: string) =>
+  page.getByRole('checkbox', { name }).or(page.getByRole('radio', { name })).or(page.getByRole('button', { name })).first().click();
 
 test('chapter 25: a plan for the money', async () => {
   const r = await Recorder.open();
   const { page } = r;
+  page.setDefaultTimeout(60_000);
   const press = (name: string) => page.getByRole('button', { name, exact: true }).last().click();
   const segment = (name: string) =>
     page.getByRole('radio', { name, exact: true }).or(page.getByRole('button', { name, exact: true })).first().click();
@@ -60,7 +64,7 @@ test('chapter 25: a plan for the money', async () => {
     await railTo(page, 'Accounting');
     await overviewTab(page);
     await segment('Financial reports');
-    await segment('Budget against actual');
+    await reportChip(page, 'Budget against actual');
     await expectStep(page, 'budgets', 'read');
     await seen(page, '-2.200');
   }, 6000);
@@ -94,7 +98,7 @@ test('chapter 25: a plan for the money', async () => {
     await expectStep(page, 'budgets', 'raise');
   }, 1000);
   await r.beat('raise', async () => {
-    await page.getByText('Workshop', { exact: true }).last().click();
+    await page.getByRole('cell', { name: 'Workshop' }).last().click();
     await page.waitForTimeout(1200);
     await segment('Per year');
     await typeInto(field(page, 'Amount of the year'), '1000');

@@ -7129,7 +7129,7 @@
   "tutBudgetsCompareBody": "Go back to Accounting, choose Financial reports, and then Budget against actual.",
   "tutBudgetsReadTitle": "200 of 2,400",
   "tutBudgetsReadBody": "Look for account 6100: planned 2,400, booked 200. The difference is what is still to come this year. Press Next.",
-  "tutBudgetsReadHint": "Accounts without a plan are in the list too, with 0 as their budget.",
+  "tutBudgetsReadHint": "Accounts without a plan are in the list too, with an empty budget.",
   "tutBudgetsOrderTitle": "The workshop wants spare drives",
   "tutBudgetsOrderBody": "In Purchasing, open Purchase orders and press New purchase order. Choose Ironbridge, choose the cost centre Workshop, tick VFD-3P-055 and type 15 as the quantity. Then save.",
   "tutBudgetsOrderHint": "The cost centre says who the order is for. Without it, TradoCraft cannot compare the order with the budget of the workshop.",

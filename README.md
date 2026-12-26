@@ -140,9 +140,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-three: buying at the right price](docs/media/tutorial-part-23-offers.jpg)](docs/media/tradocraft-tutorial-part-twenty-three-buying-at-the-right-price.mp4)
 
-**Tutorial, part twenty-four: a machine of your own** (1:22): make a fixed asset of a machine you bought, and spread its price over the months.
+**Tutorial, part twenty-four: a machine of your own** (1:21): make a fixed asset of a machine you bought, and spread its price over the months.
 
 [![TradoCraft tutorial part twenty-four: a machine of your own](docs/media/tutorial-part-24-machine.jpg)](docs/media/tradocraft-tutorial-part-twenty-four-a-machine-of-your-own.mp4)
+
+**Tutorial, part twenty-five: a plan for the money** (1:30): make a budget with a cost centre, see an order go over it, and change the plan.
+
+[![TradoCraft tutorial part twenty-five: a plan for the money](docs/media/tutorial-part-25-budget.jpg)](docs/media/tradocraft-tutorial-part-twenty-five-a-plan-for-the-money.mp4)
 
 ## Repository layout
 

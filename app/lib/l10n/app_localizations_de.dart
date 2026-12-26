@@ -13303,7 +13303,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutBudgetsReadHint =>
-      'Konten ohne Plan stehen auch in der Liste, mit 0 als Budget.';
+      'Konten ohne Plan stehen auch in der Liste, mit leerem Budget.';
 
   @override
   String get tutBudgetsOrderTitle => 'Die Werkstatt möchte Ersatzumrichter';

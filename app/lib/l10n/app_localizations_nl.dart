@@ -13271,7 +13271,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutBudgetsReadHint =>
-      'Rekeningen zonder plan staan ook in de lijst, met 0 als budget.';
+      'Rekeningen zonder plan staan ook in de lijst, met een leeg budget.';
 
   @override
   String get tutBudgetsOrderTitle => 'De werkplaats wil reserveregelaars';
