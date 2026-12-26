@@ -3490,6 +3490,36 @@ async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
         .await,
         StatusCode::UNPROCESSABLE_ENTITY,
     );
+    // Two lines of one order line, and the program takes the first one away: the other keeps its own.
+    // When its quantity changes too it can be either of them, and takes those of the order.
+    let of_order = |quantity: &str, unit_price: &str| {
+        json!({ "purchase_order_line_id": line, "quantity": quantity, "unit_price": unit_price,
+                "vat_rate": "21" })
+    };
+    let split = |first: Value, second: Value| {
+        let (mut a, mut b) = (of_order("1", "11"), of_order("2", "11"));
+        (a["analytics"], b["analytics"]) = (first, second);
+        json!({ "purchase_order_id": id(&po), "invoice_number": "A-2", "invoice_date": today,
+                "lines": [a, b] })
+    };
+    let other = ok(post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        split(json!([]), json!([c2])),
+    )
+    .await);
+    let other_uri = format!("/supplier-invoices/{}", id(&other));
+    let left = json!({ "lines": [of_order("2", "11")] });
+    let saved = ok(put(&e.app, ADMIN, &other_uri, left).await);
+    assert_eq!(of_lines(&saved), [["C2"]]);
+    let both = json!({ "lines": split(json!([]), json!([c2]))["lines"] });
+    ok(put(&e.app, ADMIN, &other_uri, both).await);
+    let left = json!({ "lines": [of_order("3", "11")] });
+    let saved = ok(put(&e.app, ADMIN, &other_uri, left).await);
+    assert_eq!(of_lines(&saved), [["C1", "P1"]]);
+    let (s, _) = req(&e.app, ADMIN, Method::DELETE, &other_uri, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
     // 20 frames leave stock first, so that the whole price difference is an expense.
     ok(post(
         &e.app,

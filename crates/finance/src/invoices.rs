@@ -1269,20 +1269,35 @@ pub(crate) async fn lock(
 }
 
 /// A program that does not know analytic accounts sends the lines without any. That is not a choice:
-/// the lines that are still there keep those they have.
+/// the lines that are still there keep those they have. Unchanged lines are found first. One that
+/// changed takes those of the lines it can be, when they all have the same; else those of the order.
 fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
     if lines.iter().any(|l| l.analytics.is_some()) {
         return;
     }
-    let mut left: Vec<&InvoiceLine> = old.iter().collect();
-    for l in lines {
+    let alike = |l: &InvoiceLineInput, o: &InvoiceLine| {
         let description = l.description.as_deref().unwrap_or_default().trim();
-        let same = left.iter().position(|o| {
-            o.purchase_order_line_id == l.purchase_order_line_id
-                && (l.purchase_order_line_id.is_some() || o.description == description)
-        });
-        if let Some(same) = same {
+        o.purchase_order_line_id == l.purchase_order_line_id
+            && (l.purchase_order_line_id.is_some() || o.description == description)
+    };
+    let unchanged = |l: &InvoiceLineInput, o: &InvoiceLine| {
+        let description = l.description.as_deref().unwrap_or_default().trim();
+        alike(l, o)
+            && (description.is_empty() || o.description == description)
+            && (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
+            && l.vat_rate.is_none_or(|v| v == o.vat_rate)
+    };
+    let mut left: Vec<&InvoiceLine> = old.iter().collect();
+    for l in lines.iter_mut() {
+        if let Some(same) = left.iter().position(|o| unchanged(l, o)) {
             l.analytics = Some(tag_ids(&left.remove(same).analytics));
+        }
+    }
+    for l in lines.iter_mut().filter(|l| l.analytics.is_none()) {
+        let mut can_be = left.iter().filter(|o| alike(l, o));
+        let tags = can_be.next().map(|o| tag_ids(&o.analytics));
+        if can_be.all(|o| Some(tag_ids(&o.analytics)) == tags) {
+            l.analytics = tags;
         }
     }
 }
