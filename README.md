@@ -152,9 +152,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-six: what do we need?](docs/media/tutorial-part-26-planning.jpg)](docs/media/tradocraft-tutorial-part-twenty-six-what-do-we-need.mp4)
 
-**Tutorial, part twenty-seven: a conveyor comes back** (1:15): take in a parcel, match it with the repair the customer announced, send it to the workshop, write down what was wrong, and ship it back.
+**Tutorial, part twenty-seven: a conveyor comes back** (1:14): take in a parcel, match it with the repair the customer announced, send it to the workshop, write down what was wrong, and ship it back.
 
 [![TradoCraft tutorial part twenty-seven: a conveyor comes back](docs/media/tutorial-part-27-repairs.jpg)](docs/media/tradocraft-tutorial-part-twenty-seven-a-conveyor-comes-back.mp4)
+
+**Tutorial, part twenty-eight: Tom goes to Brightwheel** (1:10): plan a job at the customer, tick the tasks, write down the time and the parts, let the customer sign, and get the report.
+
+[![TradoCraft tutorial part twenty-eight: Tom goes to Brightwheel](docs/media/tutorial-part-28-service.jpg)](docs/media/tradocraft-tutorial-part-twenty-eight-tom-goes-to-brightwheel.mp4)
 
 ## Repository layout
 

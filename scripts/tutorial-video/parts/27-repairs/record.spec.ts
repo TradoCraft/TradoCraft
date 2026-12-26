@@ -78,5 +78,5 @@ test('chapter 27: a conveyor comes back', async () => {
     await button('Mark as shipped back').click();
     await expectStep(page, 'repairs', 'done');
   }, 8000);
-  await r.cut({ last: true });
+  await r.cut();
 });

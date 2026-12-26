@@ -8,4 +8,4 @@ work | Now you are the mechanic. Open the repair, and press Start work.
 findings | Write down what you found, and what you did about it. The next time this conveyor comes back, everybody can read it.
 ready | It runs again. Press Mark as completed.
 ship | Put it in a box, and press Mark as shipped back. The history shows every step, and who did it.
-close | Every repair has one place, from the first call to the way back. You have now seen the whole company at work. Enjoy TradoCraft.
+close | Every repair has one place, from the first call to the way back. Next, Tom puts the conveyor back in place.
