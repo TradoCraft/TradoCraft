@@ -11,6 +11,7 @@ class AccountingSettings {
   const AccountingSettings({
     required this.automaticDepreciation,
     required this.automaticPosting,
+    required this.countryCode,
     required this.mode,
     this.lockDate,
   });
@@ -26,6 +27,10 @@ class AccountingSettings {
   /// only be switched on when every posting role has an account for the company.
   @JsonKey(name: 'automatic_posting')
   final bool automaticPosting;
+
+  /// The company's country, which decides the statutory reports it has.
+  @JsonKey(name: 'country_code')
+  final String countryCode;
 
   /// Nothing can be posted on or before this date.
   @JsonKey(includeIfNull: false,name: 'lock_date')

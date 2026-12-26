@@ -17392,6 +17392,34 @@ class AppLocalizationsNl extends AppLocalizations {
       'Er is niets met een rooster geboekt. Vul de roosters van de btw-koppelingen in bij de boekingsinstellingen; ze gelden voor boekingen daarna.';
 
   @override
+  String get accReportBelgianVat => 'Btw-aangifte (België)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'De bedragen voor de roosters van de periodieke aangifte, uit geboekte facturen en creditnota’s. Handmatige boekingen tellen mee als hun regels een rooster hebben. Kies één maand of kwartaal. Selecteer een rooster voor de boekingen.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Geen bedragen voor deze periodes.';
+
+  @override
+  String get finNature => 'Soort aankoop';
+
+  @override
+  String get finNatureAutomatic => 'Volgt het product';
+
+  @override
+  String get finNatureGoods => 'Handelsgoederen en grondstoffen';
+
+  @override
+  String get finNatureOtherGoods => 'Andere goederen';
+
+  @override
+  String get finNatureServices => 'Diensten';
+
+  @override
+  String get finNatureInvestment => 'Bedrijfsmiddelen';
+
+  @override
   String get accReportWithoutGrid => 'Op btw-rekeningen zonder rooster';
 
   @override
@@ -18328,4 +18356,43 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'Er is nog geen volgend boekjaar. Voeg het toe, anders kan er na dit jaar niets geboekt worden.';
+
+  @override
+  String get purchRegimeDomestic => 'Btw op de factuur, of geen verschuldigd';
+
+  @override
+  String get purchRegimeReverseCharge => 'Btw verlegd in ons eigen land';
+
+  @override
+  String get purchRegimeIntraEu => 'Ander EU-land, geen btw aangerekend';
+
+  @override
+  String get purchRegimeOutsideEu => 'Buiten de EU, geen btw aangerekend';
+
+  @override
+  String get finVatRegimeAuto =>
+      'Automatisch, volgens het land van de leverancier';
+
+  @override
+  String get finVatChargedHint =>
+      'Vul 0 in als btw % als de leverancier geen btw aanrekent.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Deze btw ben je zelf verschuldigd. Ze wordt geboekt als verschuldigd en als aftrekbaar, en komt niet bij wat je de leverancier betaalt.';
+
+  @override
+  String get finReverseChargeRate => 'Zelf verschuldigd %';
+
+  @override
+  String get finReverseChargeVat => 'Zelf verschuldigde btw';
+
+  @override
+  String get accVatDueAccount => 'Rekening van de verschuldigde btw';
+
+  @override
+  String get accVatDeductible => 'Rekening van de aftrekbare btw';
+
+  @override
+  String get accDueTags => 'Tags van de verschuldigde btw';
 }

@@ -30150,6 +30150,60 @@ abstract class AppLocalizations {
   /// **'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.'**
   String get accReportNoGrids;
 
+  /// No description provided for @accReportBelgianVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT return (Belgium)'**
+  String get accReportBelgianVat;
+
+  /// No description provided for @accReportBelgianVatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.'**
+  String get accReportBelgianVatHint;
+
+  /// No description provided for @accReportBelgianVatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No amounts for these periods.'**
+  String get accReportBelgianVatEmpty;
+
+  /// No description provided for @finNature.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of purchase'**
+  String get finNature;
+
+  /// No description provided for @finNatureAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the product'**
+  String get finNatureAutomatic;
+
+  /// No description provided for @finNatureGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods to sell or use'**
+  String get finNatureGoods;
+
+  /// No description provided for @finNatureOtherGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other goods'**
+  String get finNatureOtherGoods;
+
+  /// No description provided for @finNatureServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get finNatureServices;
+
+  /// No description provided for @finNatureInvestment.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment goods'**
+  String get finNatureInvestment;
+
   /// No description provided for @accReportWithoutGrid.
   ///
   /// In en, this message translates to:
@@ -31715,6 +31769,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no next fiscal year yet. Add it, or nothing can be posted after this year.'**
   String get accYearIssueNextYear;
+
+  /// No description provided for @purchRegimeDomestic.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT on the invoice, or none due'**
+  String get purchRegimeDomestic;
+
+  /// No description provided for @purchRegimeReverseCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse charge in our own country'**
+  String get purchRegimeReverseCharge;
+
+  /// No description provided for @purchRegimeIntraEu.
+  ///
+  /// In en, this message translates to:
+  /// **'Another EU country, no VAT charged'**
+  String get purchRegimeIntraEu;
+
+  /// No description provided for @purchRegimeOutsideEu.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the EU, no VAT charged'**
+  String get purchRegimeOutsideEu;
+
+  /// No description provided for @finVatRegimeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic, by the country of the supplier'**
+  String get finVatRegimeAuto;
+
+  /// No description provided for @finVatChargedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 as the VAT % if the supplier charged none.'**
+  String get finVatChargedHint;
+
+  /// No description provided for @finReverseChargeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe this VAT yourself. It is booked as due and as deductible, and is not added to what you pay the supplier.'**
+  String get finReverseChargeHint;
+
+  /// No description provided for @finReverseChargeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT you owe %'**
+  String get finReverseChargeRate;
+
+  /// No description provided for @finReverseChargeVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT you owe yourself'**
+  String get finReverseChargeVat;
+
+  /// No description provided for @accVatDueAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account of the VAT due'**
+  String get accVatDueAccount;
+
+  /// No description provided for @accVatDeductible.
+  ///
+  /// In en, this message translates to:
+  /// **'Account of the deductible VAT'**
+  String get accVatDeductible;
+
+  /// No description provided for @accDueTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags of the VAT due'**
+  String get accDueTags;
 }
 
 class _AppLocalizationsDelegate

@@ -15633,6 +15633,33 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accReportNoGrids => _m('accReportNoGrids', const {}) ?? this.base.accReportNoGrids;
 
   @override
+  String get accReportBelgianVat => _m('accReportBelgianVat', const {}) ?? this.base.accReportBelgianVat;
+
+  @override
+  String get accReportBelgianVatHint => _m('accReportBelgianVatHint', const {}) ?? this.base.accReportBelgianVatHint;
+
+  @override
+  String get accReportBelgianVatEmpty => _m('accReportBelgianVatEmpty', const {}) ?? this.base.accReportBelgianVatEmpty;
+
+  @override
+  String get finNature => _m('finNature', const {}) ?? this.base.finNature;
+
+  @override
+  String get finNatureAutomatic => _m('finNatureAutomatic', const {}) ?? this.base.finNatureAutomatic;
+
+  @override
+  String get finNatureGoods => _m('finNatureGoods', const {}) ?? this.base.finNatureGoods;
+
+  @override
+  String get finNatureOtherGoods => _m('finNatureOtherGoods', const {}) ?? this.base.finNatureOtherGoods;
+
+  @override
+  String get finNatureServices => _m('finNatureServices', const {}) ?? this.base.finNatureServices;
+
+  @override
+  String get finNatureInvestment => _m('finNatureInvestment', const {}) ?? this.base.finNatureInvestment;
+
+  @override
   String get accReportWithoutGrid => _m('accReportWithoutGrid', const {}) ?? this.base.accReportWithoutGrid;
 
   @override
@@ -16464,6 +16491,42 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accYearIssueNextYear => _m('accYearIssueNextYear', const {}) ?? this.base.accYearIssueNextYear;
+
+  @override
+  String get purchRegimeDomestic => _m('purchRegimeDomestic', const {}) ?? this.base.purchRegimeDomestic;
+
+  @override
+  String get purchRegimeReverseCharge => _m('purchRegimeReverseCharge', const {}) ?? this.base.purchRegimeReverseCharge;
+
+  @override
+  String get purchRegimeIntraEu => _m('purchRegimeIntraEu', const {}) ?? this.base.purchRegimeIntraEu;
+
+  @override
+  String get purchRegimeOutsideEu => _m('purchRegimeOutsideEu', const {}) ?? this.base.purchRegimeOutsideEu;
+
+  @override
+  String get finVatRegimeAuto => _m('finVatRegimeAuto', const {}) ?? this.base.finVatRegimeAuto;
+
+  @override
+  String get finVatChargedHint => _m('finVatChargedHint', const {}) ?? this.base.finVatChargedHint;
+
+  @override
+  String get finReverseChargeHint => _m('finReverseChargeHint', const {}) ?? this.base.finReverseChargeHint;
+
+  @override
+  String get finReverseChargeRate => _m('finReverseChargeRate', const {}) ?? this.base.finReverseChargeRate;
+
+  @override
+  String get finReverseChargeVat => _m('finReverseChargeVat', const {}) ?? this.base.finReverseChargeVat;
+
+  @override
+  String get accVatDueAccount => _m('accVatDueAccount', const {}) ?? this.base.accVatDueAccount;
+
+  @override
+  String get accVatDeductible => _m('accVatDeductible', const {}) ?? this.base.accVatDeductible;
+
+  @override
+  String get accDueTags => _m('accDueTags', const {}) ?? this.base.accDueTags;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -21474,6 +21537,15 @@ const runtimeMessageKeys = <String>[
   'accReportGrid',
   'accReportVatHint',
   'accReportNoGrids',
+  'accReportBelgianVat',
+  'accReportBelgianVatHint',
+  'accReportBelgianVatEmpty',
+  'finNature',
+  'finNatureAutomatic',
+  'finNatureGoods',
+  'finNatureOtherGoods',
+  'finNatureServices',
+  'finNatureInvestment',
   'accReportWithoutGrid',
   'accReportWithoutGridHint',
   'accReportTruncated',
@@ -21735,4 +21807,16 @@ const runtimeMessageKeys = <String>[
   'accYearIssueDepreciation',
   'accYearIssuePostingOff',
   'accYearIssueNextYear',
+  'purchRegimeDomestic',
+  'purchRegimeReverseCharge',
+  'purchRegimeIntraEu',
+  'purchRegimeOutsideEu',
+  'finVatRegimeAuto',
+  'finVatChargedHint',
+  'finReverseChargeHint',
+  'finReverseChargeRate',
+  'finReverseChargeVat',
+  'accVatDueAccount',
+  'accVatDeductible',
+  'accDueTags',
 ];

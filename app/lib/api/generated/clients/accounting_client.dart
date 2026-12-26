@@ -37,6 +37,8 @@ import '../models/bank_account.dart';
 import '../models/bank_account_input.dart';
 import '../models/bank_statement.dart';
 import '../models/bank_statement_detail.dart';
+import '../models/belgian_vat_lines.dart';
+import '../models/belgian_vat_return.dart';
 import '../models/book_bank_line.dart';
 import '../models/budget.dart';
 import '../models/budget_detail.dart';
@@ -857,6 +859,34 @@ abstract class AccountingClient {
   @DELETE('/api/v1/accounting/report-layouts/{id}')
   Future<void> deleteReportLayout({
     @Path('id') required String id,
+  });
+
+  /// The figures of the Belgian VAT return over fiscal periods.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  ///
+  /// [language] - The language of the names; default: that of the company.
+  @GET('/api/v1/accounting/reports/belgian-vat-return')
+  Future<BelgianVatReturn> belgianVatReturn({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
+  });
+
+  /// The entries behind one grid of the Belgian VAT return, by date.
+  ///
+  /// [grid] - The grid, such as 03.
+  @GET('/api/v1/accounting/reports/belgian-vat-return/lines')
+  Future<BelgianVatLines> belgianVatReturnLines({
+    @Query('grid') required String grid,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
   });
 
   /// The profit and loss account or the cash flow statement over fiscal periods, or the balance.

@@ -17421,6 +17421,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien n\'a été comptabilisé avec une grille. Complétez les grilles des correspondances de TVA dans les paramètres de comptabilisation ; elles valent pour les écritures suivantes.';
 
   @override
+  String get accReportBelgianVat => 'Déclaration TVA (Belgique)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'Les montants des grilles de la déclaration périodique, d’après les factures et notes de crédit comptabilisées. Les écritures manuelles comptent si leurs lignes ont une grille. Choisissez un mois ou un trimestre. Sélectionnez une grille pour voir ses écritures.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Aucun montant pour ces périodes.';
+
+  @override
+  String get finNature => 'Type d’achat';
+
+  @override
+  String get finNatureAutomatic => 'Selon le produit';
+
+  @override
+  String get finNatureGoods => 'Marchandises et matières';
+
+  @override
+  String get finNatureOtherGoods => 'Autres biens';
+
+  @override
+  String get finNatureServices => 'Services';
+
+  @override
+  String get finNatureInvestment => 'Biens d’investissement';
+
+  @override
   String get accReportWithoutGrid => 'Sur des comptes de TVA sans grille';
 
   @override
@@ -18359,4 +18387,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'L’exercice suivant n’existe pas encore. Ajoutez-le, sinon rien ne peut être comptabilisé après cet exercice.';
+
+  @override
+  String get purchRegimeDomestic => 'TVA sur la facture, ou aucune due';
+
+  @override
+  String get purchRegimeReverseCharge => 'Autoliquidation dans notre pays';
+
+  @override
+  String get purchRegimeIntraEu => 'Autre pays de l’UE, sans TVA facturée';
+
+  @override
+  String get purchRegimeOutsideEu => 'Hors UE, sans TVA facturée';
+
+  @override
+  String get finVatRegimeAuto => 'Automatique, selon le pays du fournisseur';
+
+  @override
+  String get finVatChargedHint =>
+      'Saisissez 0 comme TVA % si le fournisseur n’en a pas facturé.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Vous devez cette TVA vous-même. Elle est comptabilisée comme due et comme déductible, et ne s’ajoute pas à ce que vous payez au fournisseur.';
+
+  @override
+  String get finReverseChargeRate => 'TVA due %';
+
+  @override
+  String get finReverseChargeVat => 'TVA due par vous-même';
+
+  @override
+  String get accVatDueAccount => 'Compte de la TVA due';
+
+  @override
+  String get accVatDeductible => 'Compte de la TVA déductible';
+
+  @override
+  String get accDueTags => 'Étiquettes de la TVA due';
 }

@@ -6611,6 +6611,208 @@
         }
       }
     },
+    "/api/v1/accounting/reports/belgian-vat-return": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The figures of the Belgian VAT return over fiscal periods.",
+        "operationId": "belgian_vat_return",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "description": "First period number (default 1).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "description": "Last period number (default: the last of the year).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the names; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BelgianVatReturn"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The company is not in Belgium, or a wrong choice of periods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reports/belgian-vat-return/lines": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The entries behind one grid of the Belgian VAT return, by date.",
+        "operationId": "belgian_vat_return_lines",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "grid",
+            "in": "query",
+            "description": "The grid, such as 03.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BelgianVatLines"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/reports/statement": {
       "get": {
         "tags": [
@@ -53550,7 +53752,8 @@
         "required": [
           "mode",
           "automatic_posting",
-          "automatic_depreciation"
+          "automatic_depreciation",
+          "country_code"
         ],
         "properties": {
           "automatic_depreciation": {
@@ -53560,6 +53763,10 @@
           "automatic_posting": {
             "type": "boolean",
             "description": "Whether documents post to the ledger when they are posted, approved or moved (L2). It can\nonly be switched on when every posting role has an account for the company."
+          },
+          "country_code": {
+            "type": "string",
+            "description": "The company's country, which decides the statutory reports it has."
           },
           "lock_date": {
             "type": [
@@ -56771,6 +56978,151 @@
           },
           "values": {
             "type": "object"
+          }
+        }
+      },
+      "BelgianVatGrid": {
+        "type": "object",
+        "required": [
+          "grid",
+          "name",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "grid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "BelgianVatLine": {
+        "type": "object",
+        "description": "An entry behind a grid, with its share.",
+        "required": [
+          "entry_id",
+          "number",
+          "entry_date",
+          "reference",
+          "memo",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          }
+        }
+      },
+      "BelgianVatLines": {
+        "type": "object",
+        "required": [
+          "truncated",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BelgianVatLine"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when there were more entries than the 5000 returned."
+          }
+        }
+      },
+      "BelgianVatProblem": {
+        "type": "object",
+        "description": "Something to look at before the return is filed.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "period | vat_number | drafts | unknown_rate | without_figures | negative"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "BelgianVatReturn": {
+        "type": "object",
+        "required": [
+          "fiscal_year_id",
+          "from_date",
+          "to_date",
+          "currency",
+          "grids",
+          "due",
+          "deductible",
+          "balance",
+          "problems"
+        ],
+        "properties": {
+          "balance": {
+            "type": "string",
+            "description": "71 when positive (to pay), 72 when negative (to get back)."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deductible": {
+            "type": "string",
+            "description": "The VAT to deduct: 59 + 62 + 64."
+          },
+          "due": {
+            "type": "string",
+            "description": "The VAT owed: 54 + 55 + 56 + 57 + 61 + 63."
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BelgianVatGrid"
+            },
+            "description": "The grids that are not zero, in the order of the form."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BelgianVatProblem"
+            }
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -66185,6 +66537,7 @@
           "balance_sheet",
           "cash_flow",
           "vat",
+          "belgian_vat_return",
           "general_ledger",
           "journals",
           "fixed_assets",
@@ -68213,6 +68566,7 @@
             "type": "object",
             "required": [
               "lines",
+              "reverse_charge_vat",
               "match_report"
             ],
             "properties": {
@@ -68226,6 +68580,10 @@
               "match_report": {
                 "$ref": "#/components/schemas/MatchReport",
                 "description": "The three-way match evaluated now."
+              },
+              "reverse_charge_vat": {
+                "type": "string",
+                "description": "The VAT the company owes itself on the lines (reverse charge), in the invoice currency. It\nis not part of the totals."
               }
             }
           }
@@ -68291,6 +68649,8 @@
           "quantity",
           "unit_price",
           "vat_rate",
+          "reverse_charge_rate",
+          "nature",
           "line_net",
           "line_vat",
           "line_gross",
@@ -68343,6 +68703,10 @@
             "type": "string",
             "description": "VAT on the net amount, 2 decimals."
           },
+          "nature": {
+            "type": "string",
+            "description": "What it is for the VAT return: goods (to sell or use in production) | other_goods |\nservices | investment."
+          },
           "product_id": {
             "type": [
               "string",
@@ -68362,6 +68726,10 @@
           "quantity": {
             "type": "string",
             "description": "Invoiced quantity."
+          },
+          "reverse_charge_rate": {
+            "type": "string",
+            "description": "The rate at which the company itself owes the VAT (reverse charge), in percent; 0 when the\nsupplier charged it or none is due. It is not part of the line amounts."
           },
           "unit_price": {
             "type": "string",
@@ -68417,6 +68785,13 @@
             ],
             "description": "Description; required for a free-text line, defaults to the product name otherwise."
           },
+          "nature": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "goods (to sell or use in production) | other_goods | services | investment. Default: goods\nfor a product that is no service, else services."
+          },
           "product_id": {
             "type": [
               "string",
@@ -68436,6 +68811,13 @@
           "quantity": {
             "type": "string",
             "description": "Invoiced quantity (greater than zero, at most 4 decimals)."
+          },
+          "reverse_charge_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rate of the reverse charge, for a regime without VAT. Default: that of the order line,\nelse the company's standard rate; 0 for goods from outside the EU, whose VAT customs\ncharges."
           },
           "unit_price": {
             "type": "string",
@@ -68487,6 +68869,7 @@
           "due_date",
           "currency",
           "status",
+          "vat_regime",
           "net_total",
           "vat_total",
           "gross_total",
@@ -68646,6 +69029,10 @@
             "type": "string",
             "format": "date-time",
             "description": "Last change."
+          },
+          "vat_regime": {
+            "type": "string",
+            "description": "domestic (the supplier charged VAT or none is due) | domestic_reverse_charge | intra_eu |\noutside_eu"
           },
           "vat_total": {
             "type": "string",
@@ -73094,6 +73481,13 @@
             ],
             "format": "uuid",
             "description": "Supplier; may be left out when a purchase order is given."
+          },
+          "vat_regime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "domestic | domestic_reverse_charge | intra_eu | outside_eu. Default: domestic when a line\nhas VAT, else by the country of the supplier."
           }
         }
       },
@@ -89035,6 +89429,7 @@
           "tax_code",
           "base_tags",
           "tax_tags",
+          "due_tags",
           "version"
         ],
         "properties": {
@@ -89044,7 +89439,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The VAT account. Only needed when there is VAT to post."
+            "description": "The VAT account: for purchases, of the deductible VAT. Only needed when there is VAT to\npost."
           },
           "base_tags": {
             "type": "array",
@@ -89056,6 +89451,21 @@
           "direction": {
             "type": "string",
             "description": "sales | purchase"
+          },
+          "due_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Reverse charge on purchases: the account of the VAT that is due."
+          },
+          "due_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tax grid tags of the line of the VAT that is due."
           },
           "id": {
             "type": "string",
@@ -89073,7 +89483,7 @@
           },
           "vat_rate": {
             "type": "string",
-            "description": "The rate charged; 0 for the regimes without VAT.",
+            "description": "The rate charged; 0 for sales without VAT. For purchases without VAT: the rate at which\nthe company owes it itself (reverse charge), or 0 when it does not.",
             "example": "21.00"
           },
           "vat_regime": {
@@ -89109,6 +89519,20 @@
           },
           "direction": {
             "type": "string"
+          },
+          "due_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only for purchases without VAT, with a rate."
+          },
+          "due_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "tax_code": {
             "type": "string"
@@ -91371,6 +91795,13 @@
               "null"
             ],
             "description": "New payment reference."
+          },
+          "vat_regime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New VAT regime; needs the lines as well. When omitted it becomes domestic if a line has\nVAT, and else stays as it is."
           }
         }
       },

@@ -17303,6 +17303,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.';
 
   @override
+  String get accReportBelgianVat => 'VAT return (Belgium)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'No amounts for these periods.';
+
+  @override
+  String get finNature => 'Kind of purchase';
+
+  @override
+  String get finNatureAutomatic => 'Follows the product';
+
+  @override
+  String get finNatureGoods => 'Goods to sell or use';
+
+  @override
+  String get finNatureOtherGoods => 'Other goods';
+
+  @override
+  String get finNatureServices => 'Services';
+
+  @override
+  String get finNatureInvestment => 'Investment goods';
+
+  @override
   String get accReportWithoutGrid => 'On VAT accounts without a grid';
 
   @override
@@ -18236,4 +18264,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'There is no next fiscal year yet. Add it, or nothing can be posted after this year.';
+
+  @override
+  String get purchRegimeDomestic => 'VAT on the invoice, or none due';
+
+  @override
+  String get purchRegimeReverseCharge => 'Reverse charge in our own country';
+
+  @override
+  String get purchRegimeIntraEu => 'Another EU country, no VAT charged';
+
+  @override
+  String get purchRegimeOutsideEu => 'Outside the EU, no VAT charged';
+
+  @override
+  String get finVatRegimeAuto => 'Automatic, by the country of the supplier';
+
+  @override
+  String get finVatChargedHint =>
+      'Enter 0 as the VAT % if the supplier charged none.';
+
+  @override
+  String get finReverseChargeHint =>
+      'You owe this VAT yourself. It is booked as due and as deductible, and is not added to what you pay the supplier.';
+
+  @override
+  String get finReverseChargeRate => 'VAT you owe %';
+
+  @override
+  String get finReverseChargeVat => 'VAT you owe yourself';
+
+  @override
+  String get accVatDueAccount => 'Account of the VAT due';
+
+  @override
+  String get accVatDeductible => 'Account of the deductible VAT';
+
+  @override
+  String get accDueTags => 'Tags of the VAT due';
 }

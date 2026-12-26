@@ -11,6 +11,7 @@ pub mod analytics;
 mod asset_table;
 pub mod assets;
 pub mod balances;
+pub mod belgian_vat;
 pub mod budget_import;
 pub mod budget_report;
 pub mod budgets;
@@ -29,6 +30,7 @@ pub mod scheduled;
 pub mod setup;
 pub mod statements;
 pub mod tags;
+pub mod vat_details;
 pub mod vat_report;
 pub mod year_end;
 
@@ -39,6 +41,7 @@ use utoipa_axum::routes;
 pub use mappings::{account_for, posting_active, tax_for, ProductRef, TaxMapping};
 pub use posting::{journal_of_kind, post_entry, JournalEntry, LineInput, NewEntry, Source};
 pub use reconcile::{reconcile, Reconciliation};
+pub use vat_details::{record_vat, take_vat_back, VatDetail};
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -84,6 +87,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(statements::financial_statement))
         .routes(routes!(vat_report::vat_report))
         .routes(routes!(vat_report::vat_report_lines))
+        .routes(routes!(belgian_vat::belgian_vat_return))
+        .routes(routes!(belgian_vat::belgian_vat_return_lines))
         .routes(routes!(report_export::export_financial_report))
         .routes(routes!(
             layouts::list_report_layouts,

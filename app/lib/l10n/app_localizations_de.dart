@@ -17427,6 +17427,34 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wurde nichts mit einer Kennziffer gebucht. Tragen Sie die Kennziffern der Steuerzuordnungen in den Buchungseinstellungen ein; sie gelten für spätere Buchungen.';
 
   @override
+  String get accReportBelgianVat => 'MwSt.-Erklärung (Belgien)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'Die Beträge für die Felder der periodischen Erklärung, aus gebuchten Rechnungen und Gutschriften. Manuelle Buchungen zählen, wenn ihre Zeilen ein Feld haben. Wählen Sie einen Monat oder ein Quartal. Wählen Sie ein Feld für seine Buchungen.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Keine Beträge für diese Perioden.';
+
+  @override
+  String get finNature => 'Art des Einkaufs';
+
+  @override
+  String get finNatureAutomatic => 'Nach dem Produkt';
+
+  @override
+  String get finNatureGoods => 'Waren und Rohstoffe';
+
+  @override
+  String get finNatureOtherGoods => 'Sonstige Güter';
+
+  @override
+  String get finNatureServices => 'Dienstleistungen';
+
+  @override
+  String get finNatureInvestment => 'Investitionsgüter';
+
+  @override
   String get accReportWithoutGrid => 'Auf Steuerkonten ohne Kennziffer';
 
   @override
@@ -18364,4 +18392,42 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'Das nächste Geschäftsjahr fehlt noch. Legen Sie es an, sonst kann danach nichts gebucht werden.';
+
+  @override
+  String get purchRegimeDomestic => 'MwSt. auf der Rechnung, oder keine fällig';
+
+  @override
+  String get purchRegimeReverseCharge => 'Reverse Charge im eigenen Land';
+
+  @override
+  String get purchRegimeIntraEu => 'Anderes EU-Land, keine MwSt. berechnet';
+
+  @override
+  String get purchRegimeOutsideEu => 'Außerhalb der EU, keine MwSt. berechnet';
+
+  @override
+  String get finVatRegimeAuto => 'Automatisch, nach dem Land des Lieferanten';
+
+  @override
+  String get finVatChargedHint =>
+      'Geben Sie 0 als MwSt. % ein, wenn der Lieferant keine berechnet hat.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Diese MwSt. schulden Sie selbst. Sie wird als fällig und als abziehbar gebucht und kommt nicht zu dem hinzu, was Sie dem Lieferanten zahlen.';
+
+  @override
+  String get finReverseChargeRate => 'Selbst geschuldet %';
+
+  @override
+  String get finReverseChargeVat => 'Selbst geschuldete MwSt.';
+
+  @override
+  String get accVatDueAccount => 'Konto der fälligen MwSt.';
+
+  @override
+  String get accVatDeductible => 'Konto der abziehbaren MwSt.';
+
+  @override
+  String get accDueTags => 'Tags der fälligen MwSt.';
 }
