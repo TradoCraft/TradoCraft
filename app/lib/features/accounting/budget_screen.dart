@@ -102,30 +102,31 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final budget = ref.watch(_budgetProvider(widget.id));
     return Scaffold(
       appBar: AppBar(title: Text(l.accBudgets)),
-      body: ref
-          .watch(_budgetProvider(widget.id))
-          .when(
-            data: _body,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(errorMessage(e)),
-                  OutlinedButton(
-                    onPressed: () => ref.invalidate(_budgetProvider(widget.id)),
-                    child: Text(l.retry),
-                  ),
-                ],
+      body: budget.when(
+        // While it is read again after a change, the version shown is the old one: an action
+        // on it would be refused.
+        data: (d) => _body(d, busy: _busy || budget.isLoading),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(errorMessage(e)),
+              OutlinedButton(
+                onPressed: () => ref.invalidate(_budgetProvider(widget.id)),
+                child: Text(l.retry),
               ),
-            ),
+            ],
           ),
+        ),
+      ),
     );
   }
 
-  Widget _body(BudgetDetail d) {
+  Widget _body(BudgetDetail d, {required bool busy}) {
     final l = context.l10n;
     final b = d.budget;
     final permissions = ref.watch(meProvider).value?.permissions ?? const [];
@@ -137,7 +138,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           id: 'acc-budget-$key',
           child: OutlinedButton(
             key: ValueKey('acc-budget-$key'),
-            onPressed: _busy ? null : onPressed,
+            onPressed: busy ? null : onPressed,
             child: Text(label),
           ),
         );
@@ -163,7 +164,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                 id: 'acc-budget-add-line',
                 child: FilledButton(
                   key: const ValueKey('acc-budget-add-line'),
-                  onPressed: _busy
+                  onPressed: busy
                       ? null
                       : () => _open(BudgetLineForm(budget: d)),
                   child: Text(l.accBudgetAddLine),
@@ -209,7 +210,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         if (d.lines.isEmpty)
           Text(l.accBudgetNoLines)
         else
-          _lines(d, editable: draft && canWrite),
+          _lines(d, editable: draft && canWrite && !busy),
       ],
     );
   }
@@ -236,7 +237,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           for (final x in d.lines)
             DataRow(
               key: ValueKey('acc-budget-line-${x.id}'),
-              onSelectChanged: editable && !_busy
+              onSelectChanged: editable
                   ? (_) => _open(BudgetLineForm(budget: d, line: x))
                   : null,
               cells: [
