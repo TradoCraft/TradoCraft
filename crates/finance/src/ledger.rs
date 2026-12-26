@@ -930,8 +930,31 @@ pub(crate) async fn approval_is_posted(
         .is_some())
 }
 
-/// The rate at which the approval of a credit note took something off `account`, when it has an entry
-/// that did and that is neither withdrawn nor reversed.
+/// What the free ones among `lines` come to on `account`, booked at `rate` with the accounts mapped
+/// now. An entry with less on that account booked at least one of them on another.
+async fn expense_on(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    lines: &[crate::invoices::InvoiceLine],
+    account: Uuid,
+    rate: Decimal,
+) -> AppResult<Decimal> {
+    let ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
+    let products = products(&mut *conn, &ids).await?;
+    let mut sum = Decimal::ZERO;
+    for l in lines.iter().filter(|l| l.purchase_order_line_id.is_none()) {
+        let product = product_ref(&products, l.product_id);
+        if accounting::account_for(&mut *conn, company_id, "purchase_expense", product).await?
+            == account
+        {
+            sum += money(l.line_net * rate);
+        }
+    }
+    Ok(sum)
+}
+
+/// The rate of the approval of a credit note, when it has an entry that is neither withdrawn nor
+/// reversed and that took the lines whose purchases are on `account` now off that account.
 pub(crate) async fn rate_of_credit(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -944,20 +967,30 @@ pub(crate) async fn rate_of_credit(
         return Ok(None);
     };
     let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
-    if !entry
-        .lines
-        .iter()
-        .any(|l| l.account_id == account && l.credit > Decimal::ZERO)
-    {
-        return Ok(None);
-    }
     let rate = entry.lines.iter().find_map(|l| l.rate);
-    Ok(Some(rate.unwrap_or(Decimal::ONE)))
+    let rate = rate.unwrap_or(Decimal::ONE);
+    // A credit on an order line went to the price differences.
+    let free: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT l.id FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+           JOIN finance.supplier_invoice_lines c ON c.id = l.credited_line_id
+          WHERE i.company_id = $1 AND i.id = $2 AND c.purchase_order_line_id IS NULL",
+    )
+    .bind(company_id)
+    .bind(note_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut lines = crate::invoices::load_lines(&mut *conn, note_id).await?;
+    lines.retain(|l| free.contains(&l.id));
+    let on_account = entry.lines.iter().filter(|l| l.account_id == account);
+    let booked: Decimal = on_account.map(|l| l.credit).sum();
+    let expected = expense_on(&mut *conn, company_id, &lines, account, rate).await?;
+    Ok((booked >= expected).then_some(rate))
 }
 
 /// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
-/// says so when the approval is not in the ledger, or was booked on another account than the
-/// purchases of the line have now.
+/// says so when the approval is not in the ledger, or when not all
+/// that is on the account of the line now was booked there.
 pub(crate) async fn expense_of_line(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -982,18 +1015,20 @@ pub(crate) async fn expense_of_line(
         product_ref(&products, line.product_id),
     )
     .await?;
-    if !entry
-        .lines
-        .iter()
-        .any(|l| l.account_id == account && l.debit > Decimal::ZERO)
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    let rate = rate.unwrap_or(Decimal::ONE);
+    let lines = crate::invoices::load_lines(&mut *conn, inv.id).await?;
+    let on_account = entry.lines.iter().filter(|l| l.account_id == account);
+    let booked: Decimal = on_account.map(|l| l.debit).sum();
+    if booked.is_zero()
+        || booked < expense_on(&mut *conn, company_id, &lines, account, rate).await?
     {
         return Err(AppError::Conflict(format!(
             "invoice {} was booked before the account of its purchases changed: book it by hand",
             inv.number
         )));
     }
-    let rate = entry.lines.iter().find_map(|l| l.rate);
-    Ok((account, rate.unwrap_or(Decimal::ONE)))
+    Ok((account, rate))
 }
 
 /// Withdraws the approval of a supplier invoice that a dispute undid, dated today. It reverses

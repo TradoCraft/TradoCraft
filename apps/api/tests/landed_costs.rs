@@ -954,3 +954,94 @@ async fn a_receipt_that_is_being_reversed_is_refused(db: PgPool) {
     let (why, ()) = tokio::join!(e.refused(&uri, input, StatusCode::CONFLICT), commit);
     assert!(why.contains("was reversed"), "{why}");
 }
+
+/// Another line on the same account does not hide that the line was booked elsewhere, on the
+/// credit note or on the invoice.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn another_line_on_the_account_hides_nothing(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+    // The purchases of the frame go to another account, or again to that of the company.
+    let apart = |on: bool| {
+        let db = e.db.clone();
+        async move {
+            let sql = if on {
+                "INSERT INTO accounting.account_mappings (id, company_id, role, product_id, account_id)
+                 SELECT gen_random_uuid(), company_id, 'purchase_expense', $2::uuid, id
+                   FROM accounting.accounts WHERE company_id = $1::uuid AND code = $3"
+            } else {
+                "DELETE FROM accounting.account_mappings
+                  WHERE company_id = $1::uuid AND product_id = $2::uuid AND $3 <> ''"
+            };
+            let done = sqlx::query(sql)
+                .bind(COMPANY)
+                .bind(FRAME)
+                .bind(DIFFERENCE)
+                .execute(&db)
+                .await
+                .unwrap();
+            assert_eq!(done.rows_affected(), 1);
+        }
+    };
+    let supplier = e
+        .ok(
+            "/suppliers",
+            json!({ "name": "Forwarder", "code": "FWD", "country": "be" }),
+        )
+        .await;
+    let invoice = |number: &'static str| {
+        let body = json!({
+            "supplier_id": id(&supplier), "invoice_number": number,
+            "invoice_date": tradocraft_core::today(),
+            "lines": [
+                { "product_id": FRAME, "description": "Freight of the frames", "quantity": "1",
+                  "unit_price": "80", "vat_rate": "21" },
+                { "description": "Duties", "quantity": "1", "unit_price": "50", "vat_rate": "21" },
+            ],
+        });
+        let e = &e;
+        async move {
+            let inv = e.ok("/supplier-invoices", body).await;
+            let uri = format!("/supplier-invoices/{}/approve", id(&inv));
+            e.ok(&uri, json!({ "override_reason": "freight" })).await
+        }
+    };
+
+    // The credit note of both lines is booked while the first has its own account.
+    let inv = invoice("F-1").await;
+    e.ok(&format!("{}/preview", spread_uri(&inv, 0)), input.clone())
+        .await;
+    apart(true).await;
+    let note = e
+        .ok(
+            &format!("/supplier-invoices/{}/credit-notes", id(&inv)),
+            json!({ "invoice_number": "CN-1", "invoice_date": tradocraft_core::today(),
+                    "lines": [
+                        { "credited_line_id": id(&inv["lines"][0]), "quantity": "1", "unit_price": "20" },
+                        { "credited_line_id": id(&inv["lines"][1]), "quantity": "1", "unit_price": "10" },
+                    ] }),
+        )
+        .await;
+    e.ok(
+        &format!("/supplier-invoices/{}/approve", id(&note)),
+        json!({}),
+    )
+    .await;
+    apart(false).await;
+    let why = e
+        .refused(&spread_uri(&inv, 0), input.clone(), StatusCode::CONFLICT)
+        .await;
+    assert!(why.contains(note["number"].as_str().unwrap()), "{why}");
+
+    // The invoice itself is booked so.
+    apart(true).await;
+    let inv = invoice("F-2").await;
+    e.ok(&format!("{}/preview", spread_uri(&inv, 0)), input.clone())
+        .await;
+    apart(false).await;
+    let why = e
+        .refused(&spread_uri(&inv, 0), input, StatusCode::CONFLICT)
+        .await;
+    assert!(why.contains("changed"), "{why}");
+}
