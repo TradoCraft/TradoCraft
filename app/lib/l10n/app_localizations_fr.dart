@@ -17149,7 +17149,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les montants des grilles de la déclaration périodique, d’après les factures et notes de crédit comptabilisées. Les écritures manuelles comptent si leurs lignes ont une grille. Choisissez un mois ou un trimestre. Sélectionnez une grille pour voir ses écritures.';
 
   @override
-  String get accReportBelgianVatEmpty => 'Rien à déclarer pour ces périodes.';
+  String get accReportBelgianVatEmpty => 'Aucun montant pour ces périodes.';
 
   @override
   String get finNature => 'Type d’achat';

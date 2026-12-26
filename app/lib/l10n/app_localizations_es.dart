@@ -17127,7 +17127,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los importes de las casillas de la declaración periódica, a partir de facturas y notas de abono contabilizadas. Los asientos manuales cuentan si sus líneas tienen una casilla. Elija un mes o un trimestre. Seleccione una casilla para ver sus asientos.';
 
   @override
-  String get accReportBelgianVatEmpty => 'Nada que declarar en estos períodos.';
+  String get accReportBelgianVatEmpty => 'Ningún importe para estos períodos.';
 
   @override
   String get finNature => 'Tipo de compra';

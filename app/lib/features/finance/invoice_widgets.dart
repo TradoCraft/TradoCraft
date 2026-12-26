@@ -342,6 +342,8 @@ class InvoiceLinesEditor extends ConsumerWidget {
     );
     return One2ManyLineEditor<InvLineDraft>(
       rows: lines,
+      // Below this the description has no room next to the other columns.
+      narrowBreakpoint: analytic ? 860 : 720,
       addButtonKey: const ValueKey('inv-add-line'),
       addLabel: l.purchAddLine,
       removeTooltip: l.delete,

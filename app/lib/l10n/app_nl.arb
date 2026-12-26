@@ -5520,7 +5520,7 @@
   "accReportNoGrids": "Er is niets met een rooster geboekt. Vul de roosters van de btw-koppelingen in bij de boekingsinstellingen; ze gelden voor boekingen daarna.",
   "accReportBelgianVat": "Btw-aangifte (België)",
   "accReportBelgianVatHint": "De bedragen voor de roosters van de periodieke aangifte, uit geboekte facturen en creditnota’s. Handmatige boekingen tellen mee als hun regels een rooster hebben. Kies één maand of kwartaal. Selecteer een rooster voor de boekingen.",
-  "accReportBelgianVatEmpty": "Niets aan te geven in deze periodes.",
+  "accReportBelgianVatEmpty": "Geen bedragen voor deze periodes.",
   "finNature": "Soort aankoop",
   "finNatureAutomatic": "Volgt het product",
   "finNatureGoods": "Handelsgoederen en grondstoffen",

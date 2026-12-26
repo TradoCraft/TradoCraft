@@ -247,7 +247,10 @@ async fn find(
     .await?;
     let mut amounts: BTreeMap<(Uuid, &'static str), Decimal> = BTreeMap::new();
     let mut unknown = Vec::new();
-    for f in &figures {
+    for f in figures
+        .iter()
+        .filter(|f| !f.base.is_zero() || !f.vat.is_zero())
+    {
         match grids_of(f) {
             Some(grids) => {
                 for (grid, amount) in grids {
@@ -369,13 +372,23 @@ pub(crate) async fn make(
         let rates: Vec<String> = found.unknown.iter().map(|r| format!("{r}%")).collect();
         problem("unknown_rate", &rates.join(", "));
     }
-    // Approvals of before the figures were kept that were taken back since.
+    // Approvals of before the figures were kept that were taken back since, and what reverses them.
     let without: Vec<String> = sqlx::query_scalar(
-        "SELECT e.number FROM accounting.journal_entries e
-          WHERE e.company_id = $1 AND e.status = 'posted' AND e.entry_date BETWEEN $2 AND $3
-            AND e.source_type = ANY($4)
-            AND NOT EXISTS (SELECT 1 FROM accounting.vat_details v
-                             WHERE v.company_id = e.company_id AND v.entry_id = e.id)
+        "WITH RECURSIVE origins AS (
+             SELECT e.id, e.source_type, e.reversed_of
+               FROM accounting.journal_entries e
+              WHERE e.company_id = $1 AND e.status = 'posted' AND e.entry_date BETWEEN $2 AND $3
+                AND (e.source_type = ANY($4) OR e.reversed_of IS NOT NULL)
+                AND NOT EXISTS (SELECT 1 FROM accounting.vat_details v
+                                 WHERE v.company_id = e.company_id AND v.entry_id = e.id)
+             UNION ALL
+             SELECT c.id, o.source_type, o.reversed_of
+               FROM origins c
+               JOIN accounting.journal_entries o ON o.company_id = $1 AND o.id = c.reversed_of
+         )
+         SELECT e.number FROM accounting.journal_entries e
+          WHERE e.company_id = $1
+            AND e.id IN (SELECT id FROM origins WHERE source_type = ANY($4))
           ORDER BY e.entry_date, e.number LIMIT 20",
     )
     .bind(company_id)

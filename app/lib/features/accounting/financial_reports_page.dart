@@ -1017,14 +1017,14 @@ class _VatTable extends StatelessWidget {
 }
 
 /// The grids of the Belgian VAT return, with what to look at before it is filed.
-class _BelgianVatTable extends StatelessWidget {
+class _BelgianVatTable extends ConsumerWidget {
   const _BelgianVatTable({required this.query, required this.vatReturn});
 
   final ReportQuery query;
   final BelgianVatReturn vatReturn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return Column(
@@ -1051,26 +1051,44 @@ class _BelgianVatTable extends StatelessWidget {
             ],
             rows: [
               for (final g in vatReturn.grids)
-                _row(context, g, result: g.grid == '71' || g.grid == '72'),
+                _row(context, ref, g, result: g.grid == '71' || g.grid == '72'),
             ],
           ),
       ],
     );
   }
 
-  DataRow _row(BuildContext context, BelgianVatGrid g, {required bool result}) {
+  /// Shows the entries of a grid. One that is opened may be reversed there, so the figures are read
+  /// again after it.
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    BelgianVatGrid g,
+  ) async {
+    final entry = await showDialog<String>(
+      context: context,
+      builder: (_) => _BelgianVatLinesDialog(
+        title: '${g.grid} ${g.name}',
+        query: (report: query, grid: g.grid),
+      ),
+    );
+    if (entry == null || !context.mounted) return;
+    await context.push('/accounting/entries/$entry');
+    if (!context.mounted) return;
+    ref.invalidate(_belgianVatProvider);
+    ref.invalidate(_belgianVatLinesProvider);
+  }
+
+  DataRow _row(
+    BuildContext context,
+    WidgetRef ref,
+    BelgianVatGrid g, {
+    required bool result,
+  }) {
     final style = result ? const TextStyle(fontWeight: FontWeight.bold) : null;
     return DataRow(
       key: ValueKey('acc-belgian-vat-${g.grid}'),
-      onSelectChanged: result
-          ? null
-          : (_) => showDialog<void>(
-              context: context,
-              builder: (_) => _BelgianVatLinesDialog(
-                title: '${g.grid} ${g.name}',
-                query: (report: query, grid: g.grid),
-              ),
-            ),
+      onSelectChanged: result ? null : (_) => _open(context, ref, g),
       cells: [
         DataCell(Text(g.grid, style: style)),
         DataCell(Text(g.name, style: style)),
@@ -1114,10 +1132,7 @@ class _BelgianVatLinesDialog extends ConsumerWidget {
                       ),
                       subtitle: Text(fmt.date(x.entryDate)),
                       trailing: Text(fmt.number(x.amount)),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        context.push('/accounting/entries/${x.entryId}');
-                      },
+                      onTap: () => Navigator.of(context).pop(x.entryId),
                     ),
                 ],
               ),

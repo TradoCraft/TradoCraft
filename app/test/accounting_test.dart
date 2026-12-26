@@ -2669,6 +2669,7 @@ void reportTests() {
   testWidgets('a Belgian company sees its VAT return and what to correct', (
     tester,
   ) async {
+    var amount = '100.00';
     final http = FakeHttp({
       ...routes(),
       'GET /api/v1/accounting/reports/belgian-vat-return': (_) => {
@@ -2677,7 +2678,7 @@ void reportTests() {
         'to_date': '2027-12-31',
         'currency': 'EUR',
         'grids': [
-          {'grid': '03', 'name': 'Sales at 21%', 'amount': '100.00'},
+          {'grid': '03', 'name': 'Sales at 21%', 'amount': amount},
           {'grid': '54', 'name': 'VAT on sales', 'amount': '21.00'},
           {'grid': '71', 'name': 'VAT to pay', 'amount': '21.00'},
         ],
@@ -2714,6 +2715,11 @@ void reportTests() {
     await tester.tap(find.text('SAL/2027/00001 · INV-1 · Alpha'));
     await tester.pumpAndSettle();
     expect(find.byType(EntryScreen), findsOneWidget);
+    // The entry may have been reversed there: the report reads its figures again.
+    amount = '90.00';
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('90'), findsOneWidget);
   });
 
   testWidgets('a company elsewhere has no Belgian VAT return', (tester) async {

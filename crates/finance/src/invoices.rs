@@ -1414,7 +1414,8 @@ pub(crate) async fn lock(
 }
 
 /// What each line keeps of the stored lines, for a program that does not send it. Unchanged lines are
-/// found first, each stored line once. One that changed takes that of the lines it can be, when they
+/// found first, each stored line once; then those at the same place with only another description.
+/// One that changed takes that of the lines it can be, when they
 /// all have the same; else nothing.
 fn kept<T: PartialEq>(
     lines: &[InvoiceLineInput],
@@ -1426,14 +1427,17 @@ fn kept<T: PartialEq>(
         o.purchase_order_line_id == l.purchase_order_line_id
             && (l.purchase_order_line_id.is_some() || o.description == description)
     };
+    let same_amounts = |l: &InvoiceLineInput, o: &InvoiceLine| {
+        (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
+            && l.vat_rate.is_none_or(|v| v == o.vat_rate)
+            && l.reverse_charge_rate
+                .is_none_or(|v| v == o.reverse_charge_rate)
+    };
     let unchanged = |l: &InvoiceLineInput, o: &InvoiceLine| {
         let description = l.description.as_deref().unwrap_or_default().trim();
         alike(l, o)
             && (description.is_empty() || o.description == description)
-            && (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
-            && l.vat_rate.is_none_or(|v| v == o.vat_rate)
-            && l.reverse_charge_rate
-                .is_none_or(|v| v == o.reverse_charge_rate)
+            && same_amounts(l, o)
     };
     let mut left: Vec<&InvoiceLine> = old.iter().collect();
     let mut out: Vec<Option<T>> = lines
@@ -1443,6 +1447,17 @@ fn kept<T: PartialEq>(
             Some(of(left.remove(same)))
         })
         .collect();
+    if lines.len() == old.len() {
+        for ((l, o), slot) in lines.iter().zip(old).zip(&mut out) {
+            let renamed = slot.is_none()
+                && o.purchase_order_line_id == l.purchase_order_line_id
+                && o.product_id == l.product_id
+                && same_amounts(l, o);
+            if let Some(at) = left.iter().position(|x| renamed && x.id == o.id) {
+                *slot = Some(of(left.remove(at)));
+            }
+        }
+    }
     for (l, slot) in lines.iter().zip(&mut out).filter(|(_, s)| s.is_none()) {
         let mut can_be = left.iter().filter(|o| alike(l, o));
         let first = can_be.next().map(|o| of(o));

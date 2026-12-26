@@ -29703,7 +29703,7 @@ abstract class AppLocalizations {
   /// No description provided for @accReportBelgianVatEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to declare in these periods.'**
+  /// **'No amounts for these periods.'**
   String get accReportBelgianVatEmpty;
 
   /// No description provided for @finNature.

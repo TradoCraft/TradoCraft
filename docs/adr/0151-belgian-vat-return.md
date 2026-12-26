@@ -34,8 +34,8 @@ invoiced, one mapping cannot tell goods from services, and somebody has to type 
    | Service from outside the EU | 82 and 87 | 56 and 59 |
    | Goods from outside the EU, import VAT in the return | 81 to 83 and 87 | 57 and 59 |
    | Goods from outside the EU, VAT paid to customs | 81 to 83 | by hand |
-   | Credit note received: from another EU country, other | less in 81 to 83; 84, 85 | 63 |
-   | Credit note received without VAT (reverse charge) | the same | 61 and 62 |
+   | Credit note received with VAT (domestic) | less in 81 to 83; 85 | 63 |
+   | Credit note received without VAT: from another EU country, other reverse charge | less in 81 to 83; 84, 85 | 61 and 62 |
 
    71 or 72 is the difference between 54 + 55 + 56 + 57 + 61 + 63 and 59 + 62 + 64.
 

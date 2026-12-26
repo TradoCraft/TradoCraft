@@ -5520,7 +5520,7 @@
   "accReportNoGrids": "No se registró nada con una casilla. Rellene las casillas de las asignaciones de IVA en los ajustes de contabilización; valen para los asientos posteriores.",
   "accReportBelgianVat": "Declaración de IVA (Bélgica)",
   "accReportBelgianVatHint": "Los importes de las casillas de la declaración periódica, a partir de facturas y notas de abono contabilizadas. Los asientos manuales cuentan si sus líneas tienen una casilla. Elija un mes o un trimestre. Seleccione una casilla para ver sus asientos.",
-  "accReportBelgianVatEmpty": "Nada que declarar en estos períodos.",
+  "accReportBelgianVatEmpty": "Ningún importe para estos períodos.",
   "finNature": "Tipo de compra",
   "finNatureAutomatic": "Según el producto",
   "finNatureGoods": "Mercancías y materias",

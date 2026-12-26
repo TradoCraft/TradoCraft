@@ -46,8 +46,7 @@ SELECT gen_random_uuid(), e.company_id, e.id, 'sales', d.kind = 'credit_note', d
  CROSS JOIN LATERAL (SELECT COALESCE(max(jl.rate), 1) AS rate FROM accounting.journal_lines jl
                       WHERE jl.company_id = e.company_id AND jl.entry_id = e.id) r
  WHERE e.status = 'posted' AND e.source_type IN ('customer_invoice', 'customer_credit_note')
- GROUP BY e.company_id, e.id, d.kind, d.vat_regime, x.rate, x.nature, d.customer_id, r.rate
-HAVING sum(x.net) <> 0 OR sum(x.vat) <> 0;
+ GROUP BY e.company_id, e.id, d.kind, d.vat_regime, x.rate, x.nature, d.customer_id, r.rate;
 
 INSERT INTO accounting.vat_details
     (id, company_id, entry_id, direction, credit_note, vat_regime, vat_rate, nature, partner_id, base, vat)
@@ -66,8 +65,7 @@ SELECT gen_random_uuid(), e.company_id, e.id, 'purchase', i.kind = 'credit_note'
                     WHERE w.company_id = e.company_id AND w.source_type = e.source_type
                       AND w.source_id = e.source_id
                       AND w.purpose = 'withdrawal ' || substr(e.purpose, 10))
- GROUP BY e.company_id, e.id, i.kind, i.vat_regime, l.vat_rate, l.reverse_charge_rate, l.nature, i.supplier_id, r.rate
-HAVING sum(l.line_net) <> 0 OR sum(l.line_vat) <> 0;
+ GROUP BY e.company_id, e.id, i.kind, i.vat_regime, l.vat_rate, l.reverse_charge_rate, l.nature, i.supplier_id, r.rate;
 
 -- Their reversals by hand, and the reversals of those.
 INSERT INTO accounting.vat_details

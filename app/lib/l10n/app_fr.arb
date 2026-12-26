@@ -5520,7 +5520,7 @@
   "accReportNoGrids": "Rien n'a été comptabilisé avec une grille. Complétez les grilles des correspondances de TVA dans les paramètres de comptabilisation ; elles valent pour les écritures suivantes.",
   "accReportBelgianVat": "Déclaration TVA (Belgique)",
   "accReportBelgianVatHint": "Les montants des grilles de la déclaration périodique, d’après les factures et notes de crédit comptabilisées. Les écritures manuelles comptent si leurs lignes ont une grille. Choisissez un mois ou un trimestre. Sélectionnez une grille pour voir ses écritures.",
-  "accReportBelgianVatEmpty": "Rien à déclarer pour ces périodes.",
+  "accReportBelgianVatEmpty": "Aucun montant pour ces périodes.",
   "finNature": "Type d’achat",
   "finNatureAutomatic": "Selon le produit",
   "finNatureGoods": "Marchandises et matières",

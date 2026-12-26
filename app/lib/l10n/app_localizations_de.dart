@@ -17155,8 +17155,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Beträge für die Felder der periodischen Erklärung, aus gebuchten Rechnungen und Gutschriften. Manuelle Buchungen zählen, wenn ihre Zeilen ein Feld haben. Wählen Sie einen Monat oder ein Quartal. Wählen Sie ein Feld für seine Buchungen.';
 
   @override
-  String get accReportBelgianVatEmpty =>
-      'In diesen Perioden ist nichts zu erklären.';
+  String get accReportBelgianVatEmpty => 'Keine Beträge für diese Perioden.';
 
   @override
   String get finNature => 'Art des Einkaufs';

@@ -44,7 +44,8 @@ pub fn split(amount: Decimal, shares: &[Decimal]) -> Vec<Decimal> {
     out
 }
 
-/// Keeps the figures of an entry that was just posted for a document.
+/// Keeps the figures of an entry that was just posted for a document. Zero ones too: they tell a
+/// document that is worth nothing from an entry whose figures are missing.
 #[allow(clippy::too_many_arguments)]
 pub async fn record_vat(
     conn: &mut PgConnection,
@@ -67,10 +68,7 @@ pub async fn record_vat(
     if known {
         return Ok(());
     }
-    for d in details
-        .iter()
-        .filter(|d| !d.base.is_zero() || !d.vat.is_zero())
-    {
+    for d in details {
         sqlx::query(
             "INSERT INTO accounting.vat_details
                  (id, company_id, entry_id, direction, credit_note, vat_regime, vat_rate, nature,

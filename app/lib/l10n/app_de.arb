@@ -5520,7 +5520,7 @@
   "accReportNoGrids": "Es wurde nichts mit einer Kennziffer gebucht. Tragen Sie die Kennziffern der Steuerzuordnungen in den Buchungseinstellungen ein; sie gelten für spätere Buchungen.",
   "accReportBelgianVat": "MwSt.-Erklärung (Belgien)",
   "accReportBelgianVatHint": "Die Beträge für die Felder der periodischen Erklärung, aus gebuchten Rechnungen und Gutschriften. Manuelle Buchungen zählen, wenn ihre Zeilen ein Feld haben. Wählen Sie einen Monat oder ein Quartal. Wählen Sie ein Feld für seine Buchungen.",
-  "accReportBelgianVatEmpty": "In diesen Perioden ist nichts zu erklären.",
+  "accReportBelgianVatEmpty": "Keine Beträge für diese Perioden.",
   "finNature": "Art des Einkaufs",
   "finNatureAutomatic": "Nach dem Produkt",
   "finNatureGoods": "Waren und Rohstoffe",

@@ -4020,7 +4020,51 @@ async fn the_belgian_vat_return_adds_up_the_documents(db: PgPool) {
     // The disputed one has no figures; the return names its two entries.
     let (grids, r) = return_grids(&e).await;
     assert_eq!(grids, expected);
-    assert!(codes(&r).contains(&"without_figures".to_string()), "{r}");
+    let missing = |r: &Value| -> String {
+        let all = r["problems"].as_array().unwrap();
+        let p = all.iter().find(|p| p["code"] == "without_figures");
+        p.map(|p| p["message"].to_string()).unwrap_or_default()
+    };
+    // Nor has what reverses one of them; the reversals of the other invoice have theirs.
+    let taken_back: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, number FROM accounting.journal_entries
+          WHERE company_id = $1::uuid AND source_id = $2::uuid AND purpose LIKE 'withdrawal %'",
+    )
+    .bind(COMPANY)
+    .bind(id(&home))
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    assert!(missing(&r).contains(&taken_back[0].1), "{r}");
+    let settled: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1::uuid AND l.entry_id = $2",
+    )
+    .bind(COMPANY)
+    .bind(taken_back[0].0)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    for r in settled {
+        let uri = format!("/accounting/reconciliations/{r}");
+        assert!(delete(&e.app, ADMIN, &uri).await.0.is_success());
+    }
+    let uri = format!("/accounting/entries/{}/reverse", taken_back[0].0);
+    let (s, reversal) = post(&e.app, ADMIN, &uri, json!({})).await;
+    assert!(s.is_success(), "{reversal}");
+    let (_, r) = return_grids(&e).await;
+    assert!(
+        missing(&r).contains(reversal["number"].as_str().unwrap()),
+        "{r}"
+    );
+    let with_figures: String =
+        sqlx::query_scalar("SELECT number FROM accounting.journal_entries WHERE id = $1::uuid")
+            .bind(&entry)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert!(!missing(&r).contains(&with_figures), "{r}");
 
     // As a file, and not for a company elsewhere.
     let uri = format!(
@@ -4039,7 +4083,24 @@ async fn the_belgian_vat_return_adds_up_the_documents(db: PgPool) {
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
-/// Sales and their credit notes, also after a reversal by hand.
+/// Goods received at a value and invoiced for nothing have figures: zero.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_of_nothing_is_not_missing_from_the_belgian_vat_return(db: PgPool) {
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let po = approved_order(&e, "BV0", "EUR", &[("10", "10")]).await;
+    receive(&e, &po, &[(0, "10")]).await;
+    let inv = approved_invoice(&e, &po, "BV0-1", &[(0, "10", "0")]).await;
+    assert!(e.entry_of("supplier_invoice", &inv).await.is_some());
+    let (grids, r) = return_grids(&e).await;
+    assert!(grids.is_empty(), "{r}");
+    assert!(
+        !r["problems"].to_string().contains("without_figures"),
+        "{r}"
+    );
+}
+
+/// Sales and their credit notes.
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn customer_invoices_and_credit_notes_reach_the_belgian_vat_return(db: PgPool) {
     let e = Env::new(db).await;
@@ -4113,6 +4174,12 @@ async fn a_purchase_line_has_a_kind(db: PgPool) {
     let same = json!({ "lines": [line(json!({})), line(json!({ "product_id": FRAME })),
                                  line(json!({ "unit_price": "7" }))] });
     let (s, v) = put(&e.app, ADMIN, &uri, same).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(natures(&v), expected);
+    // Another description is still the same line.
+    let renamed = json!({ "lines": [line(json!({})), line(json!({ "product_id": FRAME })),
+                                    line(json!({ "unit_price": "7", "description": "Desk" }))] });
+    let (s, v) = put(&e.app, ADMIN, &uri, renamed).await;
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(natures(&v), expected);
     let wrong = json!({ "lines": [line(json!({ "nature": "gift" }))] });

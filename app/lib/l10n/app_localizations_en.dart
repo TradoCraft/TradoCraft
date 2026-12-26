@@ -17031,7 +17031,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.';
 
   @override
-  String get accReportBelgianVatEmpty => 'Nothing to declare in these periods.';
+  String get accReportBelgianVatEmpty => 'No amounts for these periods.';
 
   @override
   String get finNature => 'Kind of purchase';

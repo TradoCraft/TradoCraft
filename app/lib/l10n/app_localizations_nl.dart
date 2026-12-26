@@ -17120,7 +17120,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'De bedragen voor de roosters van de periodieke aangifte, uit geboekte facturen en creditnota’s. Handmatige boekingen tellen mee als hun regels een rooster hebben. Kies één maand of kwartaal. Selecteer een rooster voor de boekingen.';
 
   @override
-  String get accReportBelgianVatEmpty => 'Niets aan te geven in deze periodes.';
+  String get accReportBelgianVatEmpty => 'Geen bedragen voor deze periodes.';
 
   @override
   String get finNature => 'Soort aankoop';
