@@ -615,7 +615,21 @@ Map<String, Object? Function(Object?)> _postingRoutes(
       'tax_code': 'S21',
       'base_tags': ['03'],
       'tax_tags': ['54'],
+      'due_tags': <String>[],
       'version': 3,
+    },
+    {
+      'id': 't2',
+      'direction': 'purchase',
+      'vat_regime': 'intra_eu',
+      'vat_rate': '21',
+      'account_id': 'a1',
+      'due_account_id': 'a2',
+      'tax_code': '',
+      'base_tags': <String>[],
+      'tax_tags': ['59'],
+      'due_tags': <String>[],
+      'version': 1,
     },
   ],
   'GET /api/v1/product-families': (_) => [
@@ -642,6 +656,7 @@ void postingTests() {
           'lock_date': null,
           'automatic_posting': false,
           'automatic_depreciation': false,
+          'country_code': 'BE',
         },
       ],
     ),
@@ -709,6 +724,7 @@ void postingTests() {
         'lock_date': '2027-01-31',
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp(
@@ -721,6 +737,7 @@ void postingTests() {
             'lock_date': '2027-01-31',
             'automatic_posting': true,
             'automatic_depreciation': false,
+            'country_code': 'BE',
           });
           return settings.last;
         },
@@ -734,7 +751,7 @@ void postingTests() {
     // A role without a company account says so.
     expect(find.text('No account'), findsOneWidget);
     expect(find.text('Product family: Frames'), findsOneWidget);
-    expect(find.textContaining('· 21%'), findsOneWidget);
+    expect(find.textContaining('· 21%'), findsNWidgets(2));
     expect(find.textContaining('S21'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('acc-automatic-posting')));
@@ -761,6 +778,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -791,6 +809,46 @@ void postingTests() {
     expect(sent.containsKey('product_id'), isFalse);
   });
 
+  testWidgets('a reverse charge has an account and tags for the VAT due', (
+    tester,
+  ) async {
+    final settings = [
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': true,
+        'automatic_depreciation': false,
+        'country_code': 'BE',
+      },
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'PUT /api/v1/accounting/tax-mappings/t2': (body) => {
+        ...body! as Map<String, Object?>,
+        'id': 't2',
+        'version': 2,
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    final row = find.textContaining('Another EU country, no VAT charged');
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-tax-due-account')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-tax-due-tags')),
+      '55, 86',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-tax-save')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['PUT /api/v1/accounting/tax-mappings/t2']! as Map;
+    expect(sent['due_account_id'], 'a2');
+    expect(sent['due_tags'], ['55', '86']);
+    expect(sent['tax_tags'], ['59']);
+  });
+
   testWidgets('without accounting.admin the posting settings are read only', (
     tester,
   ) async {
@@ -800,6 +858,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp(
@@ -833,6 +892,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final runs = <bool>[];
@@ -877,6 +937,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -925,6 +986,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -995,6 +1057,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -1019,6 +1082,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -2319,6 +2383,13 @@ void reportTests() {
   };
   Map<String, Object? Function(Object?)> routes() => {
     ..._routes(_all),
+    'GET /api/v1/accounting/settings': (_) => {
+      'mode': 'export',
+      'lock_date': null,
+      'automatic_posting': false,
+      'automatic_depreciation': false,
+      'country_code': 'BE',
+    },
     'GET /api/v1/accounting/fiscal-years': (_) => [year],
     'GET /api/v1/accounting/report-layouts': (_) => <Object>[],
     'GET /api/v1/accounting/analytic-dimensions': (_) => <Object>[],
@@ -2593,6 +2664,81 @@ void reportTests() {
     await tester.tap(find.text('SAL/2027/00001 · INV-1 · VAT 21%'));
     await tester.pumpAndSettle();
     expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('a Belgian company sees its VAT return and what to correct', (
+    tester,
+  ) async {
+    var amount = '100.00';
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/reports/belgian-vat-return': (_) => {
+        'fiscal_year_id': 'y1',
+        'from_date': '2027-01-01',
+        'to_date': '2027-12-31',
+        'currency': 'EUR',
+        'grids': [
+          {'grid': '03', 'name': 'Sales at 21%', 'amount': amount},
+          {'grid': '54', 'name': 'VAT on sales', 'amount': '21.00'},
+          {'grid': '71', 'name': 'VAT to pay', 'amount': '21.00'},
+        ],
+        'due': '21.00',
+        'deductible': '0',
+        'balance': '21.00',
+        'problems': [
+          {'code': 'period', 'message': 'Choose one month.'},
+        ],
+      },
+      'GET /api/v1/accounting/reports/belgian-vat-return/lines': (_) => {
+        'truncated': false,
+        'lines': [
+          {
+            'entry_id': 'e1',
+            'number': 'SAL/2027/00001',
+            'entry_date': '2027-01-15',
+            'reference': 'INV-1',
+            'memo': 'Alpha',
+            'amount': '100.00',
+          },
+        ],
+      },
+    });
+    await open(tester, http);
+    await tester.tap(
+      find.byKey(const ValueKey('acc-report-belgian_vat_return')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose one month.'), findsOneWidget);
+    expect(find.text('VAT to pay'), findsOneWidget);
+    await tester.tap(find.text('Sales at 21%'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAL/2027/00001 · INV-1 · Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryScreen), findsOneWidget);
+    // The entry may have been reversed there: the report reads its figures again.
+    amount = '90.00';
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('90'), findsOneWidget);
+  });
+
+  testWidgets('a company elsewhere has no Belgian VAT return', (tester) async {
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/settings': (_) => {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+        'country_code': 'NL',
+      },
+    });
+    await open(tester, http);
+    expect(find.byKey(const ValueKey('acc-report-vat')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('acc-report-belgian_vat_return')),
+      findsNothing,
+    );
   });
 
   testWidgets('the general ledger is only a file', (tester) async {
@@ -2894,6 +3040,7 @@ void assetTests() {
           'lock_date': null,
           'automatic_posting': false,
           'automatic_depreciation': true,
+          'country_code': 'BE',
         };
       },
     });

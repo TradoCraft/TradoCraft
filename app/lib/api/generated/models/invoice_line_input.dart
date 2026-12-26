@@ -14,8 +14,10 @@ class InvoiceLineInput {
     required this.unitPrice,
     this.analytics,
     this.description,
+    this.nature,
     this.productId,
     this.purchaseOrderLineId,
+    this.reverseChargeRate,
     this.vatRate,
   });
   
@@ -30,6 +32,11 @@ class InvoiceLineInput {
   @JsonKey(includeIfNull: false)
   final String? description;
 
+  /// goods (to sell or use in production) | other_goods | services | investment. Default: goods.
+  /// for a product that is no service, else services.
+  @JsonKey(includeIfNull: false)
+  final String? nature;
+
   /// Product for a free-text line; taken from the order line otherwise.
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
@@ -40,6 +47,12 @@ class InvoiceLineInput {
 
   /// Invoiced quantity (greater than zero, at most 4 decimals).
   final String quantity;
+
+  /// The rate of the reverse charge, for a regime without VAT. Default: that of the order line,.
+  /// else the company's standard rate; 0 for goods from outside the EU, whose VAT customs.
+  /// charges.
+  @JsonKey(includeIfNull: false,name: 'reverse_charge_rate')
+  final String? reverseChargeRate;
 
   /// Unit price excluding VAT (at most 4 decimals).
   @JsonKey(name: 'unit_price')

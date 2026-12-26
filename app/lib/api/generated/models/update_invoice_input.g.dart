@@ -20,6 +20,7 @@ UpdateInvoiceInput _$UpdateInvoiceInputFromJson(Map<String, dynamic> json) =>
           .toList(),
       notes: json['notes'] as String?,
       remittanceReference: json['remittance_reference'] as String?,
+      vatRegime: json['vat_regime'] as String?,
     );
 
 Map<String, dynamic> _$UpdateInvoiceInputToJson(UpdateInvoiceInput instance) =>
@@ -30,4 +31,5 @@ Map<String, dynamic> _$UpdateInvoiceInputToJson(UpdateInvoiceInput instance) =>
       'lines': ?instance.lines,
       'notes': ?instance.notes,
       'remittance_reference': ?instance.remittanceReference,
+      'vat_regime': ?instance.vatRegime,
     };

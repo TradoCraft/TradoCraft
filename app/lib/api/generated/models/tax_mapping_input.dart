@@ -14,6 +14,8 @@ class TaxMappingInput {
     required this.vatRegime,
     this.accountId,
     this.baseTags,
+    this.dueAccountId,
+    this.dueTags,
     this.taxCode,
     this.taxTags,
     this.version,
@@ -26,6 +28,12 @@ class TaxMappingInput {
   @JsonKey(includeIfNull: false,name: 'base_tags')
   final List<String>? baseTags;
   final String direction;
+
+  /// Only for purchases without VAT, with a rate.
+  @JsonKey(includeIfNull: false,name: 'due_account_id')
+  final String? dueAccountId;
+  @JsonKey(includeIfNull: false,name: 'due_tags')
+  final List<String>? dueTags;
   @JsonKey(includeIfNull: false,name: 'tax_code')
   final String? taxCode;
   @JsonKey(includeIfNull: false,name: 'tax_tags')
