@@ -1034,14 +1034,102 @@ async fn another_line_on_the_account_hides_nothing(db: PgPool) {
         .await;
     assert!(why.contains(note["number"].as_str().unwrap()), "{why}");
 
-    // The invoice itself is booked so.
-    apart(true).await;
+    // Swapped accounts do not hide it either: the other line, credited as much, is on the account
+    // the first has now.
+    let note = |inv: &Value, number: &str, price: &str| {
+        json!({ "invoice_number": number, "invoice_date": tradocraft_core::today(),
+                "lines": [
+                    { "credited_line_id": id(&inv["lines"][0]), "quantity": "1", "unit_price": price },
+                    { "credited_line_id": id(&inv["lines"][1]), "quantity": "1", "unit_price": price },
+                ] })
+    };
+    let company_is = |code: &'static str| {
+        let db = e.db.clone();
+        async move {
+            sqlx::query(
+                "UPDATE accounting.account_mappings m SET account_id = a.id
+                   FROM accounting.accounts a
+                  WHERE m.company_id = $1::uuid AND m.role = 'purchase_expense'
+                    AND m.product_id IS NULL AND a.company_id = m.company_id AND a.code = $2",
+            )
+            .bind(COMPANY)
+            .bind(code)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+    };
     let inv = invoice("F-2").await;
-    e.ok(&format!("{}/preview", spread_uri(&inv, 0)), input.clone())
+    apart(true).await;
+    let made = e
+        .ok(
+            &format!("/supplier-invoices/{}/credit-notes", id(&inv)),
+            note(&inv, "CN-2", "20"),
+        )
         .await;
+    e.ok(
+        &format!("/supplier-invoices/{}/approve", id(&made)),
+        json!({}),
+    )
+    .await;
+    // Now the frame is on the account of the company, and the rest on the other.
     apart(false).await;
+    sqlx::query(
+        "INSERT INTO accounting.account_mappings (id, company_id, role, product_id, account_id)
+         SELECT gen_random_uuid(), company_id, 'purchase_expense', $2::uuid, id
+           FROM accounting.accounts WHERE company_id = $1::uuid AND code = $3",
+    )
+    .bind(COMPANY)
+    .bind(FRAME)
+    .bind(EXPENSE)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    company_is(DIFFERENCE).await;
     let why = e
-        .refused(&spread_uri(&inv, 0), input, StatusCode::CONFLICT)
+        .refused(&spread_uri(&inv, 0), input.clone(), StatusCode::CONFLICT)
         .await;
+    assert!(why.contains(made["number"].as_str().unwrap()), "{why}");
+    company_is(EXPENSE).await;
+    apart(false).await;
+
+    // An invoice whose line was booked elsewhere is taken off the account it was booked on.
+    apart(true).await;
+    let inv = invoice("F-3").await;
+    apart(false).await;
+    let (expense, difference) = (e.balance(EXPENSE).await, e.balance(DIFFERENCE).await);
+    let uri = spread_uri(&inv, 0);
+    let made = e.ok(&uri, input.clone()).await;
+    assert_eq!(e.balance(EXPENSE).await, expense);
+    assert_eq!(e.balance(DIFFERENCE).await, difference - q("80"));
+    e.ok(&format!("/landed-costs/{}/cancel", id(&made)), json!({}))
+        .await;
+
+    // One booked before the account was kept is refused, because it cannot be told.
+    sqlx::query("UPDATE finance.supplier_invoice_lines SET expense_account_id = NULL")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let why = e.refused(&uri, input, StatusCode::CONFLICT).await;
     assert!(why.contains("changed"), "{why}");
+
+    // A dispute forgets the account.
+    let inv = invoice("F-4").await;
+    let kept = || async {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(expense_account_id) FROM finance.supplier_invoice_lines
+              WHERE invoice_id = $1::uuid",
+        )
+        .bind(id(&inv))
+        .fetch_one(&e.db)
+        .await
+        .unwrap()
+    };
+    assert_eq!(kept().await, 2);
+    e.ok(
+        &format!("/supplier-invoices/{}/dispute", id(&inv)),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(kept().await, 0);
 }

@@ -272,8 +272,8 @@ async fn expense_left(
     account: Uuid,
     rate: Decimal,
 ) -> AppResult<Result<Decimal, String>> {
-    let credits: Vec<(Uuid, String, Decimal)> = sqlx::query_as(
-        "SELECT i.id, i.number, l.line_net FROM finance.supplier_invoice_lines l
+    let credits: Vec<(Uuid, String, Uuid, Decimal)> = sqlx::query_as(
+        "SELECT i.id, i.number, l.id, l.line_net FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
             AND l.credited_line_id = $2 AND l.line_net <> 0
@@ -284,8 +284,8 @@ async fn expense_left(
     .fetch_all(&mut *conn)
     .await?;
     let mut left = money(line.line_net * rate);
-    for (note, number, net) in credits {
-        match ledger::rate_of_credit(&mut *conn, company_id, note, account).await? {
+    for (note, number, credit, net) in credits {
+        match ledger::rate_of_credit(&mut *conn, company_id, note, credit, account).await? {
             Some(rate) => left -= money(net * rate),
             None => return Ok(Err(number)),
         }

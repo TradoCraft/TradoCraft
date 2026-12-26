@@ -768,6 +768,7 @@ pub(crate) async fn post_supplier_invoice_approval(
                 product_ref(&products, l.product_id),
             )
             .await?;
+            keep_expense_account(&mut *conn, company_id, l.id, account).await?;
             let key = (account, l.vat_rate, tag_ids(&l.analytics));
             let slot = base.entry(key).or_default();
             slot.0 += convert(l.line_net);
@@ -930,7 +931,45 @@ pub(crate) async fn approval_is_posted(
         .is_some())
 }
 
-/// What the free ones among `lines` come to on `account`, booked at `rate` with the accounts mapped
+/// Keeps the account the approval booked a free line on.
+async fn keep_expense_account(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_id: Uuid,
+    account: Uuid,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE finance.supplier_invoice_lines l SET expense_account_id = $3
+           FROM finance.supplier_invoices i
+          WHERE i.id = l.invoice_id AND i.company_id = $1 AND l.id = $2",
+    )
+    .bind(company_id)
+    .bind(line_id)
+    .bind(account)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// The account the approval booked a line on. None for one booked before it was kept.
+async fn kept_expense_account(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_id: Uuid,
+) -> AppResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT l.expense_account_id FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND l.id = $2",
+    )
+    .bind(company_id)
+    .bind(line_id)
+    .fetch_optional(conn)
+    .await?
+    .flatten())
+}
+
+/// For lines whose account was not kept: what the free ones among `lines` come to on `account`, booked at `rate` with the accounts mapped
 /// now. An entry with less on that account booked at least one of them on another.
 async fn expense_on(
     conn: &mut PgConnection,
@@ -954,11 +993,12 @@ async fn expense_on(
 }
 
 /// The rate of the approval of a credit note, when it has an entry that is neither withdrawn nor
-/// reversed and that took the lines whose purchases are on `account` now off that account.
+/// reversed and that took its line `line_id` off `account`.
 pub(crate) async fn rate_of_credit(
     conn: &mut PgConnection,
     company_id: Uuid,
     note_id: Uuid,
+    line_id: Uuid,
     account: Uuid,
 ) -> AppResult<Option<Decimal>> {
     let Some((entry_id, _)) =
@@ -969,6 +1009,9 @@ pub(crate) async fn rate_of_credit(
     let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
     let rate = entry.lines.iter().find_map(|l| l.rate);
     let rate = rate.unwrap_or(Decimal::ONE);
+    if let Some(kept) = kept_expense_account(&mut *conn, company_id, line_id).await? {
+        return Ok((kept == account).then_some(rate));
+    }
     // A credit on an order line went to the price differences.
     let free: Vec<Uuid> = sqlx::query_scalar(
         "SELECT l.id FROM finance.supplier_invoice_lines l
@@ -989,8 +1032,8 @@ pub(crate) async fn rate_of_credit(
 }
 
 /// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
-/// says so when the approval is not in the ledger, or when not all
-/// that is on the account of the line now was booked there.
+/// says so when the approval is not in the ledger. For a line whose account was not kept it is the one
+/// mapped now, and a 409 when not all that is mapped to it was booked there.
 pub(crate) async fn expense_of_line(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -1006,6 +1049,11 @@ pub(crate) async fn expense_of_line(
         )));
     };
     let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    let rate = rate.unwrap_or(Decimal::ONE);
+    if let Some(kept) = kept_expense_account(&mut *conn, company_id, line.id).await? {
+        return Ok((kept, rate));
+    }
     let ids: Vec<Uuid> = line.product_id.into_iter().collect();
     let products = products(&mut *conn, &ids).await?;
     let account = accounting::account_for(
@@ -1015,8 +1063,6 @@ pub(crate) async fn expense_of_line(
         product_ref(&products, line.product_id),
     )
     .await?;
-    let rate = entry.lines.iter().find_map(|l| l.rate);
-    let rate = rate.unwrap_or(Decimal::ONE);
     let lines = crate::invoices::load_lines(&mut *conn, inv.id).await?;
     let on_account = entry.lines.iter().filter(|l| l.account_id == account);
     let booked: Decimal = on_account.map(|l| l.debit).sum();
@@ -1046,7 +1092,8 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     let company_id = user.company_id;
     // The invoice no longer clears anything.
     sqlx::query(
-        "UPDATE finance.supplier_invoice_lines SET grni_quantity = 0, grni_value = 0
+        "UPDATE finance.supplier_invoice_lines
+            SET grni_quantity = 0, grni_value = 0, expense_account_id = NULL
           WHERE invoice_id = $1",
     )
     .bind(inv.id)
@@ -1209,13 +1256,15 @@ pub(crate) async fn post_supplier_credit_note(
         let account = if on_order {
             accounting::account_for(&mut *conn, company_id, "price_difference", None).await?
         } else {
-            accounting::account_for(
+            let account = accounting::account_for(
                 &mut *conn,
                 company_id,
                 "purchase_expense",
                 product_ref(&products, l.product_id),
             )
-            .await?
+            .await?;
+            keep_expense_account(&mut *conn, company_id, l.id, account).await?;
+            account
         };
         let key = (account, l.vat_rate, tag_ids(&l.analytics));
         let slot = base.entry(key).or_default();

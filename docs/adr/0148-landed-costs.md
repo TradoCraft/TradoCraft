@@ -29,7 +29,9 @@ comes after the goods, covers several receipts, and has no purchase order of its
    that have left the stock is a price difference. Moves already made keep their cost: there is no back-dated recalculation.
 
 5. **One entry in the stock journal**, dated on the day it is spread: stock and price difference are debited, the expense account of the approval is
-   credited, with the cost centre and project of the line, so the cost leaves them too. All that is booked of the line leaves the
+   credited, with the cost centre and project of the line, so the cost leaves them too. The approval keeps the account it booked each free
+   line on (`supplier_invoice_lines.expense_account_id`), so a mapping that changed since does not matter. For an invoice booked before
+   that was kept, the account mapped now is used, and the line is refused when the entry has less on it than its lines come to. All that is booked of the line leaves the
    account: a credit note was booked at the rate of its own date, and what that differs is a price difference. The tax tags of the invoice stay where they are.
    The entry comes from the invoice (source `landed_cost`).
 
