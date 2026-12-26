@@ -261,6 +261,36 @@ pub(crate) async fn net_of_credits(
     Ok(line.line_net - credited)
 }
 
+/// What the approvals of the invoice and of its credit notes left of the line on its expense
+/// account, when the invoice was booked at `rate`: a credit note is booked at its own rate. `Err`
+/// has the number of an approved credit note that is not in the ledger.
+async fn expense_left(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line: &InvoiceLine,
+    rate: Decimal,
+) -> AppResult<Result<Decimal, String>> {
+    let credits: Vec<(Uuid, String, Decimal)> = sqlx::query_as(
+        "SELECT i.id, i.number, l.line_net FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
+            AND l.credited_line_id = $2
+          ORDER BY i.number, l.id",
+    )
+    .bind(company_id)
+    .bind(line.id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut left = money(line.line_net * rate);
+    for (note, number, net) in credits {
+        match ledger::approval_rate(&mut *conn, company_id, "credit_note", note).await? {
+            Some(rate) => left -= money(net * rate),
+            None => return Ok(Err(number)),
+        }
+    }
+    Ok(Ok(left))
+}
+
 /// Refuses `what` (`disputed`, `credited`) while a line of an invoice is spread over receipts:
 /// one of `lines`, or any without them.
 pub(crate) async fn refuse_if_spread(
@@ -423,9 +453,8 @@ async fn create(
     };
     sqlx::query(
         "INSERT INTO finance.landed_costs
-                (id, company_id, invoice_id, invoice_line_id, description, basis, amount, net_amount,
-                 created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+                (id, company_id, invoice_id, invoice_line_id, description, basis, amount, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(id)
     .bind(company_id)
@@ -434,7 +463,6 @@ async fn create(
     .bind(&description)
     .bind(input.basis)
     .bind(amount)
-    .bind(net)
     .bind(user.user_id)
     .execute(&mut *conn)
     .await?;
@@ -461,18 +489,7 @@ async fn create(
     .execute(&mut *conn)
     .await?;
     let before = revalue(&mut *conn, user, &shared, true).await?;
-    post(
-        &mut *conn,
-        user,
-        &inv,
-        line,
-        id,
-        net,
-        &line_ids,
-        before,
-        today(),
-    )
-    .await?;
+    post(&mut *conn, user, &inv, line, id, &line_ids, before, today()).await?;
     audit::record(
         conn,
         user,
@@ -593,9 +610,9 @@ async fn post_entry(
     Ok(())
 }
 
-/// Posts a landed cost that was spread. Does nothing while automatic posting is off. `net` leaves
-/// the expense account at the rate the approval was booked at, so nothing stays behind on it; when
-/// that is not the rate the stock was revalued at, the price difference account takes the rest.
+/// Posts a landed cost that was spread. Does nothing while automatic posting is off. All that
+/// is booked of the line leaves the expense account, so nothing stays behind on it; when that is
+/// not what the stock was revalued by, the price difference account takes the rest.
 #[allow(clippy::too_many_arguments)]
 async fn post(
     conn: &mut PgConnection,
@@ -603,7 +620,6 @@ async fn post(
     inv: &InvoiceSummary,
     line: &InvoiceLine,
     id: Uuid,
-    net: Decimal,
     line_ids: &[Uuid],
     before: i64,
     entry_date: NaiveDate,
@@ -613,6 +629,13 @@ async fn post(
         return Ok(());
     }
     let (expense, rate) = ledger::expense_of_line(&mut *conn, company_id, inv, line).await?;
+    let left = expense_left(&mut *conn, company_id, line, rate)
+        .await?
+        .map_err(|note| {
+            AppError::Conflict(format!(
+                "credit note {note} is not in the ledger: post the earlier documents first (Accounting, Posting), or book it by hand"
+            ))
+        })?;
     let stock = stock_parts(&mut *conn, company_id, line_ids, before).await?;
     post_entry(
         conn,
@@ -623,7 +646,7 @@ async fn post(
         format!("spread {id}"),
         entry_date,
         stock,
-        Some((expense, -money(net * rate))),
+        Some((expense, -left)),
         accounting::tags::tag_ids(&line.analytics),
     )
     .await
@@ -636,13 +659,12 @@ struct Stored {
     invoice_line_id: Option<Uuid>,
     description: String,
     amount: Decimal,
-    net_amount: Decimal,
     cancelled: bool,
 }
 
 async fn stored(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Stored> {
     sqlx::query_as(
-        "SELECT invoice_id, invoice_line_id, description, amount, net_amount,
+        "SELECT invoice_id, invoice_line_id, description, amount,
                 cancelled_at IS NOT NULL AS cancelled
            FROM finance.landed_costs WHERE company_id = $1 AND id = $2",
     )
@@ -777,8 +799,8 @@ pub(crate) async fn unposted(
 }
 
 /// Posts a landed cost that was spread, and perhaps taken back, while automatic posting was off,
-/// after the approval of its invoice. One whose invoice has no outstanding approval in the ledger
-/// (an accountant reversed it) is left out: it is booked by hand. Returns the source kind it was
+/// after the approval of its invoice. One whose invoice, or a credit note on its line, has no
+/// outstanding approval in the ledger (an accountant reversed it) is left out: it is booked by hand. Returns the source kind it was
 /// posted with.
 pub(crate) async fn post_unposted(
     conn: &mut PgConnection,
@@ -830,18 +852,13 @@ pub(crate) async fn post_unposted(
         .iter()
         .find(|l| l.id == line_id)
         .ok_or(AppError::NotFound("invoice line"))?;
-    post(
-        conn,
-        user,
-        &inv,
-        line,
-        id,
-        cost.net_amount,
-        &line_ids,
-        0,
-        day,
-    )
-    .await?;
+    if expense_left(&mut *conn, company_id, line, Decimal::ONE)
+        .await?
+        .is_err()
+    {
+        return Ok(None);
+    }
+    post(conn, user, &inv, line, id, &line_ids, 0, day).await?;
     Ok(Some(SOURCE))
 }
 

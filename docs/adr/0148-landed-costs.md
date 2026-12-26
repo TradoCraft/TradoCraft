@@ -29,7 +29,8 @@ comes after the goods, covers several receipts, and has no purchase order of its
    that have left the stock is a price difference. Moves already made keep their cost: there is no back-dated recalculation.
 
 5. **One entry in the stock journal**, dated on the day it is spread: stock and price difference are debited, the expense account of the approval is
-   credited, with the cost centre and project of the line, so the cost leaves them too. The tax tags of the invoice stay where they are.
+   credited, with the cost centre and project of the line, so the cost leaves them too. All that is booked of the line leaves the
+   account: a credit note was booked at the rate of its own date, and what that differs is a price difference. The tax tags of the invoice stay where they are.
    The entry comes from the invoice (source `landed_cost`).
 
 6. **A preview** does the same in a transaction that is rolled back, so it uses the same calculation. When goods leave the stock
@@ -37,7 +38,7 @@ comes after the goods, covers several receipts, and has no purchase order of its
 
 7. **Taking it back** puts the amount on the expense account again and takes out of the stock what is still there of it, in an entry of its own.
    What was issued meanwhile was booked at the higher average, so its part stays between the cost of those issues and the price difference. An
-   invoice with spread lines cannot be disputed, and a spread line cannot be credited, until that is done; then the rest can be spread again. What was
+   invoice with spread lines cannot be disputed, a spread line cannot be credited, and a credit note on it cannot be disputed, until that is done; then the rest can be spread again. What was
    taken back stays in the list of the invoice.
 
 8. **With automatic posting off** only the stock value changes, and the backfill posts it later, after the approvals. The

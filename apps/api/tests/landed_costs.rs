@@ -731,3 +731,72 @@ async fn the_backfill_posts_what_a_deleted_invoice_left(db: PgPool) {
     let again = e.ok("/accounting/backfill", json!({})).await;
     assert_eq!(again["entries"], 0, "{again}");
 }
+
+/// A credit note at another rate leaves nothing behind on the expense account, and cannot be
+/// disputed while the line it credits is spread.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_credit_note_at_another_rate_leaves_nothing_on_the_expense_account(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let today = tradocraft_core::today();
+    for (day, rate) in [(today - chrono::Days::new(1), "0.7"), (today, "0.5")] {
+        e.ok(
+            "/exchange-rates",
+            json!({ "currency": "USD", "rate_date": day, "rate": rate }),
+        )
+        .await;
+    }
+    let inv = e.freight("FREIGHT", "USD", &[("Freight", "100")]).await;
+    let note = e
+        .ok(
+            &format!("/supplier-invoices/{}/credit-notes", id(&inv)),
+            json!({ "invoice_number": "CN-1", "invoice_date": today - chrono::Days::new(1),
+                    "lines": [{ "credited_line_id": id(&inv["lines"][0]), "quantity": "1",
+                                "unit_price": "20" }] }),
+        )
+        .await;
+    let note = format!("/supplier-invoices/{}", id(&note));
+    e.ok(&format!("{note}/approve"), json!({})).await;
+    // 100 at 0.5 less 20 at 0.7.
+    assert_eq!(e.balance(EXPENSE).await, q("36"));
+
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+    let made = e.ok(&spread_uri(&inv, 0), input.clone()).await;
+    assert_eq!(dec(&made["amount"]), q("40"));
+    assert_eq!(e.balance(EXPENSE).await, Decimal::ZERO);
+    assert_eq!(e.balance(DIFFERENCE).await, q("-4"));
+    e.check().await;
+
+    let reason = json!({ "reason": "wrong" });
+    let dispute = format!("{note}/dispute");
+    let why = e
+        .refused(&dispute, reason.clone(), StatusCode::CONFLICT)
+        .await;
+    assert!(why.contains("Freight"), "{why}");
+    e.ok(&format!("/landed-costs/{}/cancel", id(&made)), json!({}))
+        .await;
+    assert_eq!(e.balance(EXPENSE).await, q("36"));
+    assert_eq!(e.balance(DIFFERENCE).await, Decimal::ZERO);
+    e.ok(&dispute, reason).await;
+    assert_eq!(e.balance(EXPENSE).await, q("50"));
+    e.check().await;
+
+    // Without posting the credit note, the line cannot be spread with posting on.
+    e.posting(false).await;
+    e.ok(&format!("{note}/reopen"), json!({})).await;
+    e.ok(&format!("{note}/approve"), json!({})).await;
+    e.posting(true).await;
+    let why = e
+        .refused(&spread_uri(&inv, 0), input.clone(), StatusCode::CONFLICT)
+        .await;
+    assert!(why.contains("credit note"), "{why}");
+
+    // Spread with posting off, the backfill books the credit note first.
+    e.posting(false).await;
+    e.ok(&spread_uri(&inv, 0), input).await;
+    e.posting(true).await;
+    e.ok("/accounting/backfill", json!({})).await;
+    assert_eq!(e.balance(EXPENSE).await, Decimal::ZERO);
+    assert_eq!(e.balance(DIFFERENCE).await, q("-4"));
+    e.check().await;
+}

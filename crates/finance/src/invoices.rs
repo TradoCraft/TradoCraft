@@ -1860,6 +1860,24 @@ pub async fn dispute(
     }
     crate::landed_costs::refuse_if_spread(&mut *conn, user.company_id, &inv, None, "disputed")
         .await?;
+    if let (Some(credited), "approved") = (inv.credited_invoice_id, inv.status.as_str()) {
+        // The credit was counted when the line was spread. The invoice is locked after its credit
+        // note, as the approval does it.
+        let invoice = load_summary(&mut *conn, user.company_id, credited, true).await?;
+        let lines: Vec<Uuid> = load_lines(&mut *conn, id)
+            .await?
+            .iter()
+            .filter_map(|l| l.credited_line_id)
+            .collect();
+        crate::landed_costs::refuse_if_spread(
+            &mut *conn,
+            user.company_id,
+            &invoice,
+            Some(&lines),
+            "changed by its credit note",
+        )
+        .await?;
+    }
     sqlx::query(
         "UPDATE finance.supplier_invoices
          SET status = 'disputed', dispute_reason = $2, override_reason = '',

@@ -930,6 +930,22 @@ pub(crate) async fn approval_is_posted(
         .is_some())
 }
 
+/// The rate that the approval of an invoice or credit note was booked at, when it has an entry that
+/// is neither withdrawn nor reversed.
+pub(crate) async fn approval_rate(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    kind: &str,
+    id: Uuid,
+) -> AppResult<Option<Decimal>> {
+    let Some((entry_id, _)) = outstanding_approval(&mut *conn, company_id, kind, id).await? else {
+        return Ok(None);
+    };
+    let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    Ok(Some(rate.unwrap_or(Decimal::ONE)))
+}
+
 /// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
 /// says so when the approval is not in the ledger, or was booked on another account than the
 /// purchases of the line have now.
