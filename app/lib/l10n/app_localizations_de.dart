@@ -13683,11 +13683,80 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bericht per E-Mail senden schickt ihn an den Kunden. Danach kann niemand mehr die Unterschrift ändern.';
 
   @override
-  String get tutServiceDoneTitle => 'Das Ende der Geschichte';
+  String get tutServiceDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutServiceDoneBody =>
-      'Ein Einsatz enthält alles: wer dort war, was getan wurde, wie lange es dauerte und wer unterschrieben hat. Von Mayas erster E-Mail bis zu einem Förderband, das wieder läuft: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Ein Einsatz enthält alles: wer dort war, was getan wurde, wie lange es dauerte und wer unterschrieben hat. Als Nächstes: 200 Euro zurück für einen verlorenen Tag.';
+
+  @override
+  String get tutCreditTitle => 'Entschuldigung per Gutschrift';
+
+  @override
+  String get tutCreditSummary =>
+      'Hut: Finanzen. Brightwheel hat wegen des kaputten Förderbands einen Tag verloren. Geben Sie 200 Euro zurück, mit den richtigen Papieren.';
+
+  @override
+  String get tutCreditOpenTitle => 'Die Rechnung finden';
+
+  @override
+  String get tutCreditOpenBody =>
+      'Brightwheel konnte einen Tag nicht arbeiten, und Sie möchten 200 Euro zurückgeben. Wechseln Sie zu Backoffice, öffnen Sie Finanzen und wählen Sie Kundenrechnungen. Öffnen Sie die bezahlte Rechnung von Brightwheel.';
+
+  @override
+  String get tutCreditOpenHint =>
+      'Eine gebuchte Rechnung kann niemand ändern oder löschen, auch Sie nicht. Dafür gibt es die Gutschrift: einen zweiten Beleg, der einen Teil zurücknimmt.';
+
+  @override
+  String get tutCreditDraftTitle => 'Die Gutschrift anlegen';
+
+  @override
+  String get tutCreditDraftBody =>
+      'Drücken Sie Neue Gutschrift. Tippen Sie einen Grund ein: ein Tag ohne Förderband. Ändern Sie die Menge von 10 auf 1 und tippen Sie unter Ohne MwSt. 200 ein. Drücken Sie dann Entwurf speichern.';
+
+  @override
+  String get tutCreditDraftHint =>
+      'Lassen Sie Ohne MwSt. leer? Dann schreiben Sie den vollen Preis dieser Menge gut. Sie können nie mehr gutschreiben, als auf der Rechnung stand.';
+
+  @override
+  String get tutCreditPostTitle => 'Buchen';
+
+  @override
+  String get tutCreditPostBody =>
+      'Schließen Sie die Rechnung. Der Entwurf steht oben in der Liste. Öffnen Sie ihn, prüfen Sie ihn und drücken Sie Beleg buchen.';
+
+  @override
+  String get tutCreditPostHint =>
+      'Erst jetzt bekommt die Gutschrift eine Nummer und eine Buchung im Hauptbuch. Stimmt etwas nicht? Drücken Sie dann Entwurf löschen und legen Sie einen neuen an.';
+
+  @override
+  String get tutCreditOwedTitle => 'Wer schuldet wem?';
+
+  @override
+  String get tutCreditOwedBody =>
+      'Öffnen Sie Buchhaltung und wählen Sie Altersstruktur und dann Kunden. Brightwheel steht bei minus 200 Euro: Dieses Mal schulden Sie dem Kunden Geld.';
+
+  @override
+  String get tutCreditOwedHint =>
+      'Ein Minus in der Liste der Kunden ist Geld, das der Kunde noch bekommt. Klicken Sie auf den Kunden, um die Belege dahinter zu sehen.';
+
+  @override
+  String get tutCreditSettleTitle => 'Begleichen';
+
+  @override
+  String get tutCreditSettleBody =>
+      'Es gibt zwei Wege. Brightwheel zahlt bei der nächsten Rechnung 200 Euro weniger, oder Sie überweisen das Geld zurück. Sehen Sie sich die Liste an und drücken Sie Weiter.';
+
+  @override
+  String get tutCreditSettleHint =>
+      'Wählen Sie bei der nächsten Rechnung Offene Posten und ordnen Sie die Rechnung der Gutschrift zu. Bis dahin bleibt der Betrag in dieser Liste, und niemand vergisst ihn.';
+
+  @override
+  String get tutCreditDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutCreditDoneBody =>
+      'Die Rechnung ist noch dieselbe, die Gutschrift sagt, warum, und die Bücher stimmen. Von Mayas erster E-Mail bis zu einem Kunden, der wiederkommt: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

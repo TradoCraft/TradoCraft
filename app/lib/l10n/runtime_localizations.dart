@@ -12309,6 +12309,63 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutServiceDoneBody => _m('tutServiceDoneBody', const {}) ?? this.base.tutServiceDoneBody;
 
   @override
+  String get tutCreditTitle => _m('tutCreditTitle', const {}) ?? this.base.tutCreditTitle;
+
+  @override
+  String get tutCreditSummary => _m('tutCreditSummary', const {}) ?? this.base.tutCreditSummary;
+
+  @override
+  String get tutCreditOpenTitle => _m('tutCreditOpenTitle', const {}) ?? this.base.tutCreditOpenTitle;
+
+  @override
+  String get tutCreditOpenBody => _m('tutCreditOpenBody', const {}) ?? this.base.tutCreditOpenBody;
+
+  @override
+  String get tutCreditOpenHint => _m('tutCreditOpenHint', const {}) ?? this.base.tutCreditOpenHint;
+
+  @override
+  String get tutCreditDraftTitle => _m('tutCreditDraftTitle', const {}) ?? this.base.tutCreditDraftTitle;
+
+  @override
+  String get tutCreditDraftBody => _m('tutCreditDraftBody', const {}) ?? this.base.tutCreditDraftBody;
+
+  @override
+  String get tutCreditDraftHint => _m('tutCreditDraftHint', const {}) ?? this.base.tutCreditDraftHint;
+
+  @override
+  String get tutCreditPostTitle => _m('tutCreditPostTitle', const {}) ?? this.base.tutCreditPostTitle;
+
+  @override
+  String get tutCreditPostBody => _m('tutCreditPostBody', const {}) ?? this.base.tutCreditPostBody;
+
+  @override
+  String get tutCreditPostHint => _m('tutCreditPostHint', const {}) ?? this.base.tutCreditPostHint;
+
+  @override
+  String get tutCreditOwedTitle => _m('tutCreditOwedTitle', const {}) ?? this.base.tutCreditOwedTitle;
+
+  @override
+  String get tutCreditOwedBody => _m('tutCreditOwedBody', const {}) ?? this.base.tutCreditOwedBody;
+
+  @override
+  String get tutCreditOwedHint => _m('tutCreditOwedHint', const {}) ?? this.base.tutCreditOwedHint;
+
+  @override
+  String get tutCreditSettleTitle => _m('tutCreditSettleTitle', const {}) ?? this.base.tutCreditSettleTitle;
+
+  @override
+  String get tutCreditSettleBody => _m('tutCreditSettleBody', const {}) ?? this.base.tutCreditSettleBody;
+
+  @override
+  String get tutCreditSettleHint => _m('tutCreditSettleHint', const {}) ?? this.base.tutCreditSettleHint;
+
+  @override
+  String get tutCreditDoneTitle => _m('tutCreditDoneTitle', const {}) ?? this.base.tutCreditDoneTitle;
+
+  @override
+  String get tutCreditDoneBody => _m('tutCreditDoneBody', const {}) ?? this.base.tutCreditDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -20359,6 +20416,25 @@ const runtimeMessageKeys = <String>[
   'tutServiceReportHint',
   'tutServiceDoneTitle',
   'tutServiceDoneBody',
+  'tutCreditTitle',
+  'tutCreditSummary',
+  'tutCreditOpenTitle',
+  'tutCreditOpenBody',
+  'tutCreditOpenHint',
+  'tutCreditDraftTitle',
+  'tutCreditDraftBody',
+  'tutCreditDraftHint',
+  'tutCreditPostTitle',
+  'tutCreditPostBody',
+  'tutCreditPostHint',
+  'tutCreditOwedTitle',
+  'tutCreditOwedBody',
+  'tutCreditOwedHint',
+  'tutCreditSettleTitle',
+  'tutCreditSettleBody',
+  'tutCreditSettleHint',
+  'tutCreditDoneTitle',
+  'tutCreditDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

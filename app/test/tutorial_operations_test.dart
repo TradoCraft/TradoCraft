@@ -805,4 +805,65 @@ void main() {
     await send(c, 'PUT', '/field/jobs/j1', null);
     expect(step(c), 'start');
   });
+
+  test(
+    'chapter 29: a paid invoice is credited, and the money is owed',
+    () async {
+      Map<String, Object?> document(
+        String id,
+        String kind, {
+        String status = 'posted',
+      }) => {
+        'document': {'id': id, 'kind': kind, 'status': status},
+      };
+      final http = FakeHttp({
+        'GET /api/v1/customer-invoices': (_) => <Object>[],
+        'GET /api/v1/customer-invoices/n1': (_) =>
+            document('n1', 'credit_note', status: 'draft'),
+        'GET /api/v1/customer-invoices/i1': (_) => document('i1', 'invoice'),
+        'GET /api/v1/customer-invoices/i2': (_) =>
+            document('i2', 'invoice', status: 'draft'),
+        'POST /api/v1/customer-invoices/credits': (b) => b,
+        'POST /api/v1/customer-invoices/i2/post': (b) => b,
+        'POST /api/v1/customer-invoices/n2/post': (b) => b,
+        'GET /api/v1/accounting/aged-balances': (_) => {
+          'partners': [
+            {'partner_type': 'customer'},
+          ],
+        },
+      });
+      final c = _boot(http, active: 'credit');
+      await start(c);
+      expect(step(c), 'open');
+      // A draft cannot be credited.
+      await send(c, 'GET', '/customer-invoices/i2', null);
+      expect(step(c), 'open');
+      await send(c, 'GET', '/customer-invoices/i1', null);
+      expect(step(c), 'draft');
+      await send(
+        c,
+        'POST',
+        '/customer-invoices/credits',
+        document('n1', 'credit_note', status: 'draft'),
+      );
+      expect(step(c), 'post');
+      // Posting an invoice is something else; a second draft of the credit note counts.
+      await send(
+        c,
+        'POST',
+        '/customer-invoices/i2/post',
+        document('i2', 'invoice'),
+      );
+      expect(step(c), 'post');
+      await send(
+        c,
+        'POST',
+        '/customer-invoices/n2/post',
+        document('n2', 'credit_note'),
+      );
+      expect(step(c), 'owed');
+      await send(c, 'GET', '/accounting/aged-balances', null);
+      expect(step(c), 'settle');
+    },
+  );
 }
