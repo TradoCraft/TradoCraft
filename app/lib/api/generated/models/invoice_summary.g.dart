@@ -28,6 +28,7 @@ InvoiceSummary _$InvoiceSummaryFromJson(Map<String, dynamic> json) =>
       supplierId: json['supplier_id'] as String,
       supplierName: json['supplier_name'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      vatRegime: json['vat_regime'] as String,
       vatTotal: json['vat_total'] as String,
       amountDue: json['amount_due'] as String?,
       approvedAt: json['approved_at'] == null
@@ -71,5 +72,6 @@ Map<String, dynamic> _$InvoiceSummaryToJson(InvoiceSummary instance) =>
       'supplier_id': instance.supplierId,
       'supplier_name': instance.supplierName,
       'updated_at': instance.updatedAt.toIso8601String(),
+      'vat_regime': instance.vatRegime,
       'vat_total': instance.vatTotal,
     };

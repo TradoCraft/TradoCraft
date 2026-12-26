@@ -666,6 +666,54 @@ async fn post_parts(
     Ok(())
 }
 
+/// The rate of the VAT mapping of a line: what the supplier charged, or what the company owes
+/// itself. One of the two is 0.
+fn mapped_rate(l: &crate::invoices::InvoiceLine) -> Decimal {
+    l.vat_rate.max(l.reverse_charge_rate)
+}
+
+/// The VAT a company owes itself on what a supplier charged none on: deductible on one account and
+/// due on the other, for the same amount, so the payable stays what the supplier asks. `sign` is
+/// -1 for a credit note.
+fn reverse_charge_parts(
+    inv: &crate::invoices::InvoiceSummary,
+    lines: &[crate::invoices::InvoiceLine],
+    taxes: &BTreeMap<Decimal, TaxMapping>,
+    sign: Decimal,
+    convert: impl Fn(Decimal) -> Decimal,
+) -> AppResult<Vec<Part>> {
+    let mut parts = Vec::new();
+    for (rate, amount) in crate::invoices::reverse_charge(lines) {
+        if amount.is_zero() {
+            continue;
+        }
+        let tax = &taxes[&rate];
+        let (Some(deductible), Some(due)) = (tax.account_id, tax.due_account_id) else {
+            return Err(AppError::Validation(format!(
+                "the VAT mapping for purchase, {}, {}% needs an account for the deductible VAT and one for the VAT due: add them in the accounting settings",
+                inv.vat_regime,
+                rate.normalize()
+            )));
+        };
+        for (account_id, tags, sign) in [
+            (deductible, &tax.tax_tags, sign),
+            (due, &tax.due_tags, -sign),
+        ] {
+            parts.push(Part {
+                account_id,
+                label: format!("VAT {}%", rate.normalize()),
+                amount: sign * convert(amount),
+                foreign: Some(sign * amount),
+                tax_code: Some(tax.tax_code.clone()),
+                tax_tags: tags.clone(),
+                partner: false,
+                analytics: vec![],
+            });
+        }
+    }
+    Ok(parts)
+}
+
 /// Posts the approval of a supplier invoice in the purchase journal, dated on the invoice date.
 /// Does nothing while automatic posting is off. `revalued_after` is the last revaluation of the
 /// invoice's lines before the approval revalued the stock (see
@@ -753,10 +801,16 @@ pub(crate) async fn post_supplier_invoice_approval(
     let mut base: BTreeMap<BaseKey, (Decimal, Option<Decimal>)> = BTreeMap::new();
     let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
     for l in lines {
-        if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
+        if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(mapped_rate(l)) {
             slot.insert(
-                accounting::tax_for(&mut *conn, company_id, "purchase", "domestic", l.vat_rate)
-                    .await?,
+                accounting::tax_for(
+                    &mut *conn,
+                    company_id,
+                    "purchase",
+                    &inv.vat_regime,
+                    mapped_rate(l),
+                )
+                .await?,
             );
         }
         *vat.entry(l.vat_rate).or_default() += l.line_vat;
@@ -769,7 +823,7 @@ pub(crate) async fn post_supplier_invoice_approval(
             )
             .await?;
             keep_expense_account(&mut *conn, company_id, l.id, account).await?;
-            let key = (account, l.vat_rate, tag_ids(&l.analytics));
+            let key = (account, mapped_rate(l), tag_ids(&l.analytics));
             let slot = base.entry(key).or_default();
             slot.0 += convert(l.line_net);
             slot.1 = Some(slot.1.unwrap_or_default() + l.line_net);
@@ -790,7 +844,7 @@ pub(crate) async fn post_supplier_invoice_approval(
         };
         if let Some(account) = account.filter(|_| !value.is_zero()) {
             // No expense: the analytic accounts are for what is left as a price difference.
-            let slot = base.entry((account, l.vat_rate, vec![])).or_default();
+            let slot = base.entry((account, mapped_rate(l), vec![])).or_default();
             slot.0 += value;
         }
         cleared.insert(po_line, (before_units + units, before_value + value));
@@ -841,7 +895,8 @@ pub(crate) async fn post_supplier_invoice_approval(
         let tax = &taxes[&rate];
         let account_id = tax.account_id.ok_or_else(|| {
             AppError::Validation(format!(
-                "the VAT mapping for purchase, domestic, {}% has no account: add one in the accounting settings",
+                "the VAT mapping for purchase, {}, {}% has no account: add one in the accounting settings",
+                inv.vat_regime,
                 rate.normalize()
             ))
         })?;
@@ -856,6 +911,13 @@ pub(crate) async fn post_supplier_invoice_approval(
             analytics: vec![],
         });
     }
+    parts.extend(reverse_charge_parts(
+        inv,
+        lines,
+        &taxes,
+        Decimal::ONE,
+        convert,
+    )?);
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
     parts.extend(
         revaluation_parts(
@@ -1242,10 +1304,16 @@ pub(crate) async fn post_supplier_credit_note(
     // Amounts: (company currency, credit note currency)
     let mut base: BTreeMap<BaseKey, (Decimal, Decimal)> = BTreeMap::new();
     for l in lines {
-        if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
+        if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(mapped_rate(l)) {
             slot.insert(
-                accounting::tax_for(&mut *conn, company_id, "purchase", "domestic", l.vat_rate)
-                    .await?,
+                accounting::tax_for(
+                    &mut *conn,
+                    company_id,
+                    "purchase",
+                    &note.vat_regime,
+                    mapped_rate(l),
+                )
+                .await?,
             );
         }
         *vat.entry(l.vat_rate).or_default() += l.line_vat;
@@ -1266,7 +1334,7 @@ pub(crate) async fn post_supplier_credit_note(
             keep_expense_account(&mut *conn, company_id, l.id, account).await?;
             account
         };
-        let key = (account, l.vat_rate, tag_ids(&l.analytics));
+        let key = (account, mapped_rate(l), tag_ids(&l.analytics));
         let slot = base.entry(key).or_default();
         slot.0 -= convert(l.line_net);
         slot.1 -= l.line_net;
@@ -1292,7 +1360,8 @@ pub(crate) async fn post_supplier_credit_note(
         let tax = &taxes[&rate];
         let account_id = tax.account_id.ok_or_else(|| {
             AppError::Validation(format!(
-                "the VAT mapping for purchase, domestic, {}% has no account: add one in the accounting settings",
+                "the VAT mapping for purchase, {}, {}% has no account: add one in the accounting settings",
+                note.vat_regime,
                 rate.normalize()
             ))
         })?;
@@ -1307,6 +1376,13 @@ pub(crate) async fn post_supplier_credit_note(
             analytics: vec![],
         });
     }
+    parts.extend(reverse_charge_parts(
+        note,
+        lines,
+        &taxes,
+        -Decimal::ONE,
+        convert,
+    )?);
     let payable = match payable_of_invoice(&mut *conn, company_id, invoice_id).await? {
         Some(account) => account,
         None => accounting::account_for(&mut *conn, company_id, "payable", None).await?,

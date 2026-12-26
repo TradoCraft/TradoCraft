@@ -38,6 +38,8 @@ struct EditLineDraft {
     vat_rate: RwSignal<String>,
     /// Kept as they are: they are chosen in the app. None for a new line.
     analytics: StoredValue<Option<Vec<Uuid>>>,
+    /// Not shown: the rate at which the company owes the VAT itself, sent back as it was.
+    reverse_charge_rate: Option<Decimal>,
 }
 
 fn line_status_badge_class(status: LineStatus) -> &'static str {
@@ -147,6 +149,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                     key: k,
                     purchase_order_line_id: l.purchase_order_line_id,
                     product_id: l.product_id,
+                    reverse_charge_rate: Some(l.reverse_charge_rate),
                     analytics: StoredValue::new(Some(
                         l.analytics.iter().map(|a| a.analytic_account_id).collect(),
                     )),
@@ -246,8 +249,18 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                 quantity: qty,
                 unit_price: price,
                 vat_rate: vat,
+                reverse_charge_rate: l.reverse_charge_rate,
                 analytics: l.analytics.get_value(),
             });
+        }
+        // VAT on a line: the supplier charged it, so the company owes none itself.
+        if lines_in
+            .iter()
+            .any(|l| l.vat_rate.is_some_and(|r| !r.is_zero()))
+        {
+            for l in &mut lines_in {
+                l.reverse_charge_rate = None;
+            }
         }
         if lines_in.is_empty() {
             fb.fail("At least one line is required.");
@@ -257,6 +270,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
             invoice_number: Some(num),
             invoice_date: Some(inv_date),
             due_date,
+            vat_regime: None,
             notes: Some(edit_notes.get_untracked().trim().to_string()),
             remittance_reference: None,
             lines: Some(lines_in),
@@ -776,6 +790,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                                                         edit_lines.update(|rows| rows.push(EditLineDraft {
                                                                             key: k,
                                                                             purchase_order_line_id: None,
+                                                                            reverse_charge_rate: None,
                                                                             analytics: StoredValue::new(None),
                                                                             product_id: None,
                                                                             description: RwSignal::new(String::new()),

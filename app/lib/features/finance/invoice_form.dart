@@ -126,6 +126,7 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
   final _remittance = TextEditingController();
   DateTime _invoiceDate = DateTime.now();
   DateTime? _dueDate;
+  String? _regime;
   final _lines = <InvLineDraft>[InvLineDraft()];
   String? _error;
   bool _busy = false;
@@ -195,7 +196,11 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
     }
     List<InvoiceLineInput>? lines;
     if (_orderId == null) {
-      final (built, problem) = buildInvoiceLines(l, _lines);
+      final (built, problem) = buildInvoiceLines(
+        l,
+        _lines,
+        reverseCharge: regimeWithoutVat(_regime),
+      );
       if (built == null) {
         setState(() => _error = problem);
         return;
@@ -217,6 +222,7 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
               invoiceNumber: number,
               invoiceDate: _invoiceDate,
               dueDate: _dueDate,
+              vatRegime: _regime,
               notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
               remittanceReference: _remittance.text.trim().isEmpty
                   ? null
@@ -330,6 +336,13 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
                 ],
               ),
               const SizedBox(height: 12),
+              VatRegimeField(
+                key: const ValueKey('inv-vat-regime'),
+                value: _regime,
+                automatic: true,
+                onChanged: (v) => setState(() => _regime = v),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 key: const ValueKey('inv-remittance'),
                 controller: _remittance,
@@ -361,6 +374,7 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
                 const SizedBox(height: Space.sm),
                 InvoiceLinesEditor(
                   lines: _lines,
+                  reverseCharge: regimeWithoutVat(_regime),
                   onChanged: () => setState(() => _error = null),
                 ),
               ],

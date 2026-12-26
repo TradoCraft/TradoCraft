@@ -261,9 +261,21 @@ pub async fn apply_generic(
     Ok(out)
 }
 
+/// A VAT mapping to add: direction, regime, rate, VAT account and account of the VAT due.
+type WantedTax = (
+    &'static str,
+    &'static str,
+    Decimal,
+    Option<Uuid>,
+    Option<Uuid>,
+);
+
+/// The regimes in which an invoice has no VAT.
+const WITHOUT_VAT: [&str; 3] = ["domestic_reverse_charge", "intra_eu", "outside_eu"];
+
 /// Adds the VAT mappings that are missing: for each rate the company's country charges today,
 /// domestic sales to VAT payable and domestic purchases to VAT receivable; for the regimes
-/// without VAT, rate 0 with no account. The tax grid tags are left to the localisation packs.
+/// without VAT, rate 0 with no account, and for purchases the reverse charge at each rate. The tax grid tags are left to the localisation packs.
 async fn seed_tax_mappings(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -289,24 +301,36 @@ async fn seed_tax_mappings(
     };
     let vat_payable = account("2100").fetch_optional(&mut *conn).await?;
     let vat_receivable = account("1300").fetch_optional(&mut *conn).await?;
-    let mut wanted: Vec<(&str, &str, Decimal, Option<Uuid>)> = Vec::new();
+    let mut wanted: Vec<WantedTax> = Vec::new();
     for rate in rates {
         let charged = rate > Decimal::ZERO;
-        wanted.push(("sales", "domestic", rate, vat_payable.filter(|_| charged)));
+        wanted.push((
+            "sales",
+            "domestic",
+            rate,
+            vat_payable.filter(|_| charged),
+            None,
+        ));
         wanted.push((
             "purchase",
             "domestic",
             rate,
             vat_receivable.filter(|_| charged),
+            None,
         ));
+        if charged {
+            for regime in WITHOUT_VAT {
+                wanted.push(("purchase", regime, rate, vat_receivable, vat_payable));
+            }
+        }
     }
     for direction in ["sales", "purchase"] {
-        for regime in ["domestic_reverse_charge", "intra_eu", "outside_eu"] {
-            wanted.push((direction, regime, Decimal::ZERO, None));
+        for regime in WITHOUT_VAT {
+            wanted.push((direction, regime, Decimal::ZERO, None, None));
         }
     }
     let mut created = 0;
-    for (direction, regime, rate, account_id) in wanted {
+    for (direction, regime, rate, account_id, due_account_id) in wanted {
         let known: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM accounting.tax_mappings
                              WHERE company_id = $1 AND direction = $2 AND vat_regime = $3 AND vat_rate = $4)",
@@ -328,9 +352,11 @@ async fn seed_tax_mappings(
                 vat_regime: regime.into(),
                 vat_rate: rate,
                 account_id,
+                due_account_id,
                 tax_code: String::new(),
                 base_tags: vec![],
                 tax_tags: vec![],
+                due_tags: vec![],
                 version: None,
             },
         )

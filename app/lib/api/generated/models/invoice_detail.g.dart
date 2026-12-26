@@ -28,6 +28,7 @@ InvoiceDetail _$InvoiceDetailFromJson(Map<String, dynamic> json) =>
       supplierId: json['supplier_id'] as String,
       supplierName: json['supplier_name'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      vatRegime: json['vat_regime'] as String,
       vatTotal: json['vat_total'] as String,
       lines: (json['lines'] as List<dynamic>)
           .map((e) => InvoiceLine.fromJson(e as Map<String, dynamic>))
@@ -35,6 +36,7 @@ InvoiceDetail _$InvoiceDetailFromJson(Map<String, dynamic> json) =>
       matchReport: MatchReport.fromJson(
         json['match_report'] as Map<String, dynamic>,
       ),
+      reverseChargeVat: json['reverse_charge_vat'] as String,
       amountDue: json['amount_due'] as String?,
       approvedAt: json['approved_at'] == null
           ? null
@@ -77,7 +79,9 @@ Map<String, dynamic> _$InvoiceDetailToJson(InvoiceDetail instance) =>
       'supplier_id': instance.supplierId,
       'supplier_name': instance.supplierName,
       'updated_at': instance.updatedAt.toIso8601String(),
+      'vat_regime': instance.vatRegime,
       'vat_total': instance.vatTotal,
       'lines': instance.lines,
       'match_report': instance.matchReport,
+      'reverse_charge_vat': instance.reverseChargeVat,
     };

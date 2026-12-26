@@ -18,6 +18,7 @@ class UpdateInvoiceInput {
     this.lines,
     this.notes,
     this.remittanceReference,
+    this.vatRegime,
   });
   
   factory UpdateInvoiceInput.fromJson(Map<String, Object?> json) => _$UpdateInvoiceInputFromJson(json);
@@ -45,6 +46,11 @@ class UpdateInvoiceInput {
   /// New payment reference.
   @JsonKey(includeIfNull: false,name: 'remittance_reference')
   final String? remittanceReference;
+
+  /// New VAT regime; needs the lines as well. When omitted it becomes domestic if a line has.
+  /// VAT, and else stays as it is.
+  @JsonKey(includeIfNull: false,name: 'vat_regime')
+  final String? vatRegime;
 
   Map<String, Object?> toJson() => _$UpdateInvoiceInputToJson(this);
 }

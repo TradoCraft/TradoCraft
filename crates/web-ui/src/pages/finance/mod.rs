@@ -492,6 +492,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                         quantity: qty,
                         unit_price: price,
                         vat_rate: vat,
+                        reverse_charge_rate: None,
                         analytics: None,
                     });
                 }
@@ -505,6 +506,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                 invoice_date: inv_date,
                 due_date,
                 currency: opt_trimmed(&new_currency.get_untracked()),
+                vat_regime: None,
                 notes: opt_trimmed(&new_notes.get_untracked()),
                 remittance_reference: None,
                 lines: parsed_lines,

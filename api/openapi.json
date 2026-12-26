@@ -68213,6 +68213,7 @@
             "type": "object",
             "required": [
               "lines",
+              "reverse_charge_vat",
               "match_report"
             ],
             "properties": {
@@ -68226,6 +68227,10 @@
               "match_report": {
                 "$ref": "#/components/schemas/MatchReport",
                 "description": "The three-way match evaluated now."
+              },
+              "reverse_charge_vat": {
+                "type": "string",
+                "description": "The VAT the company owes itself on the lines (reverse charge), in the invoice currency. It\nis not part of the totals."
               }
             }
           }
@@ -68291,6 +68296,7 @@
           "quantity",
           "unit_price",
           "vat_rate",
+          "reverse_charge_rate",
           "line_net",
           "line_vat",
           "line_gross",
@@ -68362,6 +68368,10 @@
           "quantity": {
             "type": "string",
             "description": "Invoiced quantity."
+          },
+          "reverse_charge_rate": {
+            "type": "string",
+            "description": "The rate at which the company itself owes the VAT (reverse charge), in percent; 0 when the\nsupplier charged it or none is due. It is not part of the line amounts."
           },
           "unit_price": {
             "type": "string",
@@ -68437,6 +68447,13 @@
             "type": "string",
             "description": "Invoiced quantity (greater than zero, at most 4 decimals)."
           },
+          "reverse_charge_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rate of the reverse charge, for a regime without VAT. Default: that of the order line,\nelse the company's standard rate; 0 for goods from outside the EU, whose VAT customs\ncharges."
+          },
           "unit_price": {
             "type": "string",
             "description": "Unit price excluding VAT (at most 4 decimals)."
@@ -68487,6 +68504,7 @@
           "due_date",
           "currency",
           "status",
+          "vat_regime",
           "net_total",
           "vat_total",
           "gross_total",
@@ -68646,6 +68664,10 @@
             "type": "string",
             "format": "date-time",
             "description": "Last change."
+          },
+          "vat_regime": {
+            "type": "string",
+            "description": "domestic (the supplier charged VAT or none is due) | domestic_reverse_charge | intra_eu |\noutside_eu"
           },
           "vat_total": {
             "type": "string",
@@ -73094,6 +73116,13 @@
             ],
             "format": "uuid",
             "description": "Supplier; may be left out when a purchase order is given."
+          },
+          "vat_regime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "domestic | domestic_reverse_charge | intra_eu | outside_eu. Default: domestic when a line\nhas VAT, else by the country of the supplier."
           }
         }
       },
@@ -89035,6 +89064,7 @@
           "tax_code",
           "base_tags",
           "tax_tags",
+          "due_tags",
           "version"
         ],
         "properties": {
@@ -89044,7 +89074,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The VAT account. Only needed when there is VAT to post."
+            "description": "The VAT account: for purchases, of the deductible VAT. Only needed when there is VAT to\npost."
           },
           "base_tags": {
             "type": "array",
@@ -89056,6 +89086,21 @@
           "direction": {
             "type": "string",
             "description": "sales | purchase"
+          },
+          "due_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Reverse charge on purchases: the account of the VAT that is due."
+          },
+          "due_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tax grid tags of the line of the VAT that is due."
           },
           "id": {
             "type": "string",
@@ -89073,7 +89118,7 @@
           },
           "vat_rate": {
             "type": "string",
-            "description": "The rate charged; 0 for the regimes without VAT.",
+            "description": "The rate charged; 0 for sales without VAT. For purchases without VAT: the rate at which\nthe company owes it itself (reverse charge), or 0 when it does not.",
             "example": "21.00"
           },
           "vat_regime": {
@@ -89109,6 +89154,20 @@
           },
           "direction": {
             "type": "string"
+          },
+          "due_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only for purchases without VAT, with a rate."
+          },
+          "due_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "tax_code": {
             "type": "string"
@@ -91371,6 +91430,13 @@
               "null"
             ],
             "description": "New payment reference."
+          },
+          "vat_regime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New VAT regime; needs the lines as well. When omitted it becomes domestic if a line has\nVAT, and else stays as it is."
           }
         }
       },

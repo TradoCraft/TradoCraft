@@ -33,9 +33,11 @@ class InvoiceDetail {
     required this.supplierId,
     required this.supplierName,
     required this.updatedAt,
+    required this.vatRegime,
     required this.vatTotal,
     required this.lines,
     required this.matchReport,
+    required this.reverseChargeVat,
     this.amountDue,
     this.approvedAt,
     this.approvedByUserId,
@@ -156,6 +158,11 @@ class InvoiceDetail {
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
 
+  /// domestic (the supplier charged VAT or none is due) | domestic_reverse_charge | intra_eu |.
+  /// outside_eu.
+  @JsonKey(name: 'vat_regime')
+  final String vatRegime;
+
   /// Sum of the line VAT amounts.
   @JsonKey(name: 'vat_total')
   final String vatTotal;
@@ -166,6 +173,11 @@ class InvoiceDetail {
   /// The three-way match evaluated now.
   @JsonKey(name: 'match_report')
   final MatchReport matchReport;
+
+  /// The VAT the company owes itself on the lines (reverse charge), in the invoice currency. It.
+  /// is not part of the totals.
+  @JsonKey(name: 'reverse_charge_vat')
+  final String reverseChargeVat;
 
   Map<String, Object?> toJson() => _$InvoiceDetailToJson(this);
 }
