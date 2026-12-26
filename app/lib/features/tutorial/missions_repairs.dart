@@ -135,7 +135,8 @@ final repairsMission = Mission(
       capture: (json) => _packageId(_part(json, 'package')),
       probe: Probe(
         '/api/v1/packages',
-        query: const {'status': 'all', 'limit': 100},
+        // Every parcel that is not closed: a closed one cannot get a repair any more.
+        query: const {'status': 'open', 'limit': 100},
         done: (json, ctx) =>
             tutorialRecords(json).any((p) => _fromCustomer(p, ctx)),
         capture: (json, ctx) => _packageId(
@@ -148,11 +149,18 @@ final repairsMission = Mission(
       hasHint: true,
       route: '/intake',
       targets: const ['parcel-open-save', 'parcel-open'],
-      completion: const OnApi('POST', '/packages/{repairPackageId}/open'),
+      // Any parcel of the customer: one opened as something else is closed, and then the next
+      // one is the one to go on with.
+      completion: OnApi(
+        'POST',
+        '/packages/[^/]+/open',
+        predicate: (json, ctx) =>
+            _opened(json) && _fromCustomer(_part(json, 'package'), ctx),
+      ),
+      capture: (json) => _packageId(_part(json, 'package')),
       probe: Probe(
         '/api/v1/packages/{repairPackageId}',
-        done: (json, _) =>
-            (_part(json, 'package')?['status'] ?? 'registered') != 'registered',
+        done: (json, _) => _opened(json),
       ),
     ),
     MissionStep(
@@ -172,7 +180,12 @@ final repairsMission = Mission(
         predicate: (json, _) => _reached(json, 'received'),
       ),
       capture: (json) => _repairIds(_part(json, 'repair')),
-      probe: _repairProbe((json) => _reached(json, 'received')),
+      // The parcel knows its repair, also when the answer to the match never arrived.
+      probe: Probe(
+        '/api/v1/packages/{repairPackageId}',
+        done: (json, _) => _linked(json) != null,
+        capture: (json, _) => {'repairId': '${_linked(json)!['id']}'},
+      ),
     ),
     MissionStep(
       id: 'route',
@@ -200,6 +213,15 @@ final repairsMission = Mission(
     const MissionStep(id: 'done'),
   ],
 );
+
+/// Whether the parcel in answer [json] was opened as a repair.
+bool _opened(Object? json) =>
+    const {'opened', 'linked'}.contains(_part(json, 'package')?['status']);
+
+/// The repair that the parcel in answer [json] belongs to.
+Map? _linked(Object? json) => json is Map && json['repairs'] is List
+    ? (json['repairs'] as List).whereType<Map>().firstOrNull
+    : null;
 
 /// Whether somebody wrote down what was found.
 bool _found(Object? json) =>

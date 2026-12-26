@@ -581,8 +581,14 @@ void main() {
         'findings': findings,
       },
     };
-    Map<String, Object?> parcel(String id, {String? customer}) => {
-      'package': {'id': id, 'customer_id': customer, 'status': 'registered'},
+    Map<String, Object?> parcel(
+      String id, {
+      String? customer,
+      String status = 'registered',
+      List<Object> repairs = const [],
+    }) => {
+      'package': {'id': id, 'customer_id': customer, 'status': status},
+      'repairs': repairs,
     };
     final sent = <Object?>[];
     var now = repair('announced');
@@ -608,6 +614,8 @@ void main() {
       'POST /api/v1/packages': (b) => b,
       'GET /api/v1/packages/k1': (_) => parcel('k1'),
       'POST /api/v1/packages/k1/open': (b) => b,
+      'GET /api/v1/packages/k3': (_) => parcel('k3'),
+      'POST /api/v1/packages/k3/open': (b) => b,
       'POST /api/v1/packages/k1/repairs': (b) => b,
       'GET /api/v1/repairs/r1': (_) => now,
       'POST /api/v1/repairs/r1/route': (b) => b,
@@ -633,8 +641,21 @@ void main() {
     for (final (method, path, body, after) in [
       // A parcel of somebody else, or of nobody, is not the one.
       ('POST', '/packages', parcel('k2'), 'register'),
+      ('POST', '/packages', parcel('k3', customer: 'c1'), 'open'),
+      // Opened as something else, the parcel is closed: the next one counts.
+      (
+        'POST',
+        '/packages/k3/open',
+        parcel('k3', customer: 'c1', status: 'closed'),
+        'open',
+      ),
       ('POST', '/packages', parcel('k1', customer: 'c1'), 'open'),
-      ('POST', '/packages/k1/open', parcel('k1', customer: 'c1'), 'match'),
+      (
+        'POST',
+        '/packages/k1/open',
+        parcel('k1', customer: 'c1', status: 'opened'),
+        'match',
+      ),
       ('POST', '/packages/k1/repairs', repair('received'), 'route'),
       ('POST', '/repairs/r1/route', repair('routed'), 'start'),
       ('POST', '/repairs/r1/status', repair('in_progress'), 'findings'),
@@ -654,5 +675,43 @@ void main() {
       await send(c, method, path, body);
       expect(step(c), after);
     }
+  });
+
+  test('chapter 27 goes on with the repair that the parcel has', () async {
+    final asked = <Object?>[];
+    final http = FakeHttp({
+      'GET /api/v1/repairs': (_) => {
+        'items': [
+          {
+            'id': 'r1',
+            'customer_id': 'c1',
+            'customer_reference': 'TUT-REPAIR',
+            'status': 'announced',
+          },
+        ],
+      },
+      'GET /api/v1/packages': (_) => {
+        'items': [
+          {'id': 'k1', 'customer_id': 'c1', 'status': 'linked'},
+        ],
+      },
+      'GET /api/v1/packages/k1': (_) => {
+        'package': {'id': 'k1', 'customer_id': 'c1', 'status': 'linked'},
+        // A new repair was made from the parcel, instead of matching.
+        'repairs': [
+          {'id': 'r2', 'status': 'received'},
+        ],
+      },
+      'GET /api/v1/repairs/r2': (_) {
+        asked.add('r2');
+        return {
+          'repair': {'id': 'r2', 'customer_id': 'c1', 'status': 'received'},
+        };
+      },
+    });
+    final c = _boot(http, active: 'repairs');
+    await start(c);
+    expect(step(c), 'route');
+    expect(asked, isNotEmpty);
   });
 }
