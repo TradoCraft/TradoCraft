@@ -17156,7 +17156,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accReportClientListingHint =>
-      'Clients avec un numéro de TVA belge et plus de 250 euros de chiffre d’affaires dans l’année, notes de crédit déduites. À déposer dans Intervat avant le 31 mars.';
+      'Clients avec un numéro de TVA belge et plus de 250 euros de chiffre d’affaires dans l’année, notes de crédit déduites, ou moins de -250. À déposer dans Intervat avant le 31 mars.';
 
   @override
   String get accReportIntraEuListing => 'Relevé intracommunautaire (Belgique)';

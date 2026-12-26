@@ -5,7 +5,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{call, dec, raw, setup_test_environment, Who};
+use common::{call, dec, raw, setup_test_environment, typst_available, Who};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -4245,6 +4245,7 @@ async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
     let one = customer(&e, "One", "BE", Some("BE 0403.170.701")).await;
     let branch = customer(&e, "Branch", "BE", Some("BE403170701")).await;
     let person = customer(&e, "Person", "BE", None).await;
+    let odd = customer(&e, "Odd", "BE", Some("US123")).await;
     // Before automatic posting an invoice does not reach the ledger.
     let unbooked = sale(&e, &one, "domestic", "1").await;
     assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
@@ -4257,6 +4258,7 @@ async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
     let first = sale(&e, &one, "domestic", "10").await;
     let second = sale(&e, &branch, "domestic_reverse_charge", "10").await;
     sale(&e, &person, "domestic", "10").await;
+    sale(&e, &odd, "domestic", "10").await;
     let r = listing(&e, &uri).await;
     let lines = r["lines"].as_array().unwrap();
     assert_eq!(lines.len(), 1, "{r}");
@@ -4265,7 +4267,8 @@ async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
     assert_eq!(dec(&lines[0]["turnover"]), net(&first) + net(&second));
     assert_eq!(dec(&lines[0]["vat"]), dec(&first["document"]["vat_total"]));
     assert_eq!(dec(&r["turnover"]), dec(&lines[0]["turnover"]));
-    assert!(problem(&r, "no_number").contains("Person"), "{r}");
+    let without = problem(&r, "no_number");
+    assert!(without.contains("Person") && without.contains("Odd"), "{r}");
     assert_eq!(problem(&r, "invalid_number"), "");
 
     // Credited in full, the customer is no longer above 250 euro.
@@ -4280,7 +4283,10 @@ async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN);
     let (s, _) = get(&e.app, ADMIN, "/accounting/belgian-client-listing?year=0").await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
-    for format in ["pdf", "csv", "xlsx"] {
+    for format in ["csv", "xlsx", "pdf"] {
+        if format == "pdf" && !typst_available() {
+            continue;
+        }
         let uri = format!("/api/v1/accounting/belgian-client-listing/file?format={format}&year={year}&language=nl");
         let (s, _, bytes) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &uri, None).await;
         assert_eq!(s, StatusCode::OK);
@@ -4292,13 +4298,16 @@ async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
             );
         }
     }
-    sqlx::query("UPDATE core.companies SET country_code = 'NL' WHERE id = $1::uuid")
-        .bind(COMPANY)
-        .execute(&e.db)
-        .await
-        .unwrap();
-    let (s, _) = get(&e.app, ADMIN, &uri).await;
-    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    for change in ["currency = 'USD'", "currency = 'EUR', country_code = 'NL'"] {
+        let sql = format!("UPDATE core.companies SET {change} WHERE id = $1::uuid");
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(COMPANY)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        let (s, _) = get(&e.app, ADMIN, &uri).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+    }
 }
 
 /// The intra-EU listing agrees with the VAT return, and a credit note on an earlier invoice names
@@ -4342,17 +4351,51 @@ async fn the_belgian_intra_eu_listing_agrees_with_the_vat_return(db: PgPool) {
         .execute(&e.db)
         .await
         .unwrap();
-    credit_sale(&e, &first, "1").await;
+    let credit = credit_sale(&e, &first, "1").await;
     let r = listing(&e, &uri).await;
     let lines = r["lines"].as_array().unwrap();
     assert_eq!(lines.len(), 2, "{r}");
     assert_eq!(lines[1]["corrects"], earlier.format("%Y-%m").to_string());
     assert_eq!(dec(&lines[1]["amount"]), -price);
+    // Without the number both lines are missing, also when they add up to nothing.
+    let set_number = |number: Option<&'static str>| {
+        sqlx::query("UPDATE crm.customers SET vat_number = $2 WHERE id = $1::uuid")
+            .bind(german.clone())
+            .bind(number)
+            .execute(&e.db)
+    };
+    set_number(None).await.unwrap();
+    let missing = problem(&listing(&e, &uri).await, "no_eu_number");
+    assert_eq!(missing.matches("German").count(), 2, "{missing}");
+    set_number(Some("DE136695976")).await.unwrap();
+    // Reversed in the same month, the credit note and its reversal cancel out.
+    let entry = id(&entries_of(&e, "customer_credit_note", &id(&credit["document"])).await[0]);
+    let matches: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1::uuid AND l.entry_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(&entry)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    for m in matches {
+        let uri = format!("/accounting/reconciliations/{m}");
+        let (s, r) = delete(&e.app, ADMIN, &uri).await;
+        assert!(s.is_success(), "{r}");
+    }
+    let reverse = format!("/accounting/entries/{entry}/reverse");
+    let (s, reversal) = post(&e.app, ADMIN, &reverse, json!({})).await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let r = listing(&e, &uri).await;
+    assert_eq!(r["lines"].as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(dec(&r["total"]), price * Decimal::from(4));
 
     // Without a VAT number the customer cannot be listed; the listing says so.
     sale(&e, &nameless, "intra_eu", "1").await;
     let r = listing(&e, &uri).await;
-    assert_eq!(r["lines"].as_array().unwrap().len(), 2);
+    assert_eq!(r["lines"].as_array().unwrap().len(), 1);
     assert!(problem(&r, "no_eu_number").contains("Nameless"), "{r}");
     assert_eq!(problem(&r, "period"), "");
     assert!(!problem(

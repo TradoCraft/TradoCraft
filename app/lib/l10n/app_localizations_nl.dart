@@ -17127,7 +17127,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accReportClientListingHint =>
-      'Klanten met een Belgisch btw-nummer en meer dan 250 euro omzet in het jaar, na aftrek van creditnota’s. Dien ze voor 31 maart in bij Intervat.';
+      'Klanten met een Belgisch btw-nummer en meer dan 250 euro omzet in het jaar na aftrek van creditnota’s, of minder dan -250. Dien ze voor 31 maart in bij Intervat.';
 
   @override
   String get accReportIntraEuListing => 'Intracommunautaire opgave (België)';

@@ -6,7 +6,7 @@
   "belgian_listing.problem.by_hand": "Les écritures manuelles n’ont pas de client ici. Ajoutez-les vous-même si nécessaire : {}.",
   "belgian_listing.problem.invalid_number": "Ces clients ont un numéro de TVA qui ne peut pas être correct : {}.",
   "belgian_listing.problem.no_eu_number": "Omis, car le client n’a pas de numéro de TVA d’un autre pays de l’UE : {}.",
-  "belgian_listing.problem.no_number": "Les clients en Belgique sans numéro de TVA sont omis. Complétez-le s’il s’agit d’entreprises : {}.",
+  "belgian_listing.problem.no_number": "Les clients en Belgique sans numéro de TVA utilisable sont omis. Complétez-le s’il s’agit d’entreprises : {}.",
   "belgian_listing.problem.not_booked": "Factures et notes de crédit absentes du grand livre, qui ne comptent pas : {}.",
   "belgian_listing.problem.not_counted": "Les ventes vers un autre pays ne sont pas comptées pour ces numéros de TVA belges : {}.",
   "belgian_listing.problem.period": "Un relevé porte sur un mois ou un trimestre civil. Choisissez ces périodes.",

@@ -151,7 +151,8 @@ struct Sale {
     country_code: String,
     vat_regime: String,
     nature: String,
-    /// The day of the invoice a credit note is of, or of the entry a reversal takes back.
+    /// The day of what this goes back to: through reversals to the document, and from a credit
+    /// note to its invoice. So a credit note and its reversal are about the same period.
     original_date: Option<NaiveDate>,
     base: Decimal,
     vat: Decimal,
@@ -164,21 +165,32 @@ async fn sales(
     to: NaiveDate,
 ) -> AppResult<Vec<Sale>> {
     Ok(sqlx::query_as(
-        "SELECT c.id AS customer_id, c.name, c.vat_number, c.country_code::text AS country_code,
-                v.vat_regime, v.nature, COALESCE(o.entry_date, i.document_date) AS original_date,
+        "WITH RECURSIVE origins AS (
+             SELECT e.id, e.id AS origin, e.reversed_of
+               FROM accounting.journal_entries e
+              WHERE e.company_id = $1 AND e.status = 'posted' AND e.entry_date BETWEEN $2 AND $3
+                AND EXISTS (SELECT 1 FROM accounting.vat_details v
+                             WHERE v.company_id = e.company_id AND v.entry_id = e.id
+                               AND v.direction = 'sales')
+             UNION ALL
+             SELECT x.id, o.id, o.reversed_of
+               FROM origins x
+               JOIN accounting.journal_entries o ON o.company_id = $1 AND o.id = x.reversed_of
+         )
+         SELECT c.id AS customer_id, c.name, c.vat_number, c.country_code::text AS country_code,
+                v.vat_regime, v.nature, COALESCE(i.document_date, o.entry_date) AS original_date,
                 sum(CASE WHEN v.credit_note THEN -v.base ELSE v.base END) AS base,
                 sum(CASE WHEN v.credit_note THEN -v.vat ELSE v.vat END) AS vat
-           FROM accounting.vat_details v
-           JOIN accounting.journal_entries e ON e.company_id = v.company_id AND e.id = v.entry_id
+           FROM origins x
+           JOIN accounting.vat_details v ON v.company_id = $1 AND v.entry_id = x.id
+           JOIN accounting.journal_entries o ON o.company_id = $1 AND o.id = x.origin
            JOIN crm.customers c ON c.id = v.partner_id
-           LEFT JOIN accounting.journal_entries o ON o.company_id = e.company_id AND o.id = e.reversed_of
            LEFT JOIN finance.customer_documents d
-             ON d.company_id = e.company_id AND d.id = e.source_id AND e.source_type = 'customer_credit_note'
+             ON d.company_id = o.company_id AND d.id = o.source_id AND o.source_type = 'customer_credit_note'
            LEFT JOIN finance.customer_documents i ON i.company_id = d.company_id AND i.id = d.source_invoice_id
-          WHERE v.company_id = $1 AND v.direction = 'sales' AND e.status = 'posted'
-            AND e.entry_date BETWEEN $2 AND $3
+          WHERE x.reversed_of IS NULL AND v.direction = 'sales'
           GROUP BY c.id, c.name, c.vat_number, c.country_code, v.vat_regime, v.nature,
-                   COALESCE(o.entry_date, i.document_date)
+                   COALESCE(i.document_date, o.entry_date)
           ORDER BY c.name, c.id",
     )
     .bind(company_id)
@@ -254,6 +266,12 @@ async fn start(
         found: Vec::new(),
     };
     let own = require_belgian(&mut *conn, company_id).await?;
+    // The threshold and the amounts to file are in euro.
+    if exchange_rates::company_currency(&mut *conn, company_id).await? != "EUR" {
+        return Err(AppError::Validation(
+            "this listing is for companies that keep their books in euro".into(),
+        ));
+    }
     if own.is_none_or(|n| n.trim().is_empty()) {
         problems.add("vat_number", "");
     }
@@ -315,12 +333,10 @@ async fn client_listing(
     let mut wrong: BTreeMap<String, String> = BTreeMap::new();
     let mut elsewhere: BTreeMap<String, Decimal> = BTreeMap::new();
     for s in sales(&mut *conn, company_id, from, to).await? {
-        let raw = s.vat_number.as_deref();
-        let number = eu_number(raw, &s.country_code);
+        let number = eu_number(s.vat_number.as_deref(), &s.country_code);
         let domestic = s.vat_regime.starts_with("domestic");
         let Some(number) = number else {
-            let none = raw.is_none_or(|n| vat::compact(n).is_empty());
-            if none && domestic && s.country_code == "BE" {
+            if domestic && s.country_code == "BE" {
                 without
                     .entry(s.customer_id)
                     .or_insert((s.name, Decimal::ZERO))
@@ -426,7 +442,8 @@ async fn intra_eu_listing(
         == Some(to);
 
     let mut lines: BTreeMap<(String, &str, Option<String>), IntraEuListingLine> = BTreeMap::new();
-    let mut without: BTreeMap<Uuid, (String, Decimal)> = BTreeMap::new();
+    // Per line it would have had: amounts of two lines do not cancel out.
+    let mut without: BTreeMap<(Uuid, bool, Option<String>), (String, Decimal)> = BTreeMap::new();
     let mut wrong: BTreeMap<String, String> = BTreeMap::new();
     for s in sales(&mut *conn, company_id, from, to).await? {
         if s.vat_regime != "intra_eu" {
@@ -435,10 +452,13 @@ async fn intra_eu_listing(
         let number =
             eu_number(s.vat_number.as_deref(), &s.country_code).filter(|n| n.prefix != "BE");
         let Some(number) = number else {
-            without
-                .entry(s.customer_id)
-                .or_insert((s.name, Decimal::ZERO))
-                .1 += s.base;
+            let corrects = s.original_date.filter(|d| *d < from);
+            let group = (
+                s.customer_id,
+                s.nature == "services",
+                corrects.map(|d| period_of(d, quarterly)),
+            );
+            without.entry(group).or_insert((s.name, Decimal::ZERO)).1 += s.base;
             continue;
         };
         let full = number.full();

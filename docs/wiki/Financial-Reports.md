@@ -64,7 +64,7 @@ Have your accountant check the first return.
 2. Correct what is listed at the top. A business without a VAT number is not on the listing: fill in the number at the customer.
 3. Copy the listing to Intervat, or download it as PDF, Excel or CSV. It is due by 31 March.
 
-A customer is on it with a Belgian VAT number and more than 250 euro of turnover without VAT in that year. Credit notes are taken off. Customers with the same VAT number are one line.
+A customer is on it with a Belgian VAT number and more than 250 euro of turnover without VAT in that year, after credit notes. When the credit notes are larger, it is on it below -250 euro. Customers with the same VAT number are one line.
 
 Take out customers to whom you made only sales that are exempt under article 44 of the VAT code. TradoCraft does not know which these are.
 

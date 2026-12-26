@@ -17038,7 +17038,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accReportClientListingHint =>
-      'Customers with a Belgian VAT number and more than 250 euro of turnover in the year, after credit notes. File it at Intervat by 31 March.';
+      'Customers with a Belgian VAT number and more than 250 euro of turnover in the year after credit notes, or below -250. File it at Intervat by 31 March.';
 
   @override
   String get accReportIntraEuListing => 'Intra-EU listing (Belgium)';

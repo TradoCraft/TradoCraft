@@ -17162,7 +17162,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accReportClientListingHint =>
-      'Kunden mit belgischer MwSt.-Nummer und mehr als 250 Euro Umsatz im Jahr, nach Abzug von Gutschriften. Bis 31. März bei Intervat einreichen.';
+      'Kunden mit belgischer MwSt.-Nummer und mehr als 250 Euro Umsatz im Jahr nach Abzug von Gutschriften, oder unter -250. Bis 31. März bei Intervat einreichen.';
 
   @override
   String get accReportIntraEuListing =>

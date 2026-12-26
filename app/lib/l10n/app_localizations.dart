@@ -29715,7 +29715,7 @@ abstract class AppLocalizations {
   /// No description provided for @accReportClientListingHint.
   ///
   /// In en, this message translates to:
-  /// **'Customers with a Belgian VAT number and more than 250 euro of turnover in the year, after credit notes. File it at Intervat by 31 March.'**
+  /// **'Customers with a Belgian VAT number and more than 250 euro of turnover in the year after credit notes, or below -250. File it at Intervat by 31 March.'**
   String get accReportClientListingHint;
 
   /// No description provided for @accReportIntraEuListing.

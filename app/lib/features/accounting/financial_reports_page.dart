@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
+import '../../app/workspace.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/file_export.dart';
@@ -546,6 +547,12 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // A customer opens in a tab of its own: back from there, its number may be another one.
+    ref.listen(workspaceProvider.select((w) => w.active), (_, active) {
+      if (active != null) return;
+      ref.invalidate(_clientListingProvider);
+      ref.invalidate(_intraEuListingProvider);
+    });
     final l = context.l10n;
     final years = ref.watch(_yearsProvider);
     final names = [

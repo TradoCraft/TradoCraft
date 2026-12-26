@@ -17134,7 +17134,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accReportClientListingHint =>
-      'Clientes con número de IVA belga y más de 250 euros de facturación en el año, descontadas las notas de abono. Preséntelo en Intervat antes del 31 de marzo.';
+      'Clientes con número de IVA belga y más de 250 euros de facturación en el año, descontadas las notas de abono, o menos de -250. Preséntelo en Intervat antes del 31 de marzo.';
 
   @override
   String get accReportIntraEuListing =>

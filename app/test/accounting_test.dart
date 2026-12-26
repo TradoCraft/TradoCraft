@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart';
 import 'package:tradocraft_app/features/accounting/account_ledger_page.dart';
 import 'package:tradocraft_app/features/accounting/accounting_page.dart';
 import 'package:tradocraft_app/features/accounting/asset_screen.dart';
@@ -2723,10 +2724,11 @@ void reportTests() {
   });
 
   testWidgets('a Belgian company sees its two listings', (tester) async {
+    var asked = 0;
     final http = FakeHttp({
       ...routes(),
       'GET /api/v1/accounting/belgian-client-listing': (_) => {
-        'year': 2026,
+        'year': 2026 + 0 * asked++,
         'currency': 'EUR',
         'lines': [
           {
@@ -2771,6 +2773,16 @@ void reportTests() {
     // It is of a calendar year, not of fiscal periods.
     expect(find.text('Calendar year'), findsOneWidget);
     expect(find.text('From period'), findsNothing);
+    // Back from the tab of a customer it is read again: the VAT number may have changed.
+    final workspace = ProviderScope.containerOf(
+      tester.element(find.text('BE0403170701')),
+    ).read(workspaceProvider.notifier);
+    final before = asked;
+    workspace.open('/customers/c1');
+    await tester.pump();
+    workspace.focusHome();
+    await tester.pumpAndSettle();
+    expect(asked, before + 1);
     await tester.tap(
       find.byKey(const ValueKey('acc-report-belgian_intra_eu_listing')),
     );

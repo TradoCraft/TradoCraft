@@ -6,7 +6,7 @@
   "belgian_listing.problem.by_hand": "Entries made by hand have no customer here. Add them yourself if needed: {}.",
   "belgian_listing.problem.invalid_number": "These customers have a VAT number that cannot be right: {}.",
   "belgian_listing.problem.no_eu_number": "Left out, because the customer has no VAT number of another EU country: {}.",
-  "belgian_listing.problem.no_number": "Customers in Belgium without a VAT number are left out. Fill it in if they are businesses: {}.",
+  "belgian_listing.problem.no_number": "Customers in Belgium without a usable VAT number are left out. Fill it in if they are businesses: {}.",
   "belgian_listing.problem.not_booked": "Invoices and credit notes that are not in the ledger and do not count: {}.",
   "belgian_listing.problem.not_counted": "Sales to another country are not counted for these Belgian VAT numbers: {}.",
   "belgian_listing.problem.period": "A listing is for one calendar month or one calendar quarter. Choose those periods.",

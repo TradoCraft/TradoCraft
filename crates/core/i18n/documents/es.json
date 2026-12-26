@@ -6,7 +6,7 @@
   "belgian_listing.problem.by_hand": "Los asientos manuales no tienen cliente aquí. Añádalos usted si es necesario: {}.",
   "belgian_listing.problem.invalid_number": "Estos clientes tienen un número de IVA que no puede ser correcto: {}.",
   "belgian_listing.problem.no_eu_number": "Omitidos porque el cliente no tiene un número de IVA de otro país de la UE: {}.",
-  "belgian_listing.problem.no_number": "Los clientes en Bélgica sin número de IVA se omiten. Rellénelo si son empresas: {}.",
+  "belgian_listing.problem.no_number": "Los clientes en Bélgica sin número de IVA utilizable se omiten. Rellénelo si son empresas: {}.",
   "belgian_listing.problem.not_booked": "Facturas y notas de abono que no están en el libro mayor y no cuentan: {}.",
   "belgian_listing.problem.not_counted": "Las ventas a otro país no se cuentan para estos números de IVA belgas: {}.",
   "belgian_listing.problem.period": "Una declaración es de un mes o un trimestre natural. Elija esos períodos.",

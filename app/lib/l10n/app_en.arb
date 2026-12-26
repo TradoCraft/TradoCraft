@@ -8562,7 +8562,7 @@
   "accReportBelgianVatHint": "The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.",
   "accReportBelgianVatEmpty": "No amounts for these periods.",
   "accReportClientListing": "Client listing (Belgium)",
-  "accReportClientListingHint": "Customers with a Belgian VAT number and more than 250 euro of turnover in the year, after credit notes. File it at Intervat by 31 March.",
+  "accReportClientListingHint": "Customers with a Belgian VAT number and more than 250 euro of turnover in the year after credit notes, or below -250. File it at Intervat by 31 March.",
   "accReportIntraEuListing": "Intra-EU listing (Belgium)",
   "accReportIntraEuListingHint": "Sales to customers with a VAT number of another EU country. L is goods, S is services. Choose the month or quarter of your VAT return.",
   "accReportListingEmpty": "No customers to list.",

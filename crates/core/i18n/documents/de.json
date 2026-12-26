@@ -6,7 +6,7 @@
   "belgian_listing.problem.by_hand": "Manuelle Buchungen haben hier keinen Kunden. Ergänzen Sie sie bei Bedarf selbst: {}.",
   "belgian_listing.problem.invalid_number": "Diese Kunden haben eine MwSt.-Nummer, die nicht stimmen kann: {}.",
   "belgian_listing.problem.no_eu_number": "Nicht enthalten, weil der Kunde keine MwSt.-Nummer eines anderen EU-Landes hat: {}.",
-  "belgian_listing.problem.no_number": "Kunden in Belgien ohne MwSt.-Nummer fehlen. Tragen Sie sie ein, wenn es Unternehmen sind: {}.",
+  "belgian_listing.problem.no_number": "Kunden in Belgien ohne brauchbare MwSt.-Nummer fehlen. Tragen Sie sie ein, wenn es Unternehmen sind: {}.",
   "belgian_listing.problem.not_booked": "Rechnungen und Gutschriften, die nicht im Hauptbuch stehen und nicht zählen: {}.",
   "belgian_listing.problem.not_counted": "Verkäufe in ein anderes Land zählen für diese belgischen MwSt.-Nummern nicht: {}.",
   "belgian_listing.problem.period": "Eine Meldung gilt für einen Kalendermonat oder ein Kalenderquartal. Wählen Sie diese Perioden.",

@@ -6,7 +6,7 @@
   "belgian_listing.problem.by_hand": "Handmatige boekingen hebben hier geen klant. Voeg ze zo nodig zelf toe: {}.",
   "belgian_listing.problem.invalid_number": "Deze klanten hebben een btw-nummer dat niet kan kloppen: {}.",
   "belgian_listing.problem.no_eu_number": "Weggelaten, omdat de klant geen btw-nummer van een ander EU-land heeft: {}.",
-  "belgian_listing.problem.no_number": "Klanten in België zonder btw-nummer zijn weggelaten. Vul het in als het bedrijven zijn: {}.",
+  "belgian_listing.problem.no_number": "Klanten in België zonder bruikbaar btw-nummer zijn weggelaten. Vul het in als het bedrijven zijn: {}.",
   "belgian_listing.problem.not_booked": "Facturen en creditnota’s die niet in het grootboek staan en niet meetellen: {}.",
   "belgian_listing.problem.not_counted": "Verkopen naar een ander land zijn niet meegeteld voor deze Belgische btw-nummers: {}.",
   "belgian_listing.problem.period": "Een opgave gaat over één kalendermaand of één kalenderkwartaal. Kies die periodes.",
