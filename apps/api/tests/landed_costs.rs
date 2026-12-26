@@ -887,8 +887,8 @@ async fn the_backfill_names_what_it_cannot_post(db: PgPool) {
         .await;
 
     e.posting(false).await;
-    e.ok(&spread_uri(&moved, 0), input.clone()).await;
-    e.ok(&spread_uri(&reversed, 0), input).await;
+    let first = e.ok(&spread_uri(&moved, 0), input.clone()).await;
+    let second = e.ok(&spread_uri(&reversed, 0), input).await;
     e.posting(true).await;
     let report = e
         .ok("/accounting/backfill", json!({ "dry_run": true }))
@@ -897,8 +897,8 @@ async fn the_backfill_names_what_it_cannot_post(db: PgPool) {
     assert_eq!(
         report["blocked"],
         json!([
-            { "source_type": "landed_cost", "label": "Sea freight", "blocked_by": note },
-            { "source_type": "landed_cost", "label": "Duties", "blocked_by": reversed["number"] },
+            { "id": id(&first), "source_type": "landed_cost", "label": "Sea freight", "blocked_by": note },
+            { "id": id(&second), "source_type": "landed_cost", "label": "Duties", "blocked_by": reversed["number"] },
         ])
     );
 }
@@ -1110,8 +1110,20 @@ async fn another_line_on_the_account_hides_nothing(db: PgPool) {
         .execute(&e.db)
         .await
         .unwrap();
-    let why = e.refused(&uri, input, StatusCode::CONFLICT).await;
+    let why = e.refused(&uri, input.clone(), StatusCode::CONFLICT).await;
     assert!(why.contains("changed"), "{why}");
+    // Spread before the mapping changed, it does not hold up the backfill, which names it.
+    e.posting(false).await;
+    apart(true).await;
+    let made = e.ok(&uri, input).await;
+    apart(false).await;
+    e.posting(true).await;
+    let report = e.ok("/accounting/backfill", json!({})).await;
+    assert_eq!(
+        report["blocked"],
+        json!([{ "id": id(&made), "source_type": "landed_cost",
+                 "label": made["description"], "blocked_by": inv["number"] }])
+    );
 
     // A dispute forgets the account.
     let inv = invoice("F-4").await;

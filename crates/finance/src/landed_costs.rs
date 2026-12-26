@@ -874,7 +874,11 @@ pub(crate) async fn post_unposted(
         .iter()
         .find(|l| l.id == line_id)
         .ok_or(AppError::NotFound("invoice line"))?;
-    let (expense, rate) = ledger::expense_of_line(&mut *conn, company_id, &inv, line).await?;
+    // The approval is posted, so a conflict says that the account of the line cannot be told.
+    let (expense, rate) = match ledger::expense_of_line(&mut *conn, company_id, &inv, line).await {
+        Err(AppError::Conflict(_)) => return Ok(Posted::BlockedBy(inv.number)),
+        found => found?,
+    };
     if let Err(note) = expense_left(&mut *conn, company_id, line, expense, rate).await? {
         return Ok(Posted::BlockedBy(note));
     }

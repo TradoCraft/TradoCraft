@@ -11,6 +11,7 @@ part 'backfill_blocked.g.dart';
 class BackfillBlocked {
   const BackfillBlocked({
     required this.blockedBy,
+    required this.id,
     required this.label,
     required this.sourceType,
   });
@@ -21,6 +22,9 @@ class BackfillBlocked {
   /// another account.
   @JsonKey(name: 'blocked_by')
   final String blockedBy;
+
+  /// The document itself: of a landed cost, its id.
+  final String id;
 
   /// The document, such as the description of the landed cost.
   final String label;

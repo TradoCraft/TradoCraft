@@ -206,15 +206,7 @@ class _PostingPageState extends ConsumerState<PostingPage> {
             const SizedBox(height: 8),
             for (final k in p.kinds)
               Text('${l.accBackfillKind(k.sourceType)}: ${k.documents}'),
-            if (p.blocked.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(l.accBackfillBlocked),
-              const SizedBox(height: 8),
-              for (final b in p.blocked)
-                Text(
-                  '${l.accBackfillKind(b.sourceType)}: ${b.label} (${b.blockedBy})',
-                ),
-            ],
+            ..._blocked(l, p),
           ],
         ),
         actions: [
@@ -242,11 +234,43 @@ class _PostingPageState extends ConsumerState<PostingPage> {
       );
     });
     final d = done;
-    if (d != null && mounted) {
+    if (d == null || !mounted) return;
+    if (d.blocked.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.accBackfillDone(d.entries))));
+      return;
     }
+    // What the run itself left out can be more than the preview said.
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l.accBackfill),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Text(l.accBackfillDone(d.entries)), ..._blocked(l, d)],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.close),
+          ),
+        ],
+      ),
+    );
   }
+
+  /// What a backfill leaves out, to be booked by hand.
+  List<Widget> _blocked(AppLocalizations l, BackfillReport report) => [
+    if (report.blocked.isNotEmpty) ...[
+      const SizedBox(height: 8),
+      Text(l.accBackfillBlocked),
+      const SizedBox(height: 8),
+      for (final b in report.blocked)
+        Text('${l.accBackfillKind(b.sourceType)}: ${b.label} (${b.blockedBy})'),
+    ],
+  ];
 
   Future<void> _editMapping(
     PostingSetup setup, {

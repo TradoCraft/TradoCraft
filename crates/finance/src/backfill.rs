@@ -65,6 +65,8 @@ pub struct BackfillKind {
 /// A document the backfill cannot post, which is booked by hand.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct BackfillBlocked {
+    /// The document itself: of a landed cost, its id.
+    pub id: Uuid,
     /// The source its entry would have, such as `landed_cost`.
     pub source_type: String,
     /// The document, such as the description of the landed cost.
@@ -94,6 +96,8 @@ pub fn router() -> OpenApiRouter<AppState> {
 ///
 /// Needs `accounting.admin` and automatic posting on.
 /// All or nothing: a document that cannot be posted fails the whole run with an error naming it.
+/// The exception is a landed cost whose invoice or credit note is not in the ledger on the expense
+/// account: the run leaves it out, posts the rest and names it in `blocked`, to be booked by hand.
 #[utoipa::path(post, path = "/accounting/backfill", tag = "accounting", request_body = BackfillInput,
     responses((status = 200, body = BackfillReport), (status = 403, body = ErrorBody),
         (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
@@ -413,6 +417,7 @@ pub async fn run(
         match posted {
             Posted::As(kind) => seen(kind),
             Posted::BlockedBy(blocked_by) => blocked.push(BackfillBlocked {
+                id,
                 source_type: crate::landed_costs::SOURCE.into(),
                 label,
                 blocked_by,

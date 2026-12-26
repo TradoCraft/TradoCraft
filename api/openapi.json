@@ -2467,7 +2467,7 @@
           "accounting"
         ],
         "summary": "Posts the documents booked while automatic posting was off (ADR 0129).",
-        "description": "Needs `accounting.admin` and automatic posting on.\nAll or nothing: a document that cannot be posted fails the whole run with an error naming it.",
+        "description": "Needs `accounting.admin` and automatic posting on.\nAll or nothing: a document that cannot be posted fails the whole run with an error naming it.\nThe exception is a landed cost whose invoice or credit note is not in the ledger on the expense\naccount: the run leaves it out, posts the rest and names it in `blocked`, to be booked by hand.",
         "operationId": "backfill",
         "requestBody": {
           "content": {
@@ -55615,6 +55615,7 @@
         "type": "object",
         "description": "A document the backfill cannot post, which is booked by hand.",
         "required": [
+          "id",
           "source_type",
           "label",
           "blocked_by"
@@ -55623,6 +55624,11 @@
           "blocked_by": {
             "type": "string",
             "description": "The number of the document whose entry is missing: an accountant reversed it, or it is on\nanother account."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document itself: of a landed cost, its id."
           },
           "label": {
             "type": "string",

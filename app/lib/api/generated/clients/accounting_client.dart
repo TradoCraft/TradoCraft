@@ -389,6 +389,8 @@ abstract class AccountingClient {
   ///
   /// Needs `accounting.admin` and automatic posting on.
   /// All or nothing: a document that cannot be posted fails the whole run with an error naming it.
+  /// The exception is a landed cost whose invoice or credit note is not in the ledger on the expense.
+  /// account: the run leaves it out, posts the rest and names it in `blocked`, to be booked by hand.
   @POST('/api/v1/accounting/backfill')
   Future<BackfillReport> backfill({
     @Body() required BackfillInput body,
