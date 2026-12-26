@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../tutorial/controller.dart';
+import '../tutorial/targets.dart';
 import 'po_form.dart';
 import 'po_lines.dart';
 
@@ -99,11 +100,14 @@ class _PurchaseOrdersListState extends ConsumerState<PurchaseOrdersList> {
       title: l.purchOrders,
       actions: [
         if (can(ref, 'purchasing.read'))
-          IconButton(
-            key: const ValueKey('mrp'),
-            tooltip: l.mrpTitle,
-            icon: const Icon(Icons.checklist),
-            onPressed: () => context.push('/mrp'),
+          TutorialTarget(
+            id: 'mrp-open',
+            child: IconButton(
+              key: const ValueKey('mrp'),
+              tooltip: l.mrpTitle,
+              icon: const Icon(Icons.checklist),
+              onPressed: () => context.push('/mrp'),
+            ),
           ),
       ],
       emptyText: l.purchNoOrders,

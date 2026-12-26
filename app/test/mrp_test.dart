@@ -210,7 +210,7 @@ void main() {
     expect(find.text('FRAME-A · Name of FRAME-A'), findsOneWidget);
     expect(find.text('PROFILE-40 · Name of PROFILE-40'), findsOneWidget);
     expect(find.byKey(const ValueKey('mrp-qty-b')), findsOneWidget);
-    expect(find.text('14.3000'), findsOneWidget);
+    expect(find.text('14,3'), findsOneWidget);
     expect(find.text('Steel NV'), findsOneWidget);
     // What a proposal serves, the safety stock, and the late flag.
     expect(find.textContaining('Order SO2027-00001'), findsNWidgets(2));

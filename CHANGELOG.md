@@ -30,6 +30,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   of depreciation. In all five languages.
 - Tutorial: the chapter **A plan for the money**: a budget with a cost centre, a purchase order that goes over it,
   and a second budget. In all five languages.
+- Tutorial: the chapter **What do we need?**: a big order, and what the planning proposes to build, to buy and to
+  move. In all five languages. The page **Planning proposals** shows whole quantities without decimals,
+  and opening its address directly (or reloading it) no longer leads to another page.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet

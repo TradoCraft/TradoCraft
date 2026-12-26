@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 /// How far ahead a run plans, in days.
 const mrpHorizons = [30, 90, 180];
@@ -160,11 +162,14 @@ class _MrpPageState extends ConsumerState<MrpPage> {
               onPressed: () => Navigator.pop(ctx),
               child: Text(l.cancel),
             ),
-            FilledButton(
-              onPressed: picked == null
-                  ? null
-                  : () => Navigator.pop(ctx, picked),
-              child: Text(l.mrpConvert),
+            TutorialTarget(
+              id: 'mrp-supplier-save',
+              child: FilledButton(
+                onPressed: picked == null
+                    ? null
+                    : () => Navigator.pop(ctx, picked),
+                child: Text(l.mrpConvert),
+              ),
             ),
           ],
         ),
@@ -267,16 +272,19 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                     onSelectionChanged: (v) =>
                         setState(() => _horizon = v.first),
                   ),
-                  FilledButton(
-                    key: const ValueKey('mrp-run'),
-                    onPressed: _busy ? null : _run,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l.mrpRun),
+                  TutorialTarget(
+                    id: 'mrp-run',
+                    child: FilledButton(
+                      key: const ValueKey('mrp-run'),
+                      onPressed: _busy ? null : _run,
+                      child: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l.mrpRun),
+                    ),
                   ),
                 ],
                 DropdownButton<String>(
@@ -444,16 +452,21 @@ class _MrpPageState extends ConsumerState<MrpPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            p.quantity,
+            editableDecimal(p.quantity),
             key: ValueKey('mrp-qty-${p.id}'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (p.status == 'open' && canAct) ...[
             const SizedBox(width: 8),
-            FilledButton.tonal(
-              key: ValueKey('mrp-convert-${p.id}'),
-              onPressed: () => _convert(p),
-              child: Text(isReschedule ? l.mrpReschedule : l.mrpConvert),
+            TutorialTarget(
+              id: isReschedule
+                  ? 'mrp-convert-reschedule'
+                  : 'mrp-convert-${p.kind}',
+              child: FilledButton.tonal(
+                key: ValueKey('mrp-convert-${p.id}'),
+                onPressed: () => _convert(p),
+                child: Text(isReschedule ? l.mrpReschedule : l.mrpConvert),
+              ),
             ),
             IconButton(
               key: ValueKey('mrp-dismiss-${p.id}'),

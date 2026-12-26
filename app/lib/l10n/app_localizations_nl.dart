@@ -13336,11 +13336,116 @@ class AppLocalizationsNl extends AppLocalizations {
       'Ga terug naar de order en druk op Goedkeuren. TradoCraft kijkt opnieuw naar het budget en vraagt deze keer niets.';
 
   @override
-  String get tutBudgetsDoneTitle => 'Het einde van het verhaal';
+  String get tutBudgetsDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutBudgetsDoneBody =>
-      'Je maakt een plan, je ziet op tijd wanneer iets niet past, en dan beslis jij. De waarschuwing is een advies: met een goede reden kun je een te dure order toch goedkeuren. Van Maya\'s eerste e-mail tot je eigen budget: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Je maakt een plan, je ziet op tijd wanneer iets niet past, en dan beslis jij. De waarschuwing is een advies: met een goede reden kun je een te dure order toch goedkeuren. Hierna: wat hebben we nodig voor een heel grote order?';
+
+  @override
+  String get tutPlanningTitle => 'Wat hebben we nodig?';
+
+  @override
+  String get tutPlanningSummary =>
+      'Hoed: planner. Er komt een grote order binnen. Laat TradoCraft uitrekenen wat je moet maken, wat je moet kopen en wat eerder moet komen.';
+
+  @override
+  String get tutPlanningOrderTitle => 'Een heel grote order';
+
+  @override
+  String get tutPlanningOrderBody =>
+      'Brightwheel opent een tweede magazijn en bestelt 32 transportbanden tegelijk. Zijn er genoeg? En zijn er genoeg motoren? De knop hieronder zet de order in TradoCraft.';
+
+  @override
+  String get tutPlanningOrderHint =>
+      'De knop maakt een offerte, zet die om in een order en bevestigt die. Dat deed je zelf in hoofdstuk 11 en 12.';
+
+  @override
+  String get tutPlanningOrderAction => 'De grote order aannemen';
+
+  @override
+  String get tutPlanningRunTitle => 'Laat TradoCraft rekenen';
+
+  @override
+  String get tutPlanningRunBody =>
+      'Open Productie en druk bovenaan op de knop Planningsvoorstellen, die met het lijstje. Druk dan op Planning uitvoeren.';
+
+  @override
+  String get tutPlanningRunHint =>
+      'De knop staat ook bij de lijst met inkooporders. 90 dagen betekent: kijk naar alles wat de komende 90 dagen nodig is.';
+
+  @override
+  String get tutPlanningReadTitle => 'Drie voorstellen';
+
+  @override
+  String get tutPlanningReadBody =>
+      'Maak 24 transportbanden: er zijn er 32 besteld, en 8 liggen klaar of worden al gemaakt. Koop 13 motoren: TradoCraft kijkt in de stuklijst en telt ook de onderdelen. En 15 regelaars zijn onderweg, maar komen te laat. Druk op Volgende.';
+
+  @override
+  String get tutPlanningReadHint =>
+      'Zie je andere aantallen? Dan heb je meer gemaakt, gekocht of gebruikt dan het verhaal. Dat is niet erg. Een voorstel is alleen een advies: met het kruisje leg je het opzij.';
+
+  @override
+  String get tutPlanningBuildTitle => 'Maak de transportbanden';
+
+  @override
+  String get tutPlanningBuildBody =>
+      'Zoek de regel CONV-BELT-1M en druk op Bestelling maken. De werkplaats krijgt een productieorder voor 24 transportbanden.';
+
+  @override
+  String get tutPlanningBuildHint =>
+      'De productieorder is meteen vrijgegeven en houdt de onderdelen voor zichzelf. Je vindt hem in Productie.';
+
+  @override
+  String get tutPlanningBuyTitle => 'Koop de motoren';
+
+  @override
+  String get tutPlanningBuyBody =>
+      'Zoek de regel MOT-3P-055 en druk op Bestelling maken. TradoCraft vraagt bij wie je koopt. Kies Voltaic Drives Ltd en druk nog eens op Bestelling maken.';
+
+  @override
+  String get tutPlanningBuyHint =>
+      'Geef een product een voorkeursleverancier, dan vraagt TradoCraft het niet meer. De prijs komt uit de prijslijst van die leverancier.';
+
+  @override
+  String get tutPlanningApproveTitle => 'Kijk voor je koopt';
+
+  @override
+  String get tutPlanningApproveBody =>
+      'De planning maakte een inkooporder in concept: 13 motoren bij Voltaic. Kijk hem na en druk op Goedkeuren.';
+
+  @override
+  String get tutPlanningApproveHint =>
+      'Een concept telt nog niet mee. Voer je de planning opnieuw uit voor je goedkeurt, dan vraagt ze weer om dezelfde motoren.';
+
+  @override
+  String get tutPlanningSoonerTitle => 'De regelaars moeten eerder komen';
+
+  @override
+  String get tutPlanningSoonerBody =>
+      'Ga terug naar de planningsvoorstellen. De regel VFD-3P-055 toont een order die te laat komt. Druk op Verzetten.';
+
+  @override
+  String get tutPlanningSoonerHint =>
+      'Dit verandert de verwachte datum van de order in TradoCraft. In het echt bel je ook de leverancier. Het zijn de regelaars van hoofdstuk 25.';
+
+  @override
+  String get tutPlanningAgainTitle => 'Is alles geregeld?';
+
+  @override
+  String get tutPlanningAgainBody =>
+      'Druk nog eens op Planning uitvoeren. Niets te kopen of te maken: voor elke transportband van de grote order is gezorgd.';
+
+  @override
+  String get tutPlanningAgainHint =>
+      'Staat er toch nog een regel? Dan ontbreekt er nog iets. Maak de bestelling, of leg de regel opzij met het kruisje.';
+
+  @override
+  String get tutPlanningDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutPlanningDoneBody =>
+      'TradoCraft rekent, en jij beslist. Voer de planning elke dag of elke week uit, en je merkt nooit te laat dat er een onderdeel ontbreekt. Van Maya\'s eerste e-mail tot een tweede magazijn vol transportbanden: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

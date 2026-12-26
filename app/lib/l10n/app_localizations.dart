@@ -23265,14 +23265,188 @@ abstract class AppLocalizations {
   /// No description provided for @tutBudgetsDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutBudgetsDoneTitle;
 
   /// No description provided for @tutBudgetsDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. From Maya\'s first e-mail to a budget of your own: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'You make a plan, you see in time when it does not fit, and then you decide. The warning is advice: with a good reason, you can approve an order that is too expensive. Next: what do we need for a very big order?'**
   String get tutBudgetsDoneBody;
+
+  /// No description provided for @tutPlanningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do we need?'**
+  String get tutPlanningTitle;
+
+  /// No description provided for @tutPlanningSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: planner. A big order comes in. Let TradoCraft work out what to build, what to buy and what must come sooner.'**
+  String get tutPlanningSummary;
+
+  /// No description provided for @tutPlanningOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A very big order'**
+  String get tutPlanningOrderTitle;
+
+  /// No description provided for @tutPlanningOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel opens a second warehouse and orders 32 conveyors at once. Are there enough? And enough motors? The button below puts the order in TradoCraft.'**
+  String get tutPlanningOrderBody;
+
+  /// No description provided for @tutPlanningOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button makes a quotation, turns it into an order and confirms it. You did that yourself in chapters 11 and 12.'**
+  String get tutPlanningOrderHint;
+
+  /// No description provided for @tutPlanningOrderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the big order'**
+  String get tutPlanningOrderAction;
+
+  /// No description provided for @tutPlanningRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let TradoCraft count'**
+  String get tutPlanningRunTitle;
+
+  /// No description provided for @tutPlanningRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Production and press the button Planning proposals at the top, the one with the checklist. Then press Run planning.'**
+  String get tutPlanningRunBody;
+
+  /// No description provided for @tutPlanningRunHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button is on the list of purchase orders too. 90 days means: look at everything that is needed in the next 90 days.'**
+  String get tutPlanningRunHint;
+
+  /// No description provided for @tutPlanningReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Three proposals'**
+  String get tutPlanningReadTitle;
+
+  /// No description provided for @tutPlanningReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build 24 conveyors: 32 are ordered, and 8 are in stock or being made. Buy 13 motors: TradoCraft looks in the bill of materials and counts the parts too. And 15 drives are on their way, but they come too late. Press Next.'**
+  String get tutPlanningReadBody;
+
+  /// No description provided for @tutPlanningReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you see other numbers? Then you built, bought or used something more than the story does. That is fine. A proposal is only advice: with the cross you set it aside.'**
+  String get tutPlanningReadHint;
+
+  /// No description provided for @tutPlanningBuildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build the conveyors'**
+  String get tutPlanningBuildTitle;
+
+  /// No description provided for @tutPlanningBuildBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for the line CONV-BELT-1M and press Create order. The workshop gets a production order for 24 conveyors.'**
+  String get tutPlanningBuildBody;
+
+  /// No description provided for @tutPlanningBuildHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The production order is released straight away, and keeps the parts for itself. You find it in Production.'**
+  String get tutPlanningBuildHint;
+
+  /// No description provided for @tutPlanningBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy the motors'**
+  String get tutPlanningBuyTitle;
+
+  /// No description provided for @tutPlanningBuyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for the line MOT-3P-055 and press Create order. TradoCraft asks who you buy it from. Choose Voltaic Drives Ltd and press Create order again.'**
+  String get tutPlanningBuyBody;
+
+  /// No description provided for @tutPlanningBuyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a product a preferred supplier, and TradoCraft no longer asks. The price comes from that supplier\'s price list.'**
+  String get tutPlanningBuyHint;
+
+  /// No description provided for @tutPlanningApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look before you buy'**
+  String get tutPlanningApproveTitle;
+
+  /// No description provided for @tutPlanningApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The planning made a draft purchase order: 13 motors for Voltaic. Check it and press Approve.'**
+  String get tutPlanningApproveBody;
+
+  /// No description provided for @tutPlanningApproveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A draft does not count yet. If you run the planning again before you approve, it asks for the same motors again.'**
+  String get tutPlanningApproveHint;
+
+  /// No description provided for @tutPlanningSoonerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The drives must come sooner'**
+  String get tutPlanningSoonerTitle;
+
+  /// No description provided for @tutPlanningSoonerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the planning proposals. The line VFD-3P-055 shows an order that comes too late. Press Reschedule.'**
+  String get tutPlanningSoonerBody;
+
+  /// No description provided for @tutPlanningSoonerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the expected date of the order in TradoCraft. In real life you also call the supplier. These are the drives of chapter 25.'**
+  String get tutPlanningSoonerHint;
+
+  /// No description provided for @tutPlanningAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is everything arranged?'**
+  String get tutPlanningAgainTitle;
+
+  /// No description provided for @tutPlanningAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Run planning once more. Nothing to buy or build: every conveyor of the big order is taken care of.'**
+  String get tutPlanningAgainBody;
+
+  /// No description provided for @tutPlanningAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is there still a line? Then something is still missing. Create the order, or set the line aside with the cross.'**
+  String get tutPlanningAgainHint;
+
+  /// No description provided for @tutPlanningDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutPlanningDoneTitle;
+
+  /// No description provided for @tutPlanningDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. From Maya\'s first e-mail to a second warehouse full of conveyors: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutPlanningDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

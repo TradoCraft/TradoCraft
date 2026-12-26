@@ -12048,6 +12048,93 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutBudgetsDoneBody => _m('tutBudgetsDoneBody', const {}) ?? this.base.tutBudgetsDoneBody;
 
   @override
+  String get tutPlanningTitle => _m('tutPlanningTitle', const {}) ?? this.base.tutPlanningTitle;
+
+  @override
+  String get tutPlanningSummary => _m('tutPlanningSummary', const {}) ?? this.base.tutPlanningSummary;
+
+  @override
+  String get tutPlanningOrderTitle => _m('tutPlanningOrderTitle', const {}) ?? this.base.tutPlanningOrderTitle;
+
+  @override
+  String get tutPlanningOrderBody => _m('tutPlanningOrderBody', const {}) ?? this.base.tutPlanningOrderBody;
+
+  @override
+  String get tutPlanningOrderHint => _m('tutPlanningOrderHint', const {}) ?? this.base.tutPlanningOrderHint;
+
+  @override
+  String get tutPlanningOrderAction => _m('tutPlanningOrderAction', const {}) ?? this.base.tutPlanningOrderAction;
+
+  @override
+  String get tutPlanningRunTitle => _m('tutPlanningRunTitle', const {}) ?? this.base.tutPlanningRunTitle;
+
+  @override
+  String get tutPlanningRunBody => _m('tutPlanningRunBody', const {}) ?? this.base.tutPlanningRunBody;
+
+  @override
+  String get tutPlanningRunHint => _m('tutPlanningRunHint', const {}) ?? this.base.tutPlanningRunHint;
+
+  @override
+  String get tutPlanningReadTitle => _m('tutPlanningReadTitle', const {}) ?? this.base.tutPlanningReadTitle;
+
+  @override
+  String get tutPlanningReadBody => _m('tutPlanningReadBody', const {}) ?? this.base.tutPlanningReadBody;
+
+  @override
+  String get tutPlanningReadHint => _m('tutPlanningReadHint', const {}) ?? this.base.tutPlanningReadHint;
+
+  @override
+  String get tutPlanningBuildTitle => _m('tutPlanningBuildTitle', const {}) ?? this.base.tutPlanningBuildTitle;
+
+  @override
+  String get tutPlanningBuildBody => _m('tutPlanningBuildBody', const {}) ?? this.base.tutPlanningBuildBody;
+
+  @override
+  String get tutPlanningBuildHint => _m('tutPlanningBuildHint', const {}) ?? this.base.tutPlanningBuildHint;
+
+  @override
+  String get tutPlanningBuyTitle => _m('tutPlanningBuyTitle', const {}) ?? this.base.tutPlanningBuyTitle;
+
+  @override
+  String get tutPlanningBuyBody => _m('tutPlanningBuyBody', const {}) ?? this.base.tutPlanningBuyBody;
+
+  @override
+  String get tutPlanningBuyHint => _m('tutPlanningBuyHint', const {}) ?? this.base.tutPlanningBuyHint;
+
+  @override
+  String get tutPlanningApproveTitle => _m('tutPlanningApproveTitle', const {}) ?? this.base.tutPlanningApproveTitle;
+
+  @override
+  String get tutPlanningApproveBody => _m('tutPlanningApproveBody', const {}) ?? this.base.tutPlanningApproveBody;
+
+  @override
+  String get tutPlanningApproveHint => _m('tutPlanningApproveHint', const {}) ?? this.base.tutPlanningApproveHint;
+
+  @override
+  String get tutPlanningSoonerTitle => _m('tutPlanningSoonerTitle', const {}) ?? this.base.tutPlanningSoonerTitle;
+
+  @override
+  String get tutPlanningSoonerBody => _m('tutPlanningSoonerBody', const {}) ?? this.base.tutPlanningSoonerBody;
+
+  @override
+  String get tutPlanningSoonerHint => _m('tutPlanningSoonerHint', const {}) ?? this.base.tutPlanningSoonerHint;
+
+  @override
+  String get tutPlanningAgainTitle => _m('tutPlanningAgainTitle', const {}) ?? this.base.tutPlanningAgainTitle;
+
+  @override
+  String get tutPlanningAgainBody => _m('tutPlanningAgainBody', const {}) ?? this.base.tutPlanningAgainBody;
+
+  @override
+  String get tutPlanningAgainHint => _m('tutPlanningAgainHint', const {}) ?? this.base.tutPlanningAgainHint;
+
+  @override
+  String get tutPlanningDoneTitle => _m('tutPlanningDoneTitle', const {}) ?? this.base.tutPlanningDoneTitle;
+
+  @override
+  String get tutPlanningDoneBody => _m('tutPlanningDoneBody', const {}) ?? this.base.tutPlanningDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -19894,6 +19981,35 @@ const runtimeMessageKeys = <String>[
   'tutBudgetsBuyBody',
   'tutBudgetsDoneTitle',
   'tutBudgetsDoneBody',
+  'tutPlanningTitle',
+  'tutPlanningSummary',
+  'tutPlanningOrderTitle',
+  'tutPlanningOrderBody',
+  'tutPlanningOrderHint',
+  'tutPlanningOrderAction',
+  'tutPlanningRunTitle',
+  'tutPlanningRunBody',
+  'tutPlanningRunHint',
+  'tutPlanningReadTitle',
+  'tutPlanningReadBody',
+  'tutPlanningReadHint',
+  'tutPlanningBuildTitle',
+  'tutPlanningBuildBody',
+  'tutPlanningBuildHint',
+  'tutPlanningBuyTitle',
+  'tutPlanningBuyBody',
+  'tutPlanningBuyHint',
+  'tutPlanningApproveTitle',
+  'tutPlanningApproveBody',
+  'tutPlanningApproveHint',
+  'tutPlanningSoonerTitle',
+  'tutPlanningSoonerBody',
+  'tutPlanningSoonerHint',
+  'tutPlanningAgainTitle',
+  'tutPlanningAgainBody',
+  'tutPlanningAgainHint',
+  'tutPlanningDoneTitle',
+  'tutPlanningDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

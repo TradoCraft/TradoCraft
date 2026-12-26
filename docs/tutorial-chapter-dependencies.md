@@ -32,6 +32,7 @@ saved-progress keys.
 | 23 · `offers` | Supplier `TUT-SUP-B` (chapter 5) and `VFD-3P-055` | `VFD-3P-055` on the price list of `TUT-SUP-B`, with prices from today and planned ones, each with a break at 25 pieces, and a draft purchase order for 25 |
 | 24 · `assets` | Supplier `TUT-SUP-B` (chapter 5) and the books with automatic posting (chapter 16) | Asset category `Machines`, the approved supplier invoice `TUT-INV-003` without an order, and an active fixed asset of 12,000 with one month of depreciation posted |
 | 25 · `budgets` | Supplier `TUT-SUP-B` with the drive (chapter 23) and the books with automatic posting (chapter 16); chapter 24 gives the 200 to compare with | Cost centre `WORK`, two approved budgets of this year, and an approved purchase order for the workshop |
+| 26 · `planning` | `TUT-CUST` with a price for `CONV-BELT-1M` (chapters 9 and 10), its active bill of materials (chapter 1) and supplier `TUT-SUP-A` (chapter 5); the approved order of chapter 25 is the one to move. Its first button makes the confirmed order `TUT-PLAN` for 32 conveyors through the API | A planning run without open proposals, a released production order for 24 conveyors and an approved purchase order for 13 motors |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path
