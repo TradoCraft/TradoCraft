@@ -8,6 +8,7 @@ import '../../shared/photos.dart' show newClientId;
 import 'offline/offline_queue.dart';
 import 'offline/offline_ui.dart' show showQueuedSnack;
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 final _stamp = DateFormat('dd/MM/yyyy HH:mm');
 
@@ -181,9 +182,12 @@ class _WorkLogDialogState extends ConsumerState<WorkLogDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: _busy || minutes <= 0 ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'job-time-save',
+          child: FilledButton(
+            onPressed: _busy || minutes <= 0 ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );

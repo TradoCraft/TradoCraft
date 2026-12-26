@@ -13585,11 +13585,109 @@ class AppLocalizationsDe extends AppLocalizations {
       'Packen Sie das Förderband ein und drücken Sie Als zurückgesendet markieren.';
 
   @override
-  String get tutRepairsDoneTitle => 'Das Ende der Geschichte';
+  String get tutRepairsDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutRepairsDoneBody =>
-      'Jede Reparatur hat einen Platz, vom ersten Anruf bis zum Rückweg. Unter Garantie sehen Sie, ob der Kunde zahlen muss, wenn das Produkt eine Seriennummer hat. Von Mayas erster E-Mail bis zu einem Förderband, das wieder läuft: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Jede Reparatur hat einen Platz, vom ersten Anruf bis zum Rückweg. Unter Garantie sehen Sie, ob der Kunde zahlen muss, wenn das Produkt eine Seriennummer hat. Als Nächstes: Tom stellt das Förderband wieder auf.';
+
+  @override
+  String get tutServiceTitle => 'Tom fährt zu Brightwheel';
+
+  @override
+  String get tutServiceSummary =>
+      'Hut: Technik. Planen Sie einen Einsatz beim Kunden, erledigen Sie die Arbeit und lassen Sie den Kunden unterschreiben.';
+
+  @override
+  String get tutServicePlanTitle => 'Den Einsatz planen';
+
+  @override
+  String get tutServicePlanBody =>
+      'Das reparierte Förderband ist wieder bei Brightwheel. Jemand muss es aufstellen. Wechseln Sie zu Service, öffnen Sie Einsätze und drücken Sie Neuer Einsatz. Tippen Sie einen Titel ein, wählen Sie Brightwheel als Kunden und drücken Sie Tom Technician. Tippen Sie unter Aufgaben zwei Zeilen ein: Förderband aufstellen und Testen. Drücken Sie dann Speichern.';
+
+  @override
+  String get tutServicePlanHint =>
+      'Jede Zeile unter Aufgaben ist eine Aufgabe, die Sie später abhaken. Sie können auch einen Beginn und ein Ende wählen. Sonst steht dort Nicht geplant, und Sie planen den Einsatz später auf der Plantafel.';
+
+  @override
+  String get tutServiceStartTitle => 'Tom ist da';
+
+  @override
+  String get tutServiceStartBody =>
+      'Jetzt sind Sie Tom. Tom ist zu Brightwheel gefahren. Drücken Sie Einsatz starten.';
+
+  @override
+  String get tutServiceStartHint =>
+      'Tom sieht nur die eigenen Einsätze. Das geht auch auf einem Telefon, sogar ohne Verbindung: TradoCraft sendet alles später.';
+
+  @override
+  String get tutServiceTasksTitle => 'Die Arbeit erledigen';
+
+  @override
+  String get tutServiceTasksBody =>
+      'Stellen Sie das Förderband auf und testen Sie es. Haken Sie die zwei Aufgaben unter Aufgaben ab.';
+
+  @override
+  String get tutServiceTimeTitle => 'Wie lange hat es gedauert?';
+
+  @override
+  String get tutServiceTimeBody =>
+      'Drücken Sie Arbeit erfassen. TradoCraft trägt die letzte Stunde ein. Drücken Sie Speichern.';
+
+  @override
+  String get tutServiceTimeHint =>
+      'Wählen Sie Fahrt für die Zeit im Wagen. Die Seite zählt Arbeit und Fahrt für Sie zusammen.';
+
+  @override
+  String get tutServicePartTitle => 'Was haben Sie gebraucht?';
+
+  @override
+  String get tutServicePartBody =>
+      'Drücken Sie unter Verwendete Teile auf Teil hinzufügen. Tippen Sie Bodenschrauben als Beschreibung und 4 als Menge ein und drücken Sie Speichern.';
+
+  @override
+  String get tutServicePartHint =>
+      'Sie können auch eines Ihrer Produkte wählen. Diese Liste ist nur für den Bericht: Aus Ihrem Lager geht nichts ab.';
+
+  @override
+  String get tutServiceSignTitle => 'Der Kunde unterschreibt';
+
+  @override
+  String get tutServiceSignBody =>
+      'Drücken Sie unter Unterschrift des Kunden auf Unterschrift erfassen. Tippen Sie den Namen Maya Okafor ein, zeichnen Sie mit der Maus oder einem Finger eine Unterschrift und drücken Sie Speichern.';
+
+  @override
+  String get tutServiceSignHint =>
+      'Möchte der Kunde nicht unterschreiben? Dann wählen Sie das und notieren, warum. Auch das zählt.';
+
+  @override
+  String get tutServiceCompleteTitle => 'Der Einsatz ist fertig';
+
+  @override
+  String get tutServiceCompleteBody =>
+      'Drücken Sie oben Einsatz abschließen. Schreiben Sie, was Sie getan haben, zum Beispiel: Förderband steht, läuft gut. Drücken Sie dann noch einmal Einsatz abschließen.';
+
+  @override
+  String get tutServiceCompleteHint =>
+      'Ist noch eine Aufgabe offen? Sie können den Einsatz abschließen, aber TradoCraft zeigt es an, also notieren Sie, warum.';
+
+  @override
+  String get tutServiceReportTitle => 'Der Bericht';
+
+  @override
+  String get tutServiceReportBody =>
+      'Drücken Sie unter Servicebericht auf Bericht ansehen. Sie erhalten ein PDF mit den Aufgaben, der Zeit, den Teilen und der Unterschrift.';
+
+  @override
+  String get tutServiceReportHint =>
+      'Bericht per E-Mail senden schickt ihn an den Kunden. Danach kann niemand mehr die Unterschrift ändern.';
+
+  @override
+  String get tutServiceDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutServiceDoneBody =>
+      'Ein Einsatz enthält alles: wer dort war, was getan wurde, wie lange es dauerte und wer unterschrieben hat. Von Mayas erster E-Mail bis zu einem Förderband, das wieder läuft: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

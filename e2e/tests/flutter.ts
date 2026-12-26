@@ -177,6 +177,7 @@ const GROUP_OF: Record<string, string> = {
   Receiving: 'appGroupService',
   'Repair intake': 'appGroupService',
   Repairs: 'appGroupService',
+  Jobs: 'appGroupService',
   Production: 'appGroupOperations',
   Stock: 'appGroupOperations',
   Customers: 'appGroupMasterData',
@@ -281,4 +282,18 @@ export async function scan(page: Page, label: string, code: string) {
 /** Waits for a text; rows and cards are one label in the semantics tree, which getByText does not look in. */
 export async function seen(page: Page, text: string) {
   await expect.poll(() => tree(page), { timeout: 15_000 }).toContain(text);
+}
+
+/** Draws a signature on the pad of the open signature dialog; its label is as big as the pad. */
+export async function drawSignature(page: Page) {
+  const box = await page.getByText('Sign here').boundingBox();
+  if (!box) throw new Error('no signature pad');
+  const at = (x: number, y: number) => [box.x + x, box.y + box.height - y] as const;
+  await page.mouse.move(...at(40, 40));
+  await page.mouse.down();
+  for (let i = 1; i <= 70; i++) {
+    const height = 45 * (1 - i / 95);
+    await page.mouse.move(...at(40 + i * 3.6 + 13 * Math.sin(i / 1.6), 80 - height * Math.cos(i / 1.6)));
+  }
+  await page.mouse.up();
 }

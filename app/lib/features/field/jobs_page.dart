@@ -14,6 +14,7 @@ import 'offline/offline_queue.dart';
 import 'offline/offline_ui.dart';
 import 'offline/pending_overlay.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 final _day = DateFormat('EEE dd/MM');
 final _time = DateFormat('HH:mm');
@@ -144,16 +145,19 @@ class _JobsPageState extends ConsumerState<JobsPage> {
           if (planner)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: FilledButton.icon(
-                icon: const Icon(AppIcons.add),
-                label: Text(l.newJob),
-                onPressed: () async {
-                  final d = await showJobForm(context);
-                  if (d != null && context.mounted) {
-                    context.push('/jobs/${d.job.id}');
-                    _reload(planner);
-                  }
-                },
+              child: TutorialTarget(
+                id: 'job-new',
+                child: FilledButton.icon(
+                  icon: const Icon(AppIcons.add),
+                  label: Text(l.newJob),
+                  onPressed: () async {
+                    final d = await showJobForm(context);
+                    if (d != null && context.mounted) {
+                      context.push('/jobs/${d.job.id}');
+                      _reload(planner);
+                    }
+                  },
+                ),
               ),
             ),
         ],

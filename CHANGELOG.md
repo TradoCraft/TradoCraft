@@ -40,6 +40,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   wait until the changed budget has been read again.
 - Tutorial: the chapter **A conveyor comes back**: a parcel, the repair it belongs to, the workshop and the way back.
   In all five languages.
+- Tutorial: the chapter **Tom goes to Brightwheel**: a job at the customer, its time and parts, the signature and the
+  report. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet

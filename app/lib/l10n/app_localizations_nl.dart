@@ -13553,11 +13553,109 @@ class AppLocalizationsNl extends AppLocalizations {
       'Stop de transportband in een doos en druk op Markeer als teruggestuurd.';
 
   @override
-  String get tutRepairsDoneTitle => 'Het einde van het verhaal';
+  String get tutRepairsDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutRepairsDoneBody =>
-      'Elke herstelling heeft één plaats, van het eerste telefoontje tot de weg terug. Bij Garantie zie je of de klant moet betalen, als het product een serienummer heeft. Van Maya\'s eerste e-mail tot een transportband die weer draait: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Elke herstelling heeft één plaats, van het eerste telefoontje tot de weg terug. Bij Garantie zie je of de klant moet betalen, als het product een serienummer heeft. Hierna: Tom zet de transportband weer op zijn plaats.';
+
+  @override
+  String get tutServiceTitle => 'Tom gaat naar Brightwheel';
+
+  @override
+  String get tutServiceSummary =>
+      'Hoed: technicus. Plan een opdracht bij de klant, doe het werk, en laat de klant ervoor tekenen.';
+
+  @override
+  String get tutServicePlanTitle => 'Plan de opdracht';
+
+  @override
+  String get tutServicePlanBody =>
+      'De herstelde transportband is terug bij Brightwheel. Iemand moet hem op zijn plaats zetten. Wissel naar Service, open Opdrachten en druk op Nieuwe opdracht. Typ een titel, kies Brightwheel als klant, en druk op Tom Technician. Typ bij Taken twee regels: Transportband plaatsen, en Testen. Druk dan op Opslaan.';
+
+  @override
+  String get tutServicePlanHint =>
+      'Elke regel bij Taken is één taak om later af te vinken. Je mag ook een begin en een einde kiezen. Anders staat er Niet gepland, en kun je de opdracht later op het planbord plannen.';
+
+  @override
+  String get tutServiceStartTitle => 'Tom is er';
+
+  @override
+  String get tutServiceStartBody =>
+      'Nu ben jij Tom. Tom is naar Brightwheel gereden. Druk op Start opdracht.';
+
+  @override
+  String get tutServiceStartHint =>
+      'Tom ziet alleen de opdrachten die voor Tom zijn. Het werkt ook op een telefoon, zelfs zonder verbinding: TradoCraft stuurt alles later door.';
+
+  @override
+  String get tutServiceTasksTitle => 'Doe het werk';
+
+  @override
+  String get tutServiceTasksBody =>
+      'Zet de transportband op zijn plaats, en test hem. Vink de twee taken bij Taken af.';
+
+  @override
+  String get tutServiceTimeTitle => 'Hoe lang duurde het?';
+
+  @override
+  String get tutServiceTimeBody =>
+      'Druk op Werk registreren. TradoCraft vult het laatste uur in. Druk op Opslaan.';
+
+  @override
+  String get tutServiceTimeHint =>
+      'Kies Verplaatsing voor de tijd in de bestelwagen. De pagina telt werk en verplaatsing voor je op.';
+
+  @override
+  String get tutServicePartTitle => 'Wat heb je gebruikt?';
+
+  @override
+  String get tutServicePartBody =>
+      'Druk bij Gebruikte onderdelen op Onderdeel toevoegen. Typ vloerbouten als omschrijving en 4 als aantal, en druk op Opslaan.';
+
+  @override
+  String get tutServicePartHint =>
+      'Je kunt ook een van je producten kiezen. Deze lijst is alleen voor de werkbon: er gaat niets uit je voorraad.';
+
+  @override
+  String get tutServiceSignTitle => 'De klant tekent';
+
+  @override
+  String get tutServiceSignBody =>
+      'Druk bij Handtekening klant op Handtekening vastleggen. Typ de naam Maya Okafor, teken een handtekening met de muis of een vinger, en druk op Opslaan.';
+
+  @override
+  String get tutServiceSignHint =>
+      'Wil de klant niet tekenen? Kies dat dan, en schrijf op waarom. Dat telt ook.';
+
+  @override
+  String get tutServiceCompleteTitle => 'De opdracht is klaar';
+
+  @override
+  String get tutServiceCompleteBody =>
+      'Druk bovenaan op Opdracht afronden. Schrijf wat je gedaan hebt, bijvoorbeeld: transportband staat, werkt goed. Druk dan nog eens op Opdracht afronden.';
+
+  @override
+  String get tutServiceCompleteHint =>
+      'Staat er nog een taak open? Je kunt de opdracht afronden, maar TradoCraft toont het, dus schrijf op waarom.';
+
+  @override
+  String get tutServiceReportTitle => 'De werkbon';
+
+  @override
+  String get tutServiceReportBody =>
+      'Druk bij Werkbon op Werkbon bekijken. Je krijgt een pdf met de taken, de tijd, de onderdelen en de handtekening.';
+
+  @override
+  String get tutServiceReportHint =>
+      'Werkbon per e-mail versturen stuurt hem naar de klant. Daarna kan niemand de handtekening nog veranderen.';
+
+  @override
+  String get tutServiceDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutServiceDoneBody =>
+      'Eén opdracht bevat alles: wie er ging, wat er gedaan is, hoe lang het duurde, en wie ervoor tekende. Van Maya\'s eerste e-mail tot een transportband die weer draait: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

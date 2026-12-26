@@ -13489,11 +13489,109 @@ class AppLocalizationsEn extends AppLocalizations {
       'Put the conveyor in a box and press Mark as shipped back.';
 
   @override
-  String get tutRepairsDoneTitle => 'The end of the story';
+  String get tutRepairsDoneTitle => 'What you learned';
 
   @override
   String get tutRepairsDoneBody =>
-      'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. Next: Tom puts the conveyor back in place.';
+
+  @override
+  String get tutServiceTitle => 'Tom goes to Brightwheel';
+
+  @override
+  String get tutServiceSummary =>
+      'Hat: technician. Plan a job at the customer, do the work, and let the customer sign for it.';
+
+  @override
+  String get tutServicePlanTitle => 'Plan the job';
+
+  @override
+  String get tutServicePlanBody =>
+      'The repaired conveyor is back at Brightwheel. Somebody has to put it in place. Switch to Service, open Jobs and press New job. Type a title, choose Brightwheel as the customer, and press Tom Technician. Under Tasks, type two lines: Put the conveyor in place, and Test it. Then press Save.';
+
+  @override
+  String get tutServicePlanHint =>
+      'Every line under Tasks is one task to tick later. You may also choose a start and an end. Without them the job says Not scheduled, and you can plan it later on the planning board.';
+
+  @override
+  String get tutServiceStartTitle => 'Tom is there';
+
+  @override
+  String get tutServiceStartBody =>
+      'Now you are Tom. Tom has driven to Brightwheel. Press Start job.';
+
+  @override
+  String get tutServiceStartHint =>
+      'Tom sees only the jobs that are for Tom. This works on a telephone too, also without a connection: TradoCraft sends everything later.';
+
+  @override
+  String get tutServiceTasksTitle => 'Do the work';
+
+  @override
+  String get tutServiceTasksBody =>
+      'Put the conveyor in place, and test it. Tick the two tasks under Tasks.';
+
+  @override
+  String get tutServiceTimeTitle => 'How long did it take?';
+
+  @override
+  String get tutServiceTimeBody =>
+      'Press Log work. TradoCraft fills in the last hour. Press Save.';
+
+  @override
+  String get tutServiceTimeHint =>
+      'Choose Travel for the time in the van. The page adds up work and travel for you.';
+
+  @override
+  String get tutServicePartTitle => 'What did you use?';
+
+  @override
+  String get tutServicePartBody =>
+      'Under Parts used, press Add part. Type floor bolts as the description and 4 as the quantity, and press Save.';
+
+  @override
+  String get tutServicePartHint =>
+      'You can choose one of your products too. This list is for the report only: it takes nothing out of your stock.';
+
+  @override
+  String get tutServiceSignTitle => 'The customer signs';
+
+  @override
+  String get tutServiceSignBody =>
+      'Under Customer signature, press Capture signature. Type the name Maya Okafor, draw a signature with the mouse or a finger, and press Save.';
+
+  @override
+  String get tutServiceSignHint =>
+      'Does the customer not want to sign? Choose that, and write down why. That counts as well.';
+
+  @override
+  String get tutServiceCompleteTitle => 'The job is done';
+
+  @override
+  String get tutServiceCompleteBody =>
+      'At the top, press Complete job. Write what you did, for example: conveyor in place, runs well. Then press Complete job again.';
+
+  @override
+  String get tutServiceCompleteHint =>
+      'Is a task still open? You can finish the job, but TradoCraft shows it, so write down why.';
+
+  @override
+  String get tutServiceReportTitle => 'The report';
+
+  @override
+  String get tutServiceReportBody =>
+      'Under Service report, press View report. You get a PDF with the tasks, the time, the parts and the signature.';
+
+  @override
+  String get tutServiceReportHint =>
+      'Send report by e-mail sends it to the customer. After that, nobody can change the signature.';
+
+  @override
+  String get tutServiceDoneTitle => 'The end of the story';
+
+  @override
+  String get tutServiceDoneBody =>
+      'One job holds everything: who went there, what was done, how long it took, and who signed for it. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

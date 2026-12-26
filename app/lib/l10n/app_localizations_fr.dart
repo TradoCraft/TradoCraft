@@ -13577,11 +13577,109 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mettez le convoyeur dans une boîte et appuyez sur Marquer comme renvoyée.';
 
   @override
-  String get tutRepairsDoneTitle => 'La fin de l\'histoire';
+  String get tutRepairsDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutRepairsDoneBody =>
-      'Chaque réparation a une seule place, du premier appel au retour. Sous Garantie, vous voyez si le client doit payer, quand le produit a un numéro de série. Du premier e-mail de Maya à un convoyeur qui tourne de nouveau : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Chaque réparation a une seule place, du premier appel au retour. Sous Garantie, vous voyez si le client doit payer, quand le produit a un numéro de série. Ensuite : Tom remet le convoyeur en place.';
+
+  @override
+  String get tutServiceTitle => 'Tom va chez Brightwheel';
+
+  @override
+  String get tutServiceSummary =>
+      'Casquette : technicien. Planifiez une intervention chez le client, faites le travail et faites signer le client.';
+
+  @override
+  String get tutServicePlanTitle => 'Planifier l\'intervention';
+
+  @override
+  String get tutServicePlanBody =>
+      'Le convoyeur réparé est de retour chez Brightwheel. Quelqu\'un doit le mettre en place. Passez à Service, ouvrez Interventions et appuyez sur Nouvelle intervention. Tapez un titre, choisissez Brightwheel comme client et appuyez sur Tom Technician. Sous Tâches, tapez deux lignes : Mettre le convoyeur en place, et Le tester. Appuyez ensuite sur Enregistrer.';
+
+  @override
+  String get tutServicePlanHint =>
+      'Chaque ligne sous Tâches est une tâche à cocher plus tard. Vous pouvez aussi choisir un début et une fin. Sinon, l\'intervention indique Non planifié, et vous pouvez la planifier plus tard sur le tableau de planification.';
+
+  @override
+  String get tutServiceStartTitle => 'Tom est sur place';
+
+  @override
+  String get tutServiceStartBody =>
+      'Maintenant, vous êtes Tom. Tom est arrivé chez Brightwheel. Appuyez sur Démarrer.';
+
+  @override
+  String get tutServiceStartHint =>
+      'Tom ne voit que ses propres interventions. Cela marche aussi sur un téléphone, même sans connexion : TradoCraft envoie tout plus tard.';
+
+  @override
+  String get tutServiceTasksTitle => 'Faire le travail';
+
+  @override
+  String get tutServiceTasksBody =>
+      'Mettez le convoyeur en place et testez-le. Cochez les deux tâches sous Tâches.';
+
+  @override
+  String get tutServiceTimeTitle => 'Combien de temps ?';
+
+  @override
+  String get tutServiceTimeBody =>
+      'Appuyez sur Enregistrer le travail. TradoCraft remplit la dernière heure. Appuyez sur Enregistrer.';
+
+  @override
+  String get tutServiceTimeHint =>
+      'Choisissez Déplacement pour le temps passé sur la route. La page additionne le travail et le déplacement pour vous.';
+
+  @override
+  String get tutServicePartTitle => 'Qu\'avez-vous utilisé ?';
+
+  @override
+  String get tutServicePartBody =>
+      'Sous Pièces utilisées, appuyez sur Ajouter une pièce. Tapez boulons de sol comme description et 4 comme quantité, puis appuyez sur Enregistrer.';
+
+  @override
+  String get tutServicePartHint =>
+      'Vous pouvez aussi choisir un de vos produits. Cette liste sert seulement au rapport : rien ne sort de votre stock.';
+
+  @override
+  String get tutServiceSignTitle => 'Le client signe';
+
+  @override
+  String get tutServiceSignBody =>
+      'Sous Signature du client, appuyez sur Recueillir la signature. Tapez le nom Maya Okafor, dessinez une signature avec la souris ou un doigt et appuyez sur Enregistrer.';
+
+  @override
+  String get tutServiceSignHint =>
+      'Le client ne veut pas signer ? Choisissez-le et notez pourquoi. Cela compte aussi.';
+
+  @override
+  String get tutServiceCompleteTitle => 'L\'intervention est finie';
+
+  @override
+  String get tutServiceCompleteBody =>
+      'En haut, appuyez sur Terminer. Écrivez ce que vous avez fait, par exemple : convoyeur en place, marche bien. Appuyez ensuite encore sur Terminer.';
+
+  @override
+  String get tutServiceCompleteHint =>
+      'Une tâche est encore ouverte ? Vous pouvez terminer, mais TradoCraft le montre, alors notez pourquoi.';
+
+  @override
+  String get tutServiceReportTitle => 'Le rapport';
+
+  @override
+  String get tutServiceReportBody =>
+      'Sous Rapport d\'intervention, appuyez sur Voir le rapport. Vous obtenez un PDF avec les tâches, le temps, les pièces et la signature.';
+
+  @override
+  String get tutServiceReportHint =>
+      'Envoyer le rapport par e-mail l\'envoie au client. Ensuite, personne ne peut plus changer la signature.';
+
+  @override
+  String get tutServiceDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutServiceDoneBody =>
+      'Une intervention contient tout : qui y est allé, ce qui a été fait, combien de temps cela a pris et qui a signé. Du premier e-mail de Maya à un convoyeur qui tourne de nouveau : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

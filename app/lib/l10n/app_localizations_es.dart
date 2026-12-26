@@ -13552,11 +13552,109 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ponga la cinta en una caja y pulse Marcar como enviada.';
 
   @override
-  String get tutRepairsDoneTitle => 'El final de la historia';
+  String get tutRepairsDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutRepairsDoneBody =>
-      'Cada reparación tiene un solo lugar, desde la primera llamada hasta el camino de vuelta. En Garantía ve si el cliente tiene que pagar, cuando el producto tiene número de serie. Desde el primer correo de Maya hasta una cinta que funciona de nuevo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Cada reparación tiene un solo lugar, desde la primera llamada hasta el camino de vuelta. En Garantía ve si el cliente tiene que pagar, cuando el producto tiene número de serie. A continuación: Tom vuelve a colocar la cinta.';
+
+  @override
+  String get tutServiceTitle => 'Tom va a Brightwheel';
+
+  @override
+  String get tutServiceSummary =>
+      'Sombrero: servicio técnico. Planifique un trabajo en casa del cliente, hágalo y pida la firma del cliente.';
+
+  @override
+  String get tutServicePlanTitle => 'Planificar el trabajo';
+
+  @override
+  String get tutServicePlanBody =>
+      'La cinta reparada está de vuelta en Brightwheel. Alguien tiene que colocarla. Cambie a Servicio, abra Trabajos y pulse Nuevo trabajo. Escriba un título, elija Brightwheel como cliente y pulse Tom Technician. En Tareas, escriba dos líneas: Colocar la cinta, y Probarla. Después, pulse Guardar.';
+
+  @override
+  String get tutServicePlanHint =>
+      'Cada línea en Tareas es una tarea que se marca más tarde. También puede elegir un inicio y un final. Si no, pone Sin planificar, y puede planificarlo más tarde en el tablero de planificación.';
+
+  @override
+  String get tutServiceStartTitle => 'Tom ya está allí';
+
+  @override
+  String get tutServiceStartBody =>
+      'Ahora usted es Tom. Tom ha llegado a Brightwheel. Pulse Empezar trabajo.';
+
+  @override
+  String get tutServiceStartHint =>
+      'Tom solo ve sus propios trabajos. También funciona en un teléfono, incluso sin conexión: TradoCraft lo envía todo más tarde.';
+
+  @override
+  String get tutServiceTasksTitle => 'Hacer el trabajo';
+
+  @override
+  String get tutServiceTasksBody =>
+      'Coloque la cinta y pruébela. Marque las dos tareas en Tareas.';
+
+  @override
+  String get tutServiceTimeTitle => '¿Cuánto tiempo ha sido?';
+
+  @override
+  String get tutServiceTimeBody =>
+      'Pulse Registrar trabajo. TradoCraft rellena la última hora. Pulse Guardar.';
+
+  @override
+  String get tutServiceTimeHint =>
+      'Elija Desplazamiento para el tiempo en la furgoneta. La página suma el trabajo y el desplazamiento por usted.';
+
+  @override
+  String get tutServicePartTitle => '¿Qué ha usado?';
+
+  @override
+  String get tutServicePartBody =>
+      'En Piezas utilizadas, pulse Añadir pieza. Escriba pernos de suelo como descripción y 4 como cantidad, y pulse Guardar.';
+
+  @override
+  String get tutServicePartHint =>
+      'También puede elegir uno de sus productos. Esta lista es solo para el informe: no sale nada de sus existencias.';
+
+  @override
+  String get tutServiceSignTitle => 'El cliente firma';
+
+  @override
+  String get tutServiceSignBody =>
+      'En Firma del cliente, pulse Capturar firma. Escriba el nombre Maya Okafor, dibuje una firma con el ratón o con un dedo y pulse Guardar.';
+
+  @override
+  String get tutServiceSignHint =>
+      '¿El cliente no quiere firmar? Entonces elíjalo y anote por qué. Eso también cuenta.';
+
+  @override
+  String get tutServiceCompleteTitle => 'El trabajo está hecho';
+
+  @override
+  String get tutServiceCompleteBody =>
+      'Arriba, pulse Completar trabajo. Escriba lo que ha hecho, por ejemplo: cinta colocada, funciona bien. Después, pulse otra vez Completar trabajo.';
+
+  @override
+  String get tutServiceCompleteHint =>
+      '¿Queda una tarea abierta? Puede completar el trabajo, pero TradoCraft lo muestra, así que anote por qué.';
+
+  @override
+  String get tutServiceReportTitle => 'El informe';
+
+  @override
+  String get tutServiceReportBody =>
+      'En Informe de servicio, pulse Ver informe. Recibe un PDF con las tareas, el tiempo, las piezas y la firma.';
+
+  @override
+  String get tutServiceReportHint =>
+      'Enviar informe por correo lo envía al cliente. Después, nadie puede cambiar la firma.';
+
+  @override
+  String get tutServiceDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutServiceDoneBody =>
+      'Un trabajo lo contiene todo: quién fue, qué se hizo, cuánto duró y quién firmó. Desde el primer correo de Maya hasta una cinta que funciona de nuevo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';
