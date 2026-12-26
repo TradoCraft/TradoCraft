@@ -208,7 +208,7 @@ async fn the_result_goes_to_equity_and_the_reports_keep_it(db: PgPool) {
         ("3100", "-200"),
         ("1000", "700"),
     ] {
-        assert_eq!(b.balance(0, account).await, d(amount), "{account}");
+        assert_eq!(b.balance(0, account).await, d(amount));
     }
     // The next year starts with the balances and without the result.
     assert_eq!(b.balance(1, "1000").await, d("650"));
@@ -390,6 +390,65 @@ async fn closing_waits_for_a_posting(db: PgPool) {
         tx.commit().await.unwrap();
     };
     tokio::join!(closing, release);
+}
+
+/// The account and the journal are held: a change of their kind that commits while the year is
+/// being closed is seen.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_changed_account_or_journal_stops_the_closing(db: PgPool) {
+    let b = traded(db).await;
+    for (change, back) in [
+        (
+            "UPDATE accounting.accounts SET kind = 'expense' WHERE code = '3100'",
+            "UPDATE accounting.accounts SET kind = 'equity' WHERE code = '3100'",
+        ),
+        (
+            "UPDATE accounting.journals SET kind = 'general' WHERE code = 'CLS'",
+            "UPDATE accounting.journals SET kind = 'closing' WHERE code = 'CLS'",
+        ),
+    ] {
+        let mut tx = b.db.begin().await.unwrap();
+        sqlx::query(change).execute(&mut *tx).await.unwrap();
+        let closing = b.close(0, "200", 409);
+        let release = async {
+            common::wait_for_blocked(&b.db, 1).await;
+            tx.commit().await.unwrap();
+        };
+        tokio::join!(closing, release);
+        sqlx::query(back).execute(&b.db).await.unwrap();
+    }
+    b.close(0, "200", 200).await;
+}
+
+/// The closing entry is not bound to the 1000 lines of an entry made by hand.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_long_chart_closes_and_reopens(db: PgPool) {
+    let mut b = Books::new(db).await;
+    sqlx::query(
+        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
+         SELECT gen_random_uuid(), a.company_id, 'X' || n, 'Sales ' || n, 'income'
+           FROM accounting.accounts a, generate_series(1000, 2000) n WHERE a.code = '4000'",
+    )
+    .execute(&b.db)
+    .await
+    .unwrap();
+    let added: Vec<(String, uuid::Uuid)> =
+        sqlx::query_as("SELECT code, id FROM accounting.accounts WHERE code LIKE 'X%'")
+            .fetch_all(&b.db)
+            .await
+            .unwrap();
+    let codes: Vec<String> = added.iter().map(|a| a.0.clone()).collect();
+    let added = added.into_iter().map(|(code, id)| (code, id.to_string()));
+    b.accounts.extend(added);
+    for part in codes.chunks(600) {
+        let total = part.len().to_string();
+        let mut lines = vec![("1000", total.as_str())];
+        lines.extend(part.iter().map(|code| (code.as_str(), "-1")));
+        b.book(0, "02-01", &lines).await;
+    }
+    b.close(0, "1001", 200).await;
+    b.post(&b.uri(0, "reopen"), json!({}), 200).await;
+    b.sound().await;
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

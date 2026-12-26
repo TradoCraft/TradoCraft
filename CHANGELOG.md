@@ -18,7 +18,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ### Added
 - Accounting: **closing a fiscal year** (ADR 0149), for companies that keep their official ledger in TradoCraft. The result goes
-  to equity after a preview of what is booked and what is missing. A closed year can be reopened until you lock it. The new
+  to equity after a preview of what is booked and what is missing. A closed year can be reopened until you lock it or its last month. The new
   page **Accounting > Fiscal years** also adds years and closes months.
 - Finance: **landed costs** (ADR 0148). **Spread over receipts** on a line of an approved supplier invoice, such as
   freight or customs duties, makes it part of the value of the goods received, by value, quantity or weight. The average cost

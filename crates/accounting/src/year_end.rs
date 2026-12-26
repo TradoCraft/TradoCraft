@@ -291,6 +291,41 @@ fn entry_lines(p: &YearClosePreview, account: Uuid) -> Vec<LineInput> {
     out
 }
 
+/// Keeps the equity account as it is until the closing commits: the kind of an account without
+/// posted lines can still change.
+async fn hold_account(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    let kind: String = sqlx::query_scalar(
+        "SELECT kind FROM accounting.accounts WHERE company_id = $1 AND id = $2 FOR SHARE",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_one(conn)
+    .await?;
+    if kind != "equity" {
+        return Err(AppError::Conflict(
+            "the account for the result is no longer an equity account; look at it again".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The same for the journal, whose entries the reports leave out by its kind.
+async fn hold_journal(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    let kind: String = sqlx::query_scalar(
+        "SELECT kind FROM accounting.journals WHERE company_id = $1 AND id = $2 FOR SHARE",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_one(conn)
+    .await?;
+    if kind != "closing" {
+        return Err(AppError::Conflict(
+            "the closing journal is no longer one; look at it again".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Closes a year in the caller's transaction (audited).
 pub async fn close(
     conn: &mut PgConnection,
@@ -316,6 +351,9 @@ pub async fn close(
     let account = p
         .account_id
         .ok_or_else(|| AppError::Conflict("no account is mapped for retained_earnings".into()))?;
+    if !p.lines.is_empty() {
+        hold_account(&mut *conn, company_id, account).await?;
+    }
     let closings: i32 = sqlx::query_scalar(
         "UPDATE accounting.fiscal_years SET closings = closings + 1
           WHERE company_id = $1 AND id = $2 RETURNING closings",
@@ -328,6 +366,7 @@ pub async fn close(
         None
     } else {
         let journal_id = posting::journal_of_kind(&mut *conn, company_id, "closing").await?;
+        hold_journal(&mut *conn, company_id, journal_id).await?;
         let entry = NewEntry {
             journal_id,
             entry_date: year.end_date,

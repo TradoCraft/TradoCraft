@@ -11,7 +11,10 @@ import 'fake_http.dart';
 const _all = ['accounting.read', 'accounting.post', 'accounting.admin'];
 
 /// A year of two months: open, closed or locked.
-Map<String, Object?> _year(String status, {String month = ''}) => {
+Map<String, Object?> _year(
+  String status, {
+  Map<int, String> months = const {},
+}) => {
   'id': 'y1',
   'name': '2026',
   'start_date': '2026-01-01',
@@ -28,7 +31,7 @@ Map<String, Object?> _year(String status, {String month = ''}) => {
         'number': n,
         'start_date': '2026-0$n-01',
         'end_date': '2026-$end',
-        'status': n == 1 && month.isNotEmpty ? month : status,
+        'status': months[n] ?? status,
       },
   ],
 };
@@ -194,6 +197,8 @@ void main() {
     tester,
   ) async {
     var status = 'closed';
+    // Reopening the year leaves its months closed.
+    var months = {1: 'closed', 2: 'closed'};
     Object? change(String to) {
       status = to;
       return _year(to);
@@ -201,12 +206,15 @@ void main() {
 
     final http = await _page(
       tester,
-      year: () => _year(status, month: status == 'open' ? 'closed' : ''),
+      year: () => _year(status, months: months),
       more: {
         'POST /api/v1/accounting/fiscal-years/y1/reopen': (_) => change('open'),
         'POST /api/v1/accounting/fiscal-years/y1/lock': (_) => change('locked'),
-        'POST /api/v1/accounting/periods/p1/reopen': (_) =>
-            (_year('open')['periods']! as List).first,
+        for (final n in [1, 2])
+          'POST /api/v1/accounting/periods/p$n/reopen': (_) {
+            months = {...months, n: 'open'};
+            return (_year('open')['periods']! as List)[n - 1];
+          },
         'POST /api/v1/accounting/periods/p2/close': (_) =>
             (_year('closed')['periods']! as List).last,
       },
@@ -215,7 +223,9 @@ void main() {
     await _tap(tester, 'acc-year-reopen-y1');
     await _tap(tester, 'acc-year-ask-yes');
     expect(find.text('2026 · Open'), findsOneWidget);
+    expect(_key('acc-period-close-p2'), findsNothing);
     await _tap(tester, 'acc-period-reopen-p1');
+    await _tap(tester, 'acc-period-reopen-p2');
     await _tap(tester, 'acc-period-close-p2');
     expect(
       http.requests,
@@ -226,6 +236,7 @@ void main() {
     );
 
     status = 'closed';
+    months = {};
     await _tap(tester, 'acc-period-close-p2');
     await _tap(tester, 'acc-year-lock-y1');
     await _tap(tester, 'acc-year-ask-yes');

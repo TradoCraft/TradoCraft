@@ -35,6 +35,8 @@ To the account of the role `retained_earnings` under **Accounting > Posting**. I
 
 Press **Reopen the year**. The closing entry is reversed. Then reopen the month you need, make your correction and close the year again. If a later year is closed too, reopen that one first.
 
+This is not possible when the last month of the year is locked, also when it was locked before you closed the year. The app has no button to lock one month, but another program that uses the API can do it.
+
 ## What does "Lock for good" do?
 
 It locks the year and all its months. Nobody can reopen them, so do this only when your accountant says the year is final.

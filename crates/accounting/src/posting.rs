@@ -475,6 +475,15 @@ fn check_line(
     })
 }
 
+fn check_line_count(lines: &[LineInput]) -> AppResult<()> {
+    if lines.len() > 1000 {
+        return Err(AppError::Validation(
+            "an entry has at most 1000 lines".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Checks the lines against the company's accounts, analytic accounts and rates.
 async fn prepare_lines(
     conn: &mut PgConnection,
@@ -482,11 +491,6 @@ async fn prepare_lines(
     entry_date: NaiveDate,
     lines: &[LineInput],
 ) -> AppResult<Vec<PreparedLine>> {
-    if lines.len() > 1000 {
-        return Err(AppError::Validation(
-            "an entry has at most 1000 lines".into(),
-        ));
-    }
     let company_currency = exchange_rates::company_currency(&mut *conn, company_id).await?;
     let mut out = Vec::with_capacity(lines.len());
     for (i, l) in lines.iter().enumerate() {
@@ -648,6 +652,12 @@ async fn insert_entry(
     if reversed_of.is_none() {
         active_journal(&mut *conn, user.company_id, header.journal_id).await?;
     }
+    // A closing entry has a line per income and expense account, however many there are, and a
+    // reversal as many as its entry.
+    let closing = source.is_some_and(|s| s.kind == crate::year_end::YEAR_SOURCE);
+    if !closing && reversed_of.is_none() {
+        check_line_count(lines)?;
+    }
     let prepared = prepare_lines(&mut *conn, user.company_id, header.entry_date, lines).await?;
     let id = new_id();
     sqlx::query(
@@ -692,6 +702,7 @@ pub async fn update_draft(
     check_text("reference", header.reference, 200)?;
     check_text("memo", header.memo, 2000)?;
     active_journal(&mut *conn, user.company_id, header.journal_id).await?;
+    check_line_count(lines)?;
     let prepared = prepare_lines(&mut *conn, user.company_id, header.entry_date, lines).await?;
     sqlx::query(
         "UPDATE accounting.journal_entries
