@@ -15,7 +15,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting as accounting;
 use tradocraft_accounting::tags::tag_ids;
-use tradocraft_accounting::{LineInput, NewEntry, ProductRef, Source, TaxMapping};
+use tradocraft_accounting::{LineInput, NewEntry, ProductRef, Source, TaxMapping, VatDetail};
 use tradocraft_core::{
     exchange_rates, today, vat::vat_exempt_for_regime, AppError, AppResult, CurrentUser,
 };
@@ -145,6 +145,7 @@ pub(crate) async fn post_customer_document(
     let mut taxes: BTreeMap<Decimal, TaxMapping> = BTreeMap::new();
     let mut revenue: BTreeMap<(Uuid, Decimal), Decimal> = BTreeMap::new();
     let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    let mut nets: BTreeMap<(Decimal, &str), Decimal> = BTreeMap::new();
     for row in &rows {
         let rate = if exempt { Decimal::ZERO } else { row.vat_rate };
         if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(rate) {
@@ -164,6 +165,12 @@ pub(crate) async fn post_customer_document(
         });
         let account = accounting::account_for(&mut *conn, company_id, role, product).await?;
         *revenue.entry((account, rate)).or_default() += row.net_total;
+        let nature = if role == "sales_services" {
+            "services"
+        } else {
+            "goods"
+        };
+        *nets.entry((rate, nature)).or_default() += row.net_total;
         *vat.entry(rate).or_default() += row.vat_total;
     }
     let mut legs = Vec::new();
@@ -178,7 +185,7 @@ pub(crate) async fn post_customer_document(
             partner: false,
         });
     }
-    for (rate, amount) in vat {
+    for (&rate, &amount) in &vat {
         if amount.is_zero() {
             continue;
         }
@@ -314,6 +321,16 @@ pub(crate) async fn post_customer_document(
             }),
             lines,
         },
+    )
+    .await?;
+    accounting::record_vat(
+        &mut *conn,
+        company_id,
+        entry.id,
+        "sales",
+        doc.kind == "credit_note",
+        doc.customer_id,
+        &vat_details(&doc.vat_regime, &nets, &vat, |a| money(a * rate)),
     )
     .await?;
     // A credit note settles the invoice it credits, as far as that is still open (ADR 0135), and
@@ -596,7 +613,8 @@ async fn revaluation_parts(
         .collect())
 }
 
-/// Turns the parts into entry lines and posts them in the purchase journal.
+/// Turns the parts into entry lines and posts them in the purchase journal. None when nothing is
+/// left to post.
 #[allow(clippy::too_many_arguments)]
 async fn post_parts(
     conn: &mut PgConnection,
@@ -607,7 +625,7 @@ async fn post_parts(
     rate: Option<Decimal>,
     purpose: String,
     entry_date: NaiveDate,
-) -> AppResult<()> {
+) -> AppResult<Option<Uuid>> {
     let company_id = user.company_id;
     // The price difference account takes what is left: the share of a price difference that was
     // already issued, an exchange difference between receipt and invoice, and rounding.
@@ -643,10 +661,10 @@ async fn post_parts(
         })
         .collect();
     if lines.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "purchase").await?;
-    accounting::posting::post_document_entry(
+    let entry = accounting::posting::post_document_entry(
         &mut *conn,
         user,
         NewEntry {
@@ -663,7 +681,55 @@ async fn post_parts(
         },
     )
     .await?;
-    Ok(())
+    Ok(Some(entry.id))
+}
+
+/// The VAT figures of a document in the company currency, from its net amounts per rate and kind of
+/// supply and the VAT that was booked per rate.
+fn vat_details(
+    vat_regime: &str,
+    nets: &BTreeMap<(Decimal, &str), Decimal>,
+    vat: &BTreeMap<Decimal, Decimal>,
+    convert: impl Fn(Decimal) -> Decimal,
+) -> Vec<VatDetail> {
+    let mut out = Vec::new();
+    for (rate, amount) in vat {
+        let of_rate: Vec<(&str, Decimal)> = nets
+            .iter()
+            .filter(|((r, _), _)| r == rate)
+            .map(|((_, nature), net)| (*nature, *net))
+            .collect();
+        let shares: Vec<Decimal> = of_rate.iter().map(|x| x.1).collect();
+        let parts = accounting::vat_details::split(convert(*amount), &shares);
+        for ((nature, net), vat) in of_rate.into_iter().zip(parts) {
+            out.push(VatDetail {
+                vat_regime: vat_regime.to_string(),
+                vat_rate: *rate,
+                nature: nature.to_string(),
+                base: convert(net),
+                vat,
+            });
+        }
+    }
+    out
+}
+
+/// The VAT figures of a supplier invoice or credit note, with the VAT the company owes itself.
+fn purchase_vat(
+    inv: &crate::invoices::InvoiceSummary,
+    lines: &[crate::invoices::InvoiceLine],
+    convert: impl Fn(Decimal) -> Decimal,
+) -> Vec<VatDetail> {
+    let mut nets: BTreeMap<(Decimal, &str), Decimal> = BTreeMap::new();
+    let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    for l in lines {
+        *nets.entry((mapped_rate(l), l.nature.as_str())).or_default() += l.line_net;
+        *vat.entry(mapped_rate(l)).or_default() += l.line_vat;
+    }
+    for (rate, amount) in crate::invoices::reverse_charge(lines) {
+        *vat.entry(rate).or_default() += amount;
+    }
+    vat_details(&inv.vat_regime, &nets, &vat, convert)
 }
 
 /// The rate of the VAT mapping of a line: what the supplier charged, or what the company owes
@@ -940,8 +1006,8 @@ pub(crate) async fn post_supplier_invoice_approval(
         partner: true,
         analytics: vec![],
     });
-    post_parts(
-        conn,
+    let entry = post_parts(
+        &mut *conn,
         user,
         inv,
         parts,
@@ -950,7 +1016,21 @@ pub(crate) async fn post_supplier_invoice_approval(
         format!("approval {}", approvals + 1),
         inv.invoice_date,
     )
-    .await
+    .await?;
+    if let Some(entry) = entry {
+        let details = purchase_vat(inv, lines, convert);
+        accounting::record_vat(
+            conn,
+            company_id,
+            entry,
+            "purchase",
+            false,
+            inv.supplier_id,
+            &details,
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 /// The entry of the latest approval of a document and its purpose, if it is neither withdrawn nor
@@ -1201,7 +1281,7 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     );
     let rate = approval.lines.iter().find_map(|l| l.rate);
     let purpose = purpose.replacen("approval", "withdrawal", 1);
-    post_parts(
+    let entry = post_parts(
         conn,
         user,
         inv,
@@ -1212,6 +1292,9 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
         today(),
     )
     .await?;
+    if let Some(entry) = entry {
+        accounting::take_vat_back(&mut *conn, company_id, entry, approval_id).await?;
+    }
     // The withdrawal settles the approval's partner lines, which it mirrors.
     let withdrawal: Uuid = sqlx::query_scalar(
         "SELECT id FROM accounting.journal_entries
@@ -1398,7 +1481,7 @@ pub(crate) async fn post_supplier_credit_note(
         analytics: vec![],
     });
     let purpose = format!("approval {}", approvals + 1);
-    post_parts(
+    let entry = post_parts(
         conn,
         user,
         note,
@@ -1409,6 +1492,19 @@ pub(crate) async fn post_supplier_credit_note(
         note.invoice_date,
     )
     .await?;
+    if let Some(entry) = entry {
+        let details = purchase_vat(note, lines, convert);
+        accounting::record_vat(
+            &mut *conn,
+            company_id,
+            entry,
+            "purchase",
+            true,
+            note.supplier_id,
+            &details,
+        )
+        .await?;
+    }
     // The credit note settles the invoice it credits, as far as that is still open.
     let mut entries: Vec<Uuid> = sqlx::query_scalar(
         "SELECT id FROM accounting.journal_entries

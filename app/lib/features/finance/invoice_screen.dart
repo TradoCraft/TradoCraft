@@ -761,6 +761,7 @@ class _LinesTable extends StatelessWidget {
             label: Text(reverseCharge ? l.finReverseChargeRate : l.vatPercent),
             numeric: true,
           ),
+          DataColumn(label: Text(l.finNature)),
           DataColumn(label: Text(l.purchLineTotal), numeric: true),
           if (analytic) DataColumn(label: Text(l.accReportAnalytic)),
           DataColumn(label: Text(l.finMatchColumn)),
@@ -783,6 +784,7 @@ class _LinesTable extends StatelessWidget {
                     ),
                   ),
                 ),
+                DataCell(Text(purchaseNatureLabel(l, line.nature))),
                 DataCell(Text(money(line.lineNet, currency: cur))),
                 if (analytic)
                   DataCell(

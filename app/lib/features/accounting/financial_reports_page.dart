@@ -96,6 +96,38 @@ final _vatLinesProvider = FutureProvider.autoDispose
           ),
     );
 
+final _belgianVatProvider = FutureProvider.autoDispose
+    .family<BelgianVatReturn, ReportQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .belgianVatReturn(
+            fiscalYearId: q.year,
+            fromPeriod: q.from,
+            toPeriod: q.to,
+            language: q.language,
+          ),
+    );
+
+final _belgianVatLinesProvider = FutureProvider.autoDispose
+    .family<BelgianVatLines, ({ReportQuery report, String grid})>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .belgianVatReturnLines(
+            fiscalYearId: q.report.year,
+            fromPeriod: q.report.from,
+            toPeriod: q.report.to,
+            grid: q.grid,
+          ),
+    );
+
+/// The country of the company, which decides the statutory reports it has.
+final _countryProvider = FutureProvider.autoDispose<String>(
+  (ref) async =>
+      (await ref.watch(apiProvider).accounting.getSettings()).countryCode,
+);
+
 final _budgetsProvider = FutureProvider.autoDispose<List<Budget>>(
   (ref) => ref.watch(apiProvider).accounting.listBudgets(),
 );
@@ -430,6 +462,10 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
     return _wait(switch (_report) {
       'vat' =>
         ref.watch(_vatProvider(q)).whenData((v) => _VatTable(query: q, vat: v)),
+      'belgian_vat_return' =>
+        ref
+            .watch(_belgianVatProvider(q))
+            .whenData((r) => _BelgianVatTable(query: q, vatReturn: r)),
       'trial_balance' =>
         ref
             .watch(_trialBalanceProvider(q))
@@ -461,6 +497,8 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       ('cash_flow', l.accReportCashFlow),
       ('trial_balance', l.accReportTrialBalance),
       ('vat', l.accReportVat),
+      if (ref.watch(_countryProvider).value == 'BE')
+        ('belgian_vat_return', l.accReportBelgianVat),
       ('general_ledger', l.accReportGeneralLedger),
       ('journals', l.accJournals),
       ('fixed_assets', l.accReportFixedAssets),
@@ -973,6 +1011,128 @@ class _VatTable extends StatelessWidget {
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// The grids of the Belgian VAT return, with what to look at before it is filed.
+class _BelgianVatTable extends StatelessWidget {
+  const _BelgianVatTable({required this.query, required this.vatReturn});
+
+  final ReportQuery query;
+  final BelgianVatReturn vatReturn;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.accReportBelgianVatHint),
+        const SizedBox(height: 8),
+        for (final p in vatReturn.problems)
+          ListTile(
+            key: ValueKey('acc-belgian-vat-problem-${p.code}'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.warning_amber, color: scheme.error),
+            title: Text(p.message),
+          ),
+        if (vatReturn.grids.isEmpty)
+          Text(l.accReportBelgianVatEmpty)
+        else
+          _Table(
+            key: const ValueKey('acc-report-table'),
+            columns: [
+              DataColumn(label: Text(l.accReportGrid)),
+              DataColumn(label: Text(l.description)),
+              DataColumn(label: Text(l.amount), numeric: true),
+            ],
+            rows: [
+              for (final g in vatReturn.grids)
+                _row(context, g, result: g.grid == '71' || g.grid == '72'),
+            ],
+          ),
+      ],
+    );
+  }
+
+  DataRow _row(BuildContext context, BelgianVatGrid g, {required bool result}) {
+    final style = result ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    return DataRow(
+      key: ValueKey('acc-belgian-vat-${g.grid}'),
+      onSelectChanged: result
+          ? null
+          : (_) => showDialog<void>(
+              context: context,
+              builder: (_) => _BelgianVatLinesDialog(
+                title: '${g.grid} ${g.name}',
+                query: (report: query, grid: g.grid),
+              ),
+            ),
+      cells: [
+        DataCell(Text(g.grid, style: style)),
+        DataCell(Text(g.name, style: style)),
+        DataCell(Text(fmt.number(g.amount), style: style)),
+      ],
+    );
+  }
+}
+
+/// The entries behind one grid of the Belgian VAT return, each with its share.
+class _BelgianVatLinesDialog extends ConsumerWidget {
+  const _BelgianVatLinesDialog({required this.title, required this.query});
+
+  final String title;
+  final ({ReportQuery report, String grid}) query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 640,
+        child: ref
+            .watch(_belgianVatLinesProvider(query))
+            .when(
+              data: (r) => ListView(
+                shrinkWrap: true,
+                children: [
+                  if (r.truncated) Text(l.accReportTruncated(r.lines.length)),
+                  for (final x in r.lines)
+                    ListTile(
+                      key: ValueKey('acc-belgian-vat-entry-${x.entryId}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        [
+                          x.number,
+                          x.reference,
+                          x.memo,
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                      ),
+                      subtitle: Text(fmt.date(x.entryDate)),
+                      trailing: Text(fmt.number(x.amount)),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push('/accounting/entries/${x.entryId}');
+                      },
+                    ),
+                ],
+              ),
+              loading: () => const SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Text(errorMessage(e)),
+            ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.close),
+        ),
       ],
     );
   }

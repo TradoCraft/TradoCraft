@@ -71,6 +71,7 @@ Future<FakeHttp> _page(
     'lock_date': null,
     'automatic_posting': true,
     'automatic_depreciation': false,
+    'country_code': 'BE',
     'depreciation_problem': '',
   };
   final http = FakeHttp({

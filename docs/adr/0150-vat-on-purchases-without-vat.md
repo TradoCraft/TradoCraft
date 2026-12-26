@@ -36,5 +36,5 @@ VAT was missing in the ledger, so no VAT return could be made from it.
 
 * Partial deduction: all VAT is deducted.
 * VAT of another country on an invoice: it goes in the price, with a rate of 0.
-* Goods, services and investments, which the Belgian grids tell apart: with the VAT return.
+* Goods, services and investments, which the Belgian grids tell apart: added with the VAT return ([ADR 0151](0151-belgian-vat-return.md)).
 * The Rust web screens do not show the regime. An edit there keeps it, unless VAT is entered on a line.

@@ -16,6 +16,8 @@ enum FinancialReportName {
   cashFlow('cash_flow'),
   @JsonValue('vat')
   vat('vat'),
+  @JsonValue('belgian_vat_return')
+  belgianVatReturn('belgian_vat_return'),
   @JsonValue('general_ledger')
   generalLedger('general_ledger'),
   @JsonValue('journals')

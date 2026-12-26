@@ -17148,6 +17148,35 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wurde nichts mit einer Kennziffer gebucht. Tragen Sie die Kennziffern der Steuerzuordnungen in den Buchungseinstellungen ein; sie gelten für spätere Buchungen.';
 
   @override
+  String get accReportBelgianVat => 'MwSt.-Erklärung (Belgien)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'Die Beträge für die Felder der periodischen Erklärung, aus gebuchten Rechnungen und Gutschriften. Manuelle Buchungen zählen, wenn ihre Zeilen ein Feld haben. Wählen Sie einen Monat oder ein Quartal. Wählen Sie ein Feld für seine Buchungen.';
+
+  @override
+  String get accReportBelgianVatEmpty =>
+      'In diesen Perioden ist nichts zu erklären.';
+
+  @override
+  String get finNature => 'Art des Einkaufs';
+
+  @override
+  String get finNatureAutomatic => 'Nach dem Produkt';
+
+  @override
+  String get finNatureGoods => 'Waren und Rohstoffe';
+
+  @override
+  String get finNatureOtherGoods => 'Sonstige Güter';
+
+  @override
+  String get finNatureServices => 'Dienstleistungen';
+
+  @override
+  String get finNatureInvestment => 'Investitionsgüter';
+
+  @override
   String get accReportWithoutGrid => 'Auf Steuerkonten ohne Kennziffer';
 
   @override

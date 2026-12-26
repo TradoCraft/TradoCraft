@@ -656,6 +656,7 @@ void postingTests() {
           'lock_date': null,
           'automatic_posting': false,
           'automatic_depreciation': false,
+          'country_code': 'BE',
         },
       ],
     ),
@@ -723,6 +724,7 @@ void postingTests() {
         'lock_date': '2027-01-31',
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp(
@@ -735,6 +737,7 @@ void postingTests() {
             'lock_date': '2027-01-31',
             'automatic_posting': true,
             'automatic_depreciation': false,
+            'country_code': 'BE',
           });
           return settings.last;
         },
@@ -775,6 +778,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -814,6 +818,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -853,6 +858,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp(
@@ -886,6 +892,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final runs = <bool>[];
@@ -930,6 +937,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -978,6 +986,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': true,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -1048,6 +1057,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -1072,6 +1082,7 @@ void postingTests() {
         'lock_date': null,
         'automatic_posting': false,
         'automatic_depreciation': false,
+        'country_code': 'BE',
       },
     ];
     final http = FakeHttp({
@@ -2372,6 +2383,13 @@ void reportTests() {
   };
   Map<String, Object? Function(Object?)> routes() => {
     ..._routes(_all),
+    'GET /api/v1/accounting/settings': (_) => {
+      'mode': 'export',
+      'lock_date': null,
+      'automatic_posting': false,
+      'automatic_depreciation': false,
+      'country_code': 'BE',
+    },
     'GET /api/v1/accounting/fiscal-years': (_) => [year],
     'GET /api/v1/accounting/report-layouts': (_) => <Object>[],
     'GET /api/v1/accounting/analytic-dimensions': (_) => <Object>[],
@@ -2646,6 +2664,75 @@ void reportTests() {
     await tester.tap(find.text('SAL/2027/00001 · INV-1 · VAT 21%'));
     await tester.pumpAndSettle();
     expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('a Belgian company sees its VAT return and what to correct', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/reports/belgian-vat-return': (_) => {
+        'fiscal_year_id': 'y1',
+        'from_date': '2027-01-01',
+        'to_date': '2027-12-31',
+        'currency': 'EUR',
+        'grids': [
+          {'grid': '03', 'name': 'Sales at 21%', 'amount': '100.00'},
+          {'grid': '54', 'name': 'VAT on sales', 'amount': '21.00'},
+          {'grid': '71', 'name': 'VAT to pay', 'amount': '21.00'},
+        ],
+        'due': '21.00',
+        'deductible': '0',
+        'balance': '21.00',
+        'problems': [
+          {'code': 'period', 'message': 'Choose one month.'},
+        ],
+      },
+      'GET /api/v1/accounting/reports/belgian-vat-return/lines': (_) => {
+        'truncated': false,
+        'lines': [
+          {
+            'entry_id': 'e1',
+            'number': 'SAL/2027/00001',
+            'entry_date': '2027-01-15',
+            'reference': 'INV-1',
+            'memo': 'Alpha',
+            'amount': '100.00',
+          },
+        ],
+      },
+    });
+    await open(tester, http);
+    await tester.tap(
+      find.byKey(const ValueKey('acc-report-belgian_vat_return')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose one month.'), findsOneWidget);
+    expect(find.text('VAT to pay'), findsOneWidget);
+    await tester.tap(find.text('Sales at 21%'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAL/2027/00001 · INV-1 · Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('a company elsewhere has no Belgian VAT return', (tester) async {
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/settings': (_) => {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': false,
+        'automatic_depreciation': false,
+        'country_code': 'NL',
+      },
+    });
+    await open(tester, http);
+    expect(find.byKey(const ValueKey('acc-report-vat')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('acc-report-belgian_vat_return')),
+      findsNothing,
+    );
   });
 
   testWidgets('the general ledger is only a file', (tester) async {
@@ -2947,6 +3034,7 @@ void assetTests() {
           'lock_date': null,
           'automatic_posting': false,
           'automatic_depreciation': true,
+          'country_code': 'BE',
         };
       },
     });

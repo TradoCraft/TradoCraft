@@ -20,6 +20,7 @@ class InvoiceLine {
     required this.lineNet,
     required this.lineNumber,
     required this.lineVat,
+    required this.nature,
     required this.quantity,
     required this.reverseChargeRate,
     required this.unitPrice,
@@ -63,6 +64,10 @@ class InvoiceLine {
   /// VAT on the net amount, 2 decimals.
   @JsonKey(name: 'line_vat')
   final String lineVat;
+
+  /// What it is for the VAT return: goods (to sell or use in production) | other_goods |.
+  /// services | investment.
+  final String nature;
 
   /// Product, when known.
   @JsonKey(includeIfNull: false,name: 'product_id')

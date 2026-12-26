@@ -15402,6 +15402,33 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accReportNoGrids => _m('accReportNoGrids', const {}) ?? this.base.accReportNoGrids;
 
   @override
+  String get accReportBelgianVat => _m('accReportBelgianVat', const {}) ?? this.base.accReportBelgianVat;
+
+  @override
+  String get accReportBelgianVatHint => _m('accReportBelgianVatHint', const {}) ?? this.base.accReportBelgianVatHint;
+
+  @override
+  String get accReportBelgianVatEmpty => _m('accReportBelgianVatEmpty', const {}) ?? this.base.accReportBelgianVatEmpty;
+
+  @override
+  String get finNature => _m('finNature', const {}) ?? this.base.finNature;
+
+  @override
+  String get finNatureAutomatic => _m('finNatureAutomatic', const {}) ?? this.base.finNatureAutomatic;
+
+  @override
+  String get finNatureGoods => _m('finNatureGoods', const {}) ?? this.base.finNatureGoods;
+
+  @override
+  String get finNatureOtherGoods => _m('finNatureOtherGoods', const {}) ?? this.base.finNatureOtherGoods;
+
+  @override
+  String get finNatureServices => _m('finNatureServices', const {}) ?? this.base.finNatureServices;
+
+  @override
+  String get finNatureInvestment => _m('finNatureInvestment', const {}) ?? this.base.finNatureInvestment;
+
+  @override
   String get accReportWithoutGrid => _m('accReportWithoutGrid', const {}) ?? this.base.accReportWithoutGrid;
 
   @override
@@ -21202,6 +21229,15 @@ const runtimeMessageKeys = <String>[
   'accReportGrid',
   'accReportVatHint',
   'accReportNoGrids',
+  'accReportBelgianVat',
+  'accReportBelgianVatHint',
+  'accReportBelgianVatEmpty',
+  'finNature',
+  'finNatureAutomatic',
+  'finNatureGoods',
+  'finNatureOtherGoods',
+  'finNatureServices',
+  'finNatureInvestment',
   'accReportWithoutGrid',
   'accReportWithoutGridHint',
   'accReportTruncated',

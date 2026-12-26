@@ -17113,6 +17113,34 @@ class AppLocalizationsNl extends AppLocalizations {
       'Er is niets met een rooster geboekt. Vul de roosters van de btw-koppelingen in bij de boekingsinstellingen; ze gelden voor boekingen daarna.';
 
   @override
+  String get accReportBelgianVat => 'Btw-aangifte (België)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'De bedragen voor de roosters van de periodieke aangifte, uit geboekte facturen en creditnota’s. Handmatige boekingen tellen mee als hun regels een rooster hebben. Kies één maand of kwartaal. Selecteer een rooster voor de boekingen.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Niets aan te geven in deze periodes.';
+
+  @override
+  String get finNature => 'Soort aankoop';
+
+  @override
+  String get finNatureAutomatic => 'Volgt het product';
+
+  @override
+  String get finNatureGoods => 'Handelsgoederen en grondstoffen';
+
+  @override
+  String get finNatureOtherGoods => 'Andere goederen';
+
+  @override
+  String get finNatureServices => 'Diensten';
+
+  @override
+  String get finNatureInvestment => 'Bedrijfsmiddelen';
+
+  @override
   String get accReportWithoutGrid => 'Op btw-rekeningen zonder rooster';
 
   @override

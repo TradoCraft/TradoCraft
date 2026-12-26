@@ -48,6 +48,8 @@ pub enum FinancialReportName {
     BalanceSheet,
     CashFlow,
     Vat,
+    /// The figures of the periodic VAT return of a Belgian company.
+    BelgianVatReturn,
     /// Every account with its lines and running balance.
     GeneralLedger,
     /// Every entry per journal.
@@ -67,6 +69,7 @@ impl FinancialReportName {
             Self::BalanceSheet => "balance_sheet",
             Self::CashFlow => "cash_flow",
             Self::Vat => "vat",
+            Self::BelgianVatReturn => "belgian_vat_return",
             Self::GeneralLedger => "general_ledger",
             Self::Journals => "journals",
             Self::FixedAssets => "fixed_assets",
@@ -415,6 +418,45 @@ async fn vat(
         indent: 1,
         rows,
         notes,
+        scope: None,
+    })
+}
+
+async fn belgian_vat_return(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    p: &ReportExportParams,
+    l: &Labels,
+    language: &str,
+) -> AppResult<Table> {
+    let r = crate::belgian_vat::make(
+        &mut *conn,
+        company_id,
+        p.fiscal_year_id,
+        p.from_period,
+        p.to_period,
+        Some(language),
+    )
+    .await?;
+    let rows = r.grids.iter().map(|g| {
+        let style = if matches!(g.grid.as_str(), "71" | "72") {
+            Style::Total
+        } else {
+            Style::Plain
+        };
+        Row::new(
+            style,
+            0,
+            vec![text(&g.grid), text(&g.name), number(g.amount)],
+        )
+    });
+    Ok(Table {
+        title: l.get("titles.belgian_vat_return"),
+        subtitle: vec![range(r.from_date, r.to_date)],
+        rows: rows.collect(),
+        columns: l.columns(&[("grid", false), ("name", false), ("amount", true)]),
+        indent: 1,
+        notes: r.problems.into_iter().map(|p| p.message).collect(),
         scope: None,
     })
 }
@@ -911,6 +953,7 @@ pub async fn make_file(
             statement(&mut *conn, company_id, report.code(), p, &l).await?
         }
         R::Vat => vat(&mut *conn, company_id, p, &l).await?,
+        R::BelgianVatReturn => belgian_vat_return(&mut *conn, company_id, p, &l, &language).await?,
         R::GeneralLedger => general_ledger(&mut *conn, company_id, p, &l, limit).await?,
         R::Journals => journals(&mut *conn, company_id, p, &l, limit).await?,
         R::FixedAssets => fixed_assets(&mut *conn, company_id, p, &l, limit).await?,
@@ -922,8 +965,8 @@ pub async fn make_file(
     }
     let stem = report.code().replace('_', "-");
     if !pdf {
-        // The other notes repeat what the rows show; this one is only there.
-        if report == R::FixedAssets {
+        // The other notes repeat what the rows show; these are only there.
+        if matches!(report, R::FixedAssets | R::BelgianVatReturn) {
             for note in &table.notes {
                 let cells = vec![CellValue::Empty, text(note)];
                 table.rows.push(Row::new(Style::Plain, 0, cells));
