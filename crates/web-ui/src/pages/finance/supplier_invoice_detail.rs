@@ -246,6 +246,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                 quantity: qty,
                 unit_price: price,
                 vat_rate: vat,
+                reverse_charge_rate: None,
                 analytics: l.analytics.get_value(),
             });
         }
@@ -257,6 +258,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
             invoice_number: Some(num),
             invoice_date: Some(inv_date),
             due_date,
+            vat_regime: None,
             notes: Some(edit_notes.get_untracked().trim().to_string()),
             remittance_reference: None,
             lines: Some(lines_in),

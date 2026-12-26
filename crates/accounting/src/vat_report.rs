@@ -149,7 +149,8 @@ pub(crate) async fn make(
           WHERE l.company_id = $1 AND l.tax_tags = '{}' AND e.status = 'posted'
             AND e.entry_date BETWEEN $2 AND $3
             AND (a.subkind = 'vat' OR EXISTS (SELECT 1 FROM accounting.tax_mappings m
-                                               WHERE m.company_id = a.company_id AND m.account_id = a.id))
+                                               WHERE m.company_id = a.company_id
+                                                 AND a.id IN (m.account_id, m.due_account_id)))
           GROUP BY a.id, a.code, a.name ORDER BY a.code",
     )
     .bind(company_id)

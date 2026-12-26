@@ -60,6 +60,9 @@ pub struct InvoiceSummary {
     pub currency: String,
     /// `draft | matched | approved | disputed`
     pub status: String,
+    /// `domestic | domestic_reverse_charge | intra_eu | outside_eu`
+    #[serde(default)]
+    pub vat_regime: String,
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
@@ -112,6 +115,9 @@ pub struct InvoiceLine {
     pub quantity: Decimal,
     pub unit_price: Decimal,
     pub vat_rate: Decimal,
+    /// The rate at which the company owes the VAT itself.
+    #[serde(default)]
+    pub reverse_charge_rate: Decimal,
     pub line_net: Decimal,
     pub line_vat: Decimal,
     pub line_gross: Decimal,
@@ -211,9 +217,15 @@ pub struct InvoiceDetail {
     pub due_date: NaiveDate,
     pub currency: String,
     pub status: String,
+    /// `domestic | domestic_reverse_charge | intra_eu | outside_eu`
+    #[serde(default)]
+    pub vat_regime: String,
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// The VAT the company owes itself; not part of the totals.
+    #[serde(default)]
+    pub reverse_charge_vat: Decimal,
     /// The reference the supplier asks to be paid with.
     #[serde(default)]
     pub remittance_reference: String,
@@ -251,6 +263,9 @@ pub struct InvoiceLineInput {
     pub unit_price: Decimal,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vat_rate: Option<Decimal>,
+    /// The rate at which the company owes the VAT itself; left out keeps it or takes the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse_charge_rate: Option<Decimal>,
     /// Left out takes those of the purchase order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub analytics: Option<Vec<Uuid>>,
@@ -269,6 +284,9 @@ pub struct NewInvoiceInput {
     pub due_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
+    /// Left out: by the lines and the country of the supplier, or as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vat_regime: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -286,6 +304,9 @@ pub struct UpdateInvoiceInput {
     pub invoice_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_date: Option<NaiveDate>,
+    /// Left out: by the lines and the country of the supplier, or as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vat_regime: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

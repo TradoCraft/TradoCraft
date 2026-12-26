@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../core/theme/tokens.dart';
 import '../../framework/form/one2many_line_editor.dart';
 import '../../l10n/l10n.dart';
+import '../accounting/posting_page.dart' show purchaseRegimeLabel, vatRegimes;
 import '../../shared/analytic_fields.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
@@ -158,15 +159,19 @@ class InvLineDraft {
          percentagePoints: true,
        );
 
-  /// Starts from a stored [line].
-  factory InvLineDraft.fromLine(InvoiceLine line) => InvLineDraft(
+  /// Starts from a stored [line]. One of its two rates is 0: what the supplier charged, or what the
+  /// company owes itself.
+  factory InvLineDraft.fromLine(
+    InvoiceLine line, {
+    bool reverseCharge = false,
+  }) => InvLineDraft(
     poLineId: line.purchaseOrderLineId,
     productId: line.productId,
     analytics: chosenAnalytics(line.analytics),
     description: line.description,
     quantity: _trim(line.quantity),
     unitPrice: _trim(line.unitPrice),
-    vatRate: _trim(line.vatRate),
+    vatRate: _trim(reverseCharge ? line.reverseChargeRate : line.vatRate),
   );
 
   /// The purchase order line this invoice line is matched against, if any.
@@ -187,7 +192,7 @@ class InvLineDraft {
   /// Unit price field.
   final DecimalInputController price;
 
-  /// VAT rate field (percent).
+  /// VAT rate field (percent): what the supplier charged, or the rate of the reverse charge.
   final DecimalInputController vat;
 
   /// Releases the controllers.
@@ -204,11 +209,16 @@ String _trim(String v) =>
 
 int _scale(String v) => v.contains('.') ? v.split('.').last.length : 0;
 
-/// Validates [lines] like the backend does and returns the API lines or a message.
+/// Whether the supplier charges no VAT in this regime, so that the company may owe it itself.
+bool regimeWithoutVat(String? regime) => regime != null && regime != 'domestic';
+
+/// Validates [lines] like the backend does and returns the API lines or a message. With
+/// [reverseCharge] the rates are those of the VAT the company owes itself.
 (List<InvoiceLineInput>?, String?) buildInvoiceLines(
   AppLocalizations l,
-  List<InvLineDraft> lines,
-) {
+  List<InvLineDraft> lines, {
+  bool reverseCharge = false,
+}) {
   if (lines.isEmpty) return (null, l.purchNeedLine);
   final out = <InvoiceLineInput>[];
   for (final d in lines) {
@@ -241,7 +251,8 @@ int _scale(String v) => v.contains('.') ? v.split('.').last.length : 0;
         description: description.isEmpty ? null : description,
         quantity: q,
         unitPrice: p,
-        vatRate: v,
+        vatRate: reverseCharge ? null : v,
+        reverseChargeRate: reverseCharge ? v : null,
         analytics: d.analytics == null ? null : [...d.analytics!.values],
       ),
     );
@@ -256,7 +267,11 @@ class InvoiceLinesEditor extends ConsumerWidget {
     super.key,
     required this.lines,
     required this.onChanged,
+    this.reverseCharge = false,
   });
+
+  /// Whether the rates are those of the VAT the company owes itself.
+  final bool reverseCharge;
 
   /// The draft lines.
   final List<InvLineDraft> lines;
@@ -279,6 +294,7 @@ class InvoiceLinesEditor extends ConsumerWidget {
         onChanged();
       },
     );
+    final vatLabel = reverseCharge ? l.finReverseChargeRate : l.vatPercent;
     final scheme = Theme.of(context).colorScheme;
     InputDecoration cellDeco(String label) => InputDecoration(
       hintText: label,
@@ -332,13 +348,13 @@ class InvoiceLinesEditor extends ConsumerWidget {
           ),
         ),
         One2ManyColumn<InvLineDraft>(
-          label: l.vatPercent,
+          label: vatLabel,
           width: 90,
           numeric: true,
           cell: (context, i, d) => DecimalField(
             fieldKey: ValueKey('inv-line-vat-$i'),
             controller: d.vat,
-            decoration: cellDeco(l.vatPercent),
+            decoration: cellDeco(vatLabel),
             onChanged: (_) => onChanged(),
           ),
         ),
@@ -399,7 +415,7 @@ class InvoiceLinesEditor extends ConsumerWidget {
               fieldKey: ValueKey('inv-line-vat-$i'),
               controller: d.vat,
               decoration: InputDecoration(
-                labelText: l.vatPercent,
+                labelText: vatLabel,
                 filled: true,
                 fillColor: scheme.surfaceContainerLowest,
               ),
@@ -594,6 +610,50 @@ class _CreditNoteDialogState extends State<CreditNoteDialog> {
           child: Text(l.finCreateCreditNote),
         ),
       ],
+    );
+  }
+}
+
+/// Chooses how the supplier charges VAT. With [automatic] null is a choice: the server decides by
+/// the supplier's country.
+class VatRegimeField extends StatelessWidget {
+  /// Shows [value]; [onChanged] gets the regime picked.
+  const VatRegimeField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.automatic = false,
+  });
+
+  /// The regime, or null for automatic.
+  final String? value;
+
+  /// Called with the regime picked.
+  final ValueChanged<String?> onChanged;
+
+  /// Whether the choice can be left to the server.
+  final bool automatic;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return DropdownButtonFormField<String?>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: l.vatRegime,
+        helperText: regimeWithoutVat(value)
+            ? l.finReverseChargeHint
+            : l.finVatChargedHint,
+        helperMaxLines: 3,
+      ),
+      items: [
+        if (automatic)
+          DropdownMenuItem(value: null, child: Text(l.finVatRegimeAuto)),
+        for (final r in vatRegimes)
+          DropdownMenuItem(value: r, child: Text(purchaseRegimeLabel(l, r))),
+      ],
+      onChanged: onChanged,
     );
   }
 }

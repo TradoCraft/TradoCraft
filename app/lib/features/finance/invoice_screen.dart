@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/api.dart';
 import '../../app/workspace.dart' show TabScope;
 import '../../l10n/l10n.dart';
+import '../accounting/posting_page.dart' show purchaseRegimeLabel;
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
@@ -42,6 +43,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   List<InvLineDraft>? _lines;
   DateTime? _invoiceDate;
   DateTime? _dueDate;
+  String _regime = 'domestic';
   final _number = TextEditingController();
   final _notes = TextEditingController();
   final _remittance = TextEditingController();
@@ -97,7 +99,14 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
       d.dispose();
     }
     setState(() {
-      _lines = [for (final l in inv.lines) InvLineDraft.fromLine(l)];
+      _lines = [
+        for (final l in inv.lines)
+          InvLineDraft.fromLine(
+            l,
+            reverseCharge: regimeWithoutVat(inv.vatRegime),
+          ),
+      ];
+      _regime = inv.vatRegime;
       _invoiceDate = inv.invoiceDate;
       _dueDate = inv.dueDate;
       _number.text = inv.invoiceNumber;
@@ -127,7 +136,11 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
       setState(() => _error = l.finNumberRequired);
       return;
     }
-    final (lines, problem) = buildInvoiceLines(l, _lines!);
+    final (lines, problem) = buildInvoiceLines(
+      l,
+      _lines!,
+      reverseCharge: regimeWithoutVat(_regime),
+    );
     if (lines == null) {
       setState(() => _error = problem);
       return;
@@ -145,6 +158,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
           dueDate: _dueDate,
           notes: _notes.text.trim(),
           remittanceReference: _remittance.text.trim(),
+          vatRegime: _regime,
           lines: lines,
         ),
       );
@@ -494,6 +508,13 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
             InfoItem(l.currency, s.currency),
             InfoItem(l.finNetTotal, money(s.netTotal, currency: s.currency)),
             InfoItem(l.vat, money(s.vatTotal, currency: s.currency)),
+            if (!editing && regimeWithoutVat(s.vatRegime)) ...[
+              InfoItem(l.vatRegime, purchaseRegimeLabel(l, s.vatRegime)),
+              InfoItem(
+                l.finReverseChargeVat,
+                money(s.reverseChargeVat, currency: s.currency),
+              ),
+            ],
             InfoItem(
               l.finGrossTotal,
               money(s.grossTotal, currency: s.currency),
@@ -566,6 +587,17 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          if (s.kind == 'invoice') ...[
+            VatRegimeField(
+              key: const ValueKey('inv-edit-vat-regime'),
+              value: _regime,
+              onChanged: (v) {
+                setState(() => _regime = v!);
+                _dirty();
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             key: const ValueKey('inv-edit-remittance'),
             controller: _remittance,
@@ -589,7 +621,11 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
         Text(l.purchLines, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         if (editing) ...[
-          InvoiceLinesEditor(lines: _lines!, onChanged: _dirty),
+          InvoiceLinesEditor(
+            lines: _lines!,
+            onChanged: _dirty,
+            reverseCharge: regimeWithoutVat(_regime),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -709,6 +745,7 @@ class _LinesTable extends StatelessWidget {
       for (final m in invoice.matchReport.lines) m.invoiceLineId: m,
     };
     final cur = invoice.currency;
+    final reverseCharge = regimeWithoutVat(invoice.vatRegime);
     final analytic = invoice.lines.any((x) => x.analytics.isNotEmpty);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -720,7 +757,10 @@ class _LinesTable extends StatelessWidget {
           DataColumn(label: Text(l.description)),
           DataColumn(label: Text(l.quantity), numeric: true),
           DataColumn(label: Text(l.unitPrice), numeric: true),
-          DataColumn(label: Text(l.vatPercent), numeric: true),
+          DataColumn(
+            label: Text(reverseCharge ? l.finReverseChargeRate : l.vatPercent),
+            numeric: true,
+          ),
           DataColumn(label: Text(l.purchLineTotal), numeric: true),
           if (analytic) DataColumn(label: Text(l.accReportAnalytic)),
           DataColumn(label: Text(l.finMatchColumn)),
@@ -736,7 +776,13 @@ class _LinesTable extends StatelessWidget {
                 DataCell(Text(line.description)),
                 DataCell(Text(number(line.quantity))),
                 DataCell(Text(money(line.unitPrice, currency: cur))),
-                DataCell(Text(number(line.vatRate))),
+                DataCell(
+                  Text(
+                    number(
+                      reverseCharge ? line.reverseChargeRate : line.vatRate,
+                    ),
+                  ),
+                ),
                 DataCell(Text(money(line.lineNet, currency: cur))),
                 if (analytic)
                   DataCell(

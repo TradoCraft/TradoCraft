@@ -615,7 +615,21 @@ Map<String, Object? Function(Object?)> _postingRoutes(
       'tax_code': 'S21',
       'base_tags': ['03'],
       'tax_tags': ['54'],
+      'due_tags': <String>[],
       'version': 3,
+    },
+    {
+      'id': 't2',
+      'direction': 'purchase',
+      'vat_regime': 'intra_eu',
+      'vat_rate': '21',
+      'account_id': 'a1',
+      'due_account_id': 'a2',
+      'tax_code': '',
+      'base_tags': <String>[],
+      'tax_tags': ['59'],
+      'due_tags': <String>[],
+      'version': 1,
     },
   ],
   'GET /api/v1/product-families': (_) => [
@@ -734,7 +748,7 @@ void postingTests() {
     // A role without a company account says so.
     expect(find.text('No account'), findsOneWidget);
     expect(find.text('Product family: Frames'), findsOneWidget);
-    expect(find.textContaining('· 21%'), findsOneWidget);
+    expect(find.textContaining('· 21%'), findsNWidgets(2));
     expect(find.textContaining('S21'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('acc-automatic-posting')));
@@ -789,6 +803,45 @@ void postingTests() {
     expect(sent['role'], 'stock');
     expect(sent['version'], 1);
     expect(sent.containsKey('product_id'), isFalse);
+  });
+
+  testWidgets('a reverse charge has an account and tags for the VAT due', (
+    tester,
+  ) async {
+    final settings = [
+      {
+        'mode': 'export',
+        'lock_date': null,
+        'automatic_posting': true,
+        'automatic_depreciation': false,
+      },
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'PUT /api/v1/accounting/tax-mappings/t2': (body) => {
+        ...body! as Map<String, Object?>,
+        'id': 't2',
+        'version': 2,
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    final row = find.textContaining('Another EU country, no VAT charged');
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-tax-due-account')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-tax-due-tags')),
+      '55, 86',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-tax-save')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['PUT /api/v1/accounting/tax-mappings/t2']! as Map;
+    expect(sent['due_account_id'], 'a2');
+    expect(sent['due_tags'], ['55', '86']);
+    expect(sent['tax_tags'], ['59']);
   });
 
   testWidgets('without accounting.admin the posting settings are read only', (

@@ -17944,4 +17944,43 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'Er is nog geen volgend boekjaar. Voeg het toe, anders kan er na dit jaar niets geboekt worden.';
+
+  @override
+  String get purchRegimeDomestic => 'Btw op de factuur, of geen verschuldigd';
+
+  @override
+  String get purchRegimeReverseCharge => 'Btw verlegd in ons eigen land';
+
+  @override
+  String get purchRegimeIntraEu => 'Ander EU-land, geen btw aangerekend';
+
+  @override
+  String get purchRegimeOutsideEu => 'Buiten de EU, geen btw aangerekend';
+
+  @override
+  String get finVatRegimeAuto =>
+      'Automatisch, volgens het land van de leverancier';
+
+  @override
+  String get finVatChargedHint =>
+      'Laat de btw % leeg als de leverancier geen btw aanrekent.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Deze btw ben je zelf verschuldigd. Ze wordt geboekt als verschuldigd en als aftrekbaar, en komt niet bij wat je de leverancier betaalt.';
+
+  @override
+  String get finReverseChargeRate => 'Zelf verschuldigd %';
+
+  @override
+  String get finReverseChargeVat => 'Zelf verschuldigde btw';
+
+  @override
+  String get accVatDueAccount => 'Rekening van de verschuldigde btw';
+
+  @override
+  String get accVatDeductible => 'Rekening van de aftrekbare btw';
+
+  @override
+  String get accDueTags => 'Tags van de verschuldigde btw';
 }

@@ -8866,5 +8866,17 @@
   "accYearIssueJournal": "There is no active journal of the kind Closing. Add one under Journals.",
   "accYearIssueDepreciation": "Fixed assets still have depreciation to post for this year.",
   "accYearIssuePostingOff": "Automatic posting is off: invoices and stock moves may be missing.",
-  "accYearIssueNextYear": "There is no next fiscal year yet. Add it, or nothing can be posted after this year."
+  "accYearIssueNextYear": "There is no next fiscal year yet. Add it, or nothing can be posted after this year.",
+  "purchRegimeDomestic": "VAT on the invoice, or none due",
+  "purchRegimeReverseCharge": "Reverse charge in our own country",
+  "purchRegimeIntraEu": "Another EU country, no VAT charged",
+  "purchRegimeOutsideEu": "Outside the EU, no VAT charged",
+  "finVatRegimeAuto": "Automatic, by the country of the supplier",
+  "finVatChargedHint": "Leave the VAT % empty if the supplier charged none.",
+  "finReverseChargeHint": "You owe this VAT yourself. It is booked as due and as deductible, and is not added to what you pay the supplier.",
+  "finReverseChargeRate": "VAT you owe %",
+  "finReverseChargeVat": "VAT you owe yourself",
+  "accVatDueAccount": "Account of the VAT due",
+  "accVatDeductible": "Account of the deductible VAT",
+  "accDueTags": "Tags of the VAT due"
 }

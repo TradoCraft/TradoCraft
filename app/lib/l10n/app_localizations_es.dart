@@ -17951,4 +17951,43 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'Todavía no existe el ejercicio siguiente. Añádalo, o no se podrá registrar nada después de este.';
+
+  @override
+  String get purchRegimeDomestic => 'IVA en la factura, o ninguno exigible';
+
+  @override
+  String get purchRegimeReverseCharge =>
+      'Inversión del sujeto pasivo en nuestro país';
+
+  @override
+  String get purchRegimeIntraEu => 'Otro país de la UE, sin IVA cobrado';
+
+  @override
+  String get purchRegimeOutsideEu => 'Fuera de la UE, sin IVA cobrado';
+
+  @override
+  String get finVatRegimeAuto => 'Automático, según el país del proveedor';
+
+  @override
+  String get finVatChargedHint =>
+      'Deje vacío el IVA % si el proveedor no lo ha cobrado.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Este IVA lo debe usted. Se registra como devengado y como deducible, y no se suma a lo que paga al proveedor.';
+
+  @override
+  String get finReverseChargeRate => 'IVA que debe %';
+
+  @override
+  String get finReverseChargeVat => 'IVA que debe usted';
+
+  @override
+  String get accVatDueAccount => 'Cuenta del IVA devengado';
+
+  @override
+  String get accVatDeductible => 'Cuenta del IVA deducible';
+
+  @override
+  String get accDueTags => 'Etiquetas del IVA devengado';
 }

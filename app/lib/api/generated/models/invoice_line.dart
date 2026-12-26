@@ -21,6 +21,7 @@ class InvoiceLine {
     required this.lineNumber,
     required this.lineVat,
     required this.quantity,
+    required this.reverseChargeRate,
     required this.unitPrice,
     required this.vatRate,
     this.creditedLineId,
@@ -73,6 +74,11 @@ class InvoiceLine {
 
   /// Invoiced quantity.
   final String quantity;
+
+  /// The rate at which the company itself owes the VAT (reverse charge), in percent; 0 when the.
+  /// supplier charged it or none is due. It is not part of the line amounts.
+  @JsonKey(name: 'reverse_charge_rate')
+  final String reverseChargeRate;
 
   /// Unit price excluding VAT.
   @JsonKey(name: 'unit_price')

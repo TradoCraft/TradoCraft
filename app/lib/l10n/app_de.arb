@@ -5749,5 +5749,17 @@
   "accYearIssueJournal": "Es gibt kein aktives Journal der Art Abschluss. Legen Sie eines unter Journale an.",
   "accYearIssueDepreciation": "Für Anlagen sind in diesem Jahr noch Abschreibungen zu buchen.",
   "accYearIssuePostingOff": "Automatisches Buchen ist aus: Rechnungen und Lagerbewegungen können fehlen.",
-  "accYearIssueNextYear": "Das nächste Geschäftsjahr fehlt noch. Legen Sie es an, sonst kann danach nichts gebucht werden."
+  "accYearIssueNextYear": "Das nächste Geschäftsjahr fehlt noch. Legen Sie es an, sonst kann danach nichts gebucht werden.",
+  "purchRegimeDomestic": "MwSt. auf der Rechnung, oder keine fällig",
+  "purchRegimeReverseCharge": "Reverse Charge im eigenen Land",
+  "purchRegimeIntraEu": "Anderes EU-Land, keine MwSt. berechnet",
+  "purchRegimeOutsideEu": "Außerhalb der EU, keine MwSt. berechnet",
+  "finVatRegimeAuto": "Automatisch, nach dem Land des Lieferanten",
+  "finVatChargedHint": "Lassen Sie die MwSt. % leer, wenn der Lieferant keine berechnet hat.",
+  "finReverseChargeHint": "Diese MwSt. schulden Sie selbst. Sie wird als fällig und als abziehbar gebucht und kommt nicht zu dem hinzu, was Sie dem Lieferanten zahlen.",
+  "finReverseChargeRate": "Selbst geschuldet %",
+  "finReverseChargeVat": "Selbst geschuldete MwSt.",
+  "accVatDueAccount": "Konto der fälligen MwSt.",
+  "accVatDeductible": "Konto der abziehbaren MwSt.",
+  "accDueTags": "Tags der fälligen MwSt."
 }

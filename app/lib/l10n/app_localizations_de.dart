@@ -17980,4 +17980,42 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'Das nächste Geschäftsjahr fehlt noch. Legen Sie es an, sonst kann danach nichts gebucht werden.';
+
+  @override
+  String get purchRegimeDomestic => 'MwSt. auf der Rechnung, oder keine fällig';
+
+  @override
+  String get purchRegimeReverseCharge => 'Reverse Charge im eigenen Land';
+
+  @override
+  String get purchRegimeIntraEu => 'Anderes EU-Land, keine MwSt. berechnet';
+
+  @override
+  String get purchRegimeOutsideEu => 'Außerhalb der EU, keine MwSt. berechnet';
+
+  @override
+  String get finVatRegimeAuto => 'Automatisch, nach dem Land des Lieferanten';
+
+  @override
+  String get finVatChargedHint =>
+      'Lassen Sie die MwSt. % leer, wenn der Lieferant keine berechnet hat.';
+
+  @override
+  String get finReverseChargeHint =>
+      'Diese MwSt. schulden Sie selbst. Sie wird als fällig und als abziehbar gebucht und kommt nicht zu dem hinzu, was Sie dem Lieferanten zahlen.';
+
+  @override
+  String get finReverseChargeRate => 'Selbst geschuldet %';
+
+  @override
+  String get finReverseChargeVat => 'Selbst geschuldete MwSt.';
+
+  @override
+  String get accVatDueAccount => 'Konto der fälligen MwSt.';
+
+  @override
+  String get accVatDeductible => 'Konto der abziehbaren MwSt.';
+
+  @override
+  String get accDueTags => 'Tags der fälligen MwSt.';
 }

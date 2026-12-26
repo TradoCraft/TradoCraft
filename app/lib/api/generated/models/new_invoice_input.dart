@@ -21,6 +21,7 @@ class NewInvoiceInput {
     this.purchaseOrderId,
     this.remittanceReference,
     this.supplierId,
+    this.vatRegime,
   });
   
   factory NewInvoiceInput.fromJson(Map<String, Object?> json) => _$NewInvoiceInputFromJson(json);
@@ -62,6 +63,11 @@ class NewInvoiceInput {
   /// Supplier; may be left out when a purchase order is given.
   @JsonKey(includeIfNull: false,name: 'supplier_id')
   final String? supplierId;
+
+  /// domestic | domestic_reverse_charge | intra_eu | outside_eu. Default: domestic when a line.
+  /// has VAT, else by the country of the supplier.
+  @JsonKey(includeIfNull: false,name: 'vat_regime')
+  final String? vatRegime;
 
   Map<String, Object?> toJson() => _$NewInvoiceInputToJson(this);
 }

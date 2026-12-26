@@ -5749,5 +5749,17 @@
   "accYearIssueJournal": "Er is geen actief dagboek van de soort Afsluiting. Voeg er een toe bij Dagboeken.",
   "accYearIssueDepreciation": "Voor vaste activa moet dit jaar nog afschrijving geboekt worden.",
   "accYearIssuePostingOff": "Automatisch boeken staat uit: er kunnen facturen en voorraadbewegingen ontbreken.",
-  "accYearIssueNextYear": "Er is nog geen volgend boekjaar. Voeg het toe, anders kan er na dit jaar niets geboekt worden."
+  "accYearIssueNextYear": "Er is nog geen volgend boekjaar. Voeg het toe, anders kan er na dit jaar niets geboekt worden.",
+  "purchRegimeDomestic": "Btw op de factuur, of geen verschuldigd",
+  "purchRegimeReverseCharge": "Btw verlegd in ons eigen land",
+  "purchRegimeIntraEu": "Ander EU-land, geen btw aangerekend",
+  "purchRegimeOutsideEu": "Buiten de EU, geen btw aangerekend",
+  "finVatRegimeAuto": "Automatisch, volgens het land van de leverancier",
+  "finVatChargedHint": "Laat de btw % leeg als de leverancier geen btw aanrekent.",
+  "finReverseChargeHint": "Deze btw ben je zelf verschuldigd. Ze wordt geboekt als verschuldigd en als aftrekbaar, en komt niet bij wat je de leverancier betaalt.",
+  "finReverseChargeRate": "Zelf verschuldigd %",
+  "finReverseChargeVat": "Zelf verschuldigde btw",
+  "accVatDueAccount": "Rekening van de verschuldigde btw",
+  "accVatDeductible": "Rekening van de aftrekbare btw",
+  "accDueTags": "Tags van de verschuldigde btw"
 }

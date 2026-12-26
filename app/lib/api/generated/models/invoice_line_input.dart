@@ -16,6 +16,7 @@ class InvoiceLineInput {
     this.description,
     this.productId,
     this.purchaseOrderLineId,
+    this.reverseChargeRate,
     this.vatRate,
   });
   
@@ -40,6 +41,12 @@ class InvoiceLineInput {
 
   /// Invoiced quantity (greater than zero, at most 4 decimals).
   final String quantity;
+
+  /// The rate of the reverse charge, for a regime without VAT. Default: that of the order line,.
+  /// else the company's standard rate; 0 for goods from outside the EU, whose VAT customs.
+  /// charges.
+  @JsonKey(includeIfNull: false,name: 'reverse_charge_rate')
+  final String? reverseChargeRate;
 
   /// Unit price excluding VAT (at most 4 decimals).
   @JsonKey(name: 'unit_price')

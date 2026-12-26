@@ -17852,4 +17852,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accYearIssueNextYear =>
       'There is no next fiscal year yet. Add it, or nothing can be posted after this year.';
+
+  @override
+  String get purchRegimeDomestic => 'VAT on the invoice, or none due';
+
+  @override
+  String get purchRegimeReverseCharge => 'Reverse charge in our own country';
+
+  @override
+  String get purchRegimeIntraEu => 'Another EU country, no VAT charged';
+
+  @override
+  String get purchRegimeOutsideEu => 'Outside the EU, no VAT charged';
+
+  @override
+  String get finVatRegimeAuto => 'Automatic, by the country of the supplier';
+
+  @override
+  String get finVatChargedHint =>
+      'Leave the VAT % empty if the supplier charged none.';
+
+  @override
+  String get finReverseChargeHint =>
+      'You owe this VAT yourself. It is booked as due and as deductible, and is not added to what you pay the supplier.';
+
+  @override
+  String get finReverseChargeRate => 'VAT you owe %';
+
+  @override
+  String get finReverseChargeVat => 'VAT you owe yourself';
+
+  @override
+  String get accVatDueAccount => 'Account of the VAT due';
+
+  @override
+  String get accVatDeductible => 'Account of the deductible VAT';
+
+  @override
+  String get accDueTags => 'Tags of the VAT due';
 }

@@ -16146,6 +16146,42 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accYearIssueNextYear => _m('accYearIssueNextYear', const {}) ?? this.base.accYearIssueNextYear;
+
+  @override
+  String get purchRegimeDomestic => _m('purchRegimeDomestic', const {}) ?? this.base.purchRegimeDomestic;
+
+  @override
+  String get purchRegimeReverseCharge => _m('purchRegimeReverseCharge', const {}) ?? this.base.purchRegimeReverseCharge;
+
+  @override
+  String get purchRegimeIntraEu => _m('purchRegimeIntraEu', const {}) ?? this.base.purchRegimeIntraEu;
+
+  @override
+  String get purchRegimeOutsideEu => _m('purchRegimeOutsideEu', const {}) ?? this.base.purchRegimeOutsideEu;
+
+  @override
+  String get finVatRegimeAuto => _m('finVatRegimeAuto', const {}) ?? this.base.finVatRegimeAuto;
+
+  @override
+  String get finVatChargedHint => _m('finVatChargedHint', const {}) ?? this.base.finVatChargedHint;
+
+  @override
+  String get finReverseChargeHint => _m('finReverseChargeHint', const {}) ?? this.base.finReverseChargeHint;
+
+  @override
+  String get finReverseChargeRate => _m('finReverseChargeRate', const {}) ?? this.base.finReverseChargeRate;
+
+  @override
+  String get finReverseChargeVat => _m('finReverseChargeVat', const {}) ?? this.base.finReverseChargeVat;
+
+  @override
+  String get accVatDueAccount => _m('accVatDueAccount', const {}) ?? this.base.accVatDueAccount;
+
+  @override
+  String get accVatDeductible => _m('accVatDeductible', const {}) ?? this.base.accVatDeductible;
+
+  @override
+  String get accDueTags => _m('accDueTags', const {}) ?? this.base.accDueTags;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -21311,4 +21347,16 @@ const runtimeMessageKeys = <String>[
   'accYearIssueDepreciation',
   'accYearIssuePostingOff',
   'accYearIssueNextYear',
+  'purchRegimeDomestic',
+  'purchRegimeReverseCharge',
+  'purchRegimeIntraEu',
+  'purchRegimeOutsideEu',
+  'finVatRegimeAuto',
+  'finVatChargedHint',
+  'finReverseChargeHint',
+  'finReverseChargeRate',
+  'finReverseChargeVat',
+  'accVatDueAccount',
+  'accVatDeductible',
+  'accDueTags',
 ];

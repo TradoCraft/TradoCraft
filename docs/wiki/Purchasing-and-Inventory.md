@@ -110,6 +110,23 @@ To book a line on a cost centre or project, open the draft with **Edit** and pre
 
 An invoice has one currency, and it must be the currency of its purchase order. A duplicate invoice number from the same supplier is refused.
 
+### The supplier charged no VAT. What do I enter?
+
+Choose the **VAT regime** on the invoice. **Automatic** looks at the country of the supplier: another EU country, or outside the EU.
+
+| VAT regime | When |
+|---|---|
+| VAT on the invoice, or none due | The supplier charged VAT, or the purchase has none (exempt) |
+| Reverse charge in our own country | A supplier in your country leaves the VAT to you, as in construction |
+| Another EU country, no VAT charged | Goods or services from a supplier in another EU country |
+| Outside the EU, no VAT charged | Services, or goods from outside the EU |
+
+In the last three you owe the VAT yourself. Each line has **VAT you owe %** instead of **VAT %**. Leave it empty for the standard rate of your country. For goods from outside the EU it becomes 0, because customs charges that VAT. The invoice shows **VAT you owe yourself**; what you pay the supplier does not change.
+
+On approval the ledger gets this VAT twice, as VAT due and as deductible VAT. TradoCraft deducts all of it. Ask your accountant if you may deduct only a part.
+
+If a foreign supplier charged the VAT of its own country, you cannot deduct it here. Include it in the unit price, enter 0 as the VAT % and choose **VAT on the invoice, or none due**.
+
 ### How does the check (three-way match) work?
 
 Click **Check match**. TradoCraft compares every invoice line with what you ordered and what you received. For each line it shows **Ordered**, **Received**, **Invoiced**, **Order price**, **Invoice price** and **Variance**, and a result:

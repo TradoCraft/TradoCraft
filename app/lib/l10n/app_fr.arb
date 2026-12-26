@@ -5749,5 +5749,17 @@
   "accYearIssueJournal": "Il n’y a pas de journal actif de type Clôture. Ajoutez-en un sous Journaux.",
   "accYearIssueDepreciation": "Des amortissements de cet exercice restent à comptabiliser.",
   "accYearIssuePostingOff": "La comptabilisation automatique est désactivée : des factures et des mouvements de stock peuvent manquer.",
-  "accYearIssueNextYear": "L’exercice suivant n’existe pas encore. Ajoutez-le, sinon rien ne peut être comptabilisé après cet exercice."
+  "accYearIssueNextYear": "L’exercice suivant n’existe pas encore. Ajoutez-le, sinon rien ne peut être comptabilisé après cet exercice.",
+  "purchRegimeDomestic": "TVA sur la facture, ou aucune due",
+  "purchRegimeReverseCharge": "Autoliquidation dans notre pays",
+  "purchRegimeIntraEu": "Autre pays de l’UE, sans TVA facturée",
+  "purchRegimeOutsideEu": "Hors UE, sans TVA facturée",
+  "finVatRegimeAuto": "Automatique, selon le pays du fournisseur",
+  "finVatChargedHint": "Laissez la TVA % vide si le fournisseur n’en a pas facturé.",
+  "finReverseChargeHint": "Vous devez cette TVA vous-même. Elle est comptabilisée comme due et comme déductible, et ne s’ajoute pas à ce que vous payez au fournisseur.",
+  "finReverseChargeRate": "TVA due %",
+  "finReverseChargeVat": "TVA due par vous-même",
+  "accVatDueAccount": "Compte de la TVA due",
+  "accVatDeductible": "Compte de la TVA déductible",
+  "accDueTags": "Étiquettes de la TVA due"
 }

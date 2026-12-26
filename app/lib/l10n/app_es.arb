@@ -5749,5 +5749,17 @@
   "accYearIssueJournal": "No hay ningún diario activo del tipo Cierre. Añada uno en Diarios.",
   "accYearIssueDepreciation": "Quedan amortizaciones de este ejercicio por registrar.",
   "accYearIssuePostingOff": "La contabilización automática está desactivada: pueden faltar facturas y movimientos de stock.",
-  "accYearIssueNextYear": "Todavía no existe el ejercicio siguiente. Añádalo, o no se podrá registrar nada después de este."
+  "accYearIssueNextYear": "Todavía no existe el ejercicio siguiente. Añádalo, o no se podrá registrar nada después de este.",
+  "purchRegimeDomestic": "IVA en la factura, o ninguno exigible",
+  "purchRegimeReverseCharge": "Inversión del sujeto pasivo en nuestro país",
+  "purchRegimeIntraEu": "Otro país de la UE, sin IVA cobrado",
+  "purchRegimeOutsideEu": "Fuera de la UE, sin IVA cobrado",
+  "finVatRegimeAuto": "Automático, según el país del proveedor",
+  "finVatChargedHint": "Deje vacío el IVA % si el proveedor no lo ha cobrado.",
+  "finReverseChargeHint": "Este IVA lo debe usted. Se registra como devengado y como deducible, y no se suma a lo que paga al proveedor.",
+  "finReverseChargeRate": "IVA que debe %",
+  "finReverseChargeVat": "IVA que debe usted",
+  "accVatDueAccount": "Cuenta del IVA devengado",
+  "accVatDeductible": "Cuenta del IVA deducible",
+  "accDueTags": "Etiquetas del IVA devengado"
 }

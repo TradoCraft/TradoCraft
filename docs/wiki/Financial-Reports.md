@@ -47,7 +47,7 @@ Your company has its own layout, and no line of it takes this account. The total
 2. Compare each grid with the return. The balance is debit minus credit, so VAT on sales is negative.
 3. Click a grid to see its lines, and a line to open the entry.
 
-**On VAT accounts without a grid** lists the rest. The payment of the VAT belongs there. An invoice does not: its VAT mapping has no grid. Fill it in under **Accounting > Posting**. It counts for invoices posted after that.
+**On VAT accounts without a grid** lists the rest. The payment of the VAT belongs there. An invoice does not: its VAT mapping has no grid. Fill it in under **Accounting > Posting**. It counts for invoices posted after that. A purchase without VAT on the invoice (reverse charge) has two accounts and two lists of grids there: for the VAT due and for the deductible VAT.
 
 The report does not make or send the return.
 

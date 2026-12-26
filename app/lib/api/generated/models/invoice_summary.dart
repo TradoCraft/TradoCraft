@@ -30,6 +30,7 @@ class InvoiceSummary {
     required this.supplierId,
     required this.supplierName,
     required this.updatedAt,
+    required this.vatRegime,
     required this.vatTotal,
     this.amountDue,
     this.approvedAt,
@@ -150,6 +151,11 @@ class InvoiceSummary {
   /// Last change.
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
+
+  /// domestic (the supplier charged VAT or none is due) | domestic_reverse_charge | intra_eu |.
+  /// outside_eu.
+  @JsonKey(name: 'vat_regime')
+  final String vatRegime;
 
   /// Sum of the line VAT amounts.
   @JsonKey(name: 'vat_total')

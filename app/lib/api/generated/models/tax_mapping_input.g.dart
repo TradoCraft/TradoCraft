@@ -15,6 +15,10 @@ TaxMappingInput _$TaxMappingInputFromJson(Map<String, dynamic> json) =>
       baseTags: (json['base_tags'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
+      dueAccountId: json['due_account_id'] as String?,
+      dueTags: (json['due_tags'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
       taxCode: json['tax_code'] as String?,
       taxTags: (json['tax_tags'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -27,6 +31,8 @@ Map<String, dynamic> _$TaxMappingInputToJson(TaxMappingInput instance) =>
       'account_id': ?instance.accountId,
       'base_tags': ?instance.baseTags,
       'direction': instance.direction,
+      'due_account_id': ?instance.dueAccountId,
+      'due_tags': ?instance.dueTags,
       'tax_code': ?instance.taxCode,
       'tax_tags': ?instance.taxTags,
       'vat_rate': instance.vatRate,

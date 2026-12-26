@@ -167,16 +167,22 @@ pub struct TaxMapping {
     pub direction: String,
     /// domestic | domestic_reverse_charge | intra_eu | outside_eu
     pub vat_regime: String,
-    /// The rate charged; 0 for the regimes without VAT.
+    /// The rate charged; 0 for sales without VAT. For purchases without VAT: the rate at which
+    /// the company owes it itself (reverse charge), or 0 when it does not.
     #[schema(value_type = String, example = "21.00")]
     pub vat_rate: Decimal,
-    /// The VAT account. Only needed when there is VAT to post.
+    /// The VAT account: for purchases, of the deductible VAT. Only needed when there is VAT to
+    /// post.
     pub account_id: Option<Uuid>,
+    /// Reverse charge on purchases: the account of the VAT that is due.
+    pub due_account_id: Option<Uuid>,
     pub tax_code: String,
     /// Tax grid tags of the base (net) lines.
     pub base_tags: Vec<String>,
     /// Tax grid tags of the VAT line.
     pub tax_tags: Vec<String>,
+    /// Tax grid tags of the line of the VAT that is due.
+    pub due_tags: Vec<String>,
     pub version: i64,
 }
 
@@ -187,12 +193,16 @@ pub struct TaxMappingInput {
     #[schema(value_type = String, example = "21.00")]
     pub vat_rate: Decimal,
     pub account_id: Option<Uuid>,
+    /// Only for purchases without VAT, with a rate.
+    pub due_account_id: Option<Uuid>,
     #[serde(default)]
     pub tax_code: String,
     #[serde(default)]
     pub base_tags: Vec<String>,
     #[serde(default)]
     pub tax_tags: Vec<String>,
+    #[serde(default)]
+    pub due_tags: Vec<String>,
     /// The version that was read, for `PUT`.
     pub version: Option<i64>,
 }
@@ -307,8 +317,8 @@ const SELECT_MAPPING: &str = "SELECT m.id, m.role, m.product_family_id, m.produc
        FROM accounting.account_mappings m
        JOIN accounting.accounts a ON a.company_id = m.company_id AND a.id = m.account_id";
 
-const SELECT_TAX: &str = "SELECT id, direction, vat_regime, vat_rate, account_id, tax_code,
-            base_tags, tax_tags, version
+const SELECT_TAX: &str = "SELECT id, direction, vat_regime, vat_rate, account_id, due_account_id,
+            tax_code, base_tags, tax_tags, due_tags, version
        FROM accounting.tax_mappings";
 
 async fn load_mapping(
@@ -378,18 +388,25 @@ fn check_tax(i: &TaxMappingInput) -> AppResult<()> {
             "the VAT rate is 0 to 100 with at most 2 decimals".into(),
         ));
     }
-    if tradocraft_core::vat::vat_exempt_for_regime(&i.vat_regime) && !i.vat_rate.is_zero() {
+    let exempt = tradocraft_core::vat::vat_exempt_for_regime(&i.vat_regime);
+    if exempt && i.direction == "sales" && !i.vat_rate.is_zero() {
         return Err(AppError::Validation(format!(
             "{} charges no VAT: its rate is 0",
             i.vat_regime
         )));
+    }
+    let reverse_charge = exempt && i.direction == "purchase" && !i.vat_rate.is_zero();
+    if !reverse_charge && (i.due_account_id.is_some() || !i.due_tags.is_empty()) {
+        return Err(AppError::Validation(
+            "VAT that is due is only for purchases without VAT, with a rate".into(),
+        ));
     }
     if i.tax_code.chars().count() > 32 {
         return Err(AppError::Validation(
             "the tax code has at most 32 characters".into(),
         ));
     }
-    for tag in i.base_tags.iter().chain(&i.tax_tags) {
+    for tag in i.base_tags.iter().chain(&i.tax_tags).chain(&i.due_tags) {
         if tag.trim().is_empty() || tag.chars().count() > 32 {
             return Err(AppError::Validation(
                 "a tax grid tag has 1 to 32 characters".into(),
@@ -452,8 +469,9 @@ pub(crate) async fn insert_tax(
     let id = new_id();
     sqlx::query(
         "INSERT INTO accounting.tax_mappings
-             (id, company_id, direction, vat_regime, vat_rate, account_id, tax_code, base_tags, tax_tags)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+             (id, company_id, direction, vat_regime, vat_rate, account_id, tax_code, base_tags, tax_tags,
+              due_account_id, due_tags)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(id)
     .bind(company_id)
@@ -464,6 +482,8 @@ pub(crate) async fn insert_tax(
     .bind(i.tax_code.trim())
     .bind(trimmed(&i.base_tags))
     .bind(trimmed(&i.tax_tags))
+    .bind(i.due_account_id)
+    .bind(trimmed(&i.due_tags))
     .execute(conn)
     .await
     .map_err(tax_error)?;
@@ -712,7 +732,8 @@ pub(crate) async fn update_tax_mapping(
     }
     sqlx::query(
         "UPDATE accounting.tax_mappings
-            SET account_id = $3, tax_code = $4, base_tags = $5, tax_tags = $6, updated_at = now()
+            SET account_id = $3, tax_code = $4, base_tags = $5, tax_tags = $6,
+                due_account_id = $7, due_tags = $8, updated_at = now()
           WHERE company_id = $1 AND id = $2",
     )
     .bind(user.company_id)
@@ -721,6 +742,8 @@ pub(crate) async fn update_tax_mapping(
     .bind(input.tax_code.trim())
     .bind(trimmed(&input.base_tags))
     .bind(trimmed(&input.tax_tags))
+    .bind(input.due_account_id)
+    .bind(trimmed(&input.due_tags))
     .execute(&mut *tx)
     .await
     .map_err(tax_error)?;
@@ -811,9 +834,11 @@ mod tests {
             vat_regime: regime.into(),
             vat_rate: rate,
             account_id: None,
+            due_account_id: None,
             tax_code: String::new(),
             base_tags: vec![],
             tax_tags: vec![],
+            due_tags: vec![],
             version: None,
         }
     }
@@ -844,5 +869,14 @@ mod tests {
         assert!(check_tax(&tax("intra_eu", dec!(21))).is_err());
         assert!(check_tax(&tax("domestic", dec!(21.005))).is_err());
         assert!(check_tax(&tax("export", dec!(0))).is_err());
+        // On a purchase it is the rate of the reverse charge, with an account for the VAT due.
+        let purchase = |regime: &str, rate: Decimal| TaxMappingInput {
+            direction: "purchase".into(),
+            due_account_id: Some(Uuid::nil()),
+            ..tax(regime, rate)
+        };
+        assert!(check_tax(&purchase("intra_eu", dec!(21))).is_ok());
+        assert!(check_tax(&purchase("intra_eu", dec!(0))).is_err());
+        assert!(check_tax(&purchase("domestic", dec!(21))).is_err());
     }
 }

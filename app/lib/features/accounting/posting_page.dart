@@ -26,6 +26,21 @@ String vatRegimeLabel(AppLocalizations l, String regime) => switch (regime) {
   _ => regime,
 };
 
+/// The same for a purchase: how the supplier charges VAT.
+String purchaseRegimeLabel(AppLocalizations l, String regime) =>
+    switch (regime) {
+      'domestic' => l.purchRegimeDomestic,
+      'domestic_reverse_charge' => l.purchRegimeReverseCharge,
+      'intra_eu' => l.purchRegimeIntraEu,
+      'outside_eu' => l.purchRegimeOutsideEu,
+      _ => regime,
+    };
+
+String _regimeOf(AppLocalizations l, String direction, String regime) =>
+    direction == 'purchase'
+    ? purchaseRegimeLabel(l, regime)
+    : vatRegimeLabel(l, regime);
+
 /// The localized name of a tax mapping direction.
 String taxDirectionLabel(AppLocalizations l, String direction) =>
     switch (direction) {
@@ -503,7 +518,7 @@ class _PostingPageState extends ConsumerState<PostingPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(
               '${taxDirectionLabel(l, t.direction)} · '
-              '${vatRegimeLabel(l, t.vatRegime)} · ${t.vatRate}%',
+              '${_regimeOf(l, t.direction, t.vatRegime)} · ${t.vatRate}%',
             ),
             subtitle: Text(
               [
@@ -512,6 +527,9 @@ class _PostingPageState extends ConsumerState<PostingPage> {
                     '${found.first.code}  ${found.first.name}',
                   _ => l.accNoAccount,
                 },
+                for (final a in setup.accounts)
+                  if (a.id == t.dueAccountId)
+                    '${l.accVatDueAccount}: ${a.code}  ${a.name}',
                 if (t.taxCode.isNotEmpty) t.taxCode,
               ].join(' · '),
             ),
@@ -745,6 +763,7 @@ class _TaxMappingDialog extends ConsumerStatefulWidget {
 
 class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
   final _accountFocus = FocusNode();
+  final _dueFocus = FocusNode();
   late String _direction = widget.tax?.direction ?? 'sales';
   late String _regime = widget.tax?.vatRegime ?? 'domestic';
   late final _rate = TextEditingController(text: widget.tax?.vatRate ?? '');
@@ -755,14 +774,28 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
   late final _taxTags = TextEditingController(
     text: widget.tax?.taxTags.join(', ') ?? '',
   );
+  late final _dueTags = TextEditingController(
+    text: widget.tax?.dueTags.join(', ') ?? '',
+  );
   late Account? _account = widget.setup.accounts
       .where((a) => a.id == widget.tax?.accountId)
       .firstOrNull;
+  late Account? _dueAccount = widget.setup.accounts
+      .where((a) => a.id == widget.tax?.dueAccountId)
+      .firstOrNull;
+
+  /// A purchase the supplier charges no VAT on, so that the company owes it itself.
+  bool get _reverseCharge =>
+      _direction == 'purchase' &&
+      _regime != 'domestic' &&
+      (num.tryParse(_rate.text.trim().replaceAll(',', '.')) ?? 0) > 0;
   bool _saving = false;
 
   @override
   void dispose() {
     _accountFocus.dispose();
+    _dueFocus.dispose();
+    _dueTags.dispose();
     _rate.dispose();
     _code.dispose();
     _baseTags.dispose();
@@ -781,9 +814,11 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
       vatRegime: _regime,
       vatRate: rate,
       accountId: _account?.id,
+      dueAccountId: _reverseCharge ? _dueAccount?.id : null,
       taxCode: _code.text.trim(),
       baseTags: _tags(_baseTags.text),
       taxTags: _tags(_taxTags.text),
+      dueTags: _reverseCharge ? _tags(_dueTags.text) : const [],
       version: t?.version,
     );
     final ok = await runAction(
@@ -834,7 +869,7 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
                   for (final r in vatRegimes)
                     DropdownMenuItem(
                       value: r,
-                      child: Text(vatRegimeLabel(l, r)),
+                      child: Text(_regimeOf(l, _direction, r)),
                     ),
                 ],
                 onChanged: fixed ? null : (v) => setState(() => _regime = v!),
@@ -843,6 +878,7 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
                 key: const ValueKey('acc-tax-rate'),
                 controller: _rate,
                 enabled: !fixed,
+                onChanged: (_) => setState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -857,9 +893,18 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
                 accounts: widget.setup.accounts,
                 initial: _account,
                 focusNode: _accountFocus,
-                label: l.accAccount,
+                label: _reverseCharge ? l.accVatDeductible : l.accAccount,
                 onSelected: (a) => setState(() => _account = a),
               ),
+              if (_reverseCharge)
+                AccountField(
+                  key: const ValueKey('acc-tax-due-account'),
+                  accounts: widget.setup.accounts,
+                  initial: _dueAccount,
+                  focusNode: _dueFocus,
+                  label: l.accVatDueAccount,
+                  onSelected: (a) => setState(() => _dueAccount = a),
+                ),
               TextField(
                 key: const ValueKey('acc-tax-code'),
                 controller: _code,
@@ -881,6 +926,15 @@ class _TaxMappingDialogState extends ConsumerState<_TaxMappingDialog> {
                   helperText: l.accTagsHint,
                 ),
               ),
+              if (_reverseCharge)
+                TextField(
+                  key: const ValueKey('acc-tax-due-tags'),
+                  controller: _dueTags,
+                  decoration: InputDecoration(
+                    labelText: l.accDueTags,
+                    helperText: l.accTagsHint,
+                  ),
+                ),
             ],
           ),
         ),

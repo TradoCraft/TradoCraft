@@ -21,6 +21,7 @@ NewInvoiceInput _$NewInvoiceInputFromJson(Map<String, dynamic> json) =>
       purchaseOrderId: json['purchase_order_id'] as String?,
       remittanceReference: json['remittance_reference'] as String?,
       supplierId: json['supplier_id'] as String?,
+      vatRegime: json['vat_regime'] as String?,
     );
 
 Map<String, dynamic> _$NewInvoiceInputToJson(NewInvoiceInput instance) =>
@@ -34,4 +35,5 @@ Map<String, dynamic> _$NewInvoiceInputToJson(NewInvoiceInput instance) =>
       'purchase_order_id': ?instance.purchaseOrderId,
       'remittance_reference': ?instance.remittanceReference,
       'supplier_id': ?instance.supplierId,
+      'vat_regime': ?instance.vatRegime,
     };

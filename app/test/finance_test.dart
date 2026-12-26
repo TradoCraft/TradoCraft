@@ -33,6 +33,7 @@ Map<String, Object?> _summary({
   'due_date': '2027-03-03',
   'currency': 'EUR',
   'status': status,
+  'vat_regime': 'domestic',
   'net_total': '100.00',
   'vat_total': '21.00',
   'gross_total': '121.00',
@@ -55,6 +56,7 @@ Map<String, Object?> _line(int n, {String? poLine = 'pl1'}) => {
   'quantity': '10.0000',
   'unit_price': '10.0000',
   'vat_rate': '21.00',
+  'reverse_charge_rate': '0',
   'line_net': '100.00',
   'line_vat': '21.00',
   'line_gross': '121.00',
@@ -96,6 +98,7 @@ Map<String, Object?> _detail({
   String dispute = '',
 }) => {
   ..._summary(status: status),
+  'reverse_charge_vat': '0',
   'override_reason': override,
   'dispute_reason': dispute,
   'lines': [for (var i = 0; i < lineStatuses.length; i++) _line(i + 1)],
@@ -609,6 +612,34 @@ void main() {
       expect(http.requests, contains('GET /api/v1/supplier-invoices/i1'));
     });
 
+    testWidgets('a regime without VAT asks the rate of the reverse charge', (
+      tester,
+    ) async {
+      final http = FakeHttp(createRoutes());
+      await openDialog(tester, http);
+      await pickSupplier(tester);
+      expect(find.text('VAT you owe %'), findsNothing);
+      await _tapKey(tester, 'inv-vat-regime');
+      await tester.tap(find.text('Another EU country, no VAT charged').last);
+      await tester.pumpAndSettle();
+      expect(find.text('VAT you owe %'), findsWidgets);
+      for (final (key, v) in [
+        ('inv-number', 'F-9'),
+        ('inv-line-desc-0', 'Software'),
+        ('inv-line-qty-0', '1'),
+        ('inv-line-price-0', '100'),
+        ('inv-line-vat-0', '6'),
+      ]) {
+        await tester.enterText(find.byKey(ValueKey(key)), v);
+      }
+      await _tapKey(tester, 'inv-save');
+      final body = http.bodies['POST /api/v1/supplier-invoices']! as Map;
+      expect(body['vat_regime'], 'intra_eu');
+      final line = (body['lines']! as List).single as Map;
+      expect(line['reverse_charge_rate'], '6');
+      expect(line['vat_rate'], isNull);
+    });
+
     testWidgets('with an order and no lines the backend prefills', (
       tester,
     ) async {
@@ -1065,6 +1096,45 @@ void main() {
         ['c1'],
         null,
       ]);
+    });
+
+    testWidgets('a reverse charge is shown and can become charged VAT', (
+      tester,
+    ) async {
+      final http = await open(
+        tester,
+        _write,
+        () => {
+          ..._detail(),
+          'vat_regime': 'intra_eu',
+          'vat_total': '0.00',
+          'gross_total': '100.00',
+          'reverse_charge_vat': '21.00',
+          'lines': [
+            {
+              ..._line(1),
+              'vat_rate': '0',
+              'reverse_charge_rate': '21.00',
+              'line_vat': '0.00',
+              'line_gross': '100.00',
+            },
+          ],
+        },
+        extra: {'PUT /api/v1/supplier-invoices/i1': (_) => _detail()},
+      );
+      expect(find.text('Another EU country, no VAT charged'), findsOneWidget);
+      expect(find.text('VAT you owe yourself'), findsOneWidget);
+      await _tapKey(tester, 'inv-edit');
+      await _tapKey(tester, 'inv-edit-vat-regime');
+      await tester.tap(find.text('VAT on the invoice, or none due').last);
+      await tester.pumpAndSettle();
+      await _tapKey(tester, 'inv-edit-save');
+      final body = http.bodies['PUT /api/v1/supplier-invoices/i1']! as Map;
+      expect(body['vat_regime'], 'domestic');
+      final line = (body['lines']! as List).single as Map;
+      expect(line['vat_rate'], '21');
+      expect(line['reverse_charge_rate'], isNull);
+      expect(find.text('VAT you owe yourself'), findsNothing);
     });
 
     testWidgets('a draft is edited and deleted after confirmation', (

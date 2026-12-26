@@ -3589,3 +3589,205 @@ async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
     let integrity = ok(get(&e.app, ADMIN, "/accounting/integrity").await);
     assert_eq!(integrity["ok"], true, "{integrity}");
 }
+
+/// Registers an invoice of a new supplier without an order; `more` adds to the request.
+async fn invoice_from(e: &Env, code: &str, country: &str, lines: Value, more: Value) -> Value {
+    let supplier = json!({ "name": format!("Supplier {code}"), "code": code, "country": country });
+    let (s, supplier) = post(&e.app, ADMIN, "/suppliers", supplier).await;
+    assert_eq!(s, StatusCode::CREATED, "{supplier}");
+    let mut body = json!({ "supplier_id": id(&supplier), "invoice_number": format!("R-{code}"),
+                           "invoice_date": tradocraft_core::today(), "lines": lines });
+    let fields = more.as_object().unwrap().clone();
+    body.as_object_mut().unwrap().extend(fields);
+    let (s, inv) = post(&e.app, ADMIN, "/supplier-invoices", body).await;
+    assert_eq!(s, StatusCode::CREATED, "{inv}");
+    inv
+}
+
+async fn approve(e: &Env, inv: &Value) -> (StatusCode, Value) {
+    let uri = format!("/supplier-invoices/{}/approve", id(inv));
+    post(&e.app, ADMIN, &uri, json!({ "override_reason": "agreed" })).await
+}
+
+/// What the supplier charged no VAT on is owed by the company itself: due and deductible, next to
+/// a payable of what the supplier asks (ADR 0150).
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn reverse_charge_books_the_vat_due_and_deductible(db: PgPool) {
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let (_, taxes) = get(&e.app, ADMIN, "/accounting/tax-mappings").await;
+    let mapping = taxes.as_array().unwrap().iter().find(|t| {
+        t["direction"] == "purchase"
+            && t["vat_regime"] == "intra_eu"
+            && dec(&t["vat_rate"]) == Decimal::from(21)
+    });
+    let mapping = mapping.expect("the setup adds it").clone();
+    let mut tagged = mapping.clone();
+    tagged["base_tags"] = json!(["86"]);
+    tagged["tax_tags"] = json!(["59"]);
+    tagged["due_tags"] = json!(["55"]);
+    let uri = format!("/accounting/tax-mappings/{}", id(&mapping));
+    let (s, v) = put(&e.app, ADMIN, &uri, tagged).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+
+    let lines = json!([{ "description": "Software", "quantity": "1", "unit_price": "100.10" },
+                       { "description": "Support", "quantity": "1", "unit_price": "50" },
+                       { "description": "Books", "quantity": "1", "unit_price": "10",
+                         "reverse_charge_rate": "6" }]);
+    let inv = invoice_from(&e, "RC1", "NL", lines, json!({})).await;
+    assert_eq!(inv["vat_regime"], "intra_eu");
+    assert_eq!(dec(&inv["gross_total"]), "160.10".parse().unwrap());
+    assert_eq!(dec(&inv["vat_total"]), Decimal::ZERO);
+    // 21% of 150.10 is 31.52, and 6% of 10.
+    assert_eq!(dec(&inv["reverse_charge_vat"]), "32.12".parse().unwrap());
+    let (s, v) = approve(&e, &inv).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let entry = &entries_of(&e, "supplier_invoice", &id(&inv)).await[0];
+    let (deductible, due) = (e.account("1300").await, e.account("2100").await);
+    let d = |s: &str| -> Decimal { s.parse().unwrap() };
+    assert_eq!(on(entry, &deductible), (d("32.12"), d("0")));
+    assert_eq!(on(entry, &due), (d("0"), d("32.12")));
+    let lines = entry["lines"].as_array().unwrap();
+    let payable = lines.iter().find(|l| l["partner_type"] == "supplier");
+    assert_eq!(dec(&payable.unwrap()["credit"]), d("160.10"));
+    let tag = |tag: &str| -> Decimal {
+        let with = lines
+            .iter()
+            .filter(|l| l["tax_tags"].as_array().unwrap().contains(&json!(tag)));
+        with.map(|l| dec(&l["debit"]) - dec(&l["credit"])).sum()
+    };
+    assert_eq!(
+        (tag("86"), tag("59"), tag("55")),
+        (d("150.10"), d("31.52"), d("-31.52"))
+    );
+
+    // A credit note takes it back in part.
+    let (s, note) = credit_note(&e, &id(&inv), "RC1-C", &[(1, "1", None)]).await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    assert_eq!(note["vat_regime"], "intra_eu");
+    assert_eq!(dec(&note["gross_total"]), d("50"));
+    let (s, v) = approve(&e, &note).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let entry = &entries_of(&e, "supplier_credit_note", &id(&note)).await[0];
+    assert_eq!(on(entry, &deductible), (d("0"), d("10.50")));
+    assert_eq!(on(entry, &due), (d("10.50"), d("0")));
+
+    // Without an account for the VAT due the approval is refused.
+    let uri = format!("/accounting/tax-mappings/{}", id(&mapping));
+    let (_, current) = get(&e.app, ADMIN, "/accounting/tax-mappings").await;
+    let mut current = current
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == mapping["id"])
+        .unwrap()
+        .clone();
+    current["due_account_id"] = Value::Null;
+    let (s, v) = put(&e.app, ADMIN, &uri, current).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let line = json!([{ "description": "Software", "quantity": "1", "unit_price": "5" }]);
+    let inv = invoice_from(&e, "RC2", "FR", line, json!({})).await;
+    let (s, v) = approve(&e, &inv).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v["message"].as_str().unwrap().contains("VAT due"), "{v}");
+}
+
+/// A withdrawn approval takes the VAT due and deductible back, also in another currency.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_disputed_reverse_charge_is_taken_back(db: PgPool) {
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let rate = json!({ "currency": "USD", "rate_date": tradocraft_core::today(), "rate": "0.9" });
+    let (s, v) = post(&e.app, ADMIN, "/exchange-rates", rate).await;
+    assert!(s.is_success(), "{v}");
+    let line = json!([{ "description": "Hosting", "quantity": "1", "unit_price": "33.33" }]);
+    let inv = invoice_from(&e, "RC3", "US", line, json!({ "currency": "USD" })).await;
+    assert_eq!(inv["vat_regime"], "outside_eu");
+    let (s, v) = approve(&e, &inv).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // 7.00 USD of VAT.
+    assert_eq!(balance(&e, "2100").await, "-6.30".parse().unwrap());
+    let uri = format!("/supplier-invoices/{}/dispute", id(&inv));
+    let (s, v) = post(&e.app, ADMIN, &uri, json!({ "reason": "wrong" })).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(balance(&e, "2100").await, Decimal::ZERO);
+    assert_eq!(balance(&e, "1300").await, Decimal::ZERO);
+}
+
+/// The regime follows from the supplier, unless the supplier charged VAT or somebody chose.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_vat_regime_of_a_purchase_is_proposed_and_can_be_changed(db: PgPool) {
+    let e = Env::new(db).await;
+    let line = |more: Value| -> Value {
+        let mut l = json!({ "description": "Work", "quantity": "1", "unit_price": "100" });
+        l.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        json!([l])
+    };
+    let rates = |inv: &Value| {
+        let l = &inv["lines"][0];
+        (dec(&l["vat_rate"]), dec(&l["reverse_charge_rate"]))
+    };
+    let n = Decimal::from;
+    for (code, country, body, more, regime, expect) in [
+        ("V1", "BE", json!({}), json!({}), "domestic", (21, 0)),
+        ("V2", "DE", json!({}), json!({}), "intra_eu", (0, 21)),
+        ("V3", "GB", json!({}), json!({}), "outside_eu", (0, 21)),
+        // Goods: customs charges the VAT.
+        (
+            "V4",
+            "GB",
+            json!({ "product_id": FRAME }),
+            json!({}),
+            "outside_eu",
+            (0, 0),
+        ),
+        // The supplier charged VAT.
+        (
+            "V5",
+            "DE",
+            json!({ "vat_rate": "21" }),
+            json!({}),
+            "domestic",
+            (21, 0),
+        ),
+        (
+            "V6",
+            "BE",
+            json!({}),
+            json!({ "vat_regime": "domestic_reverse_charge" }),
+            "domestic_reverse_charge",
+            (0, 21),
+        ),
+    ] {
+        let inv = invoice_from(&e, code, country, line(body), more).await;
+        assert_eq!(inv["vat_regime"], regime, "{code}");
+        assert_eq!(rates(&inv), (n(expect.0), n(expect.1)), "{code}");
+    }
+
+    let own = json!({ "reverse_charge_rate": "6" });
+    let inv = invoice_from(&e, "V7", "DE", line(own), json!({})).await;
+    let uri = format!("/supplier-invoices/{}", id(&inv));
+    // A program that does not know the rate leaves it as it is.
+    let (s, v) = put(&e.app, ADMIN, &uri, json!({ "lines": line(json!({})) })).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(rates(&v), (n(0), n(6)));
+    for body in [
+        json!({ "vat_regime": "domestic" }),
+        json!({ "vat_regime": "export", "lines": line(json!({})) }),
+        json!({ "vat_regime": "intra_eu", "lines": line(json!({ "vat_rate": "21" })) }),
+        json!({ "lines": line(json!({ "reverse_charge_rate": "101" })) }),
+        json!({ "vat_regime": "domestic", "lines": line(json!({ "reverse_charge_rate": "21" })) }),
+    ] {
+        let (s, v) = put(&e.app, ADMIN, &uri, body.clone()).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}: {v}");
+    }
+    // VAT on a line: the supplier charged it after all.
+    let body = json!({ "lines": line(json!({ "vat_rate": "21" })) });
+    let (s, v) = put(&e.app, ADMIN, &uri, body).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["vat_regime"], "domestic");
+    assert_eq!(rates(&v), (n(21), n(0)));
+    assert_eq!(dec(&v["gross_total"]), n(121));
+}

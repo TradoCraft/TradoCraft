@@ -9,7 +9,7 @@ use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, QueryBuilder};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use tradocraft_accounting::tags::{check_tags, describe_tags, tag_ids, AnalyticTag};
 use tradocraft_core::{audit, new_id, numbering, today, AppError, AppResult, CurrentUser};
 use tradocraft_inventory::costing;
@@ -76,6 +76,9 @@ pub struct InvoiceSummary {
     pub currency: String,
     /// draft | matched | disputed | approved
     pub status: String,
+    /// domestic (the supplier charged VAT or none is due) | domestic_reverse_charge | intra_eu |
+    /// outside_eu
+    pub vat_regime: String,
     /// Sum of the line net amounts.
     #[schema(value_type = String)]
     pub net_total: Decimal,
@@ -140,6 +143,10 @@ pub struct InvoiceLine {
     /// VAT rate in percent.
     #[schema(value_type = String)]
     pub vat_rate: Decimal,
+    /// The rate at which the company itself owes the VAT (reverse charge), in percent; 0 when the
+    /// supplier charged it or none is due. It is not part of the line amounts.
+    #[schema(value_type = String)]
+    pub reverse_charge_rate: Decimal,
     /// Quantity times price, 2 decimals.
     #[schema(value_type = String)]
     pub line_net: Decimal,
@@ -162,6 +169,10 @@ pub struct InvoiceDetail {
     pub summary: InvoiceSummary,
     /// The lines in order.
     pub lines: Vec<InvoiceLine>,
+    /// The VAT the company owes itself on the lines (reverse charge), in the invoice currency. It
+    /// is not part of the totals.
+    #[schema(value_type = String)]
+    pub reverse_charge_vat: Decimal,
     /// The three-way match evaluated now.
     pub match_report: MatchReport,
 }
@@ -194,6 +205,11 @@ pub struct InvoiceLineInput {
     /// domestic suppliers and 0 for foreign suppliers).
     #[schema(value_type = Option<String>)]
     pub vat_rate: Option<Decimal>,
+    /// The rate of the reverse charge, for a regime without VAT. Default: that of the order line,
+    /// else the company's standard rate; 0 for goods from outside the EU, whose VAT customs
+    /// charges.
+    #[schema(value_type = Option<String>)]
+    pub reverse_charge_rate: Option<Decimal>,
     /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase
     /// order. When a change gives them for no line at all, the lines it leaves in place keep theirs.
     pub analytics: Option<Vec<Uuid>>,
@@ -220,6 +236,9 @@ pub struct NewInvoiceInput {
     /// The reference the supplier asks to be paid with: a Belgian structured communication, an
     /// ISO 11649 reference (both checked) or free text. Empty pays with the invoice number.
     pub remittance_reference: Option<String>,
+    /// domestic | domestic_reverse_charge | intra_eu | outside_eu. Default: domestic when a line
+    /// has VAT, else by the country of the supplier.
+    pub vat_regime: Option<String>,
     /// Free notes.
     pub notes: Option<String>,
     /// Lines; optional when a purchase order is given.
@@ -239,6 +258,9 @@ pub struct UpdateInvoiceInput {
     pub due_date: Option<NaiveDate>,
     /// New payment reference.
     pub remittance_reference: Option<String>,
+    /// New VAT regime; needs the lines as well. When omitted it becomes domestic if a line has
+    /// VAT, and else stays as it is.
+    pub vat_regime: Option<String>,
     /// New notes.
     pub notes: Option<String>,
     /// Replaces all lines when present.
@@ -315,7 +337,7 @@ pub struct InvoiceFilter {
 /// Columns and table shared by every invoice header query.
 const SELECT_SUMMARY: &str =
     "SELECT id, company_id, number, kind, credited_invoice_id, supplier_id, purchase_order_id,
-    invoice_number, invoice_date, due_date, currency, status, net_total, vat_total, gross_total,
+    invoice_number, invoice_date, due_date, currency, status, vat_regime, net_total, vat_total, gross_total,
     notes, remittance_reference, dispute_reason, override_reason, created_by_user_id,
     approved_by_user_id, approved_at, created_at, updated_at
     FROM finance.supplier_invoices";
@@ -358,12 +380,54 @@ struct ValidLine {
     quantity: Decimal,
     unit_price: Decimal,
     vat_rate: Decimal,
+    reverse_charge_rate: Decimal,
     net: Decimal,
     vat: Decimal,
     analytics: Vec<AnalyticTag>,
 }
 
-/// Validates line input against the purchase order (if any), resolves default VAT rates, and computes the line amounts.
+/// How the supplier charges VAT when nobody said: in the company's country, and when there is VAT
+/// on a line, as at home; else by the supplier's country.
+fn default_regime(
+    company_country: &str,
+    supplier_country: &str,
+    inputs: &[InvoiceLineInput],
+    po: Option<&PurchaseOrderDetail>,
+) -> &'static str {
+    use tradocraft_core::vat::is_eu_vat_country;
+    let of_order = |id: Uuid| {
+        let lines = po.map(|p| p.lines.as_slice()).unwrap_or_default();
+        lines.iter().find(|l| l.id == id).map(|l| l.vat_rate)
+    };
+    let charged = inputs.iter().any(|l| {
+        let rate = l
+            .vat_rate
+            .or_else(|| l.purchase_order_line_id.and_then(of_order));
+        rate.is_some_and(|r| !r.is_zero())
+    });
+    let (company, supplier) = (company_country.trim(), supplier_country.trim());
+    if charged || company.eq_ignore_ascii_case(supplier) {
+        "domestic"
+    } else if is_eu_vat_country(company) && is_eu_vat_country(supplier) {
+        "intra_eu"
+    } else {
+        "outside_eu"
+    }
+}
+
+/// The VAT the company owes itself on the lines, per rate, in the invoice currency.
+pub(crate) fn reverse_charge(lines: &[InvoiceLine]) -> BTreeMap<Decimal, Decimal> {
+    let mut nets: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    for l in lines.iter().filter(|l| !l.reverse_charge_rate.is_zero()) {
+        *nets.entry(l.reverse_charge_rate).or_default() += l.line_net;
+    }
+    nets.into_iter()
+        .map(|(rate, net)| (rate, money(net * rate / Decimal::ONE_HUNDRED)))
+        .collect()
+}
+
+/// Validates line input against the purchase order (if any), resolves the VAT regime and default VAT rates, and computes the line amounts.
+#[allow(clippy::too_many_arguments)]
 async fn validate_lines(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -372,32 +436,59 @@ async fn validate_lines(
     inputs: Vec<InvoiceLineInput>,
     po: Option<&PurchaseOrderDetail>,
     kept: &[Uuid],
-) -> AppResult<Vec<ValidLine>> {
+    vat_regime: Option<&str>,
+) -> AppResult<(String, Vec<ValidLine>)> {
     if inputs.is_empty() {
         return Err(AppError::Validation(
             "invoice must contain at least one line".into(),
         ));
     }
     let company = tradocraft_core::company::get_company(&mut *conn, company_id).await?;
-    let domestic = supplier_country
+    let regime = match vat_regime {
+        Some(r) if tradocraft_core::vat::is_valid_vat_regime(r) => r,
+        Some(_) => {
+            return Err(AppError::Validation(format!(
+                "the VAT regime is one of {}",
+                tradocraft_core::vat::VAT_REGIMES.join(", ")
+            )))
+        }
+        None => default_regime(&company.country_code, supplier_country, &inputs, po),
+    };
+    let without_vat = tradocraft_core::vat::vat_exempt_for_regime(regime);
+    let standard = tradocraft_core::vat_rates::resolve_vat_rate(
+        &mut *conn,
+        &tradocraft_core::vat_rates::VatResolutionContext {
+            country_code: &company.country_code,
+            category: "standard",
+            product_override: None,
+            vat_regime: Some("domestic"),
+            purpose: None,
+            building_construction_year: None,
+            as_of: invoice_date,
+        },
+    )
+    .await?;
+    // A supplier abroad that charges VAT gives the rate; nobody guesses it.
+    let at_home = supplier_country
         .trim()
         .eq_ignore_ascii_case(&company.country_code);
-    let default_standard = if domestic {
-        tradocraft_core::vat_rates::resolve_vat_rate(
-            &mut *conn,
-            &tradocraft_core::vat_rates::VatResolutionContext {
-                country_code: &company.country_code,
-                category: "standard",
-                product_override: None,
-                vat_regime: Some("domestic"),
-                purpose: None,
-                building_construction_year: None,
-                as_of: invoice_date,
-            },
+    let default_standard = if at_home { standard } else { Decimal::ZERO };
+    let product_ids: Vec<Uuid> = inputs
+        .iter()
+        .filter_map(|l| l.product_id)
+        .chain(po.iter().flat_map(|p| p.lines.iter().map(|l| l.product_id)))
+        .collect();
+    let goods: HashSet<Uuid> = if regime == "outside_eu" {
+        sqlx::query_scalar(
+            "SELECT id FROM products.products WHERE id = ANY($1) AND product_type <> 'service'",
         )
+        .bind(&product_ids)
+        .fetch_all(&mut *conn)
         .await?
+        .into_iter()
+        .collect()
     } else {
-        Decimal::ZERO
+        HashSet::new()
     };
 
     let of_order = po.map(|p| tag_ids(&p.analytics)).unwrap_or_default();
@@ -439,8 +530,29 @@ async fn validate_lines(
         } else if description.is_empty() {
             return Err(bad("a free-text line needs a description"));
         }
-        let vat_rate = l.vat_rate.or(po_line_vat).unwrap_or(default_standard);
-        if vat_rate < Decimal::ZERO || vat_rate > Decimal::from(100) || vat_rate.scale() > 2 {
+        let valid_rate =
+            |r: Decimal| r >= Decimal::ZERO && r <= Decimal::ONE_HUNDRED && r.scale() <= 2;
+        let (vat_rate, reverse_charge_rate) = if without_vat {
+            if l.vat_rate.is_some_and(|r| !r.is_zero()) {
+                return Err(bad(
+                    "the supplier charges no VAT in this VAT regime: its rate is 0",
+                ));
+            }
+            let from_order = po_line_vat.filter(|r| !r.is_zero());
+            let default = if product_id.is_some_and(|p| goods.contains(&p)) {
+                Decimal::ZERO
+            } else {
+                from_order.unwrap_or(standard)
+            };
+            (Decimal::ZERO, l.reverse_charge_rate.unwrap_or(default))
+        } else {
+            if l.reverse_charge_rate.is_some_and(|r| !r.is_zero()) {
+                return Err(bad("a reverse charge rate needs a VAT regime without VAT"));
+            }
+            let rate = l.vat_rate.or(po_line_vat).unwrap_or(default_standard);
+            (rate, Decimal::ZERO)
+        };
+        if !valid_rate(vat_rate) || !valid_rate(reverse_charge_rate) {
             return Err(bad(
                 "VAT rate must be between 0 and 100 with at most 2 decimals",
             ));
@@ -468,12 +580,13 @@ async fn validate_lines(
             quantity: l.quantity,
             unit_price: l.unit_price,
             vat_rate,
+            reverse_charge_rate,
             net,
             vat,
             analytics,
         });
     }
-    Ok(out)
+    Ok((regime.to_string(), out))
 }
 
 /// Stores the validated lines and returns the net and VAT totals.
@@ -489,8 +602,9 @@ async fn insert_lines(
         sqlx::query(
             "INSERT INTO finance.supplier_invoice_lines
                 (id, invoice_id, line_number, purchase_order_line_id, product_id, description,
-                 quantity, unit_price, vat_rate, line_net, line_vat, line_gross, credited_line_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                 quantity, unit_price, vat_rate, line_net, line_vat, line_gross, credited_line_id,
+                 reverse_charge_rate)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
         )
         .bind(line_id)
         .bind(invoice_id)
@@ -505,6 +619,7 @@ async fn insert_lines(
         .bind(l.vat)
         .bind(l.net + l.vat)
         .bind(l.credited_line_id)
+        .bind(l.reverse_charge_rate)
         .execute(&mut *conn)
         .await?;
         for t in &l.analytics {
@@ -783,7 +898,7 @@ pub(crate) async fn load_lines(
 ) -> AppResult<Vec<InvoiceLine>> {
     let mut lines = sqlx::query_as::<_, InvoiceLine>(
         "SELECT id, invoice_id, line_number, purchase_order_line_id, credited_line_id, product_id,
-                description, quantity, unit_price, vat_rate, line_net, line_vat, line_gross
+                description, quantity, unit_price, vat_rate, reverse_charge_rate, line_net, line_vat, line_gross
          FROM finance.supplier_invoice_lines WHERE invoice_id = $1 ORDER BY line_number",
     )
     .bind(invoice_id)
@@ -819,6 +934,7 @@ pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppRes
     let lines = load_lines(conn, id).await?;
     let match_report = match_report(conn, company_id, &summary, &lines).await?;
     Ok(InvoiceDetail {
+        reverse_charge_vat: reverse_charge(&lines).into_values().sum(),
         summary,
         lines,
         match_report,
@@ -941,7 +1057,8 @@ async fn prefill(
                 description: None,
                 quantity: open,
                 unit_price: l.unit_price,
-                vat_rate: Some(l.vat_rate),
+                vat_rate: None,
+                reverse_charge_rate: None,
                 analytics: None,
             })
         })
@@ -1033,7 +1150,7 @@ pub async fn create(
             }
         },
     };
-    let valid = validate_lines(
+    let (vat_regime, valid) = validate_lines(
         conn,
         user.company_id,
         &supplier.country,
@@ -1041,6 +1158,7 @@ pub async fn create(
         lines,
         po.as_ref(),
         &[],
+        input.vat_regime.as_deref(),
     )
     .await?;
     let due_date = input
@@ -1054,8 +1172,9 @@ pub async fn create(
     sqlx::query(
         "INSERT INTO finance.supplier_invoices
             (id, company_id, number, supplier_id, purchase_order_id, invoice_number, invoice_date,
-             due_date, currency, status, notes, created_by_user_id, remittance_reference)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11, $12)",
+             due_date, currency, status, notes, created_by_user_id, remittance_reference,
+             vat_regime)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11, $12, $13)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -1069,6 +1188,7 @@ pub async fn create(
     .bind(input.notes.unwrap_or_default().trim())
     .bind(user.user_id)
     .bind(&remittance)
+    .bind(&vat_regime)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -1085,6 +1205,7 @@ pub async fn create(
             "invoice_number": invoice_number,
             "supplier_id": supplier_id,
             "purchase_order_id": input.purchase_order_id,
+            "vat_regime": vat_regime,
             "gross_total": (net + vat).to_string(),
         }),
     )
@@ -1178,6 +1299,7 @@ pub async fn create_credit_note(
             quantity: l.quantity,
             unit_price,
             vat_rate: line.vat_rate,
+            reverse_charge_rate: line.reverse_charge_rate,
             net,
             vat,
             analytics: line.analytics.clone(),
@@ -1190,8 +1312,9 @@ pub async fn create_credit_note(
     sqlx::query(
         "INSERT INTO finance.supplier_invoices
             (id, company_id, number, kind, credited_invoice_id, supplier_id, invoice_number,
-             invoice_date, due_date, currency, status, notes, created_by_user_id)
-         VALUES ($1, $2, $3, 'credit_note', $4, $5, $6, $7, $8, $9, 'draft', $10, $11)",
+             invoice_date, due_date, currency, status, notes, created_by_user_id,
+             vat_regime)
+         VALUES ($1, $2, $3, 'credit_note', $4, $5, $6, $7, $8, $9, 'draft', $10, $11, $12)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -1204,6 +1327,7 @@ pub async fn create_credit_note(
     .bind(&inv.currency)
     .bind(input.notes.unwrap_or_default().trim())
     .bind(user.user_id)
+    .bind(&inv.vat_regime)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -1302,6 +1426,19 @@ fn keep_analytics(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
     }
 }
 
+/// A program that does not know the reverse charge sends the lines without its rate: a line that is
+/// still there keeps it.
+fn keep_reverse_charge(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
+    for l in lines.iter_mut().filter(|l| l.reverse_charge_rate.is_none()) {
+        let description = l.description.as_deref().unwrap_or_default().trim();
+        let same = old.iter().find(|o| {
+            o.purchase_order_line_id == l.purchase_order_line_id
+                && (l.purchase_order_line_id.is_some() || o.description == description)
+        });
+        l.reverse_charge_rate = same.map(|o| o.reverse_charge_rate);
+    }
+}
+
 /// Changes a draft invoice and replaces its lines when given (audited); other statuses give 409.
 pub async fn update(
     conn: &mut PgConnection,
@@ -1321,11 +1458,32 @@ pub async fn update(
         Some(r) => remittance_reference(Some(r))?,
         None => inv.remittance_reference.clone(),
     };
+    // VAT on a line means that the supplier charged it, as when the invoice is registered.
+    let charged = input.lines.as_ref().is_some_and(|lines| {
+        let mut rates = lines.iter().filter_map(|l| l.vat_rate);
+        rates.any(|r| !r.is_zero())
+    });
+    let vat_regime = match input.vat_regime.as_deref() {
+        Some(r) => r,
+        None if charged && inv.kind == "invoice" => "domestic",
+        None => inv.vat_regime.as_str(),
+    };
+    let changed = vat_regime != inv.vat_regime;
+    if changed && inv.kind == "credit_note" {
+        return Err(AppError::Validation(
+            "a credit note has the VAT regime of its invoice".into(),
+        ));
+    }
+    if changed && input.lines.is_none() {
+        return Err(AppError::Validation(
+            "a change of the VAT regime needs the lines, with their rates".into(),
+        ));
+    }
     sqlx::query(
         "UPDATE finance.supplier_invoices
          SET invoice_number = $2, invoice_date = $3, due_date = $4, notes = $5,
-             remittance_reference = $6, updated_at = now()
-         WHERE id = $1",
+             remittance_reference = $6, vat_regime = $7, updated_at = now()
+         WHERE id = $1 AND company_id = $8",
     )
     .bind(id)
     .bind(&invoice_number)
@@ -1339,6 +1497,8 @@ pub async fn update(
             .unwrap_or(inv.notes.as_str()),
     )
     .bind(&remittance)
+    .bind(vat_regime)
+    .bind(user.company_id)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -1357,9 +1517,12 @@ pub async fn update(
         let supplier = suppliers::load(conn, user.company_id, inv.supplier_id).await?;
         let old = load_lines(conn, id).await?;
         keep_analytics(&mut lines, &old);
+        if !changed {
+            keep_reverse_charge(&mut lines, &old);
+        }
         let kept: Vec<Uuid> = old.iter().flat_map(|l| tag_ids(&l.analytics)).collect();
         let invoice_date = input.invoice_date.unwrap_or(inv.invoice_date);
-        let valid = validate_lines(
+        let (_, valid) = validate_lines(
             conn,
             user.company_id,
             &supplier.country,
@@ -1367,6 +1530,7 @@ pub async fn update(
             lines,
             po.as_ref(),
             &kept,
+            Some(vat_regime),
         )
         .await?;
         sqlx::query("DELETE FROM finance.supplier_invoice_lines WHERE invoice_id = $1")

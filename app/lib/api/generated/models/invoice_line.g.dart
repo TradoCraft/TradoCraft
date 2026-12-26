@@ -18,6 +18,7 @@ InvoiceLine _$InvoiceLineFromJson(Map<String, dynamic> json) => InvoiceLine(
   lineNumber: (json['line_number'] as num).toInt(),
   lineVat: json['line_vat'] as String,
   quantity: json['quantity'] as String,
+  reverseChargeRate: json['reverse_charge_rate'] as String,
   unitPrice: json['unit_price'] as String,
   vatRate: json['vat_rate'] as String,
   creditedLineId: json['credited_line_id'] as String?,
@@ -39,6 +40,7 @@ Map<String, dynamic> _$InvoiceLineToJson(InvoiceLine instance) =>
       'product_id': ?instance.productId,
       'purchase_order_line_id': ?instance.purchaseOrderLineId,
       'quantity': instance.quantity,
+      'reverse_charge_rate': instance.reverseChargeRate,
       'unit_price': instance.unitPrice,
       'vat_rate': instance.vatRate,
     };
