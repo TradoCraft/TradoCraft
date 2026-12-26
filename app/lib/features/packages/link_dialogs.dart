@@ -7,6 +7,7 @@ import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/photos.dart' show newClientId;
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'link_flow.dart';
 
 /// Suggestions for an opened repair parcel: announced repairs ranked by how well they fit, each
@@ -187,10 +188,13 @@ class _LinkParcelDialogState extends ConsumerState<LinkParcelDialog> {
                         ),
                       ],
                     ),
-                    trailing: FilledButton(
-                      key: ValueKey('link-${s.repair.id}'),
-                      onPressed: () => _confirm(s.repair),
-                      child: Text(l.linkToRepair),
+                    trailing: TutorialTarget(
+                      id: 'parcel-suggestion',
+                      child: FilledButton(
+                        key: ValueKey('link-${s.repair.id}'),
+                        onPressed: () => _confirm(s.repair),
+                        child: Text(l.linkToRepair),
+                      ),
                     ),
                   ),
                 ),

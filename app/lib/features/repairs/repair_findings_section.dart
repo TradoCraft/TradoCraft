@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 /// What was found when the product was looked at, and the conclusion. Anyone who may work on the
 /// repair edits it; others read it.
@@ -102,10 +103,13 @@ class _RepairFindingsSectionState extends ConsumerState<RepairFindingsSection> {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: _busy ? null : _save,
-            icon: const Icon(AppIcons.save, size: 18),
-            label: Text(l.saveFindings),
+          child: TutorialTarget(
+            id: 'repair-findings-save',
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _save,
+              icon: const Icon(AppIcons.save, size: 18),
+              label: Text(l.saveFindings),
+            ),
           ),
         ),
       ],

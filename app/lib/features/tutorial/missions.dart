@@ -9,6 +9,7 @@ import 'missions_picking.dart';
 import 'missions_production.dart';
 import 'missions_planning.dart';
 import 'missions_purchasing.dart';
+import 'missions_repairs.dart';
 import 'missions_sales.dart';
 import 'model.dart';
 
@@ -43,6 +44,7 @@ final List<Mission> allMissions = [
   assetsMission,
   budgetsMission,
   planningMission,
+  repairsMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

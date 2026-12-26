@@ -1232,7 +1232,55 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expect(orders).toBeOK();
     expect((await orders.json())[0]).toMatchObject({ supplier_name: 'Voltaic Drives Ltd', status: 'approved' });
     await next(page);
-    await expect(page.getByText('Chapter What do we need? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 27: a conveyor comes back', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+    await expectStep(page, 'repairs', 'announce');
+    await button('Announce the repair').click();
+    await expectStep(page, 'repairs', 'register');
+    await railTo(page, 'Receiving');
+    await overviewTab(page);
+    await searchPick(page, 'Customer (optional)', 'Brightwheel', /Brightwheel/);
+    await page.getByRole('checkbox', { name: 'PostNL', exact: true }).click();
+    await button('Register parcel').click();
+    await expectStep(page, 'repairs', 'open');
+    await railTo(page, 'Repair intake');
+    await button('Open parcel').click();
+    await button('Open parcel').last().click();
+    await expectStep(page, 'repairs', 'match');
+    await tab('To process');
+    await button('Match with a repair').click();
+    await seen(page, 'Score');
+    await button('Match with a repair').last().click();
+    await button('Confirm and link').click();
+    await expectStep(page, 'repairs', 'route');
+    await tab('To route');
+    await button('Route to department').click();
+    await choose(page, /^Department/, 'Mechanical workshop');
+    await button('Route to department').last().click();
+    await expectStep(page, 'repairs', 'start');
+    await takeMeThere(page);
+    await button('Start work').click();
+    await expectStep(page, 'repairs', 'findings');
+    await typeInto(field(page, 'What was found'), 'The belt is worn.');
+    await typeInto(field(page, 'Diagnosis'), 'New belt fitted, runs well.');
+    await button('Save findings').click();
+    await expectStep(page, 'repairs', 'ready');
+    await button('Mark as completed').click();
+    await button('OK').click();
+    await expectStep(page, 'repairs', 'ship');
+    await button('Mark as shipped back').click();
+    await expectStep(page, 'repairs', 'done');
+    const repairs = await request.get(`${api}/repairs`, { headers });
+    await expect(repairs).toBeOK();
+    expect((await repairs.json()).items).toMatchObject([
+      { status: 'shipped', customer_reference: 'TUT-REPAIR', findings: 'The belt is worn.' },
+    ]);
+    await next(page);
+    await expect(page.getByText('Chapter A conveyor comes back complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

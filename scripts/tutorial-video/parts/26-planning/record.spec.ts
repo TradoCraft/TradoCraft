@@ -63,5 +63,5 @@ test('chapter 26: what do we need?', async () => {
     await expectStep(page, 'planning', 'done');
     await seen(page, 'Nothing to buy or build.');
   }, 8000);
-  await r.cut({ last: true });
+  await r.cut();
 });

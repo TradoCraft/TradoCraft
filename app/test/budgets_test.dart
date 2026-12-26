@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,6 +292,49 @@ void main() {
     await tester.tap(find.text('600000  Purchases'));
     await tester.pumpAndSettle();
     expect(find.byType(BudgetLineForm), findsNothing);
+  });
+
+  testWidgets('a changed draft is not approved with its old version', (
+    tester,
+  ) async {
+    var version = 1;
+    Completer<void>? held;
+    final routes = _routes(budget: () => _budget(version: version));
+    final read = routes['GET /api/v1/accounting/budgets/b1']!;
+    final http = FakeHttp({
+      ...routes,
+      'GET /api/v1/accounting/budgets/b1': (b) async {
+        await held?.future;
+        return read(b);
+      },
+      'PUT /api/v1/accounting/budgets/b1': (_) {
+        version = 2;
+        held = Completer();
+        return _budget(version: 2);
+      },
+      'POST /api/v1/accounting/budgets/b1/approve': (_) =>
+          _budget(status: 'approved', version: 3),
+    });
+    await _app(tester, http, initial: '/accounting/budgets/b1');
+    final approve = find.byKey(const ValueKey('acc-budget-approve'));
+    bool enabled() => tester.widget<OutlinedButton>(approve).enabled;
+    expect(enabled(), isTrue);
+    await tester.tap(find.byKey(const ValueKey('acc-budget-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-budget-save')));
+    await tester.pumpAndSettle();
+    // The new version is still on its way.
+    expect(enabled(), isFalse);
+    held!.complete();
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
+    await tester.tap(approve);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-budget-ask-yes')));
+    await tester.pumpAndSettle();
+    expect(http.bodies['POST /api/v1/accounting/budgets/b1/approve'], {
+      'version': 2,
+    });
   });
 
   testWidgets('without the right to write a draft only shows', (tester) async {

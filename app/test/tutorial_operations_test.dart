@@ -571,4 +571,147 @@ void main() {
       isFalse,
     );
   });
+
+  test('chapter 27: a parcel, its repair and the way back', () async {
+    Map<String, Object?> repair(String status, {String findings = ''}) => {
+      'repair': {
+        'id': 'r1',
+        'customer_id': 'c1',
+        'status': status,
+        'findings': findings,
+      },
+    };
+    Map<String, Object?> parcel(
+      String id, {
+      String? customer,
+      String status = 'registered',
+      List<Object> repairs = const [],
+    }) => {
+      'package': {'id': id, 'customer_id': customer, 'status': status},
+      'repairs': repairs,
+    };
+    final sent = <Object?>[];
+    var now = repair('announced');
+    final http = FakeHttp({
+      'GET /api/v1/repairs': (_) => {'items': <Object>[]},
+      'GET /api/v1/customers': (_) => {
+        'items': [
+          {'id': 'c1', 'code': 'TUT-CUST'},
+        ],
+      },
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'p1', 'code': 'CONV-BELT-1M', 'name': 'Conveyor'},
+        ],
+      },
+      'POST /api/v1/repairs': (b) {
+        sent.add(b);
+        return now;
+      },
+      'GET /api/v1/packages': (_) => {
+        'items': [parcel('k0', customer: 'c9')['package']],
+      },
+      'POST /api/v1/packages': (b) => b,
+      'GET /api/v1/packages/k1': (_) => parcel('k1'),
+      'POST /api/v1/packages/k1/open': (b) => b,
+      'GET /api/v1/packages/k3': (_) => parcel('k3'),
+      'POST /api/v1/packages/k3/open': (b) => b,
+      'POST /api/v1/packages/k1/repairs': (b) => b,
+      'GET /api/v1/repairs/r1': (_) => now,
+      'POST /api/v1/repairs/r1/route': (b) => b,
+      'POST /api/v1/repairs/r1/status': (b) => b,
+      'PUT /api/v1/repairs/r1/findings': (b) => b,
+    });
+    final c = _boot(http, active: 'repairs');
+    await start(c);
+    expect(step(c), 'announce');
+    await c.read(tutorialProvider.notifier).runAction();
+    await pumpEventQueue();
+    expect(sent, [
+      {
+        'customer_id': 'c1',
+        'product_id': 'p1',
+        'product_description': 'Conveyor',
+        'fault_description': 'The belt stops after ten minutes.',
+        'customer_reference': 'TUT-REPAIR',
+        'announced': true,
+      },
+    ]);
+    expect(step(c), 'register');
+    for (final (method, path, body, after) in [
+      // A parcel of somebody else, or of nobody, is not the one.
+      ('POST', '/packages', parcel('k2'), 'register'),
+      ('POST', '/packages', parcel('k3', customer: 'c1'), 'open'),
+      // Opened as something else, the parcel is closed: the next one counts.
+      (
+        'POST',
+        '/packages/k3/open',
+        parcel('k3', customer: 'c1', status: 'closed'),
+        'open',
+      ),
+      ('POST', '/packages', parcel('k1', customer: 'c1'), 'open'),
+      (
+        'POST',
+        '/packages/k1/open',
+        parcel('k1', customer: 'c1', status: 'opened'),
+        'match',
+      ),
+      ('POST', '/packages/k1/repairs', repair('received'), 'route'),
+      ('POST', '/repairs/r1/route', repair('routed'), 'start'),
+      ('POST', '/repairs/r1/status', repair('in_progress'), 'findings'),
+      ('PUT', '/repairs/r1/findings', repair('in_progress'), 'findings'),
+      (
+        'PUT',
+        '/repairs/r1/findings',
+        repair('in_progress', findings: 'worn'),
+        'ready',
+      ),
+      // Waiting for a part does not finish the repair.
+      ('POST', '/repairs/r1/status', repair('waiting_parts'), 'ready'),
+      ('POST', '/repairs/r1/status', repair('completed'), 'ship'),
+      ('POST', '/repairs/r1/status', repair('shipped'), 'done'),
+    ]) {
+      if (path != '/packages') now = body.containsKey('repair') ? body : now;
+      await send(c, method, path, body);
+      expect(step(c), after);
+    }
+  });
+
+  test('chapter 27 goes on with the repair that the parcel has', () async {
+    final asked = <Object?>[];
+    final http = FakeHttp({
+      'GET /api/v1/repairs': (_) => {
+        'items': [
+          {
+            'id': 'r1',
+            'customer_id': 'c1',
+            'customer_reference': 'TUT-REPAIR',
+            'status': 'announced',
+          },
+        ],
+      },
+      'GET /api/v1/packages': (_) => {
+        'items': [
+          {'id': 'k1', 'customer_id': 'c1', 'status': 'linked'},
+        ],
+      },
+      'GET /api/v1/packages/k1': (_) => {
+        'package': {'id': 'k1', 'customer_id': 'c1', 'status': 'linked'},
+        // A new repair was made from the parcel, instead of matching.
+        'repairs': [
+          {'id': 'r2', 'status': 'received'},
+        ],
+      },
+      'GET /api/v1/repairs/r2': (_) {
+        asked.add('r2');
+        return {
+          'repair': {'id': 'r2', 'customer_id': 'c1', 'status': 'received'},
+        };
+      },
+    });
+    final c = _boot(http, active: 'repairs');
+    await start(c);
+    expect(step(c), 'route');
+    expect(asked, isNotEmpty);
+  });
 }

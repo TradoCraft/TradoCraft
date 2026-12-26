@@ -148,9 +148,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-five: a plan for the money](docs/media/tutorial-part-25-budget.jpg)](docs/media/tradocraft-tutorial-part-twenty-five-a-plan-for-the-money.mp4)
 
-**Tutorial, part twenty-six: what do we need?** (1:25): a big order comes in, and the planning says what to build, what to buy and what must come sooner.
+**Tutorial, part twenty-six: what do we need?** (1:24): a big order comes in, and the planning says what to build, what to buy and what must come sooner.
 
 [![TradoCraft tutorial part twenty-six: what do we need?](docs/media/tutorial-part-26-planning.jpg)](docs/media/tradocraft-tutorial-part-twenty-six-what-do-we-need.mp4)
+
+**Tutorial, part twenty-seven: a conveyor comes back** (1:15): take in a parcel, match it with the repair the customer announced, send it to the workshop, write down what was wrong, and ship it back.
+
+[![TradoCraft tutorial part twenty-seven: a conveyor comes back](docs/media/tutorial-part-27-repairs.jpg)](docs/media/tradocraft-tutorial-part-twenty-seven-a-conveyor-comes-back.mp4)
 
 ## Repository layout
 

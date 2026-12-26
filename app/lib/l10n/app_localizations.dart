@@ -23439,14 +23439,200 @@ abstract class AppLocalizations {
   /// No description provided for @tutPlanningDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutPlanningDoneTitle;
 
   /// No description provided for @tutPlanningDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. From Maya\'s first e-mail to a second warehouse full of conveyors: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. Next: a conveyor comes back.'**
   String get tutPlanningDoneBody;
+
+  /// No description provided for @tutRepairsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A conveyor comes back'**
+  String get tutRepairsTitle;
+
+  /// No description provided for @tutRepairsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: repair desk. A conveyor stops working. Take the parcel in, send it to the workshop, and return it repaired.'**
+  String get tutRepairsSummary;
+
+  /// No description provided for @tutRepairsAnnounceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya calls'**
+  String get tutRepairsAnnounceTitle;
+
+  /// No description provided for @tutRepairsAnnounceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One conveyor at Brightwheel stops after ten minutes. Maya sends it back to you. The button below announces the repair in TradoCraft.'**
+  String get tutRepairsAnnounceBody;
+
+  /// No description provided for @tutRepairsAnnounceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An announced repair is waiting for its product. You see it in Repairs, in the application Service.'**
+  String get tutRepairsAnnounceHint;
+
+  /// No description provided for @tutRepairsAnnounceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Announce the repair'**
+  String get tutRepairsAnnounceAction;
+
+  /// No description provided for @tutRepairsRegisterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The parcel arrives'**
+  String get tutRepairsRegisterTitle;
+
+  /// No description provided for @tutRepairsRegisterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few days later the parcel is at the door. Switch to Service and open Receiving. Choose Brightwheel as the customer, choose a carrier, and press Register parcel.'**
+  String get tutRepairsRegisterBody;
+
+  /// No description provided for @tutRepairsRegisterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At the door you only write down what you see on the box. With a scanner, you scan the tracking number. Is the box damaged? Say so here, with a photo.'**
+  String get tutRepairsRegisterHint;
+
+  /// No description provided for @tutRepairsOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in the box?'**
+  String get tutRepairsOpenTitle;
+
+  /// No description provided for @tutRepairsOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Now you are the repair desk. Open Repair intake and press Open parcel. It is a repair, so press Open parcel again.'**
+  String get tutRepairsOpenBody;
+
+  /// No description provided for @tutRepairsOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it something else? Then choose that and write a note, and the parcel is finished at once.'**
+  String get tutRepairsOpenHint;
+
+  /// No description provided for @tutRepairsMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the repair'**
+  String get tutRepairsMatchTitle;
+
+  /// No description provided for @tutRepairsMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the tab To process and press Match with a repair. TradoCraft suggests the repair that Maya announced. Press Match with a repair there, and then Confirm and link.'**
+  String get tutRepairsMatchBody;
+
+  /// No description provided for @tutRepairsMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The score says how well it fits: the customer, the serial number, the product. Is nothing announced? Then make a new repair from the parcel.'**
+  String get tutRepairsMatchHint;
+
+  /// No description provided for @tutRepairsRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To the right people'**
+  String get tutRepairsRouteTitle;
+
+  /// No description provided for @tutRepairsRouteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the tab To route and press Route to department. Choose the Mechanical workshop, and press Route to department again.'**
+  String get tutRepairsRouteBody;
+
+  /// No description provided for @tutRepairsRouteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose a colleague and write a note too. Only people of a department can work on its repairs. An administrator makes the departments.'**
+  String get tutRepairsRouteHint;
+
+  /// No description provided for @tutRepairsStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start work'**
+  String get tutRepairsStartTitle;
+
+  /// No description provided for @tutRepairsStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Now you are the mechanic. Open the repair and press Start work.'**
+  String get tutRepairsStartBody;
+
+  /// No description provided for @tutRepairsStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You find it in Repairs too. The history at the bottom says who did what, and when.'**
+  String get tutRepairsStartHint;
+
+  /// No description provided for @tutRepairsFindingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What was wrong?'**
+  String get tutRepairsFindingsTitle;
+
+  /// No description provided for @tutRepairsFindingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Findings, type what you found, for example: the belt is worn. Type what you did about it under Diagnosis. Then press Save findings.'**
+  String get tutRepairsFindingsBody;
+
+  /// No description provided for @tutRepairsFindingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The next time this conveyor comes back, everybody can read what happened.'**
+  String get tutRepairsFindingsHint;
+
+  /// No description provided for @tutRepairsReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It runs again'**
+  String get tutRepairsReadyTitle;
+
+  /// No description provided for @tutRepairsReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Mark as completed. You may type a note. Then press OK.'**
+  String get tutRepairsReadyBody;
+
+  /// No description provided for @tutRepairsReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you need a part, or an answer from the customer? Then choose Waiting for parts or Waiting for customer, and go on later.'**
+  String get tutRepairsReadyHint;
+
+  /// No description provided for @tutRepairsShipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Brightwheel'**
+  String get tutRepairsShipTitle;
+
+  /// No description provided for @tutRepairsShipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the conveyor in a box and press Mark as shipped back.'**
+  String get tutRepairsShipBody;
+
+  /// No description provided for @tutRepairsDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutRepairsDoneTitle;
+
+  /// No description provided for @tutRepairsDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutRepairsDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

@@ -1,0 +1,11 @@
+hook | You sold a conveyor, and now it does not work. In part twenty-seven, you take it back, repair it, and return it to the customer.
+announce | One conveyor at Brightwheel stops after ten minutes. Maya sends it back. Press Announce the repair, and TradoCraft waits for the parcel.
+register | The parcel is at the door. In Service, open Receiving. Choose Brightwheel, choose the carrier, and press Register parcel.
+open | Next, open Repair intake. Press Open parcel, and say what is in the box. It is a repair.
+match | Under To process, press Match with a repair. TradoCraft suggests the repair that Maya announced. Confirm it, and the parcel and the repair belong together.
+route | Under To route, send the repair to the right people. Here, that is the Mechanical workshop.
+work | Now you are the mechanic. Open the repair, and press Start work.
+findings | Write down what you found, and what you did about it. The next time this conveyor comes back, everybody can read it.
+ready | It runs again. Press Mark as completed.
+ship | Put it in a box, and press Mark as shipped back. The history shows every step, and who did it.
+close | Every repair has one place, from the first call to the way back. You have now seen the whole company at work. Enjoy TradoCraft.

@@ -12135,6 +12135,99 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutPlanningDoneBody => _m('tutPlanningDoneBody', const {}) ?? this.base.tutPlanningDoneBody;
 
   @override
+  String get tutRepairsTitle => _m('tutRepairsTitle', const {}) ?? this.base.tutRepairsTitle;
+
+  @override
+  String get tutRepairsSummary => _m('tutRepairsSummary', const {}) ?? this.base.tutRepairsSummary;
+
+  @override
+  String get tutRepairsAnnounceTitle => _m('tutRepairsAnnounceTitle', const {}) ?? this.base.tutRepairsAnnounceTitle;
+
+  @override
+  String get tutRepairsAnnounceBody => _m('tutRepairsAnnounceBody', const {}) ?? this.base.tutRepairsAnnounceBody;
+
+  @override
+  String get tutRepairsAnnounceHint => _m('tutRepairsAnnounceHint', const {}) ?? this.base.tutRepairsAnnounceHint;
+
+  @override
+  String get tutRepairsAnnounceAction => _m('tutRepairsAnnounceAction', const {}) ?? this.base.tutRepairsAnnounceAction;
+
+  @override
+  String get tutRepairsRegisterTitle => _m('tutRepairsRegisterTitle', const {}) ?? this.base.tutRepairsRegisterTitle;
+
+  @override
+  String get tutRepairsRegisterBody => _m('tutRepairsRegisterBody', const {}) ?? this.base.tutRepairsRegisterBody;
+
+  @override
+  String get tutRepairsRegisterHint => _m('tutRepairsRegisterHint', const {}) ?? this.base.tutRepairsRegisterHint;
+
+  @override
+  String get tutRepairsOpenTitle => _m('tutRepairsOpenTitle', const {}) ?? this.base.tutRepairsOpenTitle;
+
+  @override
+  String get tutRepairsOpenBody => _m('tutRepairsOpenBody', const {}) ?? this.base.tutRepairsOpenBody;
+
+  @override
+  String get tutRepairsOpenHint => _m('tutRepairsOpenHint', const {}) ?? this.base.tutRepairsOpenHint;
+
+  @override
+  String get tutRepairsMatchTitle => _m('tutRepairsMatchTitle', const {}) ?? this.base.tutRepairsMatchTitle;
+
+  @override
+  String get tutRepairsMatchBody => _m('tutRepairsMatchBody', const {}) ?? this.base.tutRepairsMatchBody;
+
+  @override
+  String get tutRepairsMatchHint => _m('tutRepairsMatchHint', const {}) ?? this.base.tutRepairsMatchHint;
+
+  @override
+  String get tutRepairsRouteTitle => _m('tutRepairsRouteTitle', const {}) ?? this.base.tutRepairsRouteTitle;
+
+  @override
+  String get tutRepairsRouteBody => _m('tutRepairsRouteBody', const {}) ?? this.base.tutRepairsRouteBody;
+
+  @override
+  String get tutRepairsRouteHint => _m('tutRepairsRouteHint', const {}) ?? this.base.tutRepairsRouteHint;
+
+  @override
+  String get tutRepairsStartTitle => _m('tutRepairsStartTitle', const {}) ?? this.base.tutRepairsStartTitle;
+
+  @override
+  String get tutRepairsStartBody => _m('tutRepairsStartBody', const {}) ?? this.base.tutRepairsStartBody;
+
+  @override
+  String get tutRepairsStartHint => _m('tutRepairsStartHint', const {}) ?? this.base.tutRepairsStartHint;
+
+  @override
+  String get tutRepairsFindingsTitle => _m('tutRepairsFindingsTitle', const {}) ?? this.base.tutRepairsFindingsTitle;
+
+  @override
+  String get tutRepairsFindingsBody => _m('tutRepairsFindingsBody', const {}) ?? this.base.tutRepairsFindingsBody;
+
+  @override
+  String get tutRepairsFindingsHint => _m('tutRepairsFindingsHint', const {}) ?? this.base.tutRepairsFindingsHint;
+
+  @override
+  String get tutRepairsReadyTitle => _m('tutRepairsReadyTitle', const {}) ?? this.base.tutRepairsReadyTitle;
+
+  @override
+  String get tutRepairsReadyBody => _m('tutRepairsReadyBody', const {}) ?? this.base.tutRepairsReadyBody;
+
+  @override
+  String get tutRepairsReadyHint => _m('tutRepairsReadyHint', const {}) ?? this.base.tutRepairsReadyHint;
+
+  @override
+  String get tutRepairsShipTitle => _m('tutRepairsShipTitle', const {}) ?? this.base.tutRepairsShipTitle;
+
+  @override
+  String get tutRepairsShipBody => _m('tutRepairsShipBody', const {}) ?? this.base.tutRepairsShipBody;
+
+  @override
+  String get tutRepairsDoneTitle => _m('tutRepairsDoneTitle', const {}) ?? this.base.tutRepairsDoneTitle;
+
+  @override
+  String get tutRepairsDoneBody => _m('tutRepairsDoneBody', const {}) ?? this.base.tutRepairsDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -20190,6 +20283,37 @@ const runtimeMessageKeys = <String>[
   'tutPlanningAgainHint',
   'tutPlanningDoneTitle',
   'tutPlanningDoneBody',
+  'tutRepairsTitle',
+  'tutRepairsSummary',
+  'tutRepairsAnnounceTitle',
+  'tutRepairsAnnounceBody',
+  'tutRepairsAnnounceHint',
+  'tutRepairsAnnounceAction',
+  'tutRepairsRegisterTitle',
+  'tutRepairsRegisterBody',
+  'tutRepairsRegisterHint',
+  'tutRepairsOpenTitle',
+  'tutRepairsOpenBody',
+  'tutRepairsOpenHint',
+  'tutRepairsMatchTitle',
+  'tutRepairsMatchBody',
+  'tutRepairsMatchHint',
+  'tutRepairsRouteTitle',
+  'tutRepairsRouteBody',
+  'tutRepairsRouteHint',
+  'tutRepairsStartTitle',
+  'tutRepairsStartBody',
+  'tutRepairsStartHint',
+  'tutRepairsFindingsTitle',
+  'tutRepairsFindingsBody',
+  'tutRepairsFindingsHint',
+  'tutRepairsReadyTitle',
+  'tutRepairsReadyBody',
+  'tutRepairsReadyHint',
+  'tutRepairsShipTitle',
+  'tutRepairsShipBody',
+  'tutRepairsDoneTitle',
+  'tutRepairsDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

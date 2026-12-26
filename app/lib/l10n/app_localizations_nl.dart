@@ -13441,11 +13441,123 @@ class AppLocalizationsNl extends AppLocalizations {
       'Staat er toch nog een regel? Dan ontbreekt er nog iets. Maak de bestelling, of leg de regel opzij met het kruisje.';
 
   @override
-  String get tutPlanningDoneTitle => 'Het einde van het verhaal';
+  String get tutPlanningDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutPlanningDoneBody =>
-      'TradoCraft rekent, en jij beslist. Voer de planning elke dag of elke week uit, en je merkt nooit te laat dat er een onderdeel ontbreekt. Van Maya\'s eerste e-mail tot een tweede magazijn vol transportbanden: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'TradoCraft rekent, en jij beslist. Voer de planning elke dag of elke week uit, en je merkt nooit te laat dat er een onderdeel ontbreekt. Hierna: een transportband komt terug.';
+
+  @override
+  String get tutRepairsTitle => 'Een transportband komt terug';
+
+  @override
+  String get tutRepairsSummary =>
+      'Hoed: herstellingen. Een transportband werkt niet meer. Neem het pakket aan, stuur het naar de werkplaats, en stuur het hersteld terug.';
+
+  @override
+  String get tutRepairsAnnounceTitle => 'Maya belt';
+
+  @override
+  String get tutRepairsAnnounceBody =>
+      'Eén transportband bij Brightwheel stopt na tien minuten. Maya stuurt hem naar je terug. De knop hieronder kondigt de herstelling aan in TradoCraft.';
+
+  @override
+  String get tutRepairsAnnounceHint =>
+      'Een aangekondigde herstelling wacht op haar product. Je ziet ze bij Herstellingen, in de toepassing Service.';
+
+  @override
+  String get tutRepairsAnnounceAction => 'De herstelling aankondigen';
+
+  @override
+  String get tutRepairsRegisterTitle => 'Het pakket komt aan';
+
+  @override
+  String get tutRepairsRegisterBody =>
+      'Een paar dagen later staat het pakket aan de deur. Wissel naar Service en open Goederenontvangst. Kies Brightwheel als klant, kies een vervoerder, en druk op Pakket registreren.';
+
+  @override
+  String get tutRepairsRegisterHint =>
+      'Aan de deur schrijf je alleen op wat je aan de doos ziet. Met een scanner scan je het trackingnummer. Is de doos beschadigd? Zeg het hier, met een foto.';
+
+  @override
+  String get tutRepairsOpenTitle => 'Wat zit er in de doos?';
+
+  @override
+  String get tutRepairsOpenBody =>
+      'Nu doe jij de intake. Open Reparatie-intake en druk op Pakket openen. Het is een herstelling, dus druk nog eens op Pakket openen.';
+
+  @override
+  String get tutRepairsOpenHint =>
+      'Is het iets anders? Kies dat dan en schrijf een notitie. Dan is het pakket meteen klaar.';
+
+  @override
+  String get tutRepairsMatchTitle => 'Zoek de herstelling';
+
+  @override
+  String get tutRepairsMatchBody =>
+      'Kies het tabblad Te verwerken en druk op Koppelen aan een reparatie. TradoCraft stelt de herstelling voor die Maya aankondigde. Druk daar op Koppelen aan een reparatie, en dan op Bevestigen en koppelen.';
+
+  @override
+  String get tutRepairsMatchHint =>
+      'De score zegt hoe goed het past: de klant, het serienummer, het product. Is er niets aangekondigd? Maak dan een nieuwe reparatie van het pakket.';
+
+  @override
+  String get tutRepairsRouteTitle => 'Naar de juiste mensen';
+
+  @override
+  String get tutRepairsRouteBody =>
+      'Kies het tabblad Te routeren en druk op Doorsturen naar afdeling. Kies Mechanical workshop, en druk nog eens op Doorsturen naar afdeling.';
+
+  @override
+  String get tutRepairsRouteHint =>
+      'Je kunt ook een collega kiezen en een opmerking schrijven. Alleen mensen van een afdeling kunnen aan haar herstellingen werken. Een beheerder maakt de afdelingen.';
+
+  @override
+  String get tutRepairsStartTitle => 'Begin eraan';
+
+  @override
+  String get tutRepairsStartBody =>
+      'Nu ben jij de technicus. Open de herstelling en druk op Start werk.';
+
+  @override
+  String get tutRepairsStartHint =>
+      'Je vindt ze ook bij Herstellingen. De geschiedenis onderaan zegt wie wat deed, en wanneer.';
+
+  @override
+  String get tutRepairsFindingsTitle => 'Wat was er mis?';
+
+  @override
+  String get tutRepairsFindingsBody =>
+      'Typ bij Bevindingen wat je vond, bijvoorbeeld: de band is versleten. Typ bij Diagnose wat je eraan deed. Druk dan op Bevindingen opslaan.';
+
+  @override
+  String get tutRepairsFindingsHint =>
+      'Komt deze transportband nog eens terug, dan kan iedereen lezen wat er gebeurd is.';
+
+  @override
+  String get tutRepairsReadyTitle => 'Hij draait weer';
+
+  @override
+  String get tutRepairsReadyBody =>
+      'Druk op Markeer als afgewerkt. Je mag een notitie typen. Druk dan op OK.';
+
+  @override
+  String get tutRepairsReadyHint =>
+      'Heb je een onderdeel nodig, of een antwoord van de klant? Zet de herstelling dan op wachten, en ga later verder.';
+
+  @override
+  String get tutRepairsShipTitle => 'Terug naar Brightwheel';
+
+  @override
+  String get tutRepairsShipBody =>
+      'Stop de transportband in een doos en druk op Markeer als teruggestuurd.';
+
+  @override
+  String get tutRepairsDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutRepairsDoneBody =>
+      'Elke herstelling heeft één plaats, van het eerste telefoontje tot de weg terug. Bij Garantie zie je of de klant moet betalen, als het product een serienummer heeft. Van Maya\'s eerste e-mail tot een transportband die weer draait: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

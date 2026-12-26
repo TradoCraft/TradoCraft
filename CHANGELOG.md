@@ -44,6 +44,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Tutorial: the chapter **What do we need?**: a big order, and what the planning proposes to build, to buy and to
   move. In all five languages. The page **Planning proposals** shows whole quantities without decimals,
   and opening its address directly (or reloading it) no longer leads to another page.
+- Budgets: approving a budget right after changing it is no longer refused with "changed by someone else": the buttons
+  wait until the changed budget has been read again.
+- Tutorial: the chapter **A conveyor comes back**: a parcel, the repair it belongs to, the workshop and the way back.
+  In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet

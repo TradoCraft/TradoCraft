@@ -13377,11 +13377,123 @@ class AppLocalizationsEn extends AppLocalizations {
       'Is there still a line? Then something is still missing. Create the order, or set the line aside with the cross.';
 
   @override
-  String get tutPlanningDoneTitle => 'The end of the story';
+  String get tutPlanningDoneTitle => 'What you learned';
 
   @override
   String get tutPlanningDoneBody =>
-      'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. From Maya\'s first e-mail to a second warehouse full of conveyors: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'TradoCraft counts, and you decide. Run the planning every day or every week, and you never find out too late that a part is missing. Next: a conveyor comes back.';
+
+  @override
+  String get tutRepairsTitle => 'A conveyor comes back';
+
+  @override
+  String get tutRepairsSummary =>
+      'Hat: repair desk. A conveyor stops working. Take the parcel in, send it to the workshop, and return it repaired.';
+
+  @override
+  String get tutRepairsAnnounceTitle => 'Maya calls';
+
+  @override
+  String get tutRepairsAnnounceBody =>
+      'One conveyor at Brightwheel stops after ten minutes. Maya sends it back to you. The button below announces the repair in TradoCraft.';
+
+  @override
+  String get tutRepairsAnnounceHint =>
+      'An announced repair is waiting for its product. You see it in Repairs, in the application Service.';
+
+  @override
+  String get tutRepairsAnnounceAction => 'Announce the repair';
+
+  @override
+  String get tutRepairsRegisterTitle => 'The parcel arrives';
+
+  @override
+  String get tutRepairsRegisterBody =>
+      'A few days later the parcel is at the door. Switch to Service and open Receiving. Choose Brightwheel as the customer, choose a carrier, and press Register parcel.';
+
+  @override
+  String get tutRepairsRegisterHint =>
+      'At the door you only write down what you see on the box. With a scanner, you scan the tracking number. Is the box damaged? Say so here, with a photo.';
+
+  @override
+  String get tutRepairsOpenTitle => 'What is in the box?';
+
+  @override
+  String get tutRepairsOpenBody =>
+      'Now you are the repair desk. Open Repair intake and press Open parcel. It is a repair, so press Open parcel again.';
+
+  @override
+  String get tutRepairsOpenHint =>
+      'Is it something else? Then choose that and write a note, and the parcel is finished at once.';
+
+  @override
+  String get tutRepairsMatchTitle => 'Find the repair';
+
+  @override
+  String get tutRepairsMatchBody =>
+      'Choose the tab To process and press Match with a repair. TradoCraft suggests the repair that Maya announced. Press Match with a repair there, and then Confirm and link.';
+
+  @override
+  String get tutRepairsMatchHint =>
+      'The score says how well it fits: the customer, the serial number, the product. Is nothing announced? Then make a new repair from the parcel.';
+
+  @override
+  String get tutRepairsRouteTitle => 'To the right people';
+
+  @override
+  String get tutRepairsRouteBody =>
+      'Choose the tab To route and press Route to department. Choose the Mechanical workshop, and press Route to department again.';
+
+  @override
+  String get tutRepairsRouteHint =>
+      'You can choose a colleague and write a note too. Only people of a department can work on its repairs. An administrator makes the departments.';
+
+  @override
+  String get tutRepairsStartTitle => 'Start work';
+
+  @override
+  String get tutRepairsStartBody =>
+      'Now you are the mechanic. Open the repair and press Start work.';
+
+  @override
+  String get tutRepairsStartHint =>
+      'You find it in Repairs too. The history at the bottom says who did what, and when.';
+
+  @override
+  String get tutRepairsFindingsTitle => 'What was wrong?';
+
+  @override
+  String get tutRepairsFindingsBody =>
+      'Under Findings, type what you found, for example: the belt is worn. Type what you did about it under Diagnosis. Then press Save findings.';
+
+  @override
+  String get tutRepairsFindingsHint =>
+      'The next time this conveyor comes back, everybody can read what happened.';
+
+  @override
+  String get tutRepairsReadyTitle => 'It runs again';
+
+  @override
+  String get tutRepairsReadyBody =>
+      'Press Mark as completed. You may type a note. Then press OK.';
+
+  @override
+  String get tutRepairsReadyHint =>
+      'Do you need a part, or an answer from the customer? Then choose Waiting for parts or Waiting for customer, and go on later.';
+
+  @override
+  String get tutRepairsShipTitle => 'Back to Brightwheel';
+
+  @override
+  String get tutRepairsShipBody =>
+      'Put the conveyor in a box and press Mark as shipped back.';
+
+  @override
+  String get tutRepairsDoneTitle => 'The end of the story';
+
+  @override
+  String get tutRepairsDoneBody =>
+      'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';
