@@ -9,14 +9,13 @@ part 'budget_status_input.g.dart';
 @JsonSerializable()
 class BudgetStatusInput {
   const BudgetStatusInput({
-    this.version,
+    required this.version,
   });
   
   factory BudgetStatusInput.fromJson(Map<String, Object?> json) => _$BudgetStatusInputFromJson(json);
   
   /// The version that was read; a change of the lines moves it on as well.
-  @JsonKey(includeIfNull: false)
-  final int? version;
+  final int version;
 
   Map<String, Object?> toJson() => _$BudgetStatusInputToJson(this);
 }

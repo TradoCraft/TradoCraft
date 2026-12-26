@@ -7,6 +7,9 @@ part of 'invoice_line.dart';
 // **************************************************************************
 
 InvoiceLine _$InvoiceLineFromJson(Map<String, dynamic> json) => InvoiceLine(
+  analytics: (json['analytics'] as List<dynamic>)
+      .map((e) => AnalyticTag.fromJson(e as Map<String, dynamic>))
+      .toList(),
   description: json['description'] as String,
   id: json['id'] as String,
   invoiceId: json['invoice_id'] as String,
@@ -24,6 +27,7 @@ InvoiceLine _$InvoiceLineFromJson(Map<String, dynamic> json) => InvoiceLine(
 
 Map<String, dynamic> _$InvoiceLineToJson(InvoiceLine instance) =>
     <String, dynamic>{
+      'analytics': instance.analytics,
       'credited_line_id': ?instance.creditedLineId,
       'description': instance.description,
       'id': instance.id,

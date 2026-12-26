@@ -492,6 +492,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                         quantity: qty,
                         unit_price: price,
                         vat_rate: vat,
+                        analytics: None,
                     });
                 }
                 Some(acc)

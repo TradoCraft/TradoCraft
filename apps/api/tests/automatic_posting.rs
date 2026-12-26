@@ -3242,3 +3242,350 @@ async fn the_backfill_posts_a_supplier_credit_note_after_its_invoice(db: PgPool)
     assert_eq!(s, StatusCode::OK, "{note}");
     assert_eq!(note["payment_state"], "paid");
 }
+
+/// (code of the analytic account, debit, credit) of the lines of an entry that have one.
+fn tagged(entry: &Value) -> Vec<(String, Decimal, Decimal)> {
+    let mut found: Vec<_> = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|l| {
+            l["analytics"].as_array().unwrap().iter().map(|a| {
+                (
+                    a["analytic_code"].as_str().unwrap().to_string(),
+                    dec(&l["debit"]),
+                    dec(&l["credit"]),
+                )
+            })
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// Purchase orders and invoice lines with a cost centre and a project (ADR 0147).
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn orders_and_invoices_of_a_project_count_against_its_budget(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let d = |s: &str| s.parse::<Decimal>().unwrap();
+    let ok = |r: (StatusCode, Value)| {
+        assert!(r.0.is_success(), "{}: {}", r.0, r.1);
+        r.1
+    };
+    let refused = |r: (StatusCode, Value), status: StatusCode| {
+        assert_eq!(r.0, status, "{}", r.1);
+    };
+
+    // Those who order may choose from the values without reading the books.
+    refused(
+        get(&e.app, STORES, "/accounting/budgets").await,
+        StatusCode::FORBIDDEN,
+    );
+    let dimensions = ok(get(&e.app, STORES, "/accounting/analytic-dimensions").await);
+    let dimension = |code: &str| {
+        let all = dimensions.as_array().unwrap();
+        id(all.iter().find(|x| x["code"] == code).unwrap())
+    };
+    let value = |dimension: String, code: &'static str| {
+        let app = e.app.clone();
+        async move {
+            let body = json!({ "dimension_id": dimension, "code": code, "name": code });
+            let (s, v) = post(&app, ADMIN, "/accounting/analytic-accounts", body).await;
+            assert_eq!(s, StatusCode::CREATED, "{v}");
+            id(&v)
+        }
+    };
+    let (c1, c2) = (
+        value(dimension("cost_centre"), "C1").await,
+        value(dimension("cost_centre"), "C2").await,
+    );
+    let p1 = value(dimension("project"), "P1").await;
+    let values = ok(get(&e.app, STORES, "/accounting/analytic-accounts").await);
+    assert_eq!(values.as_array().unwrap().len(), 3);
+
+    let supplier = id(&ok(post(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": "Supplier", "code": "AN1", "country": "be" }),
+    )
+    .await));
+    let order = |quantity: &str, analytics: Value| {
+        json!({ "supplier_id": supplier, "analytics": analytics,
+        "lines": [{ "product_id": FRAME, "quantity": quantity, "unit_price": "10", "vat_rate": "21" }] })
+    };
+    for wrong in [json!([c1, c2]), json!([uid()])] {
+        refused(
+            post(&e.app, ADMIN, "/purchase-orders", order("1", wrong)).await,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        );
+    }
+    let po = ok(post(
+        &e.app,
+        ADMIN,
+        "/purchase-orders",
+        order("30", json!([p1, c1])),
+    )
+    .await);
+    let codes = |v: &Value| -> Vec<String> {
+        let all = v["analytics"].as_array().unwrap();
+        all.iter()
+            .map(|a| a["code"].as_str().unwrap().into())
+            .collect()
+    };
+    assert_eq!(codes(&po), ["C1", "P1"]);
+    let uri = format!("/purchase-orders/{}", id(&po));
+    // A change that does not name them keeps them.
+    let po = ok(put(&e.app, ADMIN, &uri, json!({ "notes": "x" })).await);
+    assert_eq!(codes(&po), ["C1", "P1"]);
+    let changed = ok(put(&e.app, ADMIN, &uri, json!({ "analytics": [] })).await);
+    assert!(codes(&changed).is_empty());
+    ok(put(&e.app, ADMIN, &uri, json!({ "analytics": [c1, p1] })).await);
+
+    // No fiscal year, no budget: nothing to go over.
+    let check_uri = format!("{uri}/budget-check");
+    let check = ok(get(&e.app, ADMIN, &check_uri).await);
+    assert_eq!(check["values"], json!([]));
+
+    let today = tradocraft_core::today();
+    let years = ok(get(&e.app, ADMIN, "/accounting/fiscal-years").await);
+    let year = years
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|y| {
+            y["start_date"].as_str().unwrap() <= today.to_string().as_str()
+                && y["end_date"].as_str().unwrap() >= today.to_string().as_str()
+        })
+        .map(id)
+        .expect("the setup made the year of today");
+    let budget = ok(post(
+        &e.app,
+        ADMIN,
+        "/accounting/budgets",
+        json!({ "fiscal_year_id": year, "name": "B" }),
+    )
+    .await);
+    let budget_uri = format!("/accounting/budgets/{}", id(&budget["budget"]));
+    let expense = e.account("6100").await;
+    ok(post(
+        &e.app,
+        ADMIN,
+        &format!("{budget_uri}/lines"),
+        json!({ "account_id": expense, "analytics": [p1], "year_amount": "500" }),
+    )
+    .await);
+    // A draft budget does not count yet, and is approved as it was read.
+    assert_eq!(
+        ok(get(&e.app, ADMIN, &check_uri).await)["values"],
+        json!([])
+    );
+    let approve = format!("{budget_uri}/approve");
+    refused(
+        post(&e.app, ADMIN, &approve, json!({})).await,
+        StatusCode::UNPROCESSABLE_ENTITY,
+    );
+    let version = ok(get(&e.app, ADMIN, &budget_uri).await)["budget"]["version"].clone();
+    ok(post(&e.app, ADMIN, &approve, json!({ "version": version })).await);
+
+    // 300 of 500; the cost centre has no budget, so it is not in the check.
+    let check = ok(get(&e.app, ADMIN, &check_uri).await);
+    assert_eq!(dec(&check["amount"]), d("300"));
+    let only = |v: &Value| {
+        assert_eq!(v["values"].as_array().unwrap().len(), 1, "{v}");
+        v["values"][0].clone()
+    };
+    let of = only(&check);
+    assert_eq!(of["name"], "P1 P1");
+    assert_eq!(
+        (
+            dec(&of["exceeded_by"]),
+            dec(&of["budget"]),
+            dec(&of["used"])
+        ),
+        (d("0"), d("500"), d("0"))
+    );
+    let told = ok(get(&e.app, STORES, &check_uri).await);
+    assert_eq!(told["values"], json!([]));
+    ok(post(&e.app, ADMIN, &format!("{uri}/approve"), json!({})).await);
+
+    // A second order of 250 goes over by 50; without the books only that is told.
+    let second = ok(post(&e.app, ADMIN, "/purchase-orders", order("25", json!([p1]))).await);
+    let second_uri = format!("/purchase-orders/{}", id(&second));
+    let of = only(&ok(get(
+        &e.app,
+        STORES,
+        &format!("{second_uri}/budget-check"),
+    )
+    .await));
+    assert_eq!(dec(&of["exceeded_by"]), d("50"));
+    assert_eq!((&of["budget"], &of["used"]), (&Value::Null, &Value::Null));
+    // It is advice, and a cancelled order no longer counts.
+    ok(post(&e.app, ADMIN, &format!("{second_uri}/approve"), json!({})).await);
+    let report_uri = format!(
+        "/purchase-orders/budget-report?dimension_id={}",
+        dimension("project")
+    );
+    let row = |report: &Value| {
+        let r = &report["rows"][0];
+        ["budget", "actual", "received", "open", "available"].map(|k| dec(&r[k]))
+    };
+    let report = ok(get(&e.app, ADMIN, &report_uri).await);
+    assert_eq!(row(&report), [d("500"), d("0"), d("0"), d("550"), d("-50")]);
+    ok(post(&e.app, ADMIN, &format!("{second_uri}/cancel"), json!({})).await);
+    refused(
+        get(&e.app, STORES, &report_uri).await,
+        StatusCode::FORBIDDEN,
+    );
+
+    // What is received moves from open to received: it is in stock, not in the expenses.
+    receive(&e, &po, &[(0, "20")]).await;
+    let report = ok(get(&e.app, ADMIN, &report_uri).await);
+    assert_eq!(
+        row(&report),
+        [d("500"), d("0"), d("200"), d("100"), d("200")]
+    );
+
+    // The invoice takes them from the order. Billed at 11, with freight and a line of another
+    // cost centre.
+    let line = &po["lines"][0]["id"];
+    let invoice = ok(post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        json!({ "purchase_order_id": id(&po), "invoice_number": "A-1", "invoice_date": today,
+            "lines": [
+                { "purchase_order_line_id": line, "quantity": "20", "unit_price": "11", "vat_rate": "21" },
+                { "description": "Freight", "quantity": "1", "unit_price": "40", "vat_rate": "21" },
+                { "description": "Permit", "quantity": "1", "unit_price": "15", "vat_rate": "21",
+                  "analytics": [c2] },
+                { "description": "Other", "quantity": "1", "unit_price": "5", "vat_rate": "21",
+                  "analytics": [] } ] }),
+    )
+    .await);
+    let of_lines = |inv: &Value| -> Vec<Vec<String>> {
+        inv["lines"].as_array().unwrap().iter().map(codes).collect()
+    };
+    let expected: [&[&str]; 4] = [&["C1", "P1"], &["C1", "P1"], &["C2"], &[]];
+    assert_eq!(of_lines(&invoice), expected);
+    let inv_uri = format!("/supplier-invoices/{}", id(&invoice));
+    // A program that does not know them sends the lines without: they stay as they are.
+    let plain = json!({ "lines": [
+        { "purchase_order_line_id": line, "quantity": "20", "unit_price": "11", "vat_rate": "21" },
+        { "description": "Freight", "quantity": "1", "unit_price": "40", "vat_rate": "21" },
+        { "description": "Permit", "quantity": "1", "unit_price": "15", "vat_rate": "21" },
+        { "description": "Other", "quantity": "1", "unit_price": "5", "vat_rate": "21" } ] });
+    let saved = ok(put(&e.app, ADMIN, &inv_uri, plain).await);
+    assert_eq!(of_lines(&saved), expected);
+    refused(
+        put(
+            &e.app,
+            ADMIN,
+            &inv_uri,
+            json!({ "lines": [{ "description": "x", "quantity": "1", "unit_price": "1",
+                                "analytics": [c1, c2] }] }),
+        )
+        .await,
+        StatusCode::UNPROCESSABLE_ENTITY,
+    );
+    // Two lines of one order line, and the program takes the first one away: the other keeps its own.
+    // When its quantity changes too it can be either of them, and takes those of the order.
+    let of_order = |quantity: &str, unit_price: &str| {
+        json!({ "purchase_order_line_id": line, "quantity": quantity, "unit_price": unit_price,
+                "vat_rate": "21" })
+    };
+    let split = |first: Value, second: Value| {
+        let (mut a, mut b) = (of_order("1", "11"), of_order("2", "11"));
+        (a["analytics"], b["analytics"]) = (first, second);
+        json!({ "purchase_order_id": id(&po), "invoice_number": "A-2", "invoice_date": today,
+                "lines": [a, b] })
+    };
+    let other = ok(post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        split(json!([]), json!([c2])),
+    )
+    .await);
+    let other_uri = format!("/supplier-invoices/{}", id(&other));
+    let left = json!({ "lines": [of_order("2", "11")] });
+    let saved = ok(put(&e.app, ADMIN, &other_uri, left).await);
+    assert_eq!(of_lines(&saved), [["C2"]]);
+    let both = json!({ "lines": split(json!([]), json!([c2]))["lines"] });
+    ok(put(&e.app, ADMIN, &other_uri, both).await);
+    let left = json!({ "lines": [of_order("3", "11")] });
+    let saved = ok(put(&e.app, ADMIN, &other_uri, left).await);
+    assert_eq!(of_lines(&saved), [["C1", "P1"]]);
+    let (s, _) = req(&e.app, ADMIN, Method::DELETE, &other_uri, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    // 20 frames leave stock first, so that the whole price difference is an expense.
+    ok(post(
+        &e.app,
+        ADMIN,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "20" }),
+    )
+    .await);
+    let reason = json!({ "override_reason": "agreed" });
+    ok(post(&e.app, ADMIN, &format!("{inv_uri}/approve"), reason).await);
+    let entry = &entries_of(&e, "supplier_invoice", &id(&invoice)).await[0];
+    let t = |code: &str, debit: &str, credit: &str| (code.to_string(), d(debit), d(credit));
+    let booked = [
+        t("C1", "20", "0"),
+        t("C1", "40", "0"),
+        t("C2", "15", "0"),
+        t("P1", "20", "0"),
+        t("P1", "40", "0"),
+    ];
+    assert_eq!(tagged(entry), booked);
+    let report = ok(get(&e.app, ADMIN, &report_uri).await);
+    assert_eq!(
+        row(&report),
+        [d("500"), d("60"), d("200"), d("100"), d("140")]
+    );
+
+    // A cost centre that is closed now does not keep its invoice from being credited or disputed.
+    ok(put(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/analytic-accounts/{c1}"),
+        json!({ "dimension_id": dimension("cost_centre"), "code": "C1", "name": "C1", "active": false }),
+    )
+    .await);
+    // A credit note goes back to where its line was booked.
+    let (s, note) = credit_note(&e, &id(&invoice), "CN-A", &[(1, "0.5", None)]).await;
+    assert_eq!(s, StatusCode::CREATED);
+    assert_eq!(of_lines(&note), [["C1", "P1"]]);
+    let note_uri = format!("/supplier-invoices/{}", id(&note));
+    ok(post(&e.app, ADMIN, &format!("{note_uri}/approve"), json!({})).await);
+    let credit = &entries_of(&e, "supplier_credit_note", &id(&note)).await[0];
+    assert_eq!(tagged(credit), [t("C1", "0", "20"), t("P1", "0", "20")]);
+    let report = ok(get(&e.app, ADMIN, &report_uri).await);
+    assert_eq!(row(&report)[1], d("40"));
+
+    // Disputes take both back.
+    for u in [&note_uri, &inv_uri] {
+        ok(post(
+            &e.app,
+            ADMIN,
+            &format!("{u}/dispute"),
+            json!({ "reason": "wrong" }),
+        )
+        .await);
+    }
+    let report = ok(get(&e.app, ADMIN, &report_uri).await);
+    assert_eq!(
+        row(&report),
+        [d("500"), d("0"), d("200"), d("100"), d("200")]
+    );
+
+    // And it is not chosen again.
+    refused(
+        post(&e.app, ADMIN, "/purchase-orders", order("1", json!([c1]))).await,
+        StatusCode::UNPROCESSABLE_ENTITY,
+    );
+    let integrity = ok(get(&e.app, ADMIN, "/accounting/integrity").await);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}

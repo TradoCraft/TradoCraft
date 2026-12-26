@@ -15696,6 +15696,57 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => _m('accLedgerNoClosing', const {}) ?? this.base.accLedgerNoClosing;
+
+  @override
+  String get analyticChoose => _m('analyticChoose', const {}) ?? this.base.analyticChoose;
+
+  @override
+  String purchBudgetOver(String name, String amount) =>
+      _m('purchBudgetOver', {'name': name, 'amount': amount}) ?? this.base.purchBudgetOver(name, amount);
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) =>
+      _m('purchBudgetDetail', {'budget': budget, 'used': used, 'order': order}) ?? this.base.purchBudgetDetail(budget, used, order);
+
+  @override
+  String purchBudgetCheckFailed(String error) =>
+      _m('purchBudgetCheckFailed', {'error': error}) ?? this.base.purchBudgetCheckFailed(error);
+
+  @override
+  String get purchBudgetConfirm => _m('purchBudgetConfirm', const {}) ?? this.base.purchBudgetConfirm;
+
+  @override
+  String get accReportOrderBudget => _m('accReportOrderBudget', const {}) ?? this.base.accReportOrderBudget;
+
+  @override
+  String get accOrderBudgetReceived => _m('accOrderBudgetReceived', const {}) ?? this.base.accOrderBudgetReceived;
+
+  @override
+  String get accOrderBudgetOpen => _m('accOrderBudgetOpen', const {}) ?? this.base.accOrderBudgetOpen;
+
+  @override
+  String get accOrderBudgetAvailable => _m('accOrderBudgetAvailable', const {}) ?? this.base.accOrderBudgetAvailable;
+
+  @override
+  String get accOrderBudgetHint => _m('accOrderBudgetHint', const {}) ?? this.base.accOrderBudgetHint;
+
+  @override
+  String get accOrderBudgetEmpty => _m('accOrderBudgetEmpty', const {}) ?? this.base.accOrderBudgetEmpty;
+
+  @override
+  String get accCostCentres => _m('accCostCentres', const {}) ?? this.base.accCostCentres;
+
+  @override
+  String get accAnalyticAccounts => _m('accAnalyticAccounts', const {}) ?? this.base.accAnalyticAccounts;
+
+  @override
+  String get accNewAnalyticAccount => _m('accNewAnalyticAccount', const {}) ?? this.base.accNewAnalyticAccount;
+
+  @override
+  String get accAnalyticDimension => _m('accAnalyticDimension', const {}) ?? this.base.accAnalyticDimension;
+
+  @override
+  String get accAnalyticActiveHint => _m('accAnalyticActiveHint', const {}) ?? this.base.accAnalyticActiveHint;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -20715,4 +20766,20 @@ const runtimeMessageKeys = <String>[
   'accLedgerWithoutOnly',
   'impEntityBudgetLines',
   'accLedgerNoClosing',
+  'analyticChoose',
+  'purchBudgetOver',
+  'purchBudgetDetail',
+  'purchBudgetCheckFailed',
+  'purchBudgetConfirm',
+  'accReportOrderBudget',
+  'accOrderBudgetReceived',
+  'accOrderBudgetOpen',
+  'accOrderBudgetAvailable',
+  'accOrderBudgetHint',
+  'accOrderBudgetEmpty',
+  'accCostCentres',
+  'accAnalyticAccounts',
+  'accNewAnalyticAccount',
+  'accAnalyticDimension',
+  'accAnalyticActiveHint',
 ];

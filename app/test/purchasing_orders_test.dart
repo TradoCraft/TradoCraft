@@ -39,8 +39,10 @@ Map<String, Object?> _po({
   String supplier = 'Acme Motors',
   String notes = 'Rush',
   List<Map<String, Object?>>? lines,
+  List<Map<String, Object?>> analytics = const [],
 }) => {
   'id': id,
+  'analytics': analytics,
   'company_id': 'co',
   'number': number,
   'supplier_id': 's1',
@@ -182,6 +184,11 @@ Map<String, Object? Function(Object?)> _detailRoutes(
   'GET /api/v1/me': (_) => meJson(perms),
   'GET /api/v1/purchase-orders/po1': (_) => current(),
   'GET /api/v1/suppliers/s1/products': (_) => [_price()],
+  'GET /api/v1/purchase-orders/po1/budget-check': (_) => {
+    'currency': 'EUR',
+    'amount': '0',
+    'values': <Object>[],
+  },
 };
 
 void main() {
@@ -405,6 +412,167 @@ void main() {
     expect(find.text('Urgent'), findsOneWidget);
     expect(find.byKey(const ValueKey('po-save')), findsNothing);
     expect(body.containsKey('clear_expected_delivery_date'), isFalse);
+  });
+
+  group('cost centre and project', () {
+    const dimensions = [
+      {
+        'id': 'd1',
+        'code': 'cost_centre',
+        'name': 'Cost centre',
+        'active': true,
+      },
+      {'id': 'd2', 'code': 'project', 'name': 'Project', 'active': true},
+      // Nothing to choose from: no field.
+      {'id': 'd3', 'code': 'division', 'name': 'Division', 'active': true},
+    ];
+    Map<String, Object?> account(
+      String id,
+      String dimension,
+      String code, {
+      bool active = true,
+    }) => {
+      'id': id,
+      'dimension_id': dimension,
+      'dimension_code': dimension == 'd1' ? 'cost_centre' : 'project',
+      'code': code,
+      'name': 'Name $code',
+      'active': active,
+    };
+    final choices = {
+      'GET /api/v1/accounting/analytic-dimensions': (Object? _) => dimensions,
+      'GET /api/v1/accounting/analytic-accounts': (Object? _) => [
+        account('c1', 'd1', 'C1'),
+        account('c2', 'd1', 'C2', active: false),
+        account('p1', 'd2', 'P1'),
+      ],
+    };
+    const tag = {
+      'dimension_id': 'd2',
+      'dimension_name': 'Project',
+      'analytic_account_id': 'p1',
+      'code': 'P1',
+      'name': 'Name P1',
+    };
+    Map<String, Object?> check(String over, {bool amounts = true}) => {
+      'currency': 'EUR',
+      'amount': '125.00',
+      'values': [
+        {
+          'analytic_account_id': 'p1',
+          'dimension_name': 'Project',
+          'name': 'P1 Name P1',
+          'exceeded_by': over,
+          'budget': amounts ? '100.00' : null,
+          'used': amounts ? '20.00' : null,
+        },
+      ],
+    };
+    const key = ValueKey<String>.new;
+
+    testWidgets('are changed on a draft', (tester) async {
+      final http = FakeHttp({
+        ..._detailRoutes([
+          'purchasing.read',
+          'purchasing.write',
+        ], () => _po(analytics: [tag])),
+        ...choices,
+        'GET /api/v1/purchase-orders/po1/budget-check': (_) => check('0'),
+        'PUT /api/v1/purchase-orders/po1': (_) => _po(analytics: [tag]),
+      });
+      await _app(tester, http, initial: '/purchase-orders/po1');
+      expect(find.text('P1 Name P1'), findsOneWidget);
+      expect(find.byKey(key('po-budget-warning')), findsNothing);
+      await tester.tap(find.byKey(key('po-edit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(key('analytic-division')), findsNothing);
+      await tester.tap(find.byKey(key('analytic-cost_centre')));
+      await tester.pumpAndSettle();
+      // One that is switched off is not chosen any more.
+      expect(find.text('C2 Name C2'), findsNothing);
+      await tester.tap(find.text('C1 Name C1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(key('po-save')));
+      await tester.pumpAndSettle();
+      final body = http.bodies['PUT /api/v1/purchase-orders/po1']! as Map;
+      expect(body['analytics'], unorderedEquals(['p1', 'c1']));
+    });
+
+    testWidgets('a project that someone else added is checked too', (
+      tester,
+    ) async {
+      final http = FakeHttp({
+        ..._detailRoutes(['purchasing.read', 'purchasing.approve'], _po),
+        ...choices,
+        'GET /api/v1/purchase-orders/po1/budget-check': (_) => check('45.00'),
+      });
+      await _app(tester, http, initial: '/purchase-orders/po1');
+      expect(find.byKey(key('po-budget-warning')), findsNothing);
+      await tester.tap(find.byKey(key('po-approve')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(key('po-budget-approve')), findsOneWidget);
+    });
+
+    testWidgets('an order over budget is asked about before approval', (
+      tester,
+    ) async {
+      var over = '45.00';
+      var amounts = true;
+      var failing = false;
+      final http = FakeHttp({
+        ..._detailRoutes([
+          'purchasing.read',
+          'purchasing.approve',
+        ], () => _po(analytics: [tag])),
+        ...choices,
+        'GET /api/v1/purchase-orders/po1/budget-check': (_) => failing
+            ? const FakeStatus(422, {'error': 'no exchange rate'})
+            : check(over, amounts: amounts),
+        'POST /api/v1/purchase-orders/po1/approve': (_) =>
+            _po(status: 'approved', analytics: [tag]),
+      });
+      const approve = 'POST /api/v1/purchase-orders/po1/approve';
+      Future<void> tap(String k) async {
+        await tester.tap(find.byKey(key(k)));
+        await tester.pumpAndSettle();
+      }
+
+      await _app(tester, http, initial: '/purchase-orders/po1');
+      expect(
+        find.textContaining(RegExp('45.* over its budget')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('so far'), findsOneWidget);
+      amounts = false;
+      await tap('po-approve');
+      // Without the right to the books only by how much.
+      expect(find.textContaining('so far'), findsNothing);
+      // The dialog is as high as what it says.
+      final dialog = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(dialog.first).height, lessThan(400));
+      await tap('po-budget-cancel');
+      expect(http.requests, isNot(contains(approve)));
+
+      // When it cannot be checked, that is said and approving stays possible.
+      failing = true;
+      await tap('po-approve');
+      expect(find.textContaining('could not be checked'), findsWidgets);
+      await tap('po-budget-approve');
+      expect(http.requests, contains(approve));
+      expect(find.byKey(key('po-budget-warning')), findsNothing);
+
+      // Within budget it is approved at once.
+      failing = false;
+      over = '0';
+      await tester.pumpWidget(const SizedBox());
+      http.requests.clear();
+      await _app(tester, http, initial: '/purchase-orders/po1');
+      await tap('po-approve');
+      expect(http.requests, contains(approve));
+    });
   });
 
   testWidgets('a cleared date stays cleared when the quantity changes', (

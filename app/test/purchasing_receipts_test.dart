@@ -55,6 +55,7 @@ Map<String, Object?> _po({
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
   'lines': lines ?? [_line()],
+  'analytics': <Object?>[],
 };
 
 Map<String, Object?> _product(String id, String tracking) => {
@@ -176,7 +177,10 @@ Future<void> _app(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -461,7 +465,9 @@ void main() {
       ..._routes(_recv, () => _po()),
       'POST /api/v1/purchase-orders/po1/receipts': (body) {
         sent.add(body! as Map<String, dynamic>);
-        return sent.length <= answers.length ? answers[sent.length - 1] : _receipt();
+        return sent.length <= answers.length
+            ? answers[sent.length - 1]
+            : _receipt();
       },
     });
     bool locked() => tester
@@ -530,74 +536,85 @@ void main() {
     expect(receiptScope('https://erp.example', 'c1', 'po1'), live);
   });
 
-  testWidgets('an edit after a definite answer is told the receipt was booked as first sent', (
-    tester,
-  ) async {
-    unsettledReceipts.clear();
-    addTearDown(unsettledReceipts.clear);
-    final sent = <Map<String, dynamic>>[];
-    var lookups = 0;
-    final slowLookup = Completer<Object?>();
-    late final FakeHttp http;
-    http = FakeHttp({
-      ..._routes(_recv, () => _po()),
-      'POST /api/v1/purchase-orders/po1/receipts': (body) {
-        final b = body! as Map<String, dynamic>;
-        sent.add(b);
-        // The first one was booked meanwhile, under its id.
-        http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) => ++lookups == 1
-            ? const FakeStatus(503, {'error': 'unavailable', 'message': 'down'})
-            : slowLookup.future;
-        return switch (sent.length) {
-          1 => const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
-          2 => const FakeStatus(422, {'error': 'validation', 'message': 'location inactive'}),
-          _ => const FakeStatus(409, {
-            'error': 'conflict',
-            'code': 'receipt_already_booked',
-            'message': 'already booked',
-          }),
-        };
-      },
-    });
-    await _app(tester, http);
-    await _openDialog(tester);
-    await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '6');
-    await _submit(tester);
-    await _submit(tester);
-    // The 422 settled it: the form can be changed again.
-    expect(
-      tester
-          .widgetList<AbsorbPointer>(
-            find.ancestor(
-              of: find.byKey(const ValueKey('receive-carrier')),
-              matching: find.byType(AbsorbPointer),
-            ),
-          )
-          .any((a) => a.absorbing),
-      isFalse,
-    );
-    await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '5');
-    await _submit(tester);
-    expect(sent, hasLength(3));
-    expect(sent[2]['id'], sent[0]['id']);
-    expect((sent[2]['lines'] as List).first['quantity'], '5');
-    // Loading the booked receipt failed: the request stays pending and the form locked.
-    expect(find.textContaining('may have been booked'), findsOneWidget);
-    expect(unsettledReceipts, isNotEmpty);
-    await _submit(tester);
-    expect(sent, hasLength(4));
-    expect(sent[3], sent[2]);
-    // While the booked receipt loads, the dialog cannot be dismissed: its answer must reach the
-    // order screen.
-    await tester.tapAt(const Offset(4, 4));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('receive-submit')), findsOneWidget);
-    slowLookup.complete(_receipt());
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
-    expect(find.textContaining('booked as first sent'), findsOneWidget);
-    expect(unsettledReceipts, isEmpty);
-  });
+  testWidgets(
+    'an edit after a definite answer is told the receipt was booked as first sent',
+    (tester) async {
+      unsettledReceipts.clear();
+      addTearDown(unsettledReceipts.clear);
+      final sent = <Map<String, dynamic>>[];
+      var lookups = 0;
+      final slowLookup = Completer<Object?>();
+      late final FakeHttp http;
+      http = FakeHttp({
+        ..._routes(_recv, () => _po()),
+        'POST /api/v1/purchase-orders/po1/receipts': (body) {
+          final b = body! as Map<String, dynamic>;
+          sent.add(b);
+          // The first one was booked meanwhile, under its id.
+          http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) =>
+              ++lookups == 1
+              ? const FakeStatus(503, {
+                  'error': 'unavailable',
+                  'message': 'down',
+                })
+              : slowLookup.future;
+          return switch (sent.length) {
+            1 => const FakeStatus(503, {
+              'error': 'unavailable',
+              'message': 'down',
+            }),
+            2 => const FakeStatus(422, {
+              'error': 'validation',
+              'message': 'location inactive',
+            }),
+            _ => const FakeStatus(409, {
+              'error': 'conflict',
+              'code': 'receipt_already_booked',
+              'message': 'already booked',
+            }),
+          };
+        },
+      });
+      await _app(tester, http);
+      await _openDialog(tester);
+      await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '6');
+      await _submit(tester);
+      await _submit(tester);
+      // The 422 settled it: the form can be changed again.
+      expect(
+        tester
+            .widgetList<AbsorbPointer>(
+              find.ancestor(
+                of: find.byKey(const ValueKey('receive-carrier')),
+                matching: find.byType(AbsorbPointer),
+              ),
+            )
+            .any((a) => a.absorbing),
+        isFalse,
+      );
+      await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '5');
+      await _submit(tester);
+      expect(sent, hasLength(3));
+      expect(sent[2]['id'], sent[0]['id']);
+      expect((sent[2]['lines'] as List).first['quantity'], '5');
+      // Loading the booked receipt failed: the request stays pending and the form locked.
+      expect(find.textContaining('may have been booked'), findsOneWidget);
+      expect(unsettledReceipts, isNotEmpty);
+      await _submit(tester);
+      expect(sent, hasLength(4));
+      expect(sent[3], sent[2]);
+      // While the booked receipt loads, the dialog cannot be dismissed: its answer must reach the
+      // order screen.
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('receive-submit')), findsOneWidget);
+      slowLookup.complete(_receipt());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
+      expect(find.textContaining('booked as first sent'), findsOneWidget);
+      expect(unsettledReceipts, isEmpty);
+    },
+  );
 
   testWidgets('the receipt screen shows header, lines and links to the order', (
     tester,
@@ -642,7 +659,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (c) {

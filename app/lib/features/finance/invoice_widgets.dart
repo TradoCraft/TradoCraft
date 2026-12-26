@@ -1,9 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
 import '../../core/theme/tokens.dart';
 import '../../framework/form/one2many_line_editor.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/analytic_fields.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import 'invoice_form.dart' show InvoiceDateField;
@@ -142,6 +144,7 @@ class InvLineDraft {
   InvLineDraft({
     this.poLineId,
     this.productId,
+    this.analytics,
     String description = '',
     String quantity = '',
     String unitPrice = '',
@@ -159,6 +162,7 @@ class InvLineDraft {
   factory InvLineDraft.fromLine(InvoiceLine line) => InvLineDraft(
     poLineId: line.purchaseOrderLineId,
     productId: line.productId,
+    analytics: chosenAnalytics(line.analytics),
     description: line.description,
     quantity: _trim(line.quantity),
     unitPrice: _trim(line.unitPrice),
@@ -170,6 +174,9 @@ class InvLineDraft {
 
   /// The product of that order line, if any.
   final String? productId;
+
+  /// The cost centre, project and so on; null until chosen, which takes those of the order.
+  ChosenAnalytics? analytics;
 
   /// Description field.
   final TextEditingController desc;
@@ -235,6 +242,7 @@ int _scale(String v) => v.contains('.') ? v.split('.').last.length : 0;
         quantity: q,
         unitPrice: p,
         vatRate: v,
+        analytics: d.analytics == null ? null : [...d.analytics!.values],
       ),
     );
   }
@@ -242,7 +250,7 @@ int _scale(String v) => v.contains('.') ? v.split('.').last.length : 0;
 }
 
 /// Editable rows for invoice lines: description, quantity, unit price and VAT rate.
-class InvoiceLinesEditor extends StatelessWidget {
+class InvoiceLinesEditor extends ConsumerWidget {
   /// Edits [lines] in place; [onChanged] runs after every change (rows added, removed or typed).
   const InvoiceLinesEditor({
     super.key,
@@ -257,8 +265,20 @@ class InvoiceLinesEditor extends StatelessWidget {
   final VoidCallback onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final choices = ref.watch(analyticChoicesProvider).value;
+    final analytic =
+        hasAnalytics(choices) ||
+        lines.any((d) => d.analytics?.isNotEmpty ?? false);
+    Widget analyticButton(int i, InvLineDraft d) => AnalyticLineButton(
+      key: ValueKey('inv-line-analytic-$i'),
+      value: d.analytics,
+      onChanged: (v) {
+        d.analytics = v;
+        onChanged();
+      },
+    );
     final scheme = Theme.of(context).colorScheme;
     InputDecoration cellDeco(String label) => InputDecoration(
       hintText: label,
@@ -322,6 +342,12 @@ class InvoiceLinesEditor extends StatelessWidget {
             onChanged: (_) => onChanged(),
           ),
         ),
+        if (analytic)
+          One2ManyColumn<InvLineDraft>(
+            label: l.accReportAnalytic,
+            width: 130,
+            cell: (context, i, d) => analyticButton(i, d),
+          ),
       ],
       narrowBuilder: (context, i, d, remove) => Wrap(
         spacing: Space.sm,
@@ -380,6 +406,7 @@ class InvoiceLinesEditor extends StatelessWidget {
               onChanged: (_) => onChanged(),
             ),
           ),
+          if (analytic) analyticButton(i, d),
           if (remove != null)
             IconButton(
               key: ValueKey('inv-line-remove-$i'),

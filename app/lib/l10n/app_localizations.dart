@@ -30203,6 +30203,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Without closing entries'**
   String get accLedgerNoClosing;
+
+  /// No description provided for @analyticChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get analyticChoose;
+
+  /// No description provided for @purchBudgetOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} goes {amount} over its budget'**
+  String purchBudgetOver(String name, String amount);
+
+  /// No description provided for @purchBudgetDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {budget}, booked and ordered so far {used}, this order {order}'**
+  String purchBudgetDetail(String budget, String used, String order);
+
+  /// No description provided for @purchBudgetCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget could not be checked: {error}'**
+  String purchBudgetCheckFailed(String error);
+
+  /// No description provided for @purchBudgetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this order anyway?'**
+  String get purchBudgetConfirm;
+
+  /// No description provided for @accReportOrderBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget with orders'**
+  String get accReportOrderBudget;
+
+  /// No description provided for @accOrderBudgetReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get accOrderBudgetReceived;
+
+  /// No description provided for @accOrderBudgetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to come'**
+  String get accOrderBudgetOpen;
+
+  /// No description provided for @accOrderBudgetAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get accOrderBudgetAvailable;
+
+  /// No description provided for @accOrderBudgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses. If you later book them as an expense of the same project, they count twice.'**
+  String get accOrderBudgetHint;
+
+  /// No description provided for @accOrderBudgetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned, booked or ordered in this year.'**
+  String get accOrderBudgetEmpty;
+
+  /// No description provided for @accCostCentres.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost centres'**
+  String get accCostCentres;
+
+  /// No description provided for @accAnalyticAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost centres and projects'**
+  String get accAnalyticAccounts;
+
+  /// No description provided for @accNewAnalyticAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New cost centre or project'**
+  String get accNewAnalyticAccount;
+
+  /// No description provided for @accAnalyticDimension.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get accAnalyticDimension;
+
+  /// No description provided for @accAnalyticActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off it can no longer be chosen. What was booked on it stays.'**
+  String get accAnalyticActiveHint;
 }
 
 class _AppLocalizationsDelegate

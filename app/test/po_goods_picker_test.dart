@@ -79,6 +79,7 @@ Map<String, Object?> _po() => {
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
   'lines': <Object?>[],
+  'analytics': <Object?>[],
 };
 
 FakeHttp _http({List<Object?>? s1, List<Object?>? s2}) => FakeHttp({

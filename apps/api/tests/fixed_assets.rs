@@ -643,6 +643,133 @@ async fn an_invoice_line_becomes_assets(db: PgPool) {
     assert_eq!(l.balance("6000").await, Decimal::ZERO);
 }
 
+/// The project loses the expense when it becomes an asset, also of another project (ADR 0147).
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_asset_takes_its_value_off_the_project_of_the_invoice_line(db: PgPool) {
+    let l = Ledger::new(db).await;
+    l.send(
+        Method::PUT,
+        "/accounting/settings",
+        json!({ "automatic_posting": true }),
+        StatusCode::OK,
+    )
+    .await;
+    let dimensions = l.get("/accounting/analytic-dimensions").await;
+    let mut dimensions = dimensions.as_array().unwrap().iter();
+    let project = id(dimensions.find(|d| d["code"] == "project").unwrap());
+    let mut made = vec![];
+    for code in ["P1", "P2"] {
+        let input = json!({ "dimension_id": project, "code": code, "name": code });
+        let v = l
+            .post("/accounting/analytic-accounts", input, StatusCode::CREATED)
+            .await;
+        made.push(id(&v));
+    }
+    let supplier = l
+        .post(
+            "/suppliers",
+            json!({ "name": "Tools", "code": "TL", "country": "be" }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let invoice = l
+        .post(
+            "/supplier-invoices",
+            json!({ "supplier_id": supplier["id"], "invoice_number": "P-1",
+                    "invoice_date": l.day("03-10"),
+                    "lines": [{ "description": "Lathe", "quantity": "1", "unit_price": "900",
+                                "vat_rate": "21", "analytics": [made[0]] },
+                              { "description": "Drill", "quantity": "1", "unit_price": "100",
+                                "vat_rate": "21", "analytics": [made[0]] }] }),
+            StatusCode::CREATED,
+        )
+        .await;
+    let i = id(&invoice);
+    l.post(
+        &format!("/supplier-invoices/{i}/approve"),
+        json!({ "override_reason": "no order" }),
+        StatusCode::OK,
+    )
+    .await;
+    let mut assets = vec![];
+    for line in invoice["lines"].as_array().unwrap() {
+        let uri = format!("/supplier-invoices/{i}/lines/{}/assets", id(line));
+        let input = json!({ "category_id": l.category });
+        assets.push(id(&l.post(&uri, input, StatusCode::CREATED).await[0]));
+    }
+    // The lathe is for the second project, the drill stays on the first, which is closed.
+    sqlx::query("UPDATE accounting.asset_analytics SET analytic_account_id = $1::uuid WHERE asset_id = $2::uuid")
+        .bind(&made[1])
+        .bind(&assets[0])
+        .execute(&l.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE accounting.analytic_accounts SET active = false WHERE id = $1::uuid")
+        .bind(&made[0])
+        .execute(&l.db)
+        .await
+        .unwrap();
+    for a in &assets {
+        let uri = format!("/accounting/assets/{a}/activate");
+        l.post(&uri, json!({}), StatusCode::OK).await;
+    }
+    let sums: Vec<(String, String, Decimal)> = sqlx::query_as(
+        "SELECT v.code, a.code, sum(l.debit - l.credit)
+           FROM accounting.journal_lines l
+           JOIN accounting.journal_line_analytics x ON x.line_id = l.id
+           JOIN accounting.analytic_accounts v ON v.id = x.analytic_account_id
+           JOIN accounting.accounts a ON a.id = l.account_id
+          GROUP BY 1, 2 ORDER BY 1, 2",
+    )
+    .fetch_all(&l.db)
+    .await
+    .unwrap();
+    assert_eq!(
+        sums,
+        [
+            ("P1".into(), "1500".into(), q("100")),
+            ("P1".into(), "6000".into(), Decimal::ZERO),
+            ("P2".into(), "1500".into(), q("900")),
+        ]
+    );
+    // The closed project stays on the asset when something else changes; another closed one cannot
+    // be chosen.
+    sqlx::query("UPDATE accounting.analytic_accounts SET active = false WHERE id = $1::uuid")
+        .bind(&made[1])
+        .execute(&l.db)
+        .await
+        .unwrap();
+    let change = |a: &Value, analytics: Value| {
+        let mut body = a.clone();
+        body["notes"] = json!("changed");
+        body["analytics"] = analytics;
+        body
+    };
+    for (n, status) in [(0, StatusCode::OK), (1, StatusCode::UNPROCESSABLE_ENTITY)] {
+        let uri = format!("/accounting/assets/{}", assets[1]);
+        let body = change(&l.get(&uri).await, json!([made[n]]));
+        l.send(Method::PUT, &uri, body, status).await;
+    }
+    // The asset outlives its project: it is depreciated and scrapped as any other.
+    let drill = &assets[1];
+    l.post(
+        "/accounting/depreciation",
+        json!({ "through": l.day("04-30") }),
+        StatusCode::OK,
+    )
+    .await;
+    let a = l.get(&format!("/accounting/assets/{drill}")).await;
+    assert!(dec(&a["depreciated"]) > Decimal::ZERO, "{a}");
+    l.post(
+        &format!("/accounting/assets/{drill}/disposal"),
+        json!({ "disposed_on": l.day("05-15") }),
+        StatusCode::OK,
+    )
+    .await;
+    let a = l.get(&format!("/accounting/assets/{drill}")).await;
+    assert_eq!(a["status"], "disposed");
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn an_asset_in_dollars_costs_what_the_ledger_booked(db: PgPool) {
     let l = Ledger::new(db).await;

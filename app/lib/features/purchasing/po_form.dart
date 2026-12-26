@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/analytic_fields.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
@@ -107,6 +108,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   // True once the user picked or cleared the date: lead times no longer fill it in.
   bool _expectedChosen = false;
   final _notes = TextEditingController();
+  ChosenAnalytics _analytics = const {};
 
   // Products that are not on the supplier's price list, added through the line editor.
   final _extra = <PoLineDraft>[];
@@ -331,6 +333,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
               expectedDeliveryDate: _expected,
               notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
               lines: lines,
+              analytics: [..._analytics.values],
             ),
           );
       if (mounted) Navigator.pop(context, po);
@@ -390,6 +393,12 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
                 controller: _notes,
                 decoration: InputDecoration(labelText: l.notes),
                 maxLines: 2,
+              ),
+              const SizedBox(height: 12),
+              AnalyticFields(
+                value: _analytics,
+                enabled: !_busy,
+                onChanged: (v) => setState(() => _analytics = v),
               ),
               const SizedBox(height: 16),
               Text(

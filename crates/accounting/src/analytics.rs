@@ -16,6 +16,13 @@ use crate::accounts::KINDS;
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// The dimensions every company starts with.
+/// Who may see the values to choose from: also those who put them on purchase orders and invoices.
+const CHOOSE: &[Permission] = &[
+    Permission::AccountingRead,
+    Permission::PurchasingRead,
+    Permission::FinanceRead,
+];
+
 pub const STANDARD_DIMENSIONS: [(&str, &str); 3] = [
     ("cost_centre", "Cost centre"),
     ("project", "Project"),
@@ -144,7 +151,7 @@ pub(crate) async fn list_dimensions(
     State(state): State<AppState>,
     user: CurrentUser,
 ) -> AppResult<Json<Vec<AnalyticDimension>>> {
-    user.require(Permission::AccountingRead)?;
+    user.require_any(CHOOSE)?;
     Ok(Json(
         sqlx::query_as(
             "SELECT id, code, name, active FROM accounting.analytic_dimensions
@@ -278,7 +285,7 @@ pub(crate) async fn list_analytic_accounts(
     user: CurrentUser,
     Query(p): Query<AnalyticAccountParams>,
 ) -> AppResult<Json<Vec<AnalyticAccount>>> {
-    user.require(Permission::AccountingRead)?;
+    user.require_any(CHOOSE)?;
     Ok(Json(
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{SELECT_ANALYTIC} WHERE aa.company_id = $1

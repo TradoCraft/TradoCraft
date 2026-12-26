@@ -776,7 +776,9 @@ async fn budget(app: &axum::Router, day: chrono::NaiveDate) {
                        "year_amount": "12000" });
     let (status, r) = post(app, ADMIN, &format!("{uri}/lines"), line).await;
     assert_eq!(status, StatusCode::CREATED, "{r}");
-    let (status, r) = post(app, ADMIN, &format!("{uri}/approve"), json!({})).await;
+    let (_, read) = api(app, ADMIN, Method::GET, &uri, None).await;
+    let version = json!({ "version": read["budget"]["version"] });
+    let (status, r) = post(app, ADMIN, &format!("{uri}/approve"), version).await;
     assert_eq!(status, StatusCode::OK, "{r}");
 }
 

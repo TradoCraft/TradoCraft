@@ -102,7 +102,7 @@ pub struct BudgetInput {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct BudgetStatusInput {
     /// The version that was read; a change of the lines moves it on as well.
-    pub version: Option<i64>,
+    pub version: i64,
 }
 
 /// Give either `year_amount` or `amounts`.
@@ -716,7 +716,7 @@ async fn set_status(
     user.require(Permission::AccountingAdmin)?;
     let mut tx = state.db.begin().await?;
     let old = lock(&mut tx, user.company_id, id).await?;
-    check_version(input.version, old.version, "the budget")?;
+    check_version(Some(input.version), old.version, "the budget")?;
     if (old.status == "approved") == approve {
         return Err(AppError::Conflict(format!(
             "budget {} is already {}",

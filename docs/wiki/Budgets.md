@@ -4,6 +4,10 @@ Plan your revenue and costs for a year, and see during the year how far you are 
 
 This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` to look, `accounting.write` to fill in a budget and `accounting.admin` to approve it ([[Users-Roles-and-Modules]]).
 
+## How do I add a cost centre or project?
+
+Open **Accounting > Cost centres** and press **New cost centre or project** (you need `accounting.admin`). Pick the **Type**, such as cost centre or project, and give it a code and a name. Click one in the list to rename it. When a project is finished, switch off **Active**: it can no longer be chosen, and what was booked on it stays.
+
 ## How do I make a budget?
 
 1. Open **Accounting > Budgets** and press **New budget**.
@@ -36,7 +40,21 @@ You can download it as PDF, Excel or CSV, or have it mailed every month ([[Repor
 
 ## My cost centre shows no costs
 
-Orders and invoices do not have a cost centre or project yet, so what TradoCraft books for them is under **Without value**. Entries from other programs and the depreciation of [[Fixed-Assets]] can have one.
+Choose a cost centre or project on the lines of your supplier invoices, or on the purchase order: the invoice then takes it over ([[Purchasing-and-Inventory]]). What was booked without one is under **Without value**.
+
+Goods that you buy for stock are not a cost yet when they are invoiced, so they do not show here. See the next question.
+
+## How much of the budget is already ordered?
+
+Open **Accounting > Financial reports** and choose **Budget with orders**. You also need the permission `purchasing.read`. For every project (or cost centre, under **Analytic**) you see for the whole year:
+
+- **Budget**: the costs you planned.
+- **Actual**: the costs that were booked.
+- **Received**: goods received of the purchase orders of that year, at the prices of the order without VAT.
+- **Still to come**: what is ordered and not received yet.
+- **Available**: what is left of the budget after all of these. Red means more was ordered and spent than planned.
+
+Drafts and cancelled orders do not count. If you book goods from stock as a cost of the project yourself, they count twice: as received and as actual.
 
 ## It says there is no approved budget
 

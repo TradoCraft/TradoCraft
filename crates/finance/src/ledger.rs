@@ -14,6 +14,7 @@ use chrono::NaiveDate;
 use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting as accounting;
+use tradocraft_accounting::tags::tag_ids;
 use tradocraft_accounting::{LineInput, NewEntry, ProductRef, Source, TaxMapping};
 use tradocraft_core::{
     exchange_rates, today, vat::vat_exempt_for_regime, AppError, AppResult, CurrentUser,
@@ -487,6 +488,9 @@ fn product_ref(products: &BTreeMap<Uuid, ProductRow>, id: Option<Uuid>) -> Optio
     })
 }
 
+/// Account, VAT rate and analytic accounts of invoice lines that become one entry line.
+type BaseKey = (Uuid, Decimal, Vec<Uuid>);
+
 /// One line of a supplier invoice entry, in the company currency (positive: debit). `foreign` is
 /// the amount in the invoice currency when that is another currency.
 struct Part {
@@ -497,6 +501,7 @@ struct Part {
     tax_code: Option<String>,
     tax_tags: Vec<String>,
     partner: bool,
+    analytics: Vec<Uuid>,
 }
 
 impl Part {
@@ -509,7 +514,24 @@ impl Part {
             tax_code: None,
             tax_tags: vec![],
             partner: false,
+            analytics: vec![],
         }
+    }
+}
+
+/// The analytic accounts of what an entry leaves for the price difference account: those of the lines
+/// that bill an order (of every line without them) when they agree, else none.
+fn shared_analytics(lines: &[crate::invoices::InvoiceLine]) -> Vec<Uuid> {
+    let on_order = lines.iter().any(|l| l.purchase_order_line_id.is_some());
+    let mut sets = lines
+        .iter()
+        .filter(|l| !on_order || l.purchase_order_line_id.is_some())
+        .map(|l| tag_ids(&l.analytics));
+    let first = sets.next().unwrap_or_default();
+    if sets.all(|s| s == first) {
+        first
+    } else {
+        vec![]
     }
 }
 
@@ -573,6 +595,7 @@ async fn post_parts(
     user: &CurrentUser,
     inv: &crate::invoices::InvoiceSummary,
     mut parts: Vec<Part>,
+    rest_analytics: Vec<Uuid>,
     rate: Option<Decimal>,
     purpose: String,
     entry_date: NaiveDate,
@@ -584,7 +607,10 @@ async fn post_parts(
     if !rest.is_zero() {
         let difference =
             accounting::account_for(&mut *conn, company_id, "price_difference", None).await?;
-        parts.push(Part::plain(difference, "", rest));
+        parts.push(Part {
+            analytics: rest_analytics,
+            ..Part::plain(difference, "", rest)
+        });
     }
     let lines: Vec<LineInput> = parts
         .into_iter()
@@ -604,7 +630,7 @@ async fn post_parts(
                 tax_code: p.tax_code.filter(|c| !c.is_empty()),
                 tax_tags: p.tax_tags,
                 due_date: p.partner.then_some(inv.due_date),
-                analytics: vec![],
+                analytics: p.analytics,
             }
         })
         .collect();
@@ -612,7 +638,7 @@ async fn post_parts(
         return Ok(());
     }
     let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "purchase").await?;
-    accounting::post_entry(
+    accounting::posting::post_document_entry(
         &mut *conn,
         user,
         NewEntry {
@@ -715,8 +741,8 @@ pub(crate) async fn post_supplier_invoice_approval(
     let mut parts: Vec<Part> = Vec::new();
     let mut taxes: BTreeMap<Decimal, TaxMapping> = BTreeMap::new();
     let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
-    // (account, VAT rate) -> (company currency, invoice currency or None)
-    let mut base: BTreeMap<(Uuid, Decimal), (Decimal, Option<Decimal>)> = BTreeMap::new();
+    // Amounts: (company currency, invoice currency or None)
+    let mut base: BTreeMap<BaseKey, (Decimal, Option<Decimal>)> = BTreeMap::new();
     let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
     for l in lines {
         if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
@@ -734,7 +760,8 @@ pub(crate) async fn post_supplier_invoice_approval(
                 product_ref(&products, l.product_id),
             )
             .await?;
-            let slot = base.entry((account, l.vat_rate)).or_default();
+            let key = (account, l.vat_rate, tag_ids(&l.analytics));
+            let slot = base.entry(key).or_default();
             slot.0 += convert(l.line_net);
             slot.1 = Some(slot.1.unwrap_or_default() + l.line_net);
             continue;
@@ -753,7 +780,8 @@ pub(crate) async fn post_supplier_invoice_approval(
             Decimal::ZERO
         };
         if let Some(account) = account.filter(|_| !value.is_zero()) {
-            let slot = base.entry((account, l.vat_rate)).or_default();
+            // No expense: the analytic accounts are for what is left as a price difference.
+            let slot = base.entry((account, l.vat_rate, vec![])).or_default();
             slot.0 += value;
         }
         cleared.insert(po_line, (before_units + units, before_value + value));
@@ -781,7 +809,7 @@ pub(crate) async fn post_supplier_invoice_approval(
             *stock.entry(account).or_default() += *value * rest / *quantity;
         }
     }
-    for ((account_id, rate), (amount, net)) in base {
+    for ((account_id, rate, analytics), (amount, net)) in base {
         let tax = &taxes[&rate];
         parts.push(Part {
             account_id,
@@ -791,6 +819,7 @@ pub(crate) async fn post_supplier_invoice_approval(
             tax_code: Some(tax.tax_code.clone()),
             tax_tags: tax.base_tags.clone(),
             partner: false,
+            analytics,
         });
     }
     for (account_id, amount) in stock {
@@ -815,6 +844,7 @@ pub(crate) async fn post_supplier_invoice_approval(
             tax_code: Some(tax.tax_code.clone()),
             tax_tags: tax.tax_tags.clone(),
             partner: false,
+            analytics: vec![],
         });
     }
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
@@ -828,12 +858,14 @@ pub(crate) async fn post_supplier_invoice_approval(
         tax_code: None,
         tax_tags: vec![],
         partner: true,
+        analytics: vec![],
     });
     post_parts(
         conn,
         user,
         inv,
         parts,
+        shared_analytics(lines),
         foreign_rate,
         format!("approval {}", approvals + 1),
         inv.invoice_date,
@@ -956,13 +988,24 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
             tax_code: l.tax_code.clone(),
             tax_tags: l.tax_tags.clone(),
             partner: l.partner_type.is_some(),
+            analytics: l.analytics.iter().map(|a| a.analytic_account_id).collect(),
         })
         .collect();
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
     parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
     let rate = approval.lines.iter().find_map(|l| l.rate);
     let purpose = purpose.replacen("approval", "withdrawal", 1);
-    post_parts(conn, user, inv, parts, rate, purpose.clone(), today()).await?;
+    post_parts(
+        conn,
+        user,
+        inv,
+        parts,
+        shared_analytics(lines),
+        rate,
+        purpose.clone(),
+        today(),
+    )
+    .await?;
     // The withdrawal settles the approval's partner lines, which it mirrors.
     let withdrawal: Uuid = sqlx::query_scalar(
         "SELECT id FROM accounting.journal_entries
@@ -1052,8 +1095,8 @@ pub(crate) async fn post_supplier_credit_note(
 
     let mut taxes: BTreeMap<Decimal, TaxMapping> = BTreeMap::new();
     let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
-    // (account, VAT rate) -> (company currency, credit note currency)
-    let mut base: BTreeMap<(Uuid, Decimal), (Decimal, Decimal)> = BTreeMap::new();
+    // Amounts: (company currency, credit note currency)
+    let mut base: BTreeMap<BaseKey, (Decimal, Decimal)> = BTreeMap::new();
     for l in lines {
         if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
             slot.insert(
@@ -1077,12 +1120,13 @@ pub(crate) async fn post_supplier_credit_note(
             )
             .await?
         };
-        let slot = base.entry((account, l.vat_rate)).or_default();
+        let key = (account, l.vat_rate, tag_ids(&l.analytics));
+        let slot = base.entry(key).or_default();
         slot.0 -= convert(l.line_net);
         slot.1 -= l.line_net;
     }
     let mut parts: Vec<Part> = Vec::new();
-    for ((account_id, rate), (amount, net)) in base {
+    for ((account_id, rate, analytics), (amount, net)) in base {
         let tax = &taxes[&rate];
         parts.push(Part {
             account_id,
@@ -1092,6 +1136,7 @@ pub(crate) async fn post_supplier_credit_note(
             tax_code: Some(tax.tax_code.clone()),
             tax_tags: tax.base_tags.clone(),
             partner: false,
+            analytics,
         });
     }
     for (rate, amount) in vat {
@@ -1113,6 +1158,7 @@ pub(crate) async fn post_supplier_credit_note(
             tax_code: Some(tax.tax_code.clone()),
             tax_tags: tax.tax_tags.clone(),
             partner: false,
+            analytics: vec![],
         });
     }
     let payable = match payable_of_invoice(&mut *conn, company_id, invoice_id).await? {
@@ -1127,6 +1173,7 @@ pub(crate) async fn post_supplier_credit_note(
         tax_code: None,
         tax_tags: vec![],
         partner: true,
+        analytics: vec![],
     });
     let purpose = format!("approval {}", approvals + 1);
     post_parts(
@@ -1134,6 +1181,7 @@ pub(crate) async fn post_supplier_credit_note(
         user,
         note,
         parts,
+        shared_analytics(lines),
         foreign_rate,
         purpose.clone(),
         note.invoice_date,

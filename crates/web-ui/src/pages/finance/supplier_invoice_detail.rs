@@ -36,6 +36,8 @@ struct EditLineDraft {
     quantity: RwSignal<String>,
     unit_price: RwSignal<String>,
     vat_rate: RwSignal<String>,
+    /// Kept as they are: they are chosen in the app. None for a new line.
+    analytics: StoredValue<Option<Vec<Uuid>>>,
 }
 
 fn line_status_badge_class(status: LineStatus) -> &'static str {
@@ -145,6 +147,9 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                     key: k,
                     purchase_order_line_id: l.purchase_order_line_id,
                     product_id: l.product_id,
+                    analytics: StoredValue::new(Some(
+                        l.analytics.iter().map(|a| a.analytic_account_id).collect(),
+                    )),
                     description: RwSignal::new(l.description),
                     quantity: RwSignal::new(format_decimal_clean(l.quantity)),
                     unit_price: RwSignal::new(format_decimal_clean(l.unit_price)),
@@ -241,6 +246,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                 quantity: qty,
                 unit_price: price,
                 vat_rate: vat,
+                analytics: l.analytics.get_value(),
             });
         }
         if lines_in.is_empty() {
@@ -770,6 +776,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                                                         edit_lines.update(|rows| rows.push(EditLineDraft {
                                                                             key: k,
                                                                             purchase_order_line_id: None,
+                                                                            analytics: StoredValue::new(None),
                                                                             product_id: None,
                                                                             description: RwSignal::new(String::new()),
                                                                             quantity: RwSignal::new("1".to_string()),

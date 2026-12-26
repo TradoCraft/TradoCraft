@@ -799,6 +799,8 @@ pub async fn open_period(
 enum Checks {
     /// Every rule: active accounts and analytic accounts, required dimensions.
     Full,
+    /// As `Full`, but the analytic accounts may have been switched off since they were chosen.
+    Document,
     /// A reversal copies a posted entry: it may use accounts deactivated since, and needs no
     /// dimension that was made required since.
     Reversal,
@@ -837,7 +839,7 @@ async fn post_checked(
         .bind(id)
         .fetch_one(&mut *conn)
         .await?;
-    if !journal_active && checks == Checks::Full {
+    if !journal_active && checks != Checks::Reversal {
         return Err(AppError::Validation(format!(
             "the journal {journal_code} is not active"
         )));
@@ -860,7 +862,7 @@ async fn post_checked(
             "the entry does not balance: debit {debit}, credit {credit}"
         )));
     }
-    if checks == Checks::Full {
+    if checks != Checks::Reversal {
         // Hold the accounts and analytic accounts used until the posting commits, so an edit of
         // their kind or state cannot slip in between these checks and the post.
         sqlx::query(
@@ -913,7 +915,7 @@ async fn post_checked(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?;
-        if let Some((n, code)) = inactive {
+        if let Some((n, code)) = inactive.filter(|_| checks == Checks::Full) {
             return Err(AppError::Validation(format!(
                 "line {n}: the analytic account {code} is not active"
             )));
@@ -1141,6 +1143,26 @@ pub async fn post_entry(
     user: &CurrentUser,
     entry: NewEntry,
 ) -> AppResult<JournalEntry> {
+    post_new(conn, user, entry, Checks::Full).await
+}
+
+/// [`post_entry`] for a document that carries analytic accounts itself: they were active when they
+/// were chosen, and a project that was closed since does not keep its invoice from being approved,
+/// credited or taken back.
+pub async fn post_document_entry(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entry: NewEntry,
+) -> AppResult<JournalEntry> {
+    post_new(conn, user, entry, Checks::Document).await
+}
+
+async fn post_new(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entry: NewEntry,
+    checks: Checks,
+) -> AppResult<JournalEntry> {
     if let Some(s) = &entry.source {
         if s.kind.trim().is_empty() {
             return Err(AppError::Validation("the source needs a kind".into()));
@@ -1182,7 +1204,7 @@ pub async fn post_entry(
         &entry.lines,
     )
     .await?;
-    post_checked(&mut *conn, user, id, None, Checks::Full).await?;
+    post_checked(&mut *conn, user, id, None, checks).await?;
     load_entry(conn, user.company_id, id).await
 }
 

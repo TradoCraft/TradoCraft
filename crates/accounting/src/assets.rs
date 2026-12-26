@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::depreciation::{month_end, DepreciationMethod, PlannedDepreciation, Proration, Terms};
 use crate::disposals::{self, AssetDisposal};
 use crate::posting::{self, journal_of_kind, LineInput, NewEntry, Source};
+use crate::tags;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -488,6 +489,8 @@ pub struct AssetSource<'a> {
     pub kind: &'a str,
     pub id: Uuid,
     pub line_id: Uuid,
+    /// The analytic accounts that line is booked on.
+    pub analytics: &'a [Uuid],
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -722,37 +725,32 @@ fn check_input(i: &AssetInput) -> AppResult<()> {
     check_method(i.method, i.life_months, i.declining_rate)
 }
 
-/// Replaces the analytic accounts of an asset.
+/// Replaces the analytic accounts of an asset. New ones have to be active; those it has already, or
+/// of the invoice line it was made of, can be closed since.
 async fn save_analytics(
     conn: &mut PgConnection,
     company_id: Uuid,
     asset_id: Uuid,
     ids: &[Uuid],
 ) -> AppResult<()> {
+    let kept: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT analytic_account_id FROM accounting.asset_analytics
+          WHERE company_id = $1 AND asset_id = $2
+         UNION
+         SELECT analytic_account_id FROM accounting.asset_source_analytics
+          WHERE company_id = $1 AND asset_id = $2",
+    )
+    .bind(company_id)
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let tags = tags::check_tags(&mut *conn, company_id, ids, &kept).await?;
     sqlx::query("DELETE FROM accounting.asset_analytics WHERE company_id = $1 AND asset_id = $2")
         .bind(company_id)
         .bind(asset_id)
         .execute(&mut *conn)
         .await?;
-    let found: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT id, dimension_id FROM accounting.analytic_accounts
-          WHERE company_id = $1 AND id = ANY($2)",
-    )
-    .bind(company_id)
-    .bind(ids)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut dimensions = Vec::new();
-    for id in ids {
-        let Some((_, dimension)) = found.iter().find(|f| f.0 == *id) else {
-            return Err(AppError::Validation("unknown analytic account".into()));
-        };
-        if dimensions.contains(dimension) {
-            return Err(AppError::Validation(
-                "at most one analytic account per dimension".into(),
-            ));
-        }
-        dimensions.push(*dimension);
+    for tag in tags {
         sqlx::query(
             "INSERT INTO accounting.asset_analytics
                     (company_id, asset_id, dimension_id, analytic_account_id)
@@ -760,8 +758,8 @@ async fn save_analytics(
         )
         .bind(company_id)
         .bind(asset_id)
-        .bind(dimension)
-        .bind(id)
+        .bind(tag.dimension_id)
+        .bind(tag.analytic_account_id)
         .execute(&mut *conn)
         .await?;
     }
@@ -851,6 +849,17 @@ pub async fn create(
     .bind(source.map(|s| s.id))
     .bind(source.map(|s| s.line_id))
     .bind(user.user_id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "INSERT INTO accounting.asset_source_analytics
+                (company_id, asset_id, dimension_id, analytic_account_id)
+         SELECT company_id, $2, dimension_id, id FROM accounting.analytic_accounts
+          WHERE company_id = $1 AND id = ANY($3)",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .bind(source.map_or(&[][..], |s| s.analytics))
     .execute(&mut *conn)
     .await?;
     save_analytics(&mut *conn, user.company_id, id, &input.analytics).await?;
@@ -1203,7 +1212,15 @@ pub(crate) async fn activate_asset(
     let entry_id = match a.from_account_id {
         None => None,
         Some(from) => {
-            let tags = analytics(&mut tx, user.company_id, id).await?;
+            let tags = analytic_ids(&mut tx, user.company_id, id).await?;
+            let source_tags: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT analytic_account_id FROM accounting.asset_source_analytics
+                  WHERE company_id = $1 AND asset_id = $2",
+            )
+            .bind(user.company_id)
+            .bind(id)
+            .fetch_all(&mut *tx)
+            .await?;
             let line = |account_id, debit, credit| LineInput {
                 account_id,
                 label: a.name.clone(),
@@ -1225,10 +1242,13 @@ pub(crate) async fn activate_asset(
                     format!("Asset {} {}", a.number, a.name),
                     vec![
                         LineInput {
-                            analytics: tags.iter().map(|t| t.analytic_account_id).collect(),
+                            analytics: tags,
                             ..line(category.asset_account_id, a.value, Decimal::ZERO)
                         },
-                        line(from, Decimal::ZERO, a.value),
+                        LineInput {
+                            analytics: source_tags,
+                            ..line(from, Decimal::ZERO, a.value)
+                        },
                     ],
                 )
                 .await?,
@@ -1545,7 +1565,8 @@ async fn booking_day(
     .await?)
 }
 
-/// Posts an entry of an asset in the general journal; returns its id.
+/// Posts an entry of an asset in the general journal; returns its id. A project that was closed
+/// since does not keep the asset from being depreciated or sold.
 pub(crate) async fn post(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1556,7 +1577,7 @@ pub(crate) async fn post(
     lines: Vec<LineInput>,
 ) -> AppResult<Uuid> {
     let journal_id = journal_of_kind(&mut *conn, user.company_id, "general").await?;
-    let entry = posting::post_entry(
+    let entry = posting::post_document_entry(
         conn,
         user,
         NewEntry {

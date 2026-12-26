@@ -5603,5 +5603,21 @@
   "accLedgerAnalyticOnly": "Solo el valor analítico elegido",
   "accLedgerWithoutOnly": "Solo sin valor analítico",
   "impEntityBudgetLines": "Líneas de presupuesto",
-  "accLedgerNoClosing": "Sin asientos de cierre"
+  "accLedgerNoClosing": "Sin asientos de cierre",
+  "analyticChoose": "Elegir",
+  "purchBudgetOver": "{name} supera su presupuesto en {amount}",
+  "purchBudgetDetail": "Presupuesto {budget}, ya contabilizado y pedido {used}, este pedido {order}",
+  "purchBudgetCheckFailed": "No se pudo comprobar el presupuesto: {error}",
+  "purchBudgetConfirm": "¿Aprobar este pedido de todos modos?",
+  "accReportOrderBudget": "Presupuesto con pedidos",
+  "accOrderBudgetReceived": "Recibido",
+  "accOrderBudgetOpen": "Pendiente de recibir",
+  "accOrderBudgetAvailable": "Disponible",
+  "accOrderBudgetHint": "Gastos de todo el año, con los pedidos de ese año a sus precios sin IVA. La mercancía recibida está en existencias, no en los gastos reales. Si después se contabiliza como gasto del mismo proyecto, cuenta dos veces.",
+  "accOrderBudgetEmpty": "Nada previsto, contabilizado ni pedido en este año.",
+  "accCostCentres": "Centros de coste",
+  "accAnalyticAccounts": "Centros de coste y proyectos",
+  "accNewAnalyticAccount": "Nuevo centro de coste o proyecto",
+  "accAnalyticDimension": "Tipo",
+  "accAnalyticActiveHint": "Desactivado ya no se puede elegir. Lo contabilizado en él se conserva."
 }

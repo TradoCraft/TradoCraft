@@ -58,6 +58,16 @@ Map<String, Object?> _line(int n, {String? poLine = 'pl1'}) => {
   'line_net': '100.00',
   'line_vat': '21.00',
   'line_gross': '121.00',
+  'analytics': [
+    if (n == 1)
+      {
+        'dimension_id': 'd2',
+        'dimension_name': 'Project',
+        'analytic_account_id': 'p1',
+        'code': 'P1',
+        'name': 'Hall',
+      },
+  ],
 };
 
 Map<String, Object?> _match(
@@ -148,6 +158,7 @@ Map<String, Object?> _poSummary(String id, String number, String status) => {
 Map<String, Object?> _po(String status) => {
   ..._poSummary('po1', 'PO2027-00001', status),
   'lines': <Object?>[],
+  'analytics': <Object?>[],
 };
 
 const _wide = Size(1400, 1600);
@@ -186,7 +197,10 @@ Future<void> _app(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -880,6 +894,60 @@ void main() {
       expect(find.text('invoice is approved'), findsOneWidget);
     });
 
+    testWidgets('a line keeps its project and takes a cost centre', (
+      tester,
+    ) async {
+      const c = 'cost_centre';
+      final http = await open(
+        tester,
+        _write,
+        () => _detail(lineStatuses: ['ok', 'ok']),
+        extra: {
+          'PUT /api/v1/supplier-invoices/i1': (_) => _detail(),
+          'GET /api/v1/accounting/analytic-dimensions': (_) => [
+            {'id': 'd1', 'code': c, 'name': 'Cost centre', 'active': true},
+            {'id': 'd2', 'code': 'project', 'name': 'Project', 'active': true},
+          ],
+          'GET /api/v1/accounting/analytic-accounts': (_) => [
+            for (final (id, d, code) in [
+              ('c1', 'd1', 'C1'),
+              ('p1', 'd2', 'P1'),
+            ])
+              {
+                'id': id,
+                'dimension_id': d,
+                'dimension_code': d == 'd1' ? c : 'project',
+                'code': code,
+                'name': 'Hall',
+                'active': true,
+              },
+          ],
+        },
+      );
+      expect(find.text('P1 Hall'), findsOneWidget);
+      await _tapKey(tester, 'inv-edit');
+      await _tapKey(tester, 'inv-line-analytic-1');
+      await _tapKey(tester, 'analytic-$c');
+      await tester.tap(find.text('C1 Hall').last);
+      await tester.pumpAndSettle();
+      await _tapKey(tester, 'analytic-ok');
+      // A new line that is left alone takes those of the order.
+      await _tapKey(tester, 'inv-add-line');
+      for (final (field, v) in [('desc', 'x'), ('qty', '1'), ('price', '2')]) {
+        await tester.enterText(find.byKey(ValueKey('inv-line-$field-2')), v);
+      }
+      await _tapKey(tester, 'inv-edit-save');
+      final body = http.bodies['PUT /api/v1/supplier-invoices/i1']! as Map;
+      final sent = [
+        for (final l in body['lines']! as List) (l as Map)['analytics'],
+      ];
+      expect(sent, [
+        ['p1'],
+        ['c1'],
+        null,
+      ]);
+    });
+
     testWidgets('a draft is edited and deleted after confirmation', (
       tester,
     ) async {
@@ -990,7 +1058,10 @@ void main() {
           child: MaterialApp.router(
             routerConfig: router,
             locale: const Locale('en'),
-            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
           ),
         ),

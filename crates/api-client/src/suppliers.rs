@@ -485,6 +485,17 @@ pub struct VatCheckParams {
     pub lookup: Option<bool>,
 }
 
+/// A cost centre, project or other analytic account on a purchase order or an invoice line
+/// (OpenAPI schema `AnalyticTag`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalyticTag {
+    pub dimension_id: Uuid,
+    pub dimension_name: String,
+    pub analytic_account_id: Uuid,
+    pub code: String,
+    pub name: String,
+}
+
 /// Line input inside [`NewPurchaseOrderInput`] and [`UpdatePurchaseOrderInput`]
 /// (OpenAPI schema `NewPoLineInput`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -526,6 +537,8 @@ pub struct NewPurchaseOrderInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     pub lines: Vec<NewPoLineInput>,
+    #[serde(default)]
+    pub analytics: Vec<Uuid>,
 }
 
 /// Request payload for `PUT /api/v1/purchase-orders/{id}`
@@ -543,6 +556,9 @@ pub struct UpdatePurchaseOrderInput {
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<Vec<NewPoLineInput>>,
+    /// Left out keeps them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<Vec<Uuid>>,
 }
 
 /// Line item with received progress on a [`PurchaseOrderDetail`]
@@ -594,6 +610,8 @@ pub struct PurchaseOrderDetail {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub lines: Vec<PurchaseOrderLine>,
+    #[serde(default)]
+    pub analytics: Vec<AnalyticTag>,
 }
 
 /// Goods receipt header returned by `GET /api/v1/purchase-orders/{id}/receipts`

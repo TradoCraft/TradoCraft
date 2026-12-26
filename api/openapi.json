@@ -43545,6 +43545,95 @@
         }
       }
     },
+    "/api/v1/purchase-orders/budget-report": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Expense budget, expenses and purchase orders of a fiscal year per value of a dimension.",
+        "operationId": "order_budget_report",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "description": "A row per value of this dimension.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: that of the budget, else the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "budget_id",
+            "in": "query",
+            "description": "Default: the budget of the fiscal year that was approved last.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderBudgetReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No approved budget, or no exchange rate for an order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchase-orders/{id}": {
       "get": {
         "tags": [
@@ -43768,6 +43857,68 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{id}/budget-check": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Whether a purchase order goes over what is left of the budgets of its cost centre, project or\nother analytic accounts. It is advice: an order over budget can be approved.",
+        "operationId": "order_budget_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderBudgetCheck"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No exchange rate for an order",
             "content": {
               "application/json": {
                 "schema": {
@@ -53933,6 +54084,36 @@
           }
         }
       },
+      "AnalyticTag": {
+        "type": "object",
+        "description": "An analytic account on a document.",
+        "required": [
+          "dimension_id",
+          "dimension_name",
+          "analytic_account_id",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dimension_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "AnnounceRepair": {
         "type": "object",
         "required": [
@@ -57197,12 +57378,12 @@
       },
       "BudgetStatusInput": {
         "type": "object",
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "format": "int64",
             "description": "The version that was read; a change of the lines moves it on as well."
           }
@@ -67424,9 +67605,17 @@
           "vat_rate",
           "line_net",
           "line_vat",
-          "line_gross"
+          "line_gross",
+          "analytics"
         ],
         "properties": {
+          "analytics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticTag"
+            },
+            "description": "The cost centre, project and other analytic accounts it is booked on, by dimension."
+          },
           "credited_line_id": {
             "type": [
               "string",
@@ -67522,6 +67711,17 @@
           "unit_price"
         ],
         "properties": {
+          "analytics": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Analytic accounts, at most one per dimension; omitted or null takes those of the purchase\norder. When a change gives them for no line at all, the lines it leaves in place keep theirs."
+          },
           "description": {
             "type": [
               "string",
@@ -72166,6 +72366,14 @@
           "lines"
         ],
         "properties": {
+          "analytics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Analytic accounts, at most one per dimension: a cost centre, a project."
+          },
           "currency": {
             "type": [
               "string",
@@ -72997,6 +73205,169 @@
           "reservable": {
             "type": "boolean",
             "description": "Stock can be reserved: the customer has confirmed and the order is not cancelled."
+          }
+        }
+      },
+      "OrderBudgetCheck": {
+        "type": "object",
+        "required": [
+          "currency",
+          "amount",
+          "values"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "The net amount of the order in the company currency; zero when it has no analytic accounts,\nas nothing is checked then."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderBudgetValue"
+            },
+            "description": "The analytic accounts of the order with a budget in the approved budget of its year;\nwithout `accounting.read` only those that the order goes over."
+          }
+        }
+      },
+      "OrderBudgetReport": {
+        "type": "object",
+        "required": [
+          "budget_id",
+          "budget_name",
+          "budget_status",
+          "fiscal_year_id",
+          "from_date",
+          "to_date",
+          "currency",
+          "dimension_id",
+          "dimension_name",
+          "rows"
+        ],
+        "properties": {
+          "budget_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget_name": {
+            "type": "string"
+          },
+          "budget_status": {
+            "type": "string",
+            "description": "draft | approved"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dimension_name": {
+            "type": "string"
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderBudgetRow"
+            },
+            "description": "The values with a budget, an expense or an order, by code."
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "OrderBudgetRow": {
+        "type": "object",
+        "description": "A cost centre, project or other analytic account. Amounts are in the company currency.",
+        "required": [
+          "analytic_account_id",
+          "name",
+          "budget",
+          "actual",
+          "received",
+          "open",
+          "available"
+        ],
+        "properties": {
+          "actual": {
+            "type": "string",
+            "description": "The expenses booked in the year."
+          },
+          "analytic_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "available": {
+            "type": "string",
+            "description": "budget - actual - received - open"
+          },
+          "budget": {
+            "type": "string",
+            "description": "The expenses planned for the year."
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "string",
+            "description": "What is still to be received of those orders."
+          },
+          "received": {
+            "type": "string",
+            "description": "Goods received of the purchase orders of the year, at the prices of the order without VAT."
+          }
+        }
+      },
+      "OrderBudgetValue": {
+        "type": "object",
+        "description": "What a purchase order does to the budget of one of its analytic accounts.",
+        "required": [
+          "analytic_account_id",
+          "dimension_name",
+          "name",
+          "exceeded_by"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The expenses planned for the year; only with `accounting.read`."
+          },
+          "dimension_name": {
+            "type": "string"
+          },
+          "exceeded_by": {
+            "type": "string",
+            "description": "By how much the order goes over what is left of the budget; zero when it does not."
+          },
+          "name": {
+            "type": "string"
+          },
+          "used": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was booked and ordered of it without this order; only with `accounting.read`."
           }
         }
       },
@@ -80054,9 +80425,17 @@
           {
             "type": "object",
             "required": [
-              "lines"
+              "lines",
+              "analytics"
             ],
             "properties": {
+              "analytics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AnalyticTag"
+                },
+                "description": "The cost centre, project and other analytic accounts it is for, by dimension."
+              },
               "lines": {
                 "type": "array",
                 "items": {
@@ -90096,6 +90475,17 @@
         "type": "object",
         "description": "Payload to change a draft purchase order.",
         "properties": {
+          "analytics": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Replaces the analytic accounts; omitted or null keeps them."
+          },
           "clear_expected_delivery_date": {
             "type": "boolean",
             "description": "`true` removes the expected delivery date."

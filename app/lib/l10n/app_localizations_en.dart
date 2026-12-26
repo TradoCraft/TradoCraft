@@ -17317,4 +17317,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => 'Without closing entries';
+
+  @override
+  String get analyticChoose => 'Choose';
+
+  @override
+  String purchBudgetOver(String name, String amount) {
+    return '$name goes $amount over its budget';
+  }
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) {
+    return 'Budget $budget, booked and ordered so far $used, this order $order';
+  }
+
+  @override
+  String purchBudgetCheckFailed(String error) {
+    return 'The budget could not be checked: $error';
+  }
+
+  @override
+  String get purchBudgetConfirm => 'Approve this order anyway?';
+
+  @override
+  String get accReportOrderBudget => 'Budget with orders';
+
+  @override
+  String get accOrderBudgetReceived => 'Received';
+
+  @override
+  String get accOrderBudgetOpen => 'Still to come';
+
+  @override
+  String get accOrderBudgetAvailable => 'Available';
+
+  @override
+  String get accOrderBudgetHint =>
+      'Expenses of the whole year, with the purchase orders of that year at their prices without VAT. Goods received are in stock, not in the actual expenses. If you later book them as an expense of the same project, they count twice.';
+
+  @override
+  String get accOrderBudgetEmpty =>
+      'Nothing planned, booked or ordered in this year.';
+
+  @override
+  String get accCostCentres => 'Cost centres';
+
+  @override
+  String get accAnalyticAccounts => 'Cost centres and projects';
+
+  @override
+  String get accNewAnalyticAccount => 'New cost centre or project';
+
+  @override
+  String get accAnalyticDimension => 'Type';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Switched off it can no longer be chosen. What was booked on it stays.';
 }

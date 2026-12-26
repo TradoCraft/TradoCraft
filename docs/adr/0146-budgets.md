@@ -39,7 +39,6 @@ the company and per cost centre, project or division.
 
 - A year without an approved budget has no report by default: it says so, and a draft can be chosen. A scheduled mail of such a year
   fails with that message.
-- Purchase orders and invoices do not carry a cost centre or project yet. What the automatic posting books therefore has no value in the
-  report per dimension, unless it comes from an entry or an asset that has one.
-- **Second part of L5:** a cost centre and project on purchase orders and supplier invoices, then the committed amount (open purchase
-  orders) per project, and the warning when an order would exceed a budget.
+- Approving a budget and taking it back to draft name the version that was read, so that nobody approves lines they have not seen.
+- **Second part of L5:** a cost centre and project on purchase orders and supplier invoices, and orders against the budget, are in
+  [ADR 0147](0147-analytics-on-orders-and-invoices.md).

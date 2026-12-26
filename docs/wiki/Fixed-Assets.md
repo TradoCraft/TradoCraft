@@ -60,6 +60,8 @@ Did you make a mistake? Press **Undo disposal** on the asset. It is active again
 
 You cannot sell or dispose of a part of an asset yet.
 
+An asset keeps its cost centre or project when that is closed later: it is still depreciated, and you can still sell it. For another asset you can no longer choose the closed one.
+
 ## I need the depreciation table for my accountant
 
 Open **Accounting > Financial reports**, choose **Depreciation table** and the year, and press **PDF**, **Excel** or **CSV**. It has every asset with its cost, its depreciation and its book value at the end.

@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use crate::client::Client;
 use crate::error::ApiError;
+use crate::suppliers::AnalyticTag;
 
 /// Company-wide 3-way match tolerances (OpenAPI schema `FinanceSettings`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +115,8 @@ pub struct InvoiceLine {
     pub line_net: Decimal,
     pub line_vat: Decimal,
     pub line_gross: Decimal,
+    #[serde(default)]
+    pub analytics: Vec<AnalyticTag>,
 }
 
 /// 3-way match issue classification for a line (OpenAPI schema `LineStatus`).
@@ -248,6 +251,9 @@ pub struct InvoiceLineInput {
     pub unit_price: Decimal,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vat_rate: Option<Decimal>,
+    /// Left out takes those of the purchase order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<Vec<Uuid>>,
 }
 
 /// Payload to create a draft supplier invoice (OpenAPI schema `NewInvoiceInput`).

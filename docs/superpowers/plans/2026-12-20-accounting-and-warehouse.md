@@ -222,8 +222,9 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 
 ### L5 Budgets (medium)
 
-> **Status:** first part built ([ADR 0146](../../adr/0146-budgets.md)): budgets, entry, import and budget against actual.
-> Purchase orders have no cost centre or project yet, so the committed amounts and the warning on orders are the second part.
+> **Status:** built. First part ([ADR 0146](../../adr/0146-budgets.md)): budgets, entry, import and budget against actual.
+> Second part ([ADR 0147](../../adr/0147-analytics-on-orders-and-invoices.md)): cost centre and project on purchase orders and
+> supplier invoices, orders against the budget and the warning on orders.
 
 * **Budgets:** versions per fiscal year (`draft | approved`). Lines per account and period,
   optionally per value of one or more dimensions (a budget per cost centre, per project, or per

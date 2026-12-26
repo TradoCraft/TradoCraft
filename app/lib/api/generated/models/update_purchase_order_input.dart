@@ -12,6 +12,7 @@ part 'update_purchase_order_input.g.dart';
 @JsonSerializable()
 class UpdatePurchaseOrderInput {
   const UpdatePurchaseOrderInput({
+    this.analytics,
     this.clearExpectedDeliveryDate,
     this.currency,
     this.expectedDeliveryDate,
@@ -21,6 +22,10 @@ class UpdatePurchaseOrderInput {
   
   factory UpdatePurchaseOrderInput.fromJson(Map<String, Object?> json) => _$UpdatePurchaseOrderInputFromJson(json);
   
+  /// Replaces the analytic accounts; omitted or null keeps them.
+  @JsonKey(includeIfNull: false)
+  final List<String>? analytics;
+
   /// `true` removes the expected delivery date.
   @JsonKey(includeIfNull: false,name: 'clear_expected_delivery_date')
   final bool? clearExpectedDeliveryDate;

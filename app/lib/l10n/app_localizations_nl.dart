@@ -17407,4 +17407,61 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => 'Zonder afsluitboekingen';
+
+  @override
+  String get analyticChoose => 'Kiezen';
+
+  @override
+  String purchBudgetOver(String name, String amount) {
+    return '$name gaat $amount over het budget';
+  }
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) {
+    return 'Budget $budget, al geboekt en besteld $used, deze bestelling $order';
+  }
+
+  @override
+  String purchBudgetCheckFailed(String error) {
+    return 'Het budget kon niet worden gecontroleerd: $error';
+  }
+
+  @override
+  String get purchBudgetConfirm => 'Deze bestelling toch goedkeuren?';
+
+  @override
+  String get accReportOrderBudget => 'Budget met bestellingen';
+
+  @override
+  String get accOrderBudgetReceived => 'Ontvangen';
+
+  @override
+  String get accOrderBudgetOpen => 'Nog te ontvangen';
+
+  @override
+  String get accOrderBudgetAvailable => 'Beschikbaar';
+
+  @override
+  String get accOrderBudgetHint =>
+      'Kosten van het hele jaar, met de bestellingen van dat jaar aan hun prijzen zonder btw. Ontvangen goederen zitten in de voorraad, niet in de werkelijke kosten. Boekt u ze later als kost van hetzelfde project, dan tellen ze dubbel.';
+
+  @override
+  String get accOrderBudgetEmpty =>
+      'Niets gepland, geboekt of besteld in dit jaar.';
+
+  @override
+  String get accCostCentres => 'Kostenplaatsen';
+
+  @override
+  String get accAnalyticAccounts => 'Kostenplaatsen en projecten';
+
+  @override
+  String get accNewAnalyticAccount => 'Nieuwe kostenplaats of project';
+
+  @override
+  String get accAnalyticDimension => 'Soort';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Uitgeschakeld is dit niet meer te kiezen. Wat erop geboekt is, blijft.';
 }

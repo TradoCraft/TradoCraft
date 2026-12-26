@@ -852,6 +852,7 @@ fn NewPurchaseOrderModal(open: RwSignal<bool>, on_created: Callback<Uuid>) -> im
             currency: (!cur.is_empty()).then_some(cur),
             notes: (!notes_val.trim().is_empty()).then(|| notes_val.trim().to_string()),
             lines: lines_input,
+            analytics: vec![],
         };
 
         saving.set(true);

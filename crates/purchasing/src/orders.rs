@@ -3,6 +3,7 @@ use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
+use tradocraft_accounting::tags::{check_tags, describe_tags, tag_ids, AnalyticTag};
 use tradocraft_core::{audit, new_id, numbering, today, AppError, AppResult, CurrentUser};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -63,6 +64,8 @@ pub struct PurchaseOrderDetail {
     #[serde(flatten)]
     pub summary: PurchaseOrderSummary,
     pub lines: Vec<PurchaseOrderLine>,
+    /// The cost centre, project and other analytic accounts it is for, by dimension.
+    pub analytics: Vec<AnalyticTag>,
 }
 
 /// A line of a new purchase order.
@@ -93,6 +96,9 @@ pub struct NewPurchaseOrderInput {
     pub currency: Option<String>,
     pub notes: Option<String>,
     pub lines: Vec<NewPoLineInput>,
+    /// Analytic accounts, at most one per dimension: a cost centre, a project.
+    #[serde(default)]
+    pub analytics: Vec<Uuid>,
 }
 
 /// Payload to change a draft purchase order.
@@ -108,6 +114,8 @@ pub struct UpdatePurchaseOrderInput {
     pub currency: Option<String>,
     pub notes: Option<String>,
     pub lines: Option<Vec<NewPoLineInput>>,
+    /// Replaces the analytic accounts; omitted or null keeps them.
+    pub analytics: Option<Vec<Uuid>>,
 }
 
 const SELECT_SUMMARY: &str = r#"
@@ -159,10 +167,58 @@ pub async fn load(
          ORDER BY l.line_number ASC",
     )
     .bind(id)
-    .fetch_all(conn)
+    .fetch_all(&mut *conn)
     .await?;
+    let tags: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT analytic_account_id FROM purchasing.purchase_order_analytics
+          WHERE company_id = $1 AND order_id = $2",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let analytics = describe_tags(conn, company_id, &tags).await?;
 
-    Ok(PurchaseOrderDetail { summary, lines })
+    Ok(PurchaseOrderDetail {
+        summary,
+        lines,
+        analytics,
+    })
+}
+
+/// Checks and replaces the analytic accounts of an order.
+async fn save_analytics(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    order_id: Uuid,
+    ids: &[Uuid],
+    kept: &[Uuid],
+) -> AppResult<()> {
+    let tags = check_tags(&mut *conn, company_id, ids, kept).await?;
+    sqlx::query(
+        "DELETE FROM purchasing.purchase_order_analytics WHERE company_id = $1 AND order_id = $2",
+    )
+    .bind(company_id)
+    .bind(order_id)
+    .execute(&mut *conn)
+    .await?;
+    let (dimensions, values): (Vec<Uuid>, Vec<Uuid>) = tags
+        .iter()
+        .map(|t| (t.dimension_id, t.analytic_account_id))
+        .unzip();
+    sqlx::query(
+        "INSERT INTO purchasing.purchase_order_analytics
+                (company_id, order_id, dimension_id, analytic_account_id)
+         SELECT $1, $2, x.dimension_id, x.id
+           FROM unnest($3::uuid[], $4::uuid[]) AS x (dimension_id, id)",
+    )
+    .bind(company_id)
+    .bind(order_id)
+    .bind(&dimensions)
+    .bind(&values)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Lists purchase orders of the company, optionally filtered by supplier and status.
@@ -266,6 +322,7 @@ pub async fn create(
     .await?;
 
     insert_lines(conn, id, validated_lines).await?;
+    save_analytics(conn, user.company_id, id, &input.analytics, &[]).await?;
 
     audit::record(
         conn,
@@ -277,6 +334,7 @@ pub async fn create(
             "number": number,
             "supplier_id": input.supplier_id,
             "total": total.to_string(),
+            "analytics": input.analytics,
         }),
     )
     .await?;
@@ -480,6 +538,11 @@ pub async fn update(
         Some(n) => n.trim().to_string(),
         None => po.summary.notes.clone(),
     };
+    let kept = tag_ids(&po.analytics);
+    if let Some(ids) = &input.analytics {
+        save_analytics(conn, user.company_id, id, ids, &kept).await?;
+    }
+    let analytics = input.analytics.unwrap_or(kept);
     let mut subtotal = po.summary.subtotal;
     let mut tax_total = po.summary.tax_total;
     if let Some(lines) = input.lines {
@@ -529,7 +592,7 @@ pub async fn update(
         "purchase_order",
         id,
         "updated",
-        serde_json::json!({ "number": po.summary.number, "total": total.to_string() }),
+        serde_json::json!({ "number": po.summary.number, "total": total.to_string(), "analytics": analytics }),
     )
     .await?;
     load(conn, user.company_id, id).await

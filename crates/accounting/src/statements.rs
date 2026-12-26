@@ -595,9 +595,7 @@ pub(crate) async fn make(
 }
 
 /// A read-only transaction with one snapshot, so that all numbers of a report belong together.
-pub(crate) async fn snapshot(
-    db: &sqlx::PgPool,
-) -> AppResult<sqlx::Transaction<'static, sqlx::Postgres>> {
+pub async fn snapshot(db: &sqlx::PgPool) -> AppResult<sqlx::Transaction<'static, sqlx::Postgres>> {
     let mut tx = db.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)

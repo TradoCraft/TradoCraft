@@ -17443,4 +17443,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accLedgerNoClosing => 'Ohne Abschlussbuchungen';
+
+  @override
+  String get analyticChoose => 'Wählen';
+
+  @override
+  String purchBudgetOver(String name, String amount) {
+    return '$name überschreitet das Budget um $amount';
+  }
+
+  @override
+  String purchBudgetDetail(String budget, String used, String order) {
+    return 'Budget $budget, bereits gebucht und bestellt $used, diese Bestellung $order';
+  }
+
+  @override
+  String purchBudgetCheckFailed(String error) {
+    return 'Das Budget konnte nicht geprüft werden: $error';
+  }
+
+  @override
+  String get purchBudgetConfirm => 'Diese Bestellung trotzdem genehmigen?';
+
+  @override
+  String get accReportOrderBudget => 'Budget mit Bestellungen';
+
+  @override
+  String get accOrderBudgetReceived => 'Erhalten';
+
+  @override
+  String get accOrderBudgetOpen => 'Noch ausstehend';
+
+  @override
+  String get accOrderBudgetAvailable => 'Verfügbar';
+
+  @override
+  String get accOrderBudgetHint =>
+      'Aufwand des ganzen Jahres, mit den Bestellungen dieses Jahres zu ihren Preisen ohne MwSt. Erhaltene Waren sind im Bestand, nicht im tatsächlichen Aufwand. Werden sie später als Aufwand desselben Projekts gebucht, zählen sie doppelt.';
+
+  @override
+  String get accOrderBudgetEmpty =>
+      'In diesem Jahr ist nichts geplant, gebucht oder bestellt.';
+
+  @override
+  String get accCostCentres => 'Kostenstellen';
+
+  @override
+  String get accAnalyticAccounts => 'Kostenstellen und Projekte';
+
+  @override
+  String get accNewAnalyticAccount => 'Neue Kostenstelle oder neues Projekt';
+
+  @override
+  String get accAnalyticDimension => 'Art';
+
+  @override
+  String get accAnalyticActiveHint =>
+      'Ausgeschaltet ist der Eintrag nicht mehr wählbar. Was darauf gebucht ist, bleibt.';
 }

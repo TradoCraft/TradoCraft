@@ -229,9 +229,11 @@ impl Books {
     }
 
     async fn approve(&self, budget: &str) -> Value {
+        let uri = format!("/accounting/budgets/{budget}");
+        let version = self.get(&uri).await["budget"]["version"].clone();
         self.post(
-            &format!("/accounting/budgets/{budget}/approve"),
-            json!({}),
+            &format!("{uri}/approve"),
+            json!({ "version": version }),
             StatusCode::OK,
         )
         .await
@@ -402,14 +404,22 @@ async fn a_draft_budget_is_filled_approved_and_reopened(db: PgPool) {
             &lines_uri,
             b.line_input("6100", &[], json!({ "year_amount": "1" })),
         ),
-        (Method::POST, &format!("{uri}/approve"), json!({})),
+        (
+            Method::POST,
+            &format!("{uri}/approve"),
+            json!({ "version": approved["version"] }),
+        ),
     ] {
         let (s, r) = b.req(ADMIN, m.clone(), uri, Some(body)).await;
         assert_eq!(s, StatusCode::CONFLICT, "{m} {uri}: {r}");
     }
 
     let draft = b
-        .post(&format!("{uri}/draft"), json!({}), StatusCode::OK)
+        .post(
+            &format!("{uri}/draft"),
+            json!({ "version": approved["version"] }),
+            StatusCode::OK,
+        )
         .await;
     assert_eq!(draft["status"], "draft");
     assert_eq!(draft["approved_at"], Value::Null);
@@ -801,7 +811,11 @@ async fn budgets_stay_inside_the_company_and_need_the_permission(db: PgPool) {
         (Method::GET, uri.clone(), None),
         (Method::PUT, uri.clone(), Some(json!({ "name": "X" }))),
         (Method::DELETE, uri.clone(), None),
-        (Method::POST, format!("{uri}/approve"), Some(json!({}))),
+        (
+            Method::POST,
+            format!("{uri}/approve"),
+            Some(json!({ "version": 1 })),
+        ),
         (Method::POST, format!("{uri}/lines"), Some(input.clone())),
         (Method::DELETE, format!("{uri}/lines/{}", id(&line)), None),
         (

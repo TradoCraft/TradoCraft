@@ -12,6 +12,7 @@ class InvoiceLineInput {
   const InvoiceLineInput({
     required this.quantity,
     required this.unitPrice,
+    this.analytics,
     this.description,
     this.productId,
     this.purchaseOrderLineId,
@@ -20,6 +21,11 @@ class InvoiceLineInput {
   
   factory InvoiceLineInput.fromJson(Map<String, Object?> json) => _$InvoiceLineInputFromJson(json);
   
+  /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase.
+  /// order. When a change gives them for no line at all, the lines it leaves in place keep theirs.
+  @JsonKey(includeIfNull: false)
+  final List<String>? analytics;
+
   /// Description; required for a free-text line, defaults to the product name otherwise.
   @JsonKey(includeIfNull: false)
   final String? description;

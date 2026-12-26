@@ -23,6 +23,9 @@ PurchaseOrderDetail _$PurchaseOrderDetailFromJson(Map<String, dynamic> json) =>
       taxTotal: json['tax_total'] as String,
       total: json['total'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      analytics: (json['analytics'] as List<dynamic>)
+          .map((e) => AnalyticTag.fromJson(e as Map<String, dynamic>))
+          .toList(),
       lines: (json['lines'] as List<dynamic>)
           .map((e) => PurchaseOrderLine.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -52,5 +55,6 @@ Map<String, dynamic> _$PurchaseOrderDetailToJson(
   'tax_total': instance.taxTotal,
   'total': instance.total,
   'updated_at': instance.updatedAt.toIso8601String(),
+  'analytics': instance.analytics,
   'lines': instance.lines,
 };
