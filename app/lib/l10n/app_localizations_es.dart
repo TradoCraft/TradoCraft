@@ -13071,11 +13071,123 @@ class AppLocalizationsEs extends AppLocalizations {
       'A partir de aquí sigue como en el capítulo 6: aprobar, enviar, recibir.';
 
   @override
-  String get tutOffersDoneTitle => 'El final de la historia';
+  String get tutOffersDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutOffersDoneBody =>
-      'Los precios cambian en su propio día, y un pedido toma el que está vigente. Desde el primer correo de Maya hasta las compras para el próximo pedido: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Los precios cambian en su propio día, y un pedido toma el que está vigente. A continuación: una máquina propia.';
+
+  @override
+  String get tutAssetsTitle => 'Una máquina propia';
+
+  @override
+  String get tutAssetsSummary =>
+      'Sombrero: contabilidad. Compre una máquina, conviértala en inmovilizado y reparta su precio entre los años que la usa.';
+
+  @override
+  String get tutAssetsNeedsTitle => 'Primero el capítulo 16';
+
+  @override
+  String get tutAssetsNeedsBody =>
+      'Este capítulo necesita la contabilidad del capítulo 16, con la contabilización automática activada. Termine antes el capítulo 16.';
+
+  @override
+  String get tutAssetsCategoryTitle => '¿Qué tipo de bien es?';
+
+  @override
+  String get tutAssetsCategoryBody =>
+      'Una máquina se usa durante años, así que no es un gasto de un solo mes. En Contabilidad, elija Inmovilizado, pulse Categorías de activos y después Nueva categoría. Llámela Máquinas. Elija 1500 como Cuenta de activo, 1510 como Cuenta de amortización acumulada y 6100 como Cuenta de gastos. Deje 60 meses y guarde.';
+
+  @override
+  String get tutAssetsCategoryHint =>
+      '60 meses son cinco años. En su empresa, su contable sabe cuánto tiempo se cuenta para una máquina, un coche o un ordenador. Las dos cuentas de beneficio y pérdida son para el día en que venda algo.';
+
+  @override
+  String get tutAssetsInvoiceTitle => 'La factura de la máquina';
+
+  @override
+  String get tutAssetsInvoiceBody =>
+      'Ironbridge Frames ha entregado una máquina de montaje. En Finanzas, cree una factura de proveedor para Ironbridge, número TUT-INV-003, deje el pedido vacío y añada una línea: descripción Máquina de montaje, cantidad 1, precio unitario 12000. Después guarde.';
+
+  @override
+  String get tutAssetsInvoiceHint =>
+      '¿Por qué sin pedido de compra? Lo que se pide entra en el almacén, y esta máquina no está a la venta.';
+
+  @override
+  String get tutAssetsApproveTitle => 'Apruébela con un motivo';
+
+  @override
+  String get tutAssetsApproveBody =>
+      'Como en el capítulo 7, la conciliación falla, porque no hay pedido con el que comparar. Esta vez sabe que la factura es correcta: pulse Aprobar e indique un motivo, por ejemplo máquina acordada con Ironbridge.';
+
+  @override
+  String get tutAssetsApproveHint =>
+      'El motivo queda con la factura, así que todos pueden ver después quién la aprobó y por qué.';
+
+  @override
+  String get tutAssetsCreateTitle => 'Conviértala en inmovilizado';
+
+  @override
+  String get tutAssetsCreateBody =>
+      'Los 12.000 enteros son ahora un gasto de este mes. No es justo: la máquina trabaja cinco años. Pulse Crear activo en la línea, elija Máquinas como categoría y pulse Crear activo.';
+
+  @override
+  String get tutAssetsCreateHint =>
+      'El botón aparece cuando la factura está aprobada y contabilizada.';
+
+  @override
+  String get tutAssetsActivateTitle => 'Actívelo';
+
+  @override
+  String get tutAssetsActivateBody =>
+      'El activo es un borrador, así que aún puede revisarlo. ¿Está todo bien? Pulse Activar y confirme. Los 12.000 pasan de sus gastos a lo que la empresa posee.';
+
+  @override
+  String get tutAssetsPlanTitle => 'Cada mes una parte';
+
+  @override
+  String get tutAssetsPlanBody =>
+      'Abajo ve el plan: 200 al mes durante 60 meses. El valor contable es lo que la máquina aún vale en sus libros. Pulse Siguiente.';
+
+  @override
+  String get tutAssetsPlanHint =>
+      '12.000 entre 60 son 200. El mes en que empieza cuenta entero.';
+
+  @override
+  String get tutAssetsMonthTitle => 'Contabilice el primer mes';
+
+  @override
+  String get tutAssetsMonthBody =>
+      'Vuelva a Inmovilizado y pulse Amortización. Propone el último mes que ha terminado, pero la máquina es nueva. Pulse la fecha, elija un día de este mes y después pulse Contabilizar.';
+
+  @override
+  String get tutAssetsMonthHint =>
+      'Con Contabilizar cada mes automáticamente, TradoCraft lo hace solo cuando termina un mes.';
+
+  @override
+  String get tutAssetsProfitTitle => '¿Qué efecto tiene en el beneficio?';
+
+  @override
+  String get tutAssetsProfitBody =>
+      'Cierre la ventana. Elija Informes financieros y mire Pérdidas y ganancias.';
+
+  @override
+  String get tutAssetsReadTitle => '200 en vez de 12.000';
+
+  @override
+  String get tutAssetsReadBody =>
+      'Busque la cuenta 6100, Depreciation: 200. Los otros 11.800 están en el balance, porque la máquina sigue siendo suya. Pulse Siguiente.';
+
+  @override
+  String get tutAssetsReadHint =>
+      'El mes que viene siguen otros 200, y así hasta que la máquina no valga nada en los libros.';
+
+  @override
+  String get tutAssetsDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutAssetsDoneBody =>
+      'Lo que usa durante años lo paga una vez y lo cuenta por partes. Si un día vende la máquina, o se estropea, pulse Vender o dar de baja en el activo. Desde el primer correo de Maya hasta su propia máquina: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

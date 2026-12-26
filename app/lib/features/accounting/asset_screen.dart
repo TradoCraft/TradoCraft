@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
 import '../finance/invoice_form.dart' show InvoiceDateField;
+import '../tutorial/targets.dart';
 import 'accounting_repository.dart';
 import 'asset_disposal_dialog.dart';
 import 'asset_form.dart';
@@ -188,18 +189,21 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                     context.push('/accounting/entries/${a.acquisitionEntryId}'),
               ),
             if (draft && canPost)
-              FilledButton(
-                key: const ValueKey('acc-asset-activate'),
-                onPressed: _busy
-                    ? null
-                    : () => _change(
-                        l.accAssetActivateAsk(a.number),
-                        l.accAssetActivate,
-                        (repo, date) =>
-                            repo.activate(a.id, a.version, date: date),
-                        dated: a.fromAccountId != null,
-                      ),
-                child: Text(l.accAssetActivate),
+              TutorialTarget(
+                id: 'acc-asset-activate',
+                child: FilledButton(
+                  key: const ValueKey('acc-asset-activate'),
+                  onPressed: _busy
+                      ? null
+                      : () => _change(
+                          l.accAssetActivateAsk(a.number),
+                          l.accAssetActivate,
+                          (repo, date) =>
+                              repo.activate(a.id, a.version, date: date),
+                          dated: a.fromAccountId != null,
+                        ),
+                  child: Text(l.accAssetActivate),
+                ),
               ),
             if (disposal != null)
               ActionChip(
@@ -366,10 +370,13 @@ class _AskDialogState extends State<_AskDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-asset-ask-yes'),
-          onPressed: () => Navigator.of(context).pop((date: _date)),
-          child: Text(widget.action),
+        TutorialTarget(
+          id: 'acc-asset-ask-yes',
+          child: FilledButton(
+            key: const ValueKey('acc-asset-ask-yes'),
+            onPressed: () => Navigator.of(context).pop((date: _date)),
+            child: Text(widget.action),
+          ),
         ),
       ],
     );

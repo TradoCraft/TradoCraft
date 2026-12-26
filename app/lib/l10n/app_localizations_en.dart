@@ -13008,11 +13008,123 @@ class AppLocalizationsEn extends AppLocalizations {
       'From here it goes on as in chapter 6: approve, send, receive.';
 
   @override
-  String get tutOffersDoneTitle => 'The end of the story';
+  String get tutOffersDoneTitle => 'What you learned';
 
   @override
   String get tutOffersDoneBody =>
-      'Prices change on their own day, and an order takes the one that applies. From Maya\'s first e-mail to buying for the next order: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Prices change on their own day, and an order takes the one that applies. Next: a machine of your own.';
+
+  @override
+  String get tutAssetsTitle => 'A machine of your own';
+
+  @override
+  String get tutAssetsSummary =>
+      'Hat: accountant. Buy a machine, make it a fixed asset, and spread its price over the years you use it.';
+
+  @override
+  String get tutAssetsNeedsTitle => 'Chapter 16 first';
+
+  @override
+  String get tutAssetsNeedsBody =>
+      'This chapter needs the books of chapter 16, with automatic posting switched on. Finish chapter 16 first.';
+
+  @override
+  String get tutAssetsCategoryTitle => 'What kind of thing is it?';
+
+  @override
+  String get tutAssetsCategoryBody =>
+      'You will use a machine for years, so it is no cost of one month. In Accounting, choose Fixed assets, press Asset categories and then New category. Name it Machines. Choose 1500 as Asset account, 1510 as Account of what was depreciated and 6100 as Expense account. Leave 60 months, and save.';
+
+  @override
+  String get tutAssetsCategoryHint =>
+      '60 months is five years. In your own company, your accountant knows how long to count for a machine, a car or a computer. The two accounts for profit and loss are for the day you sell something.';
+
+  @override
+  String get tutAssetsInvoiceTitle => 'The invoice of the machine';
+
+  @override
+  String get tutAssetsInvoiceBody =>
+      'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000. Then save.';
+
+  @override
+  String get tutAssetsInvoiceHint =>
+      'Why no purchase order? What you order goes into stock, and this machine is not for sale.';
+
+  @override
+  String get tutAssetsApproveTitle => 'Approve it with a reason';
+
+  @override
+  String get tutAssetsApproveBody =>
+      'As in chapter 7, the match fails, because there is no order to compare with. This time you know the invoice is right: press Approve and give a reason, for example machine agreed with Ironbridge.';
+
+  @override
+  String get tutAssetsApproveHint =>
+      'The reason stays with the invoice, so everybody can see later who approved it and why.';
+
+  @override
+  String get tutAssetsCreateTitle => 'Make it a fixed asset';
+
+  @override
+  String get tutAssetsCreateBody =>
+      'The whole 12,000 is now a cost of this month. That is not fair: the machine works for five years. Press Create asset on the line, choose Machines as the category and press Create asset.';
+
+  @override
+  String get tutAssetsCreateHint =>
+      'The button is there once the invoice is approved and in the books.';
+
+  @override
+  String get tutAssetsActivateTitle => 'Activate it';
+
+  @override
+  String get tutAssetsActivateBody =>
+      'The asset is a draft, so you can still check it. Is everything right? Press Activate and confirm. The 12,000 moves from your costs to what the company owns.';
+
+  @override
+  String get tutAssetsPlanTitle => 'Every month a piece';
+
+  @override
+  String get tutAssetsPlanBody =>
+      'Below you see the plan: 200 a month for 60 months. The book value is what the machine is still worth in your books. Press Next.';
+
+  @override
+  String get tutAssetsPlanHint =>
+      '12,000 divided by 60 is 200. The month in which it starts counts in full.';
+
+  @override
+  String get tutAssetsMonthTitle => 'Post the first month';
+
+  @override
+  String get tutAssetsMonthBody =>
+      'Go back to Fixed assets and press Depreciation. It suggests the last month that is over, but the machine is new. Press the date, choose a day of this month, and then press Post.';
+
+  @override
+  String get tutAssetsMonthHint =>
+      'With Post every month automatically, TradoCraft does this by itself when a month is over.';
+
+  @override
+  String get tutAssetsProfitTitle => 'What does it do to the profit?';
+
+  @override
+  String get tutAssetsProfitBody =>
+      'Close the window. Choose Financial reports, and look at Profit and loss.';
+
+  @override
+  String get tutAssetsReadTitle => '200 instead of 12,000';
+
+  @override
+  String get tutAssetsReadBody =>
+      'Look for account 6100, Depreciation: 200. The other 11,800 are on the balance sheet, because you still own the machine. Press Next.';
+
+  @override
+  String get tutAssetsReadHint =>
+      'Next month another 200 follows, and so on, until the machine is worth nothing in the books.';
+
+  @override
+  String get tutAssetsDoneTitle => 'The end of the story';
+
+  @override
+  String get tutAssetsDoneBody =>
+      'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. From Maya\'s first e-mail to your own machine: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

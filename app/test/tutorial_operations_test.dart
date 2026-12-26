@@ -295,4 +295,66 @@ void main() {
     }
     expect(c.read(tutorialProvider).values, containsPair('offerPoId', 'po1'));
   });
+
+  test('chapter 24: a machine that costs a part each month', () async {
+    Map<String, Object?> invoice(String number) => {
+      'id': 'i3',
+      'invoice_number': number,
+    };
+    Map<String, Object?> asset(String status, {int months = 0}) => {
+      'id': 'a1',
+      'status': status,
+      'posted': [
+        for (var i = 0; i < months; i++) {'amount': '200'},
+      ],
+    };
+    final http = FakeHttp({
+      'GET /api/v1/accounting/settings': (_) => {'automatic_posting': true},
+      'GET /api/v1/accounting/asset-categories': (_) => <Object>[],
+      'POST /api/v1/accounting/asset-categories': (b) => b,
+      'GET /api/v1/supplier-invoices': (_) => {
+        // The search also finds a number that only contains it.
+        'items': [invoice('TUT-INV-0031')],
+      },
+      'POST /api/v1/supplier-invoices': (b) => b,
+      'GET /api/v1/supplier-invoices/i3': (_) => {
+        ...invoice('TUT-INV-003'),
+        'status': 'draft',
+      },
+      'POST /api/v1/supplier-invoices/i3/approve': (b) => b,
+      'GET /api/v1/accounting/assets': (_) => {'items': <Object>[], 'total': 0},
+      'POST /api/v1/supplier-invoices/i3/lines/l1/assets': (b) => b,
+      'GET /api/v1/accounting/assets/a1': (_) => asset('draft'),
+      'POST /api/v1/accounting/assets/a1/activate': (b) => b,
+      'POST /api/v1/accounting/depreciation': (b) => b,
+      'GET /api/v1/accounting/reports/statement': (_) => {
+        'kind': 'profit_loss',
+      },
+    });
+    final c = _boot(http, active: 'assets');
+    await start(c);
+    expect(step(c), 'category');
+    for (final (path, body, after) in [
+      ('/accounting/asset-categories', {'id': 'c1'}, 'invoice'),
+      ('/supplier-invoices', invoice('TUT-INV-004'), 'invoice'),
+      ('/supplier-invoices', invoice('TUT-INV-003'), 'approve'),
+      ('/supplier-invoices/i3/approve', invoice('TUT-INV-003'), 'create'),
+      ('/supplier-invoices/i3/lines/l1/assets', [asset('draft')], 'activate'),
+      ('/accounting/assets/a1/activate', asset('active'), 'plan'),
+    ]) {
+      await send(c, 'POST', path, body);
+      expect(step(c), after);
+    }
+    expect(c.read(tutorialProvider).values, containsPair('assetId', 'a1'));
+    c.read(tutorialProvider.notifier).next();
+    await pumpEventQueue();
+    expect(step(c), 'month');
+    // The month that is over has nothing for a machine that is new.
+    for (final (posted, after) in [(0, 'month'), (1, 'profit')]) {
+      await send(c, 'POST', '/accounting/depreciation', {'posted': posted});
+      expect(step(c), after);
+    }
+    await send(c, 'GET', '/accounting/reports/statement', null);
+    expect(step(c), 'read');
+  });
 }

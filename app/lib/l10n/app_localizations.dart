@@ -22827,14 +22827,200 @@ abstract class AppLocalizations {
   /// No description provided for @tutOffersDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutOffersDoneTitle;
 
   /// No description provided for @tutOffersDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Prices change on their own day, and an order takes the one that applies. From Maya\'s first e-mail to buying for the next order: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Prices change on their own day, and an order takes the one that applies. Next: a machine of your own.'**
   String get tutOffersDoneBody;
+
+  /// No description provided for @tutAssetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A machine of your own'**
+  String get tutAssetsTitle;
+
+  /// No description provided for @tutAssetsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Buy a machine, make it a fixed asset, and spread its price over the years you use it.'**
+  String get tutAssetsSummary;
+
+  /// No description provided for @tutAssetsNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 16 first'**
+  String get tutAssetsNeedsTitle;
+
+  /// No description provided for @tutAssetsNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the books of chapter 16, with automatic posting switched on. Finish chapter 16 first.'**
+  String get tutAssetsNeedsBody;
+
+  /// No description provided for @tutAssetsCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of thing is it?'**
+  String get tutAssetsCategoryTitle;
+
+  /// No description provided for @tutAssetsCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will use a machine for years, so it is no cost of one month. In Accounting, choose Fixed assets, press Asset categories and then New category. Name it Machines. Choose 1500 as Asset account, 1510 as Account of what was depreciated and 6100 as Expense account. Leave 60 months, and save.'**
+  String get tutAssetsCategoryBody;
+
+  /// No description provided for @tutAssetsCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'60 months is five years. In your own company, your accountant knows how long to count for a machine, a car or a computer. The two accounts for profit and loss are for the day you sell something.'**
+  String get tutAssetsCategoryHint;
+
+  /// No description provided for @tutAssetsInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice of the machine'**
+  String get tutAssetsInvoiceTitle;
+
+  /// No description provided for @tutAssetsInvoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000. Then save.'**
+  String get tutAssetsInvoiceBody;
+
+  /// No description provided for @tutAssetsInvoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Why no purchase order? What you order goes into stock, and this machine is not for sale.'**
+  String get tutAssetsInvoiceHint;
+
+  /// No description provided for @tutAssetsApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve it with a reason'**
+  String get tutAssetsApproveTitle;
+
+  /// No description provided for @tutAssetsApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'As in chapter 7, the match fails, because there is no order to compare with. This time you know the invoice is right: press Approve and give a reason, for example machine agreed with Ironbridge.'**
+  String get tutAssetsApproveBody;
+
+  /// No description provided for @tutAssetsApproveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The reason stays with the invoice, so everybody can see later who approved it and why.'**
+  String get tutAssetsApproveHint;
+
+  /// No description provided for @tutAssetsCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a fixed asset'**
+  String get tutAssetsCreateTitle;
+
+  /// No description provided for @tutAssetsCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole 12,000 is now a cost of this month. That is not fair: the machine works for five years. Press Create asset on the line, choose Machines as the category and press Create asset.'**
+  String get tutAssetsCreateBody;
+
+  /// No description provided for @tutAssetsCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button is there once the invoice is approved and in the books.'**
+  String get tutAssetsCreateHint;
+
+  /// No description provided for @tutAssetsActivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate it'**
+  String get tutAssetsActivateTitle;
+
+  /// No description provided for @tutAssetsActivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The asset is a draft, so you can still check it. Is everything right? Press Activate and confirm. The 12,000 moves from your costs to what the company owns.'**
+  String get tutAssetsActivateBody;
+
+  /// No description provided for @tutAssetsPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month a piece'**
+  String get tutAssetsPlanTitle;
+
+  /// No description provided for @tutAssetsPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Below you see the plan: 200 a month for 60 months. The book value is what the machine is still worth in your books. Press Next.'**
+  String get tutAssetsPlanBody;
+
+  /// No description provided for @tutAssetsPlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'12,000 divided by 60 is 200. The month in which it starts counts in full.'**
+  String get tutAssetsPlanHint;
+
+  /// No description provided for @tutAssetsMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post the first month'**
+  String get tutAssetsMonthTitle;
+
+  /// No description provided for @tutAssetsMonthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Fixed assets and press Depreciation. It suggests the last month that is over, but the machine is new. Press the date, choose a day of this month, and then press Post.'**
+  String get tutAssetsMonthBody;
+
+  /// No description provided for @tutAssetsMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With Post every month automatically, TradoCraft does this by itself when a month is over.'**
+  String get tutAssetsMonthHint;
+
+  /// No description provided for @tutAssetsProfitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it do to the profit?'**
+  String get tutAssetsProfitTitle;
+
+  /// No description provided for @tutAssetsProfitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window. Choose Financial reports, and look at Profit and loss.'**
+  String get tutAssetsProfitBody;
+
+  /// No description provided for @tutAssetsReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'200 instead of 12,000'**
+  String get tutAssetsReadTitle;
+
+  /// No description provided for @tutAssetsReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for account 6100, Depreciation: 200. The other 11,800 are on the balance sheet, because you still own the machine. Press Next.'**
+  String get tutAssetsReadBody;
+
+  /// No description provided for @tutAssetsReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month another 200 follows, and so on, until the machine is worth nothing in the books.'**
+  String get tutAssetsReadHint;
+
+  /// No description provided for @tutAssetsDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutAssetsDoneTitle;
+
+  /// No description provided for @tutAssetsDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you use for years, you pay once and count in pieces. If you sell the machine one day, or it breaks down, press Sell or dispose of on the asset. From Maya\'s first e-mail to your own machine: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutAssetsDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

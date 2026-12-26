@@ -663,11 +663,11 @@ class _LinesTable extends StatelessWidget {
                   DataCell(
                     line.purchaseOrderLineId != null
                         ? const SizedBox.shrink()
-                        : TextButton(
+                        : TutorialTarget(id: 'inv-line-asset', child: TextButton(
                             key: ValueKey('inv-line-asset-${line.lineNumber}'),
                             onPressed: () => onAsset!(line),
                             child: Text(l.accAssetFromLine),
-                          ),
+                          )),
                   ),
               ],
             ),

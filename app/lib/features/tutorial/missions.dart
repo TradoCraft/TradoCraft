@@ -1,4 +1,5 @@
 import 'missions_accounting.dart';
+import 'missions_assets.dart';
 import 'missions_attributes.dart';
 import 'missions_finance.dart';
 import 'missions_helpdesk.dart';
@@ -37,6 +38,7 @@ final List<Mission> allMissions = [
   pickingMission,
   calendarMission,
   offersMission,
+  assetsMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

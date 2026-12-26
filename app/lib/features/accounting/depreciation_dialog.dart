@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
+import '../tutorial/targets.dart';
 
 final _dueProvider = FutureProvider.autoDispose
     .family<DepreciationPreview, DateTime>(
@@ -120,11 +121,14 @@ class _DepreciationDialogState extends ConsumerState<DepreciationDialog> {
             children: [
               Text(l.accDepreciationHint),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const ValueKey('acc-depreciation-through'),
-                icon: const Icon(Icons.event, size: 18),
-                label: Text(l.accDepreciationThrough(fmt.date(_through))),
-                onPressed: _busy ? null : _pick,
+              TutorialTarget(
+                id: 'acc-depreciation-through',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('acc-depreciation-through'),
+                  icon: const Icon(Icons.event, size: 18),
+                  label: Text(l.accDepreciationThrough(fmt.date(_through))),
+                  onPressed: _busy ? null : _pick,
+                ),
               ),
               const SizedBox(height: 8),
               loaded.when(
@@ -177,13 +181,19 @@ class _DepreciationDialogState extends ConsumerState<DepreciationDialog> {
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(l.close),
           ),
-          FilledButton(
-            key: const ValueKey('acc-depreciation-post'),
-            onPressed:
-                _busy || !canPost || preview == null || preview.due.isEmpty
-                ? null
-                : _post,
-            child: Text(l.accPost),
+          TutorialTarget(
+            // Pointed at once there is something to post.
+            id: preview == null || preview.due.isEmpty
+                ? 'acc-depreciation-nothing'
+                : 'acc-depreciation-post',
+            child: FilledButton(
+              key: const ValueKey('acc-depreciation-post'),
+              onPressed:
+                  _busy || !canPost || preview == null || preview.due.isEmpty
+                  ? null
+                  : _post,
+              child: Text(l.accPost),
+            ),
           ),
         ],
       ),

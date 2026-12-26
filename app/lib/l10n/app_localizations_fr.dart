@@ -13094,11 +13094,123 @@ class AppLocalizationsFr extends AppLocalizations {
       'La suite se passe comme au chapitre 6 : approuver, envoyer, recevoir.';
 
   @override
-  String get tutOffersDoneTitle => 'La fin de l\'histoire';
+  String get tutOffersDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutOffersDoneBody =>
-      'Les prix changent à leur propre date, et une commande prend celui qui est en vigueur. Du premier e-mail de Maya aux achats pour la prochaine commande : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Les prix changent à leur propre date, et une commande prend celui qui est en vigueur. Ensuite : une machine à vous.';
+
+  @override
+  String get tutAssetsTitle => 'Une machine à vous';
+
+  @override
+  String get tutAssetsSummary =>
+      'Casquette : comptable. Achetez une machine, faites-en une immobilisation et répartissez son prix sur les années où vous l\'utilisez.';
+
+  @override
+  String get tutAssetsNeedsTitle => 'D\'abord le chapitre 16';
+
+  @override
+  String get tutAssetsNeedsBody =>
+      'Ce chapitre a besoin de la comptabilité du chapitre 16, avec la comptabilisation automatique activée. Terminez d\'abord le chapitre 16.';
+
+  @override
+  String get tutAssetsCategoryTitle => 'De quel genre de bien s\'agit-il ?';
+
+  @override
+  String get tutAssetsCategoryBody =>
+      'Vous utiliserez une machine pendant des années, ce n\'est donc pas la charge d\'un seul mois. Dans Comptabilité, choisissez Immobilisations, appuyez sur Catégories d\'immobilisations, puis sur Nouvelle catégorie. Nommez-la Machines. Choisissez 1500 comme Compte d\'immobilisation, 1510 comme Compte d\'amortissements cumulés et 6100 comme Compte de charges. Laissez 60 mois et enregistrez.';
+
+  @override
+  String get tutAssetsCategoryHint =>
+      '60 mois, c\'est cinq ans. Dans votre entreprise, votre comptable sait quelle durée compter pour une machine, une voiture ou un ordinateur. Les deux comptes de gain et de perte servent le jour où vous vendez quelque chose.';
+
+  @override
+  String get tutAssetsInvoiceTitle => 'La facture de la machine';
+
+  @override
+  String get tutAssetsInvoiceBody =>
+      'Ironbridge Frames a livré une machine d\'assemblage. Dans Finance, créez une facture fournisseur pour Ironbridge, numéro TUT-INV-003, laissez la commande vide et ajoutez une ligne : description Machine d\'assemblage, quantité 1, prix unitaire 12000. Puis enregistrez.';
+
+  @override
+  String get tutAssetsInvoiceHint =>
+      'Pourquoi pas de commande d\'achat ? Ce que vous commandez entre en stock, et cette machine n\'est pas à vendre.';
+
+  @override
+  String get tutAssetsApproveTitle => 'Approuvez-la avec un motif';
+
+  @override
+  String get tutAssetsApproveBody =>
+      'Comme au chapitre 7, le rapprochement échoue, car il n\'y a pas de commande à comparer. Cette fois, vous savez que la facture est juste : appuyez sur Approuver et donnez un motif, par exemple machine convenue avec Ironbridge.';
+
+  @override
+  String get tutAssetsApproveHint =>
+      'Le motif reste avec la facture : chacun peut voir plus tard qui l\'a approuvée et pourquoi.';
+
+  @override
+  String get tutAssetsCreateTitle => 'Faites-en une immobilisation';
+
+  @override
+  String get tutAssetsCreateBody =>
+      'Les 12 000 entiers sont maintenant une charge de ce mois. Ce n\'est pas juste : la machine travaille cinq ans. Appuyez sur Créer une immobilisation sur la ligne, choisissez Machines comme catégorie et appuyez sur Créer une immobilisation.';
+
+  @override
+  String get tutAssetsCreateHint =>
+      'Le bouton apparaît une fois la facture approuvée et comptabilisée.';
+
+  @override
+  String get tutAssetsActivateTitle => 'Activez-la';
+
+  @override
+  String get tutAssetsActivateBody =>
+      'L\'immobilisation est un brouillon, vous pouvez donc encore la vérifier. Tout est juste ? Appuyez sur Activer et confirmez. Les 12 000 passent de vos charges à ce que l\'entreprise possède.';
+
+  @override
+  String get tutAssetsPlanTitle => 'Chaque mois une part';
+
+  @override
+  String get tutAssetsPlanBody =>
+      'En dessous, vous voyez le plan : 200 par mois pendant 60 mois. La valeur comptable est ce que la machine vaut encore dans vos comptes. Appuyez sur Suivant.';
+
+  @override
+  String get tutAssetsPlanHint =>
+      '12 000 divisé par 60 donne 200. Le mois où elle commence compte en entier.';
+
+  @override
+  String get tutAssetsMonthTitle => 'Comptabilisez le premier mois';
+
+  @override
+  String get tutAssetsMonthBody =>
+      'Revenez à Immobilisations et appuyez sur Amortissement. Le dernier mois terminé est proposé, mais la machine est neuve. Appuyez sur la date, choisissez un jour de ce mois, puis appuyez sur Comptabiliser.';
+
+  @override
+  String get tutAssetsMonthHint =>
+      'Avec Comptabiliser automatiquement chaque mois, TradoCraft le fait tout seul quand un mois est terminé.';
+
+  @override
+  String get tutAssetsProfitTitle => 'Quel effet sur le bénéfice ?';
+
+  @override
+  String get tutAssetsProfitBody =>
+      'Fermez la fenêtre. Choisissez Rapports financiers et regardez le Compte de résultats.';
+
+  @override
+  String get tutAssetsReadTitle => '200 au lieu de 12 000';
+
+  @override
+  String get tutAssetsReadBody =>
+      'Cherchez le compte 6100, Depreciation : 200. Les 11 800 restants sont au bilan, car la machine est toujours à vous. Appuyez sur Suivant.';
+
+  @override
+  String get tutAssetsReadHint =>
+      'Le mois prochain, 200 de plus suivront, et ainsi de suite, jusqu\'à ce que la machine ne vaille plus rien dans les comptes.';
+
+  @override
+  String get tutAssetsDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutAssetsDoneBody =>
+      'Ce que vous utilisez pendant des années, vous le payez une fois et le comptez par parts. Si vous vendez la machine un jour, ou si elle tombe en panne, appuyez sur Vendre ou sortir sur l\'immobilisation. Du premier e-mail de Maya à votre propre machine : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

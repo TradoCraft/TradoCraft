@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
+import '../tutorial/targets.dart';
 import 'account_field.dart';
 import 'accounting_repository.dart';
 import 'asset_terms.dart';
@@ -97,10 +98,13 @@ class _AssetCategoriesDialogState extends ConsumerState<AssetCategoriesDialog> {
           child: Text(l.close),
         ),
         if (admin)
-          FilledButton(
-            key: const ValueKey('acc-asset-category-new'),
-            onPressed: _busy ? null : () => _edit(null),
-            child: Text(l.accNewAssetCategory),
+          TutorialTarget(
+            id: 'acc-asset-category-new',
+            child: FilledButton(
+              key: const ValueKey('acc-asset-category-new'),
+              onPressed: _busy ? null : () => _edit(null),
+              child: Text(l.accNewAssetCategory),
+            ),
           ),
       ],
     );
@@ -273,10 +277,13 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-asset-category-save'),
-          onPressed: _saving || !_complete ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'acc-asset-category-save',
+          child: FilledButton(
+            key: const ValueKey('acc-asset-category-save'),
+            onPressed: _saving || !_complete ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );
