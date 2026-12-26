@@ -15411,6 +15411,36 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accReportBelgianVatEmpty => _m('accReportBelgianVatEmpty', const {}) ?? this.base.accReportBelgianVatEmpty;
 
   @override
+  String get accReportClientListing => _m('accReportClientListing', const {}) ?? this.base.accReportClientListing;
+
+  @override
+  String get accReportClientListingHint => _m('accReportClientListingHint', const {}) ?? this.base.accReportClientListingHint;
+
+  @override
+  String get accReportIntraEuListing => _m('accReportIntraEuListing', const {}) ?? this.base.accReportIntraEuListing;
+
+  @override
+  String get accReportIntraEuListingHint => _m('accReportIntraEuListingHint', const {}) ?? this.base.accReportIntraEuListingHint;
+
+  @override
+  String get accReportListingEmpty => _m('accReportListingEmpty', const {}) ?? this.base.accReportListingEmpty;
+
+  @override
+  String get accReportCalendarYear => _m('accReportCalendarYear', const {}) ?? this.base.accReportCalendarYear;
+
+  @override
+  String get accReportTurnover => _m('accReportTurnover', const {}) ?? this.base.accReportTurnover;
+
+  @override
+  String get accReportVatAmount => _m('accReportVatAmount', const {}) ?? this.base.accReportVatAmount;
+
+  @override
+  String get accReportListingCode => _m('accReportListingCode', const {}) ?? this.base.accReportListingCode;
+
+  @override
+  String get accReportCorrects => _m('accReportCorrects', const {}) ?? this.base.accReportCorrects;
+
+  @override
   String get finNature => _m('finNature', const {}) ?? this.base.finNature;
 
   @override
@@ -21232,6 +21262,16 @@ const runtimeMessageKeys = <String>[
   'accReportBelgianVat',
   'accReportBelgianVatHint',
   'accReportBelgianVatEmpty',
+  'accReportClientListing',
+  'accReportClientListingHint',
+  'accReportIntraEuListing',
+  'accReportIntraEuListingHint',
+  'accReportListingEmpty',
+  'accReportCalendarYear',
+  'accReportTurnover',
+  'accReportVatAmount',
+  'accReportListingCode',
+  'accReportCorrects',
   'finNature',
   'finNatureAutomatic',
   'finNatureGoods',

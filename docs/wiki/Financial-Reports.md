@@ -58,6 +58,26 @@ A grid cannot be negative on the return. If it is, for example because of a larg
 
 Have your accountant check the first return.
 
+## How do I make the yearly client listing?
+
+1. Choose **Client listing (Belgium)** and the **Calendar year**.
+2. Correct what is listed at the top. A business without a VAT number is not on the listing: fill in the number at the customer.
+3. Copy the listing to Intervat, or download it as PDF, Excel or CSV. It is due by 31 March.
+
+A customer is on it with a Belgian VAT number and more than 250 euro of turnover without VAT in that year. Credit notes are taken off. Customers with the same VAT number are one line.
+
+Take out customers to whom you made only sales that are exempt under article 44 of the VAT code. TradoCraft does not know which these are.
+
+## How do I make the intra-EU listing?
+
+1. Choose **Intra-EU listing (Belgium)** and the same month or quarter as your VAT return.
+2. Correct what is listed at the top. A customer without a VAT number of another EU country is left out.
+3. Copy the listing to Intervat, or download it.
+
+The code is **L** for goods and **S** for services. **Corrects** shows the earlier month or quarter when a credit note is for an invoice of that time. Triangular trade (code T) is not told apart: change the code yourself.
+
+The total is grid 44 plus 46 minus 48 of the VAT return. If it is not, look at the list at the top.
+
 ## How do I check the VAT?
 
 1. Choose **VAT by grid** and the periods of your return.

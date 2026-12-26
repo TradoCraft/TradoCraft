@@ -349,7 +349,8 @@ fn profit(accounts: &[Account], sums: &Sums) -> Decimal {
 }
 
 /// The language asked, or that of the company.
-pub(crate) async fn report_language(
+/// The language asked for, or that of the company.
+pub async fn report_language(
     conn: &mut PgConnection,
     company_id: Uuid,
     asked: Option<&str>,

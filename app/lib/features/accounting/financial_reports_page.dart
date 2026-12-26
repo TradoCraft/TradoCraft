@@ -122,6 +122,27 @@ final _belgianVatLinesProvider = FutureProvider.autoDispose
           ),
     );
 
+final _clientListingProvider = FutureProvider.autoDispose
+    .family<ClientListing, ({int year, String language})>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .belgianClientListing(year: q.year, language: q.language),
+    );
+
+final _intraEuListingProvider = FutureProvider.autoDispose
+    .family<IntraEuListing, ReportQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .belgianIntraEuListing(
+            fiscalYearId: q.year,
+            fromPeriod: q.from,
+            toPeriod: q.to,
+            language: q.language,
+          ),
+    );
+
 /// The country of the company, which decides the statutory reports it has.
 final _countryProvider = FutureProvider.autoDispose<String>(
   (ref) async =>
@@ -197,6 +218,9 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   /// The dimension of the budget with orders; none is the project.
   String? _orderDimension;
+
+  /// The year of the client listing: it is of a calendar year, whatever the fiscal years are.
+  int _calendarYear = fmt.businessToday().year - 1;
   bool _accounts = true;
   bool _busy = false;
 
@@ -214,6 +238,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       (dimensions.where((d) => d.code == 'project').firstOrNull ??
               dimensions.firstOrNull)
           ?.id;
+
+  bool get _clients => _report == 'belgian_client_listing';
+
+  /// The listings have their own address for the file.
+  bool get _listing => _clients || _report == 'belgian_intra_eu_listing';
 
   bool get _fileOnly =>
       const {'general_ledger', 'journals', 'fixed_assets'}.contains(_report);
@@ -242,13 +271,19 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
     await runAction(context, () async {
       final bytes = await downloadBytes(
         ref.read(dioProvider),
-        '/api/v1/accounting/reports/${q.report}/export',
+        _listing
+            ? '/api/v1/accounting/${q.report.replaceAll('_', '-')}/file'
+            : '/api/v1/accounting/reports/${q.report}/export',
         queryParameters: {
           'format': format,
           'language': q.language,
-          'fiscal_year_id': ?q.year,
-          'from_period': ?q.from,
-          'to_period': ?q.to,
+          if (_clients)
+            'year': _calendarYear
+          else ...{
+            'fiscal_year_id': ?q.year,
+            'from_period': ?q.from,
+            'to_period': ?q.to,
+          },
           'compare': ?q.compare,
           'layout_id': ?q.layout,
           'dimension_id': ?q.dimension,
@@ -296,6 +331,15 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
 
   Widget _choices(AppLocalizations l, List<FiscalYear> years) {
     final today = fmt.businessToday();
+    if (_clients) {
+      return _choice<int>(
+        'acc-report-calendar-year',
+        l.accReportCalendarYear,
+        _calendarYear,
+        [for (var i = 0; i < 6; i++) (today.year - i, '${today.year - i}')],
+        (v) => setState(() => _calendarYear = v ?? _calendarYear),
+      );
+    }
     final year =
         years.where((y) => y.id == _year).firstOrNull ??
         years
@@ -466,6 +510,19 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
         ref
             .watch(_belgianVatProvider(q))
             .whenData((r) => _BelgianVatTable(query: q, vatReturn: r)),
+      'belgian_client_listing' =>
+        ref
+            .watch(
+              _clientListingProvider((
+                year: _calendarYear,
+                language: q.language,
+              )),
+            )
+            .whenData((r) => _ClientListingTable(listing: r)),
+      'belgian_intra_eu_listing' =>
+        ref
+            .watch(_intraEuListingProvider(q))
+            .whenData((r) => _IntraEuListingTable(listing: r)),
       'trial_balance' =>
         ref
             .watch(_trialBalanceProvider(q))
@@ -497,8 +554,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
       ('cash_flow', l.accReportCashFlow),
       ('trial_balance', l.accReportTrialBalance),
       ('vat', l.accReportVat),
-      if (ref.watch(_countryProvider).value == 'BE')
+      if (ref.watch(_countryProvider).value == 'BE') ...[
         ('belgian_vat_return', l.accReportBelgianVat),
+        ('belgian_client_listing', l.accReportClientListing),
+        ('belgian_intra_eu_listing', l.accReportIntraEuListing),
+      ],
       ('general_ledger', l.accReportGeneralLedger),
       ('journals', l.accJournals),
       ('fixed_assets', l.accReportFixedAssets),
@@ -1016,6 +1076,159 @@ class _VatTable extends StatelessWidget {
   }
 }
 
+/// Something to look at before a return or listing is filed.
+class _Problem extends StatelessWidget {
+  const _Problem({required this.code, required this.message});
+
+  final String code;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: ValueKey('acc-belgian-vat-problem-$code'),
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(
+      Icons.warning_amber,
+      color: Theme.of(context).colorScheme.error,
+    ),
+    title: Text(message),
+  );
+}
+
+/// The customers of a listing with their amounts. A customer opens when the user may see it.
+class _ListingTable extends ConsumerWidget {
+  const _ListingTable({
+    required this.hint,
+    required this.problems,
+    required this.columns,
+    required this.rows,
+    required this.total,
+  });
+
+  final String hint;
+  final List<ListingProblem> problems;
+
+  /// Headings, and whether the column is an amount.
+  final List<(String, bool)> columns;
+
+  /// The customer and its cells.
+  final List<(String, List<String>)> rows;
+  final List<String> total;
+
+  /// More customers than this are for a spreadsheet.
+  static const _shown = 500;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final open = can(ref, 'customers.read');
+    const bold = TextStyle(fontWeight: FontWeight.bold);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(hint),
+        const SizedBox(height: 8),
+        for (final p in problems) _Problem(code: p.code, message: p.message),
+        if (rows.length > _shown) Text(l.accReportTruncated(_shown)),
+        if (rows.isEmpty)
+          Text(l.accReportListingEmpty)
+        else
+          _Table(
+            key: const ValueKey('acc-report-table'),
+            columns: [
+              for (final (label, numeric) in columns)
+                DataColumn(label: Text(label), numeric: numeric),
+            ],
+            rows: [
+              for (final (customer, cells) in rows.take(_shown))
+                DataRow(
+                  onSelectChanged: open
+                      ? (_) => context.push('/customers/$customer')
+                      : null,
+                  cells: [for (final c in cells) DataCell(Text(c))],
+                ),
+              DataRow(
+                cells: [for (final c in total) DataCell(Text(c, style: bold))],
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// The yearly listing of customers with a Belgian VAT number.
+class _ClientListingTable extends StatelessWidget {
+  const _ClientListingTable({required this.listing});
+
+  final ClientListing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return _ListingTable(
+      hint: l.accReportClientListingHint,
+      problems: listing.problems,
+      columns: [
+        (l.vatNumber, false),
+        (l.customer, false),
+        (l.accReportTurnover, true),
+        (l.accReportVatAmount, true),
+      ],
+      rows: [
+        for (final x in listing.lines)
+          (
+            x.customerId,
+            [x.vatNumber, x.name, fmt.number(x.turnover), fmt.number(x.vat)],
+          ),
+      ],
+      total: [
+        '',
+        l.total,
+        fmt.number(listing.turnover),
+        fmt.number(listing.vat),
+      ],
+    );
+  }
+}
+
+/// The listing of customers with a VAT number of another EU country.
+class _IntraEuListingTable extends StatelessWidget {
+  const _IntraEuListingTable({required this.listing});
+
+  final IntraEuListing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return _ListingTable(
+      hint: l.accReportIntraEuListingHint,
+      problems: listing.problems,
+      columns: [
+        (l.vatNumber, false),
+        (l.customer, false),
+        (l.accReportListingCode, false),
+        (l.accReportCorrects, false),
+        (l.amount, true),
+      ],
+      rows: [
+        for (final x in listing.lines)
+          (
+            x.customerId,
+            [
+              x.vatNumber,
+              x.name,
+              x.code,
+              x.corrects ?? '',
+              fmt.number(x.amount),
+            ],
+          ),
+      ],
+      total: ['', l.total, '', '', fmt.number(listing.total)],
+    );
+  }
+}
+
 /// The grids of the Belgian VAT return, with what to look at before it is filed.
 class _BelgianVatTable extends ConsumerWidget {
   const _BelgianVatTable({required this.query, required this.vatReturn});
@@ -1026,19 +1239,13 @@ class _BelgianVatTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l.accReportBelgianVatHint),
         const SizedBox(height: 8),
         for (final p in vatReturn.problems)
-          ListTile(
-            key: ValueKey('acc-belgian-vat-problem-${p.code}'),
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.warning_amber, color: scheme.error),
-            title: Text(p.message),
-          ),
+          _Problem(code: p.code, message: p.message),
         if (vatReturn.grids.isEmpty)
           Text(l.accReportBelgianVatEmpty)
         else

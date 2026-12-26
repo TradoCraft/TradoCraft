@@ -29706,6 +29706,66 @@ abstract class AppLocalizations {
   /// **'No amounts for these periods.'**
   String get accReportBelgianVatEmpty;
 
+  /// No description provided for @accReportClientListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Client listing (Belgium)'**
+  String get accReportClientListing;
+
+  /// No description provided for @accReportClientListingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers with a Belgian VAT number and more than 250 euro of turnover in the year, after credit notes. File it at Intervat by 31 March.'**
+  String get accReportClientListingHint;
+
+  /// No description provided for @accReportIntraEuListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Intra-EU listing (Belgium)'**
+  String get accReportIntraEuListing;
+
+  /// No description provided for @accReportIntraEuListingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales to customers with a VAT number of another EU country. L is goods, S is services. Choose the month or quarter of your VAT return.'**
+  String get accReportIntraEuListingHint;
+
+  /// No description provided for @accReportListingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers to list.'**
+  String get accReportListingEmpty;
+
+  /// No description provided for @accReportCalendarYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar year'**
+  String get accReportCalendarYear;
+
+  /// No description provided for @accReportTurnover.
+  ///
+  /// In en, this message translates to:
+  /// **'Turnover excl. VAT'**
+  String get accReportTurnover;
+
+  /// No description provided for @accReportVatAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT'**
+  String get accReportVatAmount;
+
+  /// No description provided for @accReportListingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get accReportListingCode;
+
+  /// No description provided for @accReportCorrects.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrects'**
+  String get accReportCorrects;
+
   /// No description provided for @finNature.
   ///
   /// In en, this message translates to:
