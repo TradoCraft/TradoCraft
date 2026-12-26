@@ -254,6 +254,8 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 
 ### L7 Landed costs, optional FIFO (medium)
 
+Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
+
 * **Landed costs:** freight and duties from a supplier invoice spread over goods receipts by value,
   weight or quantity. They raise the average cost for the share still in stock (as price
   differences do in L1b).

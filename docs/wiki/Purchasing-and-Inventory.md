@@ -130,7 +130,7 @@ At the top you read either "The invoice matches the order and the receipts." or 
 |---|---|
 | draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
 | matched | **Approve**, **Dispute**, **Reopen** |
-| approved | **Dispute**, **Create credit note** |
+| approved | **Dispute**, **Create credit note**, **Spread over receipts** (per line) |
 | disputed | **Reopen** (back to draft, to edit) |
 
 - **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
@@ -146,6 +146,23 @@ At the top you read either "The invoice matches the order and the receipts." or 
 A line cannot be credited for more than it billed, counting the credit notes approved before; the match then shows **credits more than billed** and approval is refused. Once approved, the credit note lowers what is due on the invoice. If the invoice was already paid, the supplier owes you a refund: register it under **Accounting > Open items**. A credit note does not take goods out of stock.
 
 To undo a credit note, **Dispute** it. An invoice cannot be disputed while it has approved credit notes, and an invoice with credit notes cannot be deleted or have its lines replaced.
+
+### How do I add freight or customs duties to the cost of the goods?
+
+Freight, duties and insurance are part of what goods for stock cost. Their invoice often comes later, from another supplier. You need the right to approve invoices.
+
+1. Register and approve the invoice as usual, without a purchase order. Its lines are booked as expenses.
+2. Open it and press **Spread over receipts** on the line.
+3. Choose to spread by **Value**, **Quantity** or **Weight**. For weight, every product needs a weight.
+4. Search for the goods receipts and tick them, or only some of their lines. They can be of several orders and suppliers.
+5. Press **Show the shares**. You see per product its **Share**, how much goes **In stock value** and how much is a **Price difference**, because those goods have left the stock already.
+6. Press **Spread over receipts**. The average cost of the products rises from now on. Earlier sales keep the cost they had.
+
+Lines of a purchase order have no button, because their price is in the stock value already.
+
+**It was wrong**: under **Landed costs** on the invoice, press **Take back**, then spread the line again. You also have to do this before you dispute the invoice, or approve or dispute a credit note for that line.
+
+If you are told that the invoice or a credit note is not in the ledger, it was usually approved while automatic posting was off. Have the earlier documents posted first, under **Accounting > Posting**. If the message stays, its entry was reversed in the ledger, or the credit note was booked on another account: ask your accountant.
 
 ### How do I enter a supplier's bank account?
 

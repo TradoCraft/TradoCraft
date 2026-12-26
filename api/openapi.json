@@ -2467,7 +2467,7 @@
           "accounting"
         ],
         "summary": "Posts the documents booked while automatic posting was off (ADR 0129).",
-        "description": "Needs `accounting.admin` and automatic posting on.\nAll or nothing: a document that cannot be posted fails the whole run with an error naming it.",
+        "description": "Needs `accounting.admin` and automatic posting on.\nAll or nothing: a document that cannot be posted fails the whole run with an error naming it.\nThe exception is a landed cost whose invoice or credit note is not in the ledger on the expense\naccount: the run leaves it out, posts the rest and names it in `blocked`, to be booked by hand.",
         "operationId": "backfill",
         "requestBody": {
           "content": {
@@ -29604,6 +29604,130 @@
         }
       }
     },
+    "/api/v1/landed-costs/receipt-lines": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The goods receipt lines costs can be spread over, of the newest receipts first.",
+        "operationId": "list_landed_cost_receipt_lines",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Searches the numbers of the receipt and the order, the supplier and the product.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many receipts, newest first (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceiptLineOption"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/landed-costs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Takes a landed cost back: the cost returns to the expense account (ADR 0148).",
+        "operationId": "cancel_landed_cost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Landed cost ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandedCost"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Taken back already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/languages": {
       "get": {
         "tags": [
@@ -47808,6 +47932,62 @@
         }
       }
     },
+    "/api/v1/supplier-invoices/{id}/landed-costs": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The landed costs of a supplier invoice, newest first, with those taken back.",
+        "operationId": "list_landed_costs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier invoice ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LandedCost"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/supplier-invoices/{id}/lines/{line_id}/assets": {
       "post": {
         "tags": [
@@ -47881,6 +48061,188 @@
           },
           "409": {
             "description": "Not approved, not in the ledger, or the line has an asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/supplier-invoices/{id}/lines/{line_id}/landed-cost": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Spreads a free line of an approved supplier invoice over goods receipt lines (ADR 0148).",
+        "operationId": "create_landed_cost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandedCostInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandedCost"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not approved, not in the ledger, or the line is spread or a fixed asset already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/supplier-invoices/{id}/lines/{line_id}/landed-cost/preview": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "What spreading the line would do, without doing it: the share of each receipt line, and how\nmuch of it is for goods still in stock.",
+        "operationId": "preview_landed_cost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandedCostInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandedCost"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -55249,6 +55611,35 @@
           }
         }
       },
+      "BackfillBlocked": {
+        "type": "object",
+        "description": "A document the backfill cannot post, which is booked by hand.",
+        "required": [
+          "id",
+          "source_type",
+          "label",
+          "blocked_by"
+        ],
+        "properties": {
+          "blocked_by": {
+            "type": "string",
+            "description": "The number of the document whose entry is missing: an accountant reversed it, or it is on\nanother account."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document itself: of a landed cost, its id."
+          },
+          "label": {
+            "type": "string",
+            "description": "The document, such as the description of the landed cost."
+          },
+          "source_type": {
+            "type": "string",
+            "description": "The source its entry would have, such as `landed_cost`."
+          }
+        }
+      },
       "BackfillInput": {
         "type": "object",
         "description": "What to backfill.",
@@ -55290,9 +55681,17 @@
         "required": [
           "dry_run",
           "kinds",
+          "blocked",
           "entries"
         ],
         "properties": {
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackfillBlocked"
+            },
+            "description": "What was left out and has to be booked by hand."
+          },
           "dry_run": {
             "type": "boolean"
           },
@@ -69208,6 +69607,174 @@
           }
         }
       },
+      "LandedCost": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LandedCostSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "lines"
+            ],
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LandedCostLine"
+                }
+              }
+            }
+          }
+        ],
+        "description": "An invoice line spread over goods receipt lines, with the share of each."
+      },
+      "LandedCostBasis": {
+        "type": "string",
+        "description": "What decides the share of each goods receipt line.",
+        "enum": [
+          "value",
+          "quantity",
+          "weight"
+        ]
+      },
+      "LandedCostInput": {
+        "type": "object",
+        "description": "The goods receipt lines an invoice line is spread over.",
+        "required": [
+          "basis",
+          "goods_receipt_line_ids"
+        ],
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/LandedCostBasis"
+          },
+          "goods_receipt_line_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LandedCostLine": {
+        "type": "object",
+        "description": "The share of one goods receipt line, in the company currency.",
+        "required": [
+          "id",
+          "goods_receipt_line_id",
+          "goods_receipt_number",
+          "purchase_order_id",
+          "purchase_order_number",
+          "product_id",
+          "product_code",
+          "product_name",
+          "quantity",
+          "amount",
+          "in_stock",
+          "price_difference"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "goods_receipt_line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goods_receipt_number": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "in_stock": {
+            "type": "string",
+            "description": "What it added to the value of the stock, less what taking it back took out."
+          },
+          "price_difference": {
+            "type": "string",
+            "description": "The share of the goods that had left the stock already."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "purchase_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchase_order_number": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        }
+      },
+      "LandedCostSummary": {
+        "type": "object",
+        "description": "An invoice line spread over goods receipt lines.",
+        "required": [
+          "id",
+          "description",
+          "basis",
+          "amount",
+          "currency",
+          "created_at",
+          "created_by_name"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "In the company currency."
+          },
+          "basis": {
+            "$ref": "#/components/schemas/LandedCostBasis"
+          },
+          "cancelled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was taken back; empty while it counts."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_line_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Empty when the line was replaced after the landed cost was taken back."
+          }
+        }
+      },
       "LanguageInfo": {
         "type": "object",
         "description": "An ISO 639-1 language with its display names.",
@@ -82076,6 +82643,75 @@
               "null"
             ],
             "description": "Unit the quantity is entered in; default the stock unit of the product."
+          }
+        }
+      },
+      "ReceiptLineOption": {
+        "type": "object",
+        "description": "A goods receipt line that a cost can be spread over.",
+        "required": [
+          "id",
+          "goods_receipt_id",
+          "goods_receipt_number",
+          "received_date",
+          "purchase_order_number",
+          "supplier_name",
+          "product_id",
+          "product_code",
+          "product_name",
+          "quantity",
+          "value",
+          "landed_costs"
+        ],
+        "properties": {
+          "goods_receipt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goods_receipt_number": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "landed_costs": {
+            "type": "string",
+            "description": "Landed costs spread over the line before."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "purchase_order_number": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "received_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplier_name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "What it was received at, in the company currency."
+          },
+          "weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The weight of the line in grams; empty when the product has none."
           }
         }
       },

@@ -219,6 +219,7 @@ Map<String, Object? Function(Object?)> _routes(
     'items': [_summary()],
   },
   if (detail != null) 'GET /api/v1/supplier-invoices/i1': (_) => detail(),
+  'GET /api/v1/supplier-invoices/i1/landed-costs': (_) => <Object>[],
 };
 
 const _read = ['finance.read'];
@@ -322,6 +323,124 @@ void main() {
       find.text('Added as drafts: FA2027-00001 - FA2027-00009'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a line is spread over goods receipts and taken back', (
+    tester,
+  ) async {
+    Map<String, Object?> option(int n, String receipt, {String? weight}) => {
+      'id': 'gl$n',
+      'goods_receipt_id': receipt,
+      'goods_receipt_number': receipt,
+      'received_date': '2027-02-0${n}T08:00:00Z',
+      'purchase_order_number': 'PO2027-00001',
+      'supplier_name': 'Acme Motors',
+      'product_id': 'p$n',
+      'product_code': 'MOT-$n',
+      'product_name': 'Motor $n',
+      'quantity': '10.0000',
+      'value': '300.00',
+      'weight_g': weight,
+      'landed_costs': n == 1 ? '12.50' : '0',
+    };
+    Map<String, Object?> cost({String? cancelled}) => {
+      'id': 'lc1',
+      'invoice_line_id': 'il2',
+      'description': 'Freight',
+      'basis': 'weight',
+      'amount': '100.00',
+      'currency': 'EUR',
+      'created_at': '2027-02-03T10:00:00Z',
+      'created_by_name': 'Ann',
+      'cancelled_at': cancelled,
+      'lines': [
+        {
+          'id': 'll1',
+          'goods_receipt_line_id': 'gl1',
+          'goods_receipt_number': 'GR1',
+          'purchase_order_id': 'po1',
+          'purchase_order_number': 'PO2027-00001',
+          'product_id': 'p1',
+          'product_code': 'MOT-1',
+          'product_name': 'Motor 1',
+          'quantity': '10.0000',
+          'amount': '100.00',
+          'in_stock': '60.00',
+          'price_difference': '40.00',
+        },
+      ],
+    };
+    var landed = <Object>[];
+    var refused = true;
+    const line = '/api/v1/supplier-invoices/i1/lines/il2/landed-cost';
+    final http = FakeHttp({
+      ..._routes(
+        [..._read, 'finance.approve'],
+        detail: () => {
+          ..._detail(status: 'approved', lineStatuses: ['ok', 'ok']),
+          'lines': [_line(1), _line(2, poLine: null)],
+        },
+      ),
+      'GET /api/v1/supplier-invoices/i1/landed-costs': (_) => landed,
+      'GET /api/v1/landed-costs/receipt-lines': (_) => [
+        option(1, 'GR1', weight: '2500.0000'),
+        option(2, 'GR1'),
+        option(3, 'GR2'),
+      ],
+      'POST $line/preview': (_) => refused
+          ? const FakeStatus(409, {
+              'error': 'conflict',
+              'message': 'not in the ledger',
+            })
+          : cost(),
+      'POST $line': (_) => FakeStatus(201, cost()),
+      'POST /api/v1/landed-costs/lc1/cancel': (_) {
+        landed = [cost(cancelled: '2027-02-04T10:00:00Z')];
+        return landed.single;
+      },
+    });
+    await _app(tester, http, initial: '/supplier-invoices/i1');
+    // Goods of a purchase order have their cost already.
+    expect(find.byKey(const ValueKey('inv-line-spread-1')), findsNothing);
+    await _tapKey(tester, 'inv-line-spread-2');
+    // The receipts of the order of the invoice first.
+    expect(http.queries.last['q'], 'PO2027-00001');
+    expect(find.textContaining('already 12,5 of landed costs'), findsOneWidget);
+    final preview = find.byKey(const ValueKey('landed-preview'));
+    expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+
+    await _tapKey(tester, 'landed-basis-weight');
+    expect(find.textContaining('Weight 2,5 kg'), findsOneWidget);
+    expect(find.textContaining('no weight'), findsNWidgets(2));
+    // A receipt with all its lines, less one.
+    await _tapKey(tester, 'landed-receipt-GR1');
+    expect(find.text('2 lines chosen'), findsOneWidget);
+    await _tapKey(tester, 'landed-line-gl2');
+    expect(find.text('1 line chosen'), findsOneWidget);
+
+    await _tapKey(tester, 'landed-preview');
+    expect(find.text('not in the ledger'), findsOneWidget);
+    refused = false;
+    await _tapKey(tester, 'landed-preview');
+    expect(find.text('not in the ledger'), findsNothing);
+    expect(find.textContaining('60'), findsWidgets);
+    await _tapKey(tester, 'landed-back');
+    expect(find.text('1 line chosen'), findsOneWidget);
+    await _tapKey(tester, 'landed-preview');
+    await _tapKey(tester, 'landed-book');
+    expect(http.bodies['POST $line'], {
+      'basis': 'weight',
+      'goods_receipt_line_ids': ['gl1'],
+    });
+
+    // On the invoice now, and the line is not spread again.
+    expect(find.text('Landed costs'), findsOneWidget);
+    expect(find.byKey(const ValueKey('inv-line-spread-2')), findsNothing);
+    await _tapKey(tester, 'landed-take-back-lc1');
+    await _tapKey(tester, 'landed-take-back-confirm');
+    expect(find.textContaining('Taken back on 04/02/2027'), findsOneWidget);
+    expect(find.byKey(const ValueKey('landed-take-back-lc1')), findsNothing);
+    expect(find.byKey(const ValueKey('inv-line-spread-2')), findsOneWidget);
   });
 
   group('list', () {

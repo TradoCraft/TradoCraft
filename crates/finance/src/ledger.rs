@@ -464,14 +464,18 @@ pub(crate) const REVALUATION_LABEL: &str = "Stock revaluation";
 
 const SUPPLIER_INVOICE_SOURCE: &str = "supplier_invoice";
 
+/// A product as the account mappings need it.
 #[derive(FromRow)]
-struct ProductRow {
+pub(crate) struct ProductRow {
     id: Uuid,
     code: String,
     family_id: Option<Uuid>,
 }
 
-async fn products(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<BTreeMap<Uuid, ProductRow>> {
+pub(crate) async fn products(
+    conn: &mut PgConnection,
+    ids: &[Uuid],
+) -> AppResult<BTreeMap<Uuid, ProductRow>> {
     let rows: Vec<ProductRow> =
         sqlx::query_as("SELECT id, code, family_id FROM products.products WHERE id = ANY($1)")
             .bind(ids)
@@ -480,7 +484,10 @@ async fn products(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<BTreeMap<U
     Ok(rows.into_iter().map(|p| (p.id, p)).collect())
 }
 
-fn product_ref(products: &BTreeMap<Uuid, ProductRow>, id: Option<Uuid>) -> Option<ProductRef<'_>> {
+pub(crate) fn product_ref(
+    products: &BTreeMap<Uuid, ProductRow>,
+    id: Option<Uuid>,
+) -> Option<ProductRef<'_>> {
     id.and_then(|id| products.get(&id)).map(|p| ProductRef {
         id: p.id,
         family_id: p.family_id,
@@ -559,16 +566,17 @@ pub(crate) fn value_of_first(
     (value, account)
 }
 
-/// The revaluation lines of an approval or withdrawal: what costing booked for the invoice's lines
-/// after `revalued_after`, per stock account.
+/// The revaluation lines of an approval or withdrawal: what costing booked for the lines of the
+/// reference type `kind` after `revalued_after`, per stock account.
 async fn revaluation_parts(
     conn: &mut PgConnection,
     company_id: Uuid,
+    kind: &str,
     line_ids: &[Uuid],
     revalued_after: i64,
 ) -> AppResult<Vec<Part>> {
     let revaluations =
-        costing::invoice_revaluations(&mut *conn, company_id, line_ids, revalued_after).await?;
+        costing::revaluations(&mut *conn, company_id, kind, line_ids, revalued_after).await?;
     let ids: Vec<Uuid> = revaluations.iter().map(|r| r.0).collect();
     let products = products(&mut *conn, &ids).await?;
     let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
@@ -661,7 +669,7 @@ async fn post_parts(
 /// Posts the approval of a supplier invoice in the purchase journal, dated on the invoice date.
 /// Does nothing while automatic posting is off. `revalued_after` is the last revaluation of the
 /// invoice's lines before the approval revalued the stock (see
-/// `costing::last_invoice_revaluation`).
+/// `costing::last_revaluation`).
 ///
 /// The payable is credited with the gross amount and VAT receivable debited per rate, at the rate
 /// of the invoice date. A line of an order clears goods received not invoiced for the units of
@@ -760,6 +768,7 @@ pub(crate) async fn post_supplier_invoice_approval(
                 product_ref(&products, l.product_id),
             )
             .await?;
+            keep_expense_account(&mut *conn, company_id, l.id, account).await?;
             let key = (account, l.vat_rate, tag_ids(&l.analytics));
             let slot = base.entry(key).or_default();
             slot.0 += convert(l.line_net);
@@ -848,7 +857,16 @@ pub(crate) async fn post_supplier_invoice_approval(
         });
     }
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
+    parts.extend(
+        revaluation_parts(
+            &mut *conn,
+            company_id,
+            costing::INVOICE_LINE,
+            &line_ids,
+            revalued_after,
+        )
+        .await?,
+    );
     let payable = accounting::account_for(&mut *conn, company_id, "payable", None).await?;
     parts.push(Part {
         account_id: payable,
@@ -902,9 +920,120 @@ async fn outstanding_approval(
     .await?)
 }
 
+/// Whether the approval of an invoice has an entry that is neither withdrawn nor reversed.
+pub(crate) async fn approval_is_posted(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    inv: &crate::invoices::InvoiceSummary,
+) -> AppResult<bool> {
+    Ok(outstanding_approval(conn, company_id, &inv.kind, inv.id)
+        .await?
+        .is_some())
+}
+
+/// Keeps the account the approval booked a free line on.
+async fn keep_expense_account(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_id: Uuid,
+    account: Uuid,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE finance.supplier_invoice_lines l SET expense_account_id = $3
+           FROM finance.supplier_invoices i
+          WHERE i.id = l.invoice_id AND i.company_id = $1 AND l.id = $2",
+    )
+    .bind(company_id)
+    .bind(line_id)
+    .bind(account)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// The account the approval booked a line on. None for one booked before it was kept.
+async fn kept_expense_account(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_id: Uuid,
+) -> AppResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT l.expense_account_id FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND l.id = $2",
+    )
+    .bind(company_id)
+    .bind(line_id)
+    .fetch_optional(conn)
+    .await?
+    .flatten())
+}
+
+/// For lines whose account was not kept: what the free ones among `lines` come to on `account`, booked at `rate` with the accounts mapped
+/// now. An entry with less on that account booked at least one of them on another.
+async fn expense_on(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    lines: &[crate::invoices::InvoiceLine],
+    account: Uuid,
+    rate: Decimal,
+) -> AppResult<Decimal> {
+    let ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
+    let products = products(&mut *conn, &ids).await?;
+    let mut sum = Decimal::ZERO;
+    for l in lines.iter().filter(|l| l.purchase_order_line_id.is_none()) {
+        let product = product_ref(&products, l.product_id);
+        if accounting::account_for(&mut *conn, company_id, "purchase_expense", product).await?
+            == account
+        {
+            sum += money(l.line_net * rate);
+        }
+    }
+    Ok(sum)
+}
+
+/// The rate of the approval of a credit note, when it has an entry that is neither withdrawn nor
+/// reversed and that took its line `line_id` off `account`.
+pub(crate) async fn rate_of_credit(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    note_id: Uuid,
+    line_id: Uuid,
+    account: Uuid,
+) -> AppResult<Option<Decimal>> {
+    let Some((entry_id, _)) =
+        outstanding_approval(&mut *conn, company_id, "credit_note", note_id).await?
+    else {
+        return Ok(None);
+    };
+    let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    let rate = rate.unwrap_or(Decimal::ONE);
+    if let Some(kept) = kept_expense_account(&mut *conn, company_id, line_id).await? {
+        return Ok((kept == account).then_some(rate));
+    }
+    // A credit on an order line went to the price differences.
+    let free: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT l.id FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+           JOIN finance.supplier_invoice_lines c ON c.id = l.credited_line_id
+          WHERE i.company_id = $1 AND i.id = $2 AND c.purchase_order_line_id IS NULL",
+    )
+    .bind(company_id)
+    .bind(note_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut lines = crate::invoices::load_lines(&mut *conn, note_id).await?;
+    lines.retain(|l| free.contains(&l.id));
+    let on_account = entry.lines.iter().filter(|l| l.account_id == account);
+    let booked: Decimal = on_account.map(|l| l.credit).sum();
+    let expected = expense_on(&mut *conn, company_id, &lines, account, rate).await?;
+    Ok((booked >= expected).then_some(rate))
+}
+
 /// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
-/// says so when the approval is not in the ledger, or was booked on another account than the
-/// purchases of the line have now.
+/// says so when the approval is not in the ledger. For a line whose account was not kept it is the one
+/// mapped now, and a 409 when not all that is mapped to it was booked there.
 pub(crate) async fn expense_of_line(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -915,11 +1044,16 @@ pub(crate) async fn expense_of_line(
         outstanding_approval(&mut *conn, company_id, &inv.kind, inv.id).await?
     else {
         return Err(AppError::Conflict(format!(
-            "invoice {} is not in the ledger: add the asset by hand",
+            "invoice {} is not in the ledger: post the earlier documents first (Accounting, Posting), or book it by hand",
             inv.number
         )));
     };
     let entry = accounting::posting::load_entry(&mut *conn, company_id, entry_id).await?;
+    let rate = entry.lines.iter().find_map(|l| l.rate);
+    let rate = rate.unwrap_or(Decimal::ONE);
+    if let Some(kept) = kept_expense_account(&mut *conn, company_id, line.id).await? {
+        return Ok((kept, rate));
+    }
     let ids: Vec<Uuid> = line.product_id.into_iter().collect();
     let products = products(&mut *conn, &ids).await?;
     let account = accounting::account_for(
@@ -929,18 +1063,18 @@ pub(crate) async fn expense_of_line(
         product_ref(&products, line.product_id),
     )
     .await?;
-    if !entry
-        .lines
-        .iter()
-        .any(|l| l.account_id == account && l.debit > Decimal::ZERO)
+    let lines = crate::invoices::load_lines(&mut *conn, inv.id).await?;
+    let on_account = entry.lines.iter().filter(|l| l.account_id == account);
+    let booked: Decimal = on_account.map(|l| l.debit).sum();
+    if booked.is_zero()
+        || booked < expense_on(&mut *conn, company_id, &lines, account, rate).await?
     {
         return Err(AppError::Conflict(format!(
-            "invoice {} was booked before the account of its purchases changed: add the asset by hand",
+            "invoice {} was booked before the account of its purchases changed: book it by hand",
             inv.number
         )));
     }
-    let rate = entry.lines.iter().find_map(|l| l.rate);
-    Ok((account, rate.unwrap_or(Decimal::ONE)))
+    Ok((account, rate))
 }
 
 /// Withdraws the approval of a supplier invoice that a dispute undid, dated today. It reverses
@@ -958,7 +1092,8 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     let company_id = user.company_id;
     // The invoice no longer clears anything.
     sqlx::query(
-        "UPDATE finance.supplier_invoice_lines SET grni_quantity = 0, grni_value = 0
+        "UPDATE finance.supplier_invoice_lines
+            SET grni_quantity = 0, grni_value = 0, expense_account_id = NULL
           WHERE invoice_id = $1",
     )
     .bind(inv.id)
@@ -992,7 +1127,16 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
         })
         .collect();
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
+    parts.extend(
+        revaluation_parts(
+            &mut *conn,
+            company_id,
+            costing::INVOICE_LINE,
+            &line_ids,
+            revalued_after,
+        )
+        .await?,
+    );
     let rate = approval.lines.iter().find_map(|l| l.rate);
     let purpose = purpose.replacen("approval", "withdrawal", 1);
     post_parts(
@@ -1112,13 +1256,15 @@ pub(crate) async fn post_supplier_credit_note(
         let account = if on_order {
             accounting::account_for(&mut *conn, company_id, "price_difference", None).await?
         } else {
-            accounting::account_for(
+            let account = accounting::account_for(
                 &mut *conn,
                 company_id,
                 "purchase_expense",
                 product_ref(&products, l.product_id),
             )
-            .await?
+            .await?;
+            keep_expense_account(&mut *conn, company_id, l.id, account).await?;
+            account
         };
         let key = (account, l.vat_rate, tag_ids(&l.analytics));
         let slot = base.entry(key).or_default();

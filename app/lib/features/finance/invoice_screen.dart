@@ -11,6 +11,7 @@ import '../../shared/format.dart';
 import 'invoice_asset_dialog.dart';
 import 'invoice_form.dart';
 import 'invoice_widgets.dart';
+import 'landed_costs.dart';
 import '../tutorial/targets.dart';
 
 /// A supplier invoice in a workspace tab: header, lines with the three-way match report per
@@ -30,6 +31,9 @@ class SupplierInvoiceScreen extends ConsumerStatefulWidget {
 
 class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   InvoiceDetail? _inv;
+
+  /// The costs of its lines that were spread over goods receipts.
+  List<LandedCost> _landed = const [];
   String? _error;
   bool _loading = true;
   bool _busy = false;
@@ -69,6 +73,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
     try {
       final inv = await _api.getInvoice(id: widget.id);
       if (mounted) _applyLoaded(inv);
+      if (inv.kind == 'invoice' && inv.status != 'draft') await _loadLanded();
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     } finally {
@@ -79,6 +84,11 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   void _applyLoaded(InvoiceDetail inv) {
     TabScope.reportTitle(context, inv.invoiceNumber);
     setState(() => _inv = inv);
+  }
+
+  Future<void> _loadLanded() async {
+    final landed = await _api.listLandedCosts(id: widget.id);
+    if (mounted) setState(() => _landed = landed);
   }
 
   void _startEdit() {
@@ -170,6 +180,63 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
       (ref.watch(meProvider).value?.permissions ?? const []).contains(
         'accounting.write',
       );
+
+  bool get _canSpread =>
+      _inv!.kind == 'invoice' &&
+      _inv!.status == 'approved' &&
+      can(ref, 'finance.approve');
+
+  /// Spreads a line over goods receipts.
+  Future<void> _spread(InvoiceLine line) async {
+    final made = await showDialog<LandedCost>(
+      context: context,
+      builder: (_) => LandedCostDialog(
+        invoiceId: widget.id,
+        line: line,
+        orderNumber: _inv!.purchaseOrderNumber,
+      ),
+    );
+    if (made != null && mounted) setState(() => _landed = [made, ..._landed]);
+  }
+
+  Future<void> _takeBack(LandedCost cost) async {
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${l.finLandedTakeBack}: ${cost.description}'),
+        content: Text(l.finLandedTakeBackConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('landed-take-back-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.finLandedTakeBack),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final back = await _api.cancelLandedCost(id: cost.id);
+      if (mounted) {
+        setState(
+          () => _landed = [for (final c in _landed) c.id == back.id ? back : c],
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   /// Makes a fixed asset of a line; one is opened, several are named.
   Future<void> _makeAsset(InvoiceLine line) async {
@@ -540,7 +607,22 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
             ],
           ),
         ] else
-          _LinesTable(invoice: s, onAsset: _canMakeAsset ? _makeAsset : null),
+          _LinesTable(
+            invoice: s,
+            onAsset: _canMakeAsset ? _makeAsset : null,
+            onSpread: _canSpread ? _spread : null,
+            spread: {
+              for (final c in _landed)
+                if (c.cancelledAt == null) c.invoiceLineId,
+            },
+          ),
+        if (!editing && _landed.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          LandedCostsSection(
+            costs: _landed,
+            onTakeBack: _canSpread && !_busy ? _takeBack : null,
+          ),
+        ],
       ],
     );
   }
@@ -603,8 +685,19 @@ class _MatchBanner extends StatelessWidget {
 }
 
 class _LinesTable extends StatelessWidget {
-  const _LinesTable({required this.invoice, this.onAsset});
+  const _LinesTable({
+    required this.invoice,
+    this.onAsset,
+    this.onSpread,
+    this.spread = const {},
+  });
   final InvoiceDetail invoice;
+
+  /// Spreads a line that bills no purchase order over goods receipts; null when it cannot.
+  final void Function(InvoiceLine)? onSpread;
+
+  /// The lines that are spread: they are not spread again or made an asset.
+  final Set<String?> spread;
 
   /// Makes a fixed asset of a line that bills no purchase order; null when it cannot.
   final void Function(InvoiceLine)? onAsset;
@@ -631,7 +724,8 @@ class _LinesTable extends StatelessWidget {
           DataColumn(label: Text(l.purchLineTotal), numeric: true),
           if (analytic) DataColumn(label: Text(l.accReportAnalytic)),
           DataColumn(label: Text(l.finMatchColumn)),
-          if (onAsset != null) const DataColumn(label: Text('')),
+          if (onAsset != null || onSpread != null)
+            const DataColumn(label: Text('')),
         ],
         rows: [
           for (final line in invoice.lines)
@@ -659,15 +753,34 @@ class _LinesTable extends StatelessWidget {
                     currency: cur,
                   ),
                 ),
-                if (onAsset != null)
+                if (onAsset != null || onSpread != null)
                   DataCell(
-                    line.purchaseOrderLineId != null
+                    line.purchaseOrderLineId != null || spread.contains(line.id)
                         ? const SizedBox.shrink()
-                        : TutorialTarget(id: 'inv-line-asset', child: TextButton(
-                            key: ValueKey('inv-line-asset-${line.lineNumber}'),
-                            onPressed: () => onAsset!(line),
-                            child: Text(l.accAssetFromLine),
-                          )),
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (onAsset != null)
+                                TutorialTarget(
+                                  id: 'inv-line-asset',
+                                  child: TextButton(
+                                    key: ValueKey(
+                                      'inv-line-asset-${line.lineNumber}',
+                                    ),
+                                    onPressed: () => onAsset!(line),
+                                    child: Text(l.accAssetFromLine),
+                                  ),
+                                ),
+                              if (onSpread != null)
+                                TextButton(
+                                  key: ValueKey(
+                                    'inv-line-spread-${line.lineNumber}',
+                                  ),
+                                  onPressed: () => onSpread!(line),
+                                  child: Text(l.finLandedSpread),
+                                ),
+                            ],
+                          ),
                   ),
               ],
             ),

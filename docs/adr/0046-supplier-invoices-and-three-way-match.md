@@ -86,4 +86,4 @@ suppliers, orders, products, stock and reports); `purchaser` and `viewer` `Finan
 and the bank reconciliation (ADR 0008). Out of scope for this step: credit notes, Peppol receiving,
 exporting approved invoices or payments to the accounting package, currency conversion, PO PDF and
 e-mail dispatch, approval limits and multi-level approval, matching against delivery notes of
-services. Landed cost, invoice PDFs/attachments and OCR are not part of it either.
+services. Landed costs came later (ADR 0148); invoice PDFs/attachments and OCR are not part of it either.

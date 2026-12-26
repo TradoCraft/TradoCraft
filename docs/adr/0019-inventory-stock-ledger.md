@@ -256,7 +256,7 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
 * **Rounding.** Whenever the quantity reaches zero (or less) the value left over is taken out by a
   rounding adjustment.
 * **Cost adjustments** (`inventory.cost_adjustments`: product, move, amount, price difference,
-  reason `reversal`, `rounding`, `opening` or `invoice_price`) are append-only and take their `seq`
+  reason `reversal`, `rounding`, `opening`, `invoice_price` or `landed_cost`) are append-only and take their `seq`
   from the stock move sequence, so moves and adjustments together are the ledger of stock value.
   The accounting ledger (L2) posts each one.
 * **Supplier invoices.** When an approved invoice prices a received order line differently from the
@@ -271,6 +271,8 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
   issues can split the difference differently. A lower price never takes the stock value below
   zero; the rest is price difference. Disputing an approved invoice takes out what its approval put in, as far as that is
   still in stock; a new approval books only the change.
+* **Landed costs.** Freight and duties spread over goods receipt lines (ADR 0148) revalue the stock in the
+  same way, with the reason `landed_cost`.
 * **Capacity.** Values hold 20 integer digits (eight decimals), the quantity on hand 16 and the
   average 14; a move or revaluation that would exceed them is refused with a 422 (a single move holds
   14 integer digits of quantity). An opening value that does not fit stops the start migration
@@ -337,7 +339,7 @@ and every query filters on it; an id of another company is "not found".
 * Availability is a cheap read of the balance table; history is complete and auditable
   (`audit.events` for configuration, the ledger itself for moves).
 * Stock is valued at weighted average cost per company and product (see *Average cost*); landed
-  cost and posting to the accounting ledger are later phases of ADR 0123.
+  costs join it afterwards (ADR 0148), and it is posted to the accounting ledger (ADR 0129).
 * The reservation shape is fixed for B2, B3 and C1: they reserve and consume through
   `set_reserved`, `release_reference` and `NewMove.consume_reservation`, and add their reference
   type to the CHECK in the migration. A reversal never recreates a consumed reservation.

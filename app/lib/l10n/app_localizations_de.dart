@@ -16147,6 +16147,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accBackfillNothing => 'Es gibt keine früheren Belege zu buchen.';
 
   @override
+  String get accBackfillBlocked =>
+      'Diese können nicht automatisch gebucht werden, weil die Buchung des Belegs in Klammern storniert wurde oder auf einem anderen Konto steht. Buchen Sie sie von Hand:';
+
+  @override
   String get accBackfillRun => 'Buchen';
 
   @override
@@ -16162,6 +16166,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'stock_move': 'Lagerbewegungen',
       'supplier_invoice': 'Eingangsrechnungen',
       'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
+      'landed_cost': 'Bezugsnebenkosten',
+      'deleted_landed_cost':
+          'Zurückgenommene Bezugsnebenkosten gelöschter Rechnungen',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16529,6 +16536,79 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get finCreditNote => 'Gutschrift';
+
+  @override
+  String get finLandedSpread => 'Auf Wareneingänge verteilen';
+
+  @override
+  String get finLandedCosts => 'Bezugsnebenkosten';
+
+  @override
+  String get finLandedHelp =>
+      'Die Kosten werden Teil des Werts der gewählten Waren. Für Waren, die das Lager schon verlassen haben, werden sie als Preisdifferenz gebucht.';
+
+  @override
+  String get finLandedBasis => 'Verteilen nach';
+
+  @override
+  String get finLandedByValue => 'Wert';
+
+  @override
+  String get finLandedByQuantity => 'Menge';
+
+  @override
+  String get finLandedByWeight => 'Gewicht';
+
+  @override
+  String get finLandedSearch =>
+      'Wareneingang, Bestellung, Lieferant oder Produkt suchen';
+
+  @override
+  String get finLandedNone => 'Keine Wareneingänge gefunden.';
+
+  @override
+  String get finLandedPreview => 'Verteilung anzeigen';
+
+  @override
+  String finLandedChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zeilen gewählt',
+      one: '1 Zeile gewählt',
+      zero: 'Nichts gewählt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get finLandedShare => 'Anteil';
+
+  @override
+  String get finLandedInStock => 'Im Bestandswert';
+
+  @override
+  String get finLandedIssued => 'Preisdifferenz';
+
+  @override
+  String finLandedEarlier(String amount) {
+    return 'schon $amount Bezugsnebenkosten';
+  }
+
+  @override
+  String get finLandedNoWeight => 'kein Gewicht';
+
+  @override
+  String get finLandedTakeBack => 'Zurücknehmen';
+
+  @override
+  String get finLandedTakeBackConfirm =>
+      'Was von den Kosten noch im Bestand steckt, verlässt den Bestandswert, und der ganze Betrag ist wieder Aufwand. Danach können Sie ihn anders verteilen.';
+
+  @override
+  String finLandedTakenBack(String date) {
+    return 'Zurückgenommen am $date';
+  }
 
   @override
   String get finCreateCreditNote => 'Gutschrift erfassen';

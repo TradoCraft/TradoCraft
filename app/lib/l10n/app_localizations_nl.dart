@@ -16112,6 +16112,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Er zijn geen eerdere documenten om te boeken.';
 
   @override
+  String get accBackfillBlocked =>
+      'Deze kunnen niet automatisch geboekt worden, omdat de boeking van het document tussen haakjes teruggedraaid is of op een andere rekening staat. Boek ze met de hand:';
+
+  @override
   String get accBackfillRun => 'Boeken';
 
   @override
@@ -16127,6 +16131,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'stock_move': 'Voorraadbewegingen',
       'supplier_invoice': 'Inkoopfacturen',
       'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
+      'landed_cost': 'Bijkomende aankoopkosten',
+      'deleted_landed_cost':
+          'Teruggenomen bijkomende kosten van verwijderde facturen',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16494,6 +16501,79 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get finCreditNote => 'Creditnota';
+
+  @override
+  String get finLandedSpread => 'Verdelen over ontvangsten';
+
+  @override
+  String get finLandedCosts => 'Bijkomende aankoopkosten';
+
+  @override
+  String get finLandedHelp =>
+      'De kosten worden deel van de waarde van de goederen die u kiest. Voor goederen die al uit de voorraad zijn, worden ze als prijsverschil geboekt.';
+
+  @override
+  String get finLandedBasis => 'Verdelen volgens';
+
+  @override
+  String get finLandedByValue => 'Waarde';
+
+  @override
+  String get finLandedByQuantity => 'Aantal';
+
+  @override
+  String get finLandedByWeight => 'Gewicht';
+
+  @override
+  String get finLandedSearch =>
+      'Zoek een ontvangst, order, leverancier of product';
+
+  @override
+  String get finLandedNone => 'Geen goederenontvangsten gevonden.';
+
+  @override
+  String get finLandedPreview => 'Toon de verdeling';
+
+  @override
+  String finLandedChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regels gekozen',
+      one: '1 regel gekozen',
+      zero: 'Niets gekozen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get finLandedShare => 'Aandeel';
+
+  @override
+  String get finLandedInStock => 'In voorraadwaarde';
+
+  @override
+  String get finLandedIssued => 'Prijsverschil';
+
+  @override
+  String finLandedEarlier(String amount) {
+    return 'al $amount bijkomende kosten';
+  }
+
+  @override
+  String get finLandedNoWeight => 'geen gewicht';
+
+  @override
+  String get finLandedTakeBack => 'Terugnemen';
+
+  @override
+  String get finLandedTakeBackConfirm =>
+      'Wat er van de kosten nog in voorraad zit, gaat uit de voorraadwaarde, en het hele bedrag is weer een uitgave. Daarna kunt u ze anders verdelen.';
+
+  @override
+  String finLandedTakenBack(String date) {
+    return 'Teruggenomen op $date';
+  }
 
   @override
   String get finCreateCreditNote => 'Creditnota registreren';

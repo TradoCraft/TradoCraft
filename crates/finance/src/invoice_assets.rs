@@ -85,20 +85,18 @@ async fn create(
             known.join(", ")
         )));
     }
+    crate::landed_costs::refuse_if_spread(
+        &mut *conn,
+        company_id,
+        &inv,
+        Some(&[line_id]),
+        "made an asset",
+    )
+    .await?;
     let (from_account_id, rate) =
         crate::ledger::expense_of_line(&mut *conn, company_id, &inv, line).await?;
-    let credited: Decimal = sqlx::query_scalar(
-        "SELECT COALESCE(sum(l.line_net), 0) FROM finance.supplier_invoice_lines l
-           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
-          WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
-            AND l.credited_line_id = $2",
-    )
-    .bind(company_id)
-    .bind(line_id)
-    .fetch_one(&mut *conn)
-    .await?;
-    let value = ((line.line_net - credited) * rate)
-        .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
+    let net = crate::landed_costs::net_of_credits(&mut *conn, company_id, line).await?;
+    let value = (net * rate).round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
     if value <= Decimal::ZERO {
         return Err(AppError::Validation(
             "nothing is left of the line after its credit notes".into(),
