@@ -144,9 +144,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-four: a machine of your own](docs/media/tutorial-part-24-machine.jpg)](docs/media/tradocraft-tutorial-part-twenty-four-a-machine-of-your-own.mp4)
 
-**Tutorial, part twenty-five: a plan for the money** (1:30): make a budget with a cost centre, see an order go over it, and change the plan.
+**Tutorial, part twenty-five: a plan for the money** (1:31): make a budget with a cost centre, see an order go over it, and change the plan.
 
 [![TradoCraft tutorial part twenty-five: a plan for the money](docs/media/tutorial-part-25-budget.jpg)](docs/media/tradocraft-tutorial-part-twenty-five-a-plan-for-the-money.mp4)
+
+**Tutorial, part twenty-six: what do we need?** (1:25): a big order comes in, and the planning says what to build, what to buy and what must come sooner.
+
+[![TradoCraft tutorial part twenty-six: what do we need?](docs/media/tutorial-part-26-planning.jpg)](docs/media/tradocraft-tutorial-part-twenty-six-what-do-we-need.mp4)
 
 ## Repository layout
 

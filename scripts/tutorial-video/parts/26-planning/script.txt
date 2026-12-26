@@ -1,0 +1,11 @@
+hook | A customer wants thirty-two conveyors at once. What do you need to build, and what do you need to buy? In part twenty-six, TradoCraft works it out for you.
+order | Brightwheel opens a second warehouse. Press Take the big order, and the tutorial puts the order in TradoCraft.
+open | Now open Production, and press the button with the checklist: Planning proposals.
+run | Press Run planning. TradoCraft puts the orders next to the stock, and next to everything that is on its way.
+read | There are three proposals. Build twenty-four conveyors, because eight are in stock or being made. Buy thirteen motors, because TradoCraft counts the parts too. And fifteen drives are on their way, but they come too late.
+build | Start with the conveyors. Press Create order, and the workshop has a production order.
+buy | Then the motors. TradoCraft asks who you buy them from. Choose Voltaic Drives, and create the order.
+approve | That order is still a draft. Check it, and press Approve. Only then does the planning count on it.
+sooner | The drives of the last chapter must come sooner. Press Reschedule, and call the supplier too.
+again | Run the planning once more. Nothing to buy or build. Everything for the big order is arranged.
+close | TradoCraft counts, and you decide. From the first e-mail of a new customer, to a second warehouse full of conveyors. You have now seen the whole company at work. Enjoy TradoCraft.
