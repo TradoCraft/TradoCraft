@@ -17808,4 +17808,140 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accAnalyticActiveHint =>
       'Uitgeschakeld is dit niet meer te kiezen. Wat erop geboekt is, blijft.';
+
+  @override
+  String get accYears => 'Boekjaren';
+
+  @override
+  String get accYearNew => 'Nieuw boekjaar';
+
+  @override
+  String get accYearStart => 'Eerste dag van het boekjaar';
+
+  @override
+  String get accYearNone => 'Er is nog geen boekjaar.';
+
+  @override
+  String get accYearOpen => 'Open';
+
+  @override
+  String get accYearClosed => 'Afgesloten';
+
+  @override
+  String get accYearLocked => 'Vergrendeld';
+
+  @override
+  String accYearResult(String amount) {
+    return 'resultaat $amount';
+  }
+
+  @override
+  String get accYearClose => 'Jaar afsluiten';
+
+  @override
+  String accYearEntry(String number) {
+    return 'Afsluitboeking $number';
+  }
+
+  @override
+  String get accYearReopen => 'Jaar heropenen';
+
+  @override
+  String accYearReopenAsk(String name) {
+    return '$name heropenen? De afsluitboeking wordt teruggedraaid. De maanden blijven afgesloten: heropen de maanden die je nodig hebt.';
+  }
+
+  @override
+  String get accYearLock => 'Definitief vergrendelen';
+
+  @override
+  String accYearLockAsk(String name) {
+    return '$name definitief vergrendelen? Daarna kan niemand het nog heropenen.';
+  }
+
+  @override
+  String get accPeriodClose => 'Afsluiten';
+
+  @override
+  String get accPeriodReopen => 'Heropenen';
+
+  @override
+  String get accBookOfRecord => 'TradoCraft is onze officiële boekhouding';
+
+  @override
+  String get accBookOfRecordHint =>
+      'Uit: je boekingen gaan naar een ander boekhoudpakket, en het jaar wordt daar afgesloten.';
+
+  @override
+  String get accBookOfRecordOnAsk =>
+      'Van TradoCraft je officiële boekhouding maken? Vraag het eerst aan je boekhouder.';
+
+  @override
+  String get accBookOfRecordOffAsk =>
+      'Je officiële boekhouding in een ander pakket voeren? Je kunt hier dan geen jaar meer afsluiten.';
+
+  @override
+  String get accYearCloseHint =>
+      'Dit brengt het resultaat van het jaar over naar het eigen vermogen en sluit alle maanden af. De andere saldi lopen vanzelf door in het volgende jaar.';
+
+  @override
+  String get accYearIncome => 'Opbrengsten';
+
+  @override
+  String get accYearExpenses => 'Kosten';
+
+  @override
+  String accYearProfit(String amount, String account) {
+    return 'Winst van $amount naar $account';
+  }
+
+  @override
+  String accYearLoss(String amount, String account) {
+    return 'Verlies van $amount naar $account';
+  }
+
+  @override
+  String get accYearProblems => 'Los dit eerst op:';
+
+  @override
+  String get accYearWarnings => 'Kijk dit na voor je afsluit:';
+
+  @override
+  String get accYearIssueExportMode =>
+      'TradoCraft is niet je officiële boekhouding. Zet dat aan bij Boekjaren, of sluit het jaar af in je boekhoudpakket.';
+
+  @override
+  String get accYearIssueNotEnded => 'Het jaar is nog niet voorbij.';
+
+  @override
+  String get accYearIssueEarlier =>
+      'Een eerder boekjaar is nog open. Sluit dat eerst af.';
+
+  @override
+  String get accYearIssueDrafts =>
+      'Er staan conceptboekingen in dit jaar. Boek ze of verwijder ze.';
+
+  @override
+  String get accYearIssueLedger =>
+      'De saldi kloppen niet met de boekingen. Vraag je beheerder om ze opnieuw op te bouwen.';
+
+  @override
+  String get accYearIssueAccount =>
+      'Er is geen rekening van het eigen vermogen ingesteld voor het resultaat. Kies er een bij Boeken, bij retained_earnings.';
+
+  @override
+  String get accYearIssueJournal =>
+      'Er is geen actief dagboek van de soort Afsluiting. Voeg er een toe bij Dagboeken.';
+
+  @override
+  String get accYearIssueDepreciation =>
+      'Voor vaste activa moet dit jaar nog afschrijving geboekt worden.';
+
+  @override
+  String get accYearIssuePostingOff =>
+      'Automatisch boeken staat uit: er kunnen facturen en voorraadbewegingen ontbreken.';
+
+  @override
+  String get accYearIssueNextYear =>
+      'Er is nog geen volgend boekjaar. Voeg het toe, anders kan er na dit jaar niets geboekt worden.';
 }

@@ -265,7 +265,8 @@ Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
 ### L8 Period close and statutory localisation (large, only for `book_of_record`)
 
 * **Year-end close:** income and expense balances moved to retained earnings, an opening entry for
-  the new year, and the year locked.
+  the new year, and the year locked. *Built (ADR 0149), without the opening entry: balances run on
+  over the years, so it would count them twice.*
 * **Belgian pack:** VAT return (Intervat XML) from the tax grids, the annual client listing, the
   intra-EU listing, and annual accounts (the National Bank's XBRL), last and optional.
 * Other countries add their packs. Peppol stays with the access point (ADR 0008).

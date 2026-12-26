@@ -17838,4 +17838,140 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accAnalyticActiveHint =>
       'Désactivé, il ne peut plus être choisi. Ce qui y est comptabilisé reste.';
+
+  @override
+  String get accYears => 'Exercices';
+
+  @override
+  String get accYearNew => 'Nouvel exercice';
+
+  @override
+  String get accYearStart => 'Premier jour de l’exercice';
+
+  @override
+  String get accYearNone => 'Il n’y a pas encore d’exercice.';
+
+  @override
+  String get accYearOpen => 'Ouvert';
+
+  @override
+  String get accYearClosed => 'Clôturé';
+
+  @override
+  String get accYearLocked => 'Verrouillé';
+
+  @override
+  String accYearResult(String amount) {
+    return 'résultat $amount';
+  }
+
+  @override
+  String get accYearClose => 'Clôturer l’exercice';
+
+  @override
+  String accYearEntry(String number) {
+    return 'Écriture de clôture $number';
+  }
+
+  @override
+  String get accYearReopen => 'Rouvrir l’exercice';
+
+  @override
+  String accYearReopenAsk(String name) {
+    return 'Rouvrir $name ? Son écriture de clôture est extournée. Les mois restent clôturés : rouvrez ceux dont vous avez besoin.';
+  }
+
+  @override
+  String get accYearLock => 'Verrouiller définitivement';
+
+  @override
+  String accYearLockAsk(String name) {
+    return 'Verrouiller $name définitivement ? Personne ne pourra plus le rouvrir.';
+  }
+
+  @override
+  String get accPeriodClose => 'Clôturer';
+
+  @override
+  String get accPeriodReopen => 'Rouvrir';
+
+  @override
+  String get accBookOfRecord => 'TradoCraft est notre comptabilité officielle';
+
+  @override
+  String get accBookOfRecordHint =>
+      'Désactivé : vos écritures vont vers un autre logiciel comptable, et l’exercice y est clôturé.';
+
+  @override
+  String get accBookOfRecordOnAsk =>
+      'Faire de TradoCraft votre comptabilité officielle ? Demandez d’abord à votre comptable.';
+
+  @override
+  String get accBookOfRecordOffAsk =>
+      'Tenir votre comptabilité officielle dans un autre logiciel ? Vous ne pourrez plus clôturer d’exercice ici.';
+
+  @override
+  String get accYearCloseHint =>
+      'Le résultat de l’exercice est transféré aux capitaux propres et tous ses mois sont clôturés. Les autres soldes passent d’eux-mêmes à l’exercice suivant.';
+
+  @override
+  String get accYearIncome => 'Produits';
+
+  @override
+  String get accYearExpenses => 'Charges';
+
+  @override
+  String accYearProfit(String amount, String account) {
+    return 'Bénéfice de $amount vers $account';
+  }
+
+  @override
+  String accYearLoss(String amount, String account) {
+    return 'Perte de $amount vers $account';
+  }
+
+  @override
+  String get accYearProblems => 'À corriger d’abord :';
+
+  @override
+  String get accYearWarnings => 'À vérifier avant de clôturer :';
+
+  @override
+  String get accYearIssueExportMode =>
+      'TradoCraft n’est pas votre comptabilité officielle. Activez-le sous Exercices, ou clôturez dans votre logiciel comptable.';
+
+  @override
+  String get accYearIssueNotEnded => 'L’exercice n’est pas encore terminé.';
+
+  @override
+  String get accYearIssueEarlier =>
+      'Un exercice antérieur est encore ouvert. Clôturez-le d’abord.';
+
+  @override
+  String get accYearIssueDrafts =>
+      'Il y a des écritures en brouillon dans cet exercice. Validez-les ou supprimez-les.';
+
+  @override
+  String get accYearIssueLedger =>
+      'Les soldes ne correspondent pas aux écritures. Demandez à votre administrateur de les reconstruire.';
+
+  @override
+  String get accYearIssueAccount =>
+      'Aucun compte de capitaux propres n’est défini pour le résultat. Choisissez-en un sous la comptabilisation, à retained_earnings.';
+
+  @override
+  String get accYearIssueJournal =>
+      'Il n’y a pas de journal actif de type Clôture. Ajoutez-en un sous Journaux.';
+
+  @override
+  String get accYearIssueDepreciation =>
+      'Des amortissements de cet exercice restent à comptabiliser.';
+
+  @override
+  String get accYearIssuePostingOff =>
+      'La comptabilisation automatique est désactivée : des factures et des mouvements de stock peuvent manquer.';
+
+  @override
+  String get accYearIssueNextYear =>
+      'L’exercice suivant n’existe pas encore. Ajoutez-le, sinon rien ne peut être comptabilisé après cet exercice.';
 }

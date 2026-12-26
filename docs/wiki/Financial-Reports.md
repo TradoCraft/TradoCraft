@@ -21,7 +21,7 @@ The last line, **Result in the ledger**, is worked out from all income and expen
 It shows what your company owns and owes at the end of the last period you picked. Two lines are worked out from the income and expense accounts:
 
 - **Result of this year** is the profit or loss so far.
-- **Results of earlier years, not closed yet** is what has not been moved to an equity account. Your accountant does that when a year is closed.
+- **Results of earlier years, not closed yet** is what has not been moved to an equity account. That happens when you close the year: see [[Closing-the-Year]].
 
 ## Did we stay within the budget?
 

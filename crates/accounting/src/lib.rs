@@ -30,6 +30,7 @@ pub mod setup;
 pub mod statements;
 pub mod tags;
 pub mod vat_report;
+pub mod year_end;
 
 use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
@@ -47,6 +48,10 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(journals::list_journals, journals::create_journal))
         .routes(routes!(journals::update_journal))
         .routes(routes!(periods::list_years, periods::create_year))
+        .routes(routes!(year_end::preview_year_close))
+        .routes(routes!(year_end::close_year))
+        .routes(routes!(year_end::reopen_year))
+        .routes(routes!(year_end::lock_year))
         .routes(routes!(periods::close_period))
         .routes(routes!(periods::reopen_period))
         .routes(routes!(periods::lock_period))

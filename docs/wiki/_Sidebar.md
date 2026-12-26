@@ -44,5 +44,6 @@
 - [[Fixed assets|Fixed-Assets]]
 - [[Budgets]]
 - [[Financial reports|Financial-Reports]]
+- [[Closing the year|Closing-the-Year]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]

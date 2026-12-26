@@ -24,7 +24,7 @@ sheet has differs by country, so they cannot be fixed in the code.
    that no line takes is listed under the report, and the report gives the result of the ledger next to that of the
    layout.
 
-4. **The balance sheet balances before the year is closed.** Closing a year is phase L8. Until then the income and
+4. **The balance sheet balances before the year is closed.** Closing a year is in [ADR 0149](0149-year-end-close.md). Until then the income and
    expense accounts keep their balance, so the sheet has a line for the result of the year and one for the results of
    earlier years that no entry has moved to equity. Both become zero for a year that is closed. The profit and loss
    account leaves out the entries of closing journals, so a closed year still shows its result.

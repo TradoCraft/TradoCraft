@@ -20,7 +20,7 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// A posting role: (code, what it is for, can be overridden per product, account of the generic
 /// chart).
-pub const ROLES: [(&str, &str, bool, &str); 21] = [
+pub const ROLES: [(&str, &str, bool, &str); 22] = [
     ("receivable", "Amounts customers owe", false, "1100"),
     ("payable", "Amounts owed to suppliers", false, "2000"),
     ("sales_goods", "Revenue from goods", true, "4000"),
@@ -106,6 +106,12 @@ pub const ROLES: [(&str, &str, bool, &str); 21] = [
         "Exchange losses on foreign items that are still open, booked by a revaluation",
         false,
         "6900",
+    ),
+    (
+        "retained_earnings",
+        "The result of a fiscal year when it is closed",
+        false,
+        "3100",
     ),
 ];
 
@@ -276,7 +282,8 @@ pub async fn tax_for(
     })
 }
 
-/// The roles that have no account for the company as a whole.
+/// The roles of automatic posting that have no account for the company as a whole. Closing a year
+/// asks for its own account when it is needed: a company that exports its entries never does.
 pub(crate) async fn missing_company_roles(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -291,7 +298,7 @@ pub(crate) async fn missing_company_roles(
     Ok(ROLES
         .iter()
         .map(|r| r.0)
-        .filter(|r| !mapped.iter().any(|m| m == r))
+        .filter(|r| *r != "retained_earnings" && !mapped.iter().any(|m| m == r))
         .collect())
 }
 

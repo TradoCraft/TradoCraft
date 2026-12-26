@@ -17844,4 +17844,140 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accAnalyticActiveHint =>
       'Ausgeschaltet ist der Eintrag nicht mehr wählbar. Was darauf gebucht ist, bleibt.';
+
+  @override
+  String get accYears => 'Geschäftsjahre';
+
+  @override
+  String get accYearNew => 'Neues Geschäftsjahr';
+
+  @override
+  String get accYearStart => 'Erster Tag des Geschäftsjahres';
+
+  @override
+  String get accYearNone => 'Es gibt noch kein Geschäftsjahr.';
+
+  @override
+  String get accYearOpen => 'Offen';
+
+  @override
+  String get accYearClosed => 'Abgeschlossen';
+
+  @override
+  String get accYearLocked => 'Gesperrt';
+
+  @override
+  String accYearResult(String amount) {
+    return 'Ergebnis $amount';
+  }
+
+  @override
+  String get accYearClose => 'Jahr abschließen';
+
+  @override
+  String accYearEntry(String number) {
+    return 'Abschlussbuchung $number';
+  }
+
+  @override
+  String get accYearReopen => 'Jahr wieder öffnen';
+
+  @override
+  String accYearReopenAsk(String name) {
+    return '$name wieder öffnen? Die Abschlussbuchung wird storniert. Die Monate bleiben abgeschlossen: Öffnen Sie die, die Sie brauchen.';
+  }
+
+  @override
+  String get accYearLock => 'Endgültig sperren';
+
+  @override
+  String accYearLockAsk(String name) {
+    return '$name endgültig sperren? Danach kann es niemand mehr öffnen.';
+  }
+
+  @override
+  String get accPeriodClose => 'Abschließen';
+
+  @override
+  String get accPeriodReopen => 'Wieder öffnen';
+
+  @override
+  String get accBookOfRecord => 'TradoCraft ist unsere offizielle Buchhaltung';
+
+  @override
+  String get accBookOfRecordHint =>
+      'Aus: Ihre Buchungen gehen an ein anderes Buchhaltungsprogramm, und das Jahr wird dort abgeschlossen.';
+
+  @override
+  String get accBookOfRecordOnAsk =>
+      'TradoCraft zu Ihrer offiziellen Buchhaltung machen? Fragen Sie zuerst Ihre Buchhaltung.';
+
+  @override
+  String get accBookOfRecordOffAsk =>
+      'Die offizielle Buchhaltung in einem anderen Programm führen? Sie können hier dann kein Jahr mehr abschließen.';
+
+  @override
+  String get accYearCloseHint =>
+      'Das Ergebnis des Jahres geht ins Eigenkapital, und alle Monate werden abgeschlossen. Die übrigen Salden laufen von selbst ins nächste Jahr weiter.';
+
+  @override
+  String get accYearIncome => 'Erträge';
+
+  @override
+  String get accYearExpenses => 'Aufwendungen';
+
+  @override
+  String accYearProfit(String amount, String account) {
+    return 'Gewinn von $amount an $account';
+  }
+
+  @override
+  String accYearLoss(String amount, String account) {
+    return 'Verlust von $amount an $account';
+  }
+
+  @override
+  String get accYearProblems => 'Zuerst zu beheben:';
+
+  @override
+  String get accYearWarnings => 'Vor dem Abschluss prüfen:';
+
+  @override
+  String get accYearIssueExportMode =>
+      'TradoCraft ist nicht Ihre offizielle Buchhaltung. Schalten Sie das unter Geschäftsjahre ein, oder schließen Sie das Jahr in Ihrem Buchhaltungsprogramm ab.';
+
+  @override
+  String get accYearIssueNotEnded => 'Das Jahr ist noch nicht zu Ende.';
+
+  @override
+  String get accYearIssueEarlier =>
+      'Ein früheres Geschäftsjahr ist noch offen. Schließen Sie dieses zuerst ab.';
+
+  @override
+  String get accYearIssueDrafts =>
+      'In diesem Jahr gibt es Buchungsentwürfe. Buchen oder löschen Sie sie.';
+
+  @override
+  String get accYearIssueLedger =>
+      'Die Salden passen nicht zu den Buchungen. Bitten Sie die Administration, sie neu aufzubauen.';
+
+  @override
+  String get accYearIssueAccount =>
+      'Für das Ergebnis ist kein Eigenkapitalkonto eingestellt. Wählen Sie eines in den Buchungseinstellungen bei retained_earnings.';
+
+  @override
+  String get accYearIssueJournal =>
+      'Es gibt kein aktives Journal der Art Abschluss. Legen Sie eines unter Journale an.';
+
+  @override
+  String get accYearIssueDepreciation =>
+      'Für Anlagen sind in diesem Jahr noch Abschreibungen zu buchen.';
+
+  @override
+  String get accYearIssuePostingOff =>
+      'Automatisches Buchen ist aus: Rechnungen und Lagerbewegungen können fehlen.';
+
+  @override
+  String get accYearIssueNextYear =>
+      'Das nächste Geschäftsjahr fehlt noch. Legen Sie es an, sonst kann danach nichts gebucht werden.';
 }

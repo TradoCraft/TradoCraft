@@ -5,7 +5,8 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
-use chrono::{Datelike, Months, NaiveDate};
+use chrono::{DateTime, Datelike, Months, NaiveDate, Utc};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
@@ -31,6 +32,15 @@ pub struct FiscalYear {
     pub name: String,
     pub start_date: NaiveDate,
     pub end_date: NaiveDate,
+    /// When the year was closed; empty while it is not.
+    pub closed_at: Option<DateTime<Utc>>,
+    /// The entry that took the result to equity. A closed year without any income or expense has
+    /// none.
+    pub closing_entry_id: Option<Uuid>,
+    pub closing_entry_number: Option<String>,
+    /// The profit (positive) or loss of a closed year.
+    #[schema(value_type = Option<String>)]
+    pub result: Option<Decimal>,
     pub periods: Vec<FiscalPeriod>,
 }
 
@@ -62,13 +72,29 @@ pub fn month_periods(start: NaiveDate, end: NaiveDate) -> Vec<(NaiveDate, NaiveD
     out
 }
 
+#[derive(FromRow)]
+struct YearRow {
+    name: String,
+    start_date: NaiveDate,
+    end_date: NaiveDate,
+    closed_at: Option<DateTime<Utc>>,
+    closing_entry_id: Option<Uuid>,
+    closing_entry_number: Option<String>,
+    result: Option<Decimal>,
+}
+
 pub(crate) async fn load_year(
     conn: &mut PgConnection,
     company_id: Uuid,
     id: Uuid,
 ) -> AppResult<FiscalYear> {
-    let (name, start_date, end_date): (String, NaiveDate, NaiveDate) = sqlx::query_as(
-        "SELECT name, start_date, end_date FROM accounting.fiscal_years WHERE company_id = $1 AND id = $2",
+    let row: YearRow = sqlx::query_as(
+        "SELECT y.name, y.start_date, y.end_date, y.closed_at, y.closing_entry_id,
+                e.number AS closing_entry_number, y.result
+           FROM accounting.fiscal_years y
+           LEFT JOIN accounting.journal_entries e
+             ON e.company_id = y.company_id AND e.id = y.closing_entry_id
+          WHERE y.company_id = $1 AND y.id = $2",
     )
     .bind(company_id)
     .bind(id)
@@ -85,9 +111,13 @@ pub(crate) async fn load_year(
     .await?;
     Ok(FiscalYear {
         id,
-        name,
-        start_date,
-        end_date,
+        name: row.name,
+        start_date: row.start_date,
+        end_date: row.end_date,
+        closed_at: row.closed_at,
+        closing_entry_id: row.closing_entry_id,
+        closing_entry_number: row.closing_entry_number,
+        result: row.result,
         periods,
     })
 }
@@ -167,6 +197,7 @@ pub(crate) async fn insert_year(
             "the fiscal year overlaps {other}"
         )));
     }
+    crate::year_end::refuse_before_closed(&mut *conn, company_id, start).await?;
     let id = new_id();
     sqlx::query(
         "INSERT INTO accounting.fiscal_years (id, company_id, name, start_date, end_date)
@@ -259,6 +290,8 @@ async fn set_status(
 ) -> AppResult<FiscalPeriod> {
     user.require(Permission::AccountingAdmin)?;
     let mut tx = state.db.begin().await?;
+    // In the order of a posting: the settings, then the period.
+    lock_settings(&mut tx, user.company_id).await?;
     let period: FiscalPeriod = sqlx::query_as(
         "SELECT id, fiscal_year_id, number, start_date, end_date, status FROM accounting.fiscal_periods
           WHERE company_id = $1 AND id = $2 FOR UPDATE",
@@ -276,6 +309,15 @@ async fn set_status(
             "a {} period cannot be {action}",
             period.status
         )));
+    }
+    if to == "open" {
+        let year = load_year(&mut tx, user.company_id, period.fiscal_year_id).await?;
+        if year.closed_at.is_some() {
+            return Err(AppError::Conflict(format!(
+                "the fiscal year {} is closed: reopen the year first",
+                year.name
+            )));
+        }
     }
     let updated: FiscalPeriod = sqlx::query_as(
         "UPDATE accounting.fiscal_periods SET status = $3, updated_at = now()
@@ -314,7 +356,8 @@ pub(crate) async fn close_period(
     ))
 }
 
-/// Reopens a closed period (audited). A locked period stays locked.
+/// Reopens a closed period (audited). A locked period stays locked, and so do the periods of a
+/// closed year until the year is reopened.
 #[utoipa::path(post, path = "/accounting/periods/{id}/reopen", tag = "accounting", params(("id" = Uuid, Path)),
     responses((status = 200, body = FiscalPeriod), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody), (status = 409, body = ErrorBody)))]

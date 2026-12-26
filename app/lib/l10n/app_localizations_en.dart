@@ -17716,4 +17716,140 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accAnalyticActiveHint =>
       'Switched off it can no longer be chosen. What was booked on it stays.';
+
+  @override
+  String get accYears => 'Fiscal years';
+
+  @override
+  String get accYearNew => 'New fiscal year';
+
+  @override
+  String get accYearStart => 'First day of the fiscal year';
+
+  @override
+  String get accYearNone => 'There is no fiscal year yet.';
+
+  @override
+  String get accYearOpen => 'Open';
+
+  @override
+  String get accYearClosed => 'Closed';
+
+  @override
+  String get accYearLocked => 'Locked';
+
+  @override
+  String accYearResult(String amount) {
+    return 'result $amount';
+  }
+
+  @override
+  String get accYearClose => 'Close the year';
+
+  @override
+  String accYearEntry(String number) {
+    return 'Closing entry $number';
+  }
+
+  @override
+  String get accYearReopen => 'Reopen the year';
+
+  @override
+  String accYearReopenAsk(String name) {
+    return 'Reopen $name? Its closing entry is reversed. The months stay closed: reopen the ones you need.';
+  }
+
+  @override
+  String get accYearLock => 'Lock for good';
+
+  @override
+  String accYearLockAsk(String name) {
+    return 'Lock $name for good? Nobody can reopen it after this.';
+  }
+
+  @override
+  String get accPeriodClose => 'Close';
+
+  @override
+  String get accPeriodReopen => 'Reopen';
+
+  @override
+  String get accBookOfRecord => 'TradoCraft is our official ledger';
+
+  @override
+  String get accBookOfRecordHint =>
+      'Off: your entries go to another accounting package, and the year is closed there.';
+
+  @override
+  String get accBookOfRecordOnAsk =>
+      'Make TradoCraft your official ledger? Ask your accountant first.';
+
+  @override
+  String get accBookOfRecordOffAsk =>
+      'Keep your official ledger in another package? You can no longer close a year here.';
+
+  @override
+  String get accYearCloseHint =>
+      'This moves the result of the year to equity and closes all its months. The other balances carry over to the next year by themselves.';
+
+  @override
+  String get accYearIncome => 'Income';
+
+  @override
+  String get accYearExpenses => 'Expenses';
+
+  @override
+  String accYearProfit(String amount, String account) {
+    return 'Profit of $amount to $account';
+  }
+
+  @override
+  String accYearLoss(String amount, String account) {
+    return 'Loss of $amount to $account';
+  }
+
+  @override
+  String get accYearProblems => 'Fix this first:';
+
+  @override
+  String get accYearWarnings => 'Check this before you close:';
+
+  @override
+  String get accYearIssueExportMode =>
+      'TradoCraft is not your official ledger. Turn that on under Fiscal years, or close the year in your accounting package.';
+
+  @override
+  String get accYearIssueNotEnded => 'The year has not ended yet.';
+
+  @override
+  String get accYearIssueEarlier =>
+      'An earlier fiscal year is still open. Close that one first.';
+
+  @override
+  String get accYearIssueDrafts =>
+      'There are draft entries in this year. Post or delete them.';
+
+  @override
+  String get accYearIssueLedger =>
+      'The balances do not match the entries. Ask your administrator to rebuild them.';
+
+  @override
+  String get accYearIssueAccount =>
+      'No equity account is set for the result. Choose one under Posting, at retained_earnings.';
+
+  @override
+  String get accYearIssueJournal =>
+      'There is no active journal of the kind Closing. Add one under Journals.';
+
+  @override
+  String get accYearIssueDepreciation =>
+      'Fixed assets still have depreciation to post for this year.';
+
+  @override
+  String get accYearIssuePostingOff =>
+      'Automatic posting is off: invoices and stock moves may be missing.';
+
+  @override
+  String get accYearIssueNextYear =>
+      'There is no next fiscal year yet. Add it, or nothing can be posted after this year.';
 }
