@@ -17,6 +17,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Accounting: **the Belgian VAT return** (ADR 0151). **Accounting > Reports > VAT return (Belgium)** gives the amount for every grid of a
+  month or quarter, the entries behind it and what to correct first, on screen and as PDF, Excel or CSV. Supplier invoice lines have a
+  **kind of purchase**: goods, other goods, services or investment goods. Invoices posted before are included, except the entries of supplier
+  invoices that were disputed: the report names those, to add by hand.
 - Finance: **reverse charge on purchases** (ADR 0150). A supplier invoice has a VAT regime: domestic, reverse charge in your own
   country, another EU country or outside the EU. For the last three the VAT you owe yourself is booked as due and as deductible.
   New invoices take the regime from the supplier's country; existing invoices stay as they were booked. The VAT mappings under

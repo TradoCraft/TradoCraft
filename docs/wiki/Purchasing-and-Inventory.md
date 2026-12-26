@@ -121,11 +121,24 @@ Choose the **VAT regime** on the invoice. **Automatic** looks at the country of 
 | Another EU country, no VAT charged | Goods or services from a supplier in another EU country |
 | Outside the EU, no VAT charged | Services, or goods from outside the EU |
 
-In the last three you owe the VAT yourself. Each line has **VAT you owe %** instead of **VAT %**. Leave it empty for the rate of the order line, or the standard rate of your country if the order has none. For goods from outside the EU customs charges the VAT: a line with a product that is no service then gets 0. On a line without a product, enter 0 yourself for such goods. The invoice shows **VAT you owe yourself**; what you pay the supplier does not change.
+In the last three you owe the VAT yourself. Each line has **VAT you owe %** instead of **VAT %**. Leave it empty for the rate of the order line, or the standard rate of your country if the order has none. For goods from outside the EU customs charges the VAT: a line with a product that is no service then gets 0. On a line without a product, enter 0 yourself for such goods, or choose goods as the **Kind of purchase** and leave the rate empty. The invoice shows **VAT you owe yourself**; what you pay the supplier does not change.
 
 On approval the ledger gets this VAT twice, as VAT due and as deductible VAT. TradoCraft deducts all of it. Ask your accountant if you may deduct only a part.
 
 If a foreign supplier charged the VAT of its own country, you cannot deduct it here. Include it in the unit price, enter 0 as the VAT % and choose **VAT on the invoice, or none due**.
+
+### What is the kind of purchase?
+
+The VAT return tells purchases apart. Each line has a **Kind of purchase**:
+
+| Kind | For |
+|---|---|
+| Goods to sell or use | Goods you sell, and materials for production |
+| Other goods | Goods for your own use, such as office supplies |
+| Services | Services, rent, energy, transport |
+| Investment goods | What you use for years, such as a machine or a van |
+
+A new line follows its product: goods, or services if the product is a service. A line without a product becomes a service. Change it while the invoice is a draft.
 
 ### How does the check (three-way match) work?
 

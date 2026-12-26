@@ -41,6 +41,23 @@ The last lines show the cash at the start and at the end. Balances you brought i
 
 Your company has its own layout, and no line of it takes this account. The totals miss the amount. Ask your administrator to add the account to the layout.
 
+## How do I fill in the Belgian VAT return?
+
+This report is there for companies in Belgium.
+
+1. Choose **VAT return (Belgium)**. Set **From** and **To** to the month or quarter of the return.
+2. Correct what is listed at the top, such as draft entries.
+3. Click a grid to see its entries, and an entry to open it.
+4. Copy the amounts to the return at Intervat, or download them as PDF, Excel or CSV. TradoCraft does not send the return.
+
+The amounts come from posted invoices and credit notes. Purchases go to grid 81, 82 or 83 by the **Kind of purchase** on the line of the supplier invoice.
+
+An entry made by hand counts when a line has the grid as tax tag. Use this for the VAT you paid to customs (59) and for corrections (61 and 62).
+
+A grid cannot be negative on the return. If it is, for example because of a large credit note, carry the amount over to the next return.
+
+Have your accountant check the first return.
+
 ## How do I check the VAT?
 
 1. Choose **VAT by grid** and the periods of your return.
@@ -49,7 +66,7 @@ Your company has its own layout, and no line of it takes this account. The total
 
 **On VAT accounts without a grid** lists the rest. The payment of the VAT belongs there. An invoice does not: its VAT mapping has no grid. Fill it in under **Accounting > Posting**. It counts for invoices posted after that. A purchase without VAT on the invoice (reverse charge) has two accounts and two lists of grids there: for the VAT due and for the deductible VAT.
 
-The report does not make or send the return.
+For a Belgian return, use **VAT return (Belgium)** instead.
 
 ## How do I give my accountant the books?
 

@@ -146,6 +146,7 @@ class InvLineDraft {
     this.poLineId,
     this.productId,
     this.analytics,
+    this.nature,
     String description = '',
     String quantity = '',
     String unitPrice = '',
@@ -168,6 +169,7 @@ class InvLineDraft {
     poLineId: line.purchaseOrderLineId,
     productId: line.productId,
     analytics: chosenAnalytics(line.analytics),
+    nature: line.nature,
     description: line.description,
     quantity: _trim(line.quantity),
     unitPrice: _trim(line.unitPrice),
@@ -182,6 +184,9 @@ class InvLineDraft {
 
   /// The cost centre, project and so on; null until chosen, which takes those of the order.
   ChosenAnalytics? analytics;
+
+  /// What it is for the VAT return; null until chosen, which follows the product.
+  String? nature;
 
   /// Description field.
   final TextEditingController desc;
@@ -253,6 +258,7 @@ bool regimeWithoutVat(String? regime) => regime != null && regime != 'domestic';
         unitPrice: p,
         vatRate: reverseCharge ? null : v,
         reverseChargeRate: reverseCharge ? v : null,
+        nature: d.nature,
         analytics: d.analytics == null ? null : [...d.analytics!.values],
       ),
     );
@@ -260,7 +266,20 @@ bool regimeWithoutVat(String? regime) => regime != null && regime != 'domestic';
   return (out, null);
 }
 
-/// Editable rows for invoice lines: description, quantity, unit price and VAT rate.
+/// The kinds of purchase a VAT return tells apart.
+const purchaseNatures = ['goods', 'other_goods', 'services', 'investment'];
+
+/// Name of a kind of purchase.
+String purchaseNatureLabel(AppLocalizations l, String nature) =>
+    switch (nature) {
+      'goods' => l.finNatureGoods,
+      'other_goods' => l.finNatureOtherGoods,
+      'services' => l.finNatureServices,
+      'investment' => l.finNatureInvestment,
+      _ => nature,
+    };
+
+/// Editable rows for invoice lines: description, quantity, unit price, VAT rate and kind.
 class InvoiceLinesEditor extends ConsumerWidget {
   /// Edits [lines] in place; [onChanged] runs after every change (rows added, removed or typed).
   const InvoiceLinesEditor({
@@ -294,6 +313,26 @@ class InvoiceLinesEditor extends ConsumerWidget {
         onChanged();
       },
     );
+    Widget natureField(int i, InvLineDraft d, InputDecoration decoration) =>
+        DropdownButtonFormField<String?>(
+          key: ValueKey('inv-line-nature-$i-${d.nature}'),
+          initialValue: d.nature,
+          isExpanded: true,
+          decoration: decoration,
+          items: [
+            if (d.nature == null)
+              DropdownMenuItem(child: Text(l.finNatureAutomatic)),
+            for (final n in purchaseNatures)
+              DropdownMenuItem(
+                value: n,
+                child: Text(purchaseNatureLabel(l, n)),
+              ),
+          ],
+          onChanged: (v) {
+            d.nature = v;
+            onChanged();
+          },
+        );
     final vatLabel = reverseCharge ? l.finReverseChargeRate : l.vatPercent;
     final scheme = Theme.of(context).colorScheme;
     InputDecoration cellDeco(String label) => InputDecoration(
@@ -303,6 +342,8 @@ class InvoiceLinesEditor extends ConsumerWidget {
     );
     return One2ManyLineEditor<InvLineDraft>(
       rows: lines,
+      // Below this the description has no room next to the other columns.
+      narrowBreakpoint: analytic ? 860 : 720,
       addButtonKey: const ValueKey('inv-add-line'),
       addLabel: l.purchAddLine,
       removeTooltip: l.delete,
@@ -357,6 +398,11 @@ class InvoiceLinesEditor extends ConsumerWidget {
             decoration: cellDeco(vatLabel),
             onChanged: (_) => onChanged(),
           ),
+        ),
+        One2ManyColumn<InvLineDraft>(
+          label: l.finNature,
+          width: 170,
+          cell: (context, i, d) => natureField(i, d, cellDeco(l.finNature)),
         ),
         if (analytic)
           One2ManyColumn<InvLineDraft>(
@@ -420,6 +466,18 @@ class InvoiceLinesEditor extends ConsumerWidget {
                 fillColor: scheme.surfaceContainerLowest,
               ),
               onChanged: (_) => onChanged(),
+            ),
+          ),
+          SizedBox(
+            width: 200,
+            child: natureField(
+              i,
+              d,
+              InputDecoration(
+                labelText: l.finNature,
+                filled: true,
+                fillColor: scheme.surfaceContainerLowest,
+              ),
             ),
           ),
           if (analytic) analyticButton(i, d),

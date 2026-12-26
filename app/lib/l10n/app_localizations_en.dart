@@ -17024,6 +17024,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.';
 
   @override
+  String get accReportBelgianVat => 'VAT return (Belgium)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'No amounts for these periods.';
+
+  @override
+  String get finNature => 'Kind of purchase';
+
+  @override
+  String get finNatureAutomatic => 'Follows the product';
+
+  @override
+  String get finNatureGoods => 'Goods to sell or use';
+
+  @override
+  String get finNatureOtherGoods => 'Other goods';
+
+  @override
+  String get finNatureServices => 'Services';
+
+  @override
+  String get finNatureInvestment => 'Investment goods';
+
+  @override
   String get accReportWithoutGrid => 'On VAT accounts without a grid';
 
   @override

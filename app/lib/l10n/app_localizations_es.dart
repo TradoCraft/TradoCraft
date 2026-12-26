@@ -17120,6 +17120,34 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se registró nada con una casilla. Rellene las casillas de las asignaciones de IVA en los ajustes de contabilización; valen para los asientos posteriores.';
 
   @override
+  String get accReportBelgianVat => 'Declaración de IVA (Bélgica)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'Los importes de las casillas de la declaración periódica, a partir de facturas y notas de abono contabilizadas. Los asientos manuales cuentan si sus líneas tienen una casilla. Elija un mes o un trimestre. Seleccione una casilla para ver sus asientos.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Ningún importe para estos períodos.';
+
+  @override
+  String get finNature => 'Tipo de compra';
+
+  @override
+  String get finNatureAutomatic => 'Según el producto';
+
+  @override
+  String get finNatureGoods => 'Mercancías y materias';
+
+  @override
+  String get finNatureOtherGoods => 'Otros bienes';
+
+  @override
+  String get finNatureServices => 'Servicios';
+
+  @override
+  String get finNatureInvestment => 'Bienes de inversión';
+
+  @override
   String get accReportWithoutGrid => 'En cuentas de IVA sin casilla';
 
   @override

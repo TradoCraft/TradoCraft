@@ -40,6 +40,8 @@ struct EditLineDraft {
     analytics: StoredValue<Option<Vec<Uuid>>>,
     /// Not shown: the rate at which the company owes the VAT itself, sent back as it was.
     reverse_charge_rate: Option<Decimal>,
+    /// Not shown either: the kind of purchase, sent back as it was.
+    nature: StoredValue<Option<String>>,
 }
 
 fn line_status_badge_class(status: LineStatus) -> &'static str {
@@ -150,6 +152,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                     purchase_order_line_id: l.purchase_order_line_id,
                     product_id: l.product_id,
                     reverse_charge_rate: Some(l.reverse_charge_rate),
+                    nature: StoredValue::new(Some(l.nature).filter(|n| !n.is_empty())),
                     analytics: StoredValue::new(Some(
                         l.analytics.iter().map(|a| a.analytic_account_id).collect(),
                     )),
@@ -250,6 +253,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                 unit_price: price,
                 vat_rate: vat,
                 reverse_charge_rate: l.reverse_charge_rate,
+                nature: l.nature.get_value(),
                 analytics: l.analytics.get_value(),
             });
         }
@@ -791,6 +795,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                                                             key: k,
                                                                             purchase_order_line_id: None,
                                                                             reverse_charge_rate: None,
+                                                                            nature: StoredValue::new(None),
                                                                             analytics: StoredValue::new(None),
                                                                             product_id: None,
                                                                             description: RwSignal::new(String::new()),

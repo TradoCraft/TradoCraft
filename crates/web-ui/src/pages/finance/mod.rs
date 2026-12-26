@@ -493,6 +493,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                         unit_price: price,
                         vat_rate: vat,
                         reverse_charge_rate: None,
+                        nature: None,
                         analytics: None,
                     });
                 }

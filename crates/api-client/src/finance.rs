@@ -118,6 +118,9 @@ pub struct InvoiceLine {
     /// The rate at which the company owes the VAT itself.
     #[serde(default)]
     pub reverse_charge_rate: Decimal,
+    /// goods | other_goods | services | investment
+    #[serde(default)]
+    pub nature: String,
     pub line_net: Decimal,
     pub line_vat: Decimal,
     pub line_gross: Decimal,
@@ -266,6 +269,9 @@ pub struct InvoiceLineInput {
     /// The rate at which the company owes the VAT itself; left out keeps it or takes the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reverse_charge_rate: Option<Decimal>,
+    /// goods | other_goods | services | investment; left out keeps it or takes the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nature: Option<String>,
     /// Left out takes those of the purchase order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub analytics: Option<Vec<Uuid>>,

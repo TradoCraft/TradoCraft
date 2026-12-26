@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, QueryBuilder};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use tradocraft_accounting::tags::{check_tags, describe_tags, tag_ids, AnalyticTag};
+use tradocraft_accounting::vat_details::NATURES;
 use tradocraft_core::{audit, new_id, numbering, today, AppError, AppResult, CurrentUser};
 use tradocraft_inventory::costing;
 use tradocraft_purchasing::orders::PurchaseOrderDetail;
@@ -147,6 +148,9 @@ pub struct InvoiceLine {
     /// supplier charged it or none is due. It is not part of the line amounts.
     #[schema(value_type = String)]
     pub reverse_charge_rate: Decimal,
+    /// What it is for the VAT return: goods (to sell or use in production) | other_goods |
+    /// services | investment.
+    pub nature: String,
     /// Quantity times price, 2 decimals.
     #[schema(value_type = String)]
     pub line_net: Decimal,
@@ -210,6 +214,9 @@ pub struct InvoiceLineInput {
     /// charges.
     #[schema(value_type = Option<String>)]
     pub reverse_charge_rate: Option<Decimal>,
+    /// goods (to sell or use in production) | other_goods | services | investment. Default: goods
+    /// for a product that is no service, else services.
+    pub nature: Option<String>,
     /// Analytic accounts, at most one per dimension; omitted or null takes those of the purchase
     /// order. When a change gives them for no line at all, the lines it leaves in place keep theirs.
     pub analytics: Option<Vec<Uuid>>,
@@ -381,6 +388,7 @@ struct ValidLine {
     unit_price: Decimal,
     vat_rate: Decimal,
     reverse_charge_rate: Decimal,
+    nature: String,
     net: Decimal,
     vat: Decimal,
     analytics: Vec<AnalyticTag>,
@@ -478,18 +486,14 @@ async fn validate_lines(
         .filter_map(|l| l.product_id)
         .chain(po.iter().flat_map(|p| p.lines.iter().map(|l| l.product_id)))
         .collect();
-    let goods: HashSet<Uuid> = if regime == "outside_eu" {
-        sqlx::query_scalar(
-            "SELECT id FROM products.products WHERE id = ANY($1) AND product_type <> 'service'",
-        )
-        .bind(&product_ids)
-        .fetch_all(&mut *conn)
-        .await?
-        .into_iter()
-        .collect()
-    } else {
-        HashSet::new()
-    };
+    let goods: HashSet<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM products.products WHERE id = ANY($1) AND product_type <> 'service'",
+    )
+    .bind(&product_ids)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
 
     let of_order = po.map(|p| tag_ids(&p.analytics)).unwrap_or_default();
     let kept: Vec<Uuid> = kept.iter().chain(&of_order).copied().collect();
@@ -530,6 +534,17 @@ async fn validate_lines(
         } else if description.is_empty() {
             return Err(bad("a free-text line needs a description"));
         }
+        let nature = match l.nature.as_deref() {
+            Some(n) if NATURES.contains(&n) => n,
+            Some(_) => {
+                return Err(bad(&format!(
+                    "the kind of purchase is one of {}",
+                    NATURES.join(", ")
+                )))
+            }
+            None if product_id.is_some_and(|p| goods.contains(&p)) => "goods",
+            None => "services",
+        };
         let valid_rate =
             |r: Decimal| r >= Decimal::ZERO && r <= Decimal::ONE_HUNDRED && r.scale() <= 2;
         let (vat_rate, reverse_charge_rate) = if without_vat {
@@ -539,7 +554,8 @@ async fn validate_lines(
                 ));
             }
             let from_order = po_line_vat.filter(|r| !r.is_zero());
-            let default = if product_id.is_some_and(|p| goods.contains(&p)) {
+            // Customs charges the VAT of goods from outside the EU.
+            let default = if regime == "outside_eu" && nature != "services" {
                 Decimal::ZERO
             } else {
                 from_order.unwrap_or(standard)
@@ -581,6 +597,7 @@ async fn validate_lines(
             unit_price: l.unit_price,
             vat_rate,
             reverse_charge_rate,
+            nature: nature.to_string(),
             net,
             vat,
             analytics,
@@ -603,8 +620,8 @@ async fn insert_lines(
             "INSERT INTO finance.supplier_invoice_lines
                 (id, invoice_id, line_number, purchase_order_line_id, product_id, description,
                  quantity, unit_price, vat_rate, line_net, line_vat, line_gross, credited_line_id,
-                 reverse_charge_rate)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+                 reverse_charge_rate, nature)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
         )
         .bind(line_id)
         .bind(invoice_id)
@@ -620,6 +637,7 @@ async fn insert_lines(
         .bind(l.net + l.vat)
         .bind(l.credited_line_id)
         .bind(l.reverse_charge_rate)
+        .bind(&l.nature)
         .execute(&mut *conn)
         .await?;
         for t in &l.analytics {
@@ -898,7 +916,8 @@ pub(crate) async fn load_lines(
 ) -> AppResult<Vec<InvoiceLine>> {
     let mut lines = sqlx::query_as::<_, InvoiceLine>(
         "SELECT id, invoice_id, line_number, purchase_order_line_id, credited_line_id, product_id,
-                description, quantity, unit_price, vat_rate, reverse_charge_rate, line_net, line_vat, line_gross
+                description, quantity, unit_price, vat_rate, reverse_charge_rate, nature, line_net,
+                line_vat, line_gross
          FROM finance.supplier_invoice_lines WHERE invoice_id = $1 ORDER BY line_number",
     )
     .bind(invoice_id)
@@ -1059,6 +1078,7 @@ async fn prefill(
                 unit_price: l.unit_price,
                 vat_rate: None,
                 reverse_charge_rate: None,
+                nature: None,
                 analytics: None,
             })
         })
@@ -1300,6 +1320,7 @@ pub async fn create_credit_note(
             unit_price,
             vat_rate: line.vat_rate,
             reverse_charge_rate: line.reverse_charge_rate,
+            nature: line.nature.clone(),
             net,
             vat,
             analytics: line.analytics.clone(),
@@ -1393,7 +1414,8 @@ pub(crate) async fn lock(
 }
 
 /// What each line keeps of the stored lines, for a program that does not send it. Unchanged lines are
-/// found first, each stored line once. One that changed takes that of the lines it can be, when they
+/// found first, each stored line once; then those at the same place with only another description.
+/// One that changed takes that of the lines it can be, when they
 /// all have the same; else nothing.
 fn kept<T: PartialEq>(
     lines: &[InvoiceLineInput],
@@ -1405,14 +1427,17 @@ fn kept<T: PartialEq>(
         o.purchase_order_line_id == l.purchase_order_line_id
             && (l.purchase_order_line_id.is_some() || o.description == description)
     };
+    let same_amounts = |l: &InvoiceLineInput, o: &InvoiceLine| {
+        (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
+            && l.vat_rate.is_none_or(|v| v == o.vat_rate)
+            && l.reverse_charge_rate
+                .is_none_or(|v| v == o.reverse_charge_rate)
+    };
     let unchanged = |l: &InvoiceLineInput, o: &InvoiceLine| {
         let description = l.description.as_deref().unwrap_or_default().trim();
         alike(l, o)
             && (description.is_empty() || o.description == description)
-            && (o.quantity, o.unit_price) == (l.quantity, l.unit_price)
-            && l.vat_rate.is_none_or(|v| v == o.vat_rate)
-            && l.reverse_charge_rate
-                .is_none_or(|v| v == o.reverse_charge_rate)
+            && same_amounts(l, o)
     };
     let mut left: Vec<&InvoiceLine> = old.iter().collect();
     let mut out: Vec<Option<T>> = lines
@@ -1422,6 +1447,17 @@ fn kept<T: PartialEq>(
             Some(of(left.remove(same)))
         })
         .collect();
+    if lines.len() == old.len() {
+        for ((l, o), slot) in lines.iter().zip(old).zip(&mut out) {
+            let renamed = slot.is_none()
+                && o.purchase_order_line_id == l.purchase_order_line_id
+                && o.product_id == l.product_id
+                && same_amounts(l, o);
+            if let Some(at) = left.iter().position(|x| renamed && x.id == o.id) {
+                *slot = Some(of(left.remove(at)));
+            }
+        }
+    }
     for (l, slot) in lines.iter().zip(&mut out).filter(|(_, s)| s.is_none()) {
         let mut can_be = left.iter().filter(|o| alike(l, o));
         let first = can_be.next().map(|o| of(o));
@@ -1449,6 +1485,14 @@ fn keep_reverse_charge(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
     let found = kept(lines, old, |o| o.reverse_charge_rate);
     for (l, rate) in lines.iter_mut().zip(found) {
         l.reverse_charge_rate = l.reverse_charge_rate.or(rate);
+    }
+}
+
+/// The same for a program that does not know the kinds of purchase.
+fn keep_nature(lines: &mut [InvoiceLineInput], old: &[InvoiceLine]) {
+    let found = kept(lines, old, |o| o.nature.clone());
+    for (l, nature) in lines.iter_mut().zip(found) {
+        l.nature = l.nature.take().or(nature);
     }
 }
 
@@ -1533,6 +1577,7 @@ pub async fn update(
         if !changed {
             keep_reverse_charge(&mut lines, &old);
         }
+        keep_nature(&mut lines, &old);
         let kept: Vec<Uuid> = old.iter().flat_map(|l| tag_ids(&l.analytics)).collect();
         let invoice_date = input.invoice_date.unwrap_or(inv.invoice_date);
         let (_, valid) = validate_lines(

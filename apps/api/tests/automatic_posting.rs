@@ -3707,6 +3707,11 @@ async fn a_disputed_reverse_charge_is_taken_back(db: PgPool) {
     assert_eq!(s, StatusCode::OK, "{v}");
     // 7.00 USD of VAT.
     assert_eq!(balance(&e, "2100").await, "-6.30".parse().unwrap());
+    // The VAT return is in euros too, at the rate of the invoice.
+    assert_eq!(
+        return_grids(&e).await.0,
+        ["82:30.00", "87:30.00", "56:6.30", "59:6.30"]
+    );
     let uri = format!("/supplier-invoices/{}/dispute", id(&inv));
     let (s, v) = post(&e.app, ADMIN, &uri, json!({ "reason": "wrong" })).await;
     assert_eq!(s, StatusCode::OK, "{v}");
@@ -3811,4 +3816,373 @@ async fn the_vat_regime_of_a_purchase_is_proposed_and_can_be_changed(db: PgPool)
     assert_eq!(v["vat_regime"], "domestic");
     assert_eq!(rates(&v), (n(21), n(0)));
     assert_eq!(dec(&v["gross_total"]), n(121));
+}
+
+/// The grids of the Belgian VAT return of this month, as `grid:amount`.
+async fn return_grids(e: &Env) -> (Vec<String>, Value) {
+    use chrono::Datelike;
+    let month = tradocraft_core::today().month();
+    let uri =
+        format!("/accounting/reports/belgian-vat-return?from_period={month}&to_period={month}");
+    let (s, r) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let grids = r["grids"].as_array().unwrap().iter();
+    let grids = grids
+        .map(|g| format!("{}:{}", g["grid"].as_str().unwrap(), dec(&g["amount"])))
+        .collect();
+    (grids, r)
+}
+
+/// Every document reaches the grids at what was invoiced (ADR 0151).
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_belgian_vat_return_adds_up_the_documents(db: PgPool) {
+    use chrono::Datelike;
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let (grids, r) = return_grids(&e).await;
+    assert!(grids.is_empty(), "{r}");
+
+    // Received at 10, invoiced at 12: the return has what was invoiced.
+    let po = approved_order(&e, "BV1", "EUR", &[("10", "10")]).await;
+    receive(&e, &po, &[(0, "10")]).await;
+    let order_invoice = approved_invoice(&e, &po, "BV1-1", &[(0, "10", "12")]).await;
+    assert_eq!(
+        return_grids(&e).await.0,
+        ["81:120.00", "59:25.20", "72:25.20"]
+    );
+    let details: Vec<(Decimal, Decimal)> = sqlx::query_as(
+        "SELECT v.base, v.vat FROM accounting.vat_details v
+           JOIN accounting.journal_entries e ON e.id = v.entry_id
+          WHERE v.company_id = $1::uuid AND e.source_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(&order_invoice)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(details.len(), 1);
+
+    // From another EU country: a service and a machine; then half of the service is credited.
+    let line = |d: &str, price: &str, nature: Value| json!({ "description": d, "quantity": "2", "unit_price": price, "nature": nature });
+    let lines = json!([
+        line("Hosting", "50", Value::Null),
+        line("Machine", "500", json!("investment"))
+    ]);
+    let abroad = invoice_from(&e, "BV2", "NL", lines, json!({})).await;
+    assert_eq!(abroad["lines"][0]["nature"], "services");
+    let (s, v) = approve(&e, &abroad).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, note) = credit_note(&e, &id(&abroad), "BV2-C", &[(0, "1", None)]).await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, _) = approve(&e, &note).await;
+    assert_eq!(s, StatusCode::OK);
+    let expected = [
+        "81:120.00",
+        "82:50.00",
+        "83:1000.00",
+        "84:50.00",
+        "86:1000.00",
+        "88:100.00",
+        "55:231.00",
+        "61:10.50",
+        "59:256.20",
+        "62:10.50",
+        "72:25.20",
+    ];
+    let (grids, r) = return_grids(&e).await;
+    assert_eq!(grids, expected);
+    assert_eq!(
+        (dec(&r["due"]), dec(&r["deductible"])),
+        ("241.50".parse().unwrap(), "266.70".parse().unwrap())
+    );
+
+    // A dispute takes its invoice out again.
+    let line = json!([{ "description": "Cleaning", "quantity": "1", "unit_price": "80" }]);
+    let home = invoice_from(&e, "BV3", "BE", line, json!({})).await;
+    let (s, v) = approve(&e, &home).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_ne!(return_grids(&e).await.0, expected);
+    let uri = format!("/supplier-invoices/{}/dispute", id(&home));
+    let (s, v) = post(&e.app, ADMIN, &uri, json!({ "reason": "wrong" })).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(return_grids(&e).await.0, expected);
+
+    // The VAT customs charged is booked by hand, with the grid as tag; its reversal takes it out.
+    let draft = json!({ "journal_id": e.journal("GEN").await, "entry_date": tradocraft_core::today(),
+        "lines": [{ "account_id": e.account("1300").await, "debit": "21.00", "tax_tags": ["59"] },
+                  { "account_id": e.account("2000").await, "credit": "21.00",
+                    "partner_type": "supplier", "partner_id": home["supplier_id"] }] });
+    let (s, draft) = post(&e.app, ADMIN, "/accounting/entries", draft).await;
+    assert_eq!(s, StatusCode::CREATED, "{draft}");
+    let codes = |r: &Value| -> Vec<String> {
+        let all = r["problems"].as_array().unwrap().iter();
+        all.map(|p| p["code"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let (grids, r) = return_grids(&e).await;
+    assert_eq!(grids, expected);
+    assert!(codes(&r).contains(&"drafts".to_string()), "{r}");
+    let uri = format!("/accounting/entries/{}", id(&draft));
+    let (s, v) = post(&e.app, ADMIN, &format!("{uri}/post"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (grids, r) = return_grids(&e).await;
+    assert!(grids.contains(&"59:277.20".to_string()), "{r}");
+    assert!(!codes(&r).contains(&"drafts".to_string()), "{r}");
+    let (s, v) = post(&e.app, ADMIN, &format!("{uri}/reverse"), json!({})).await;
+    assert!(s.is_success(), "{v}");
+    assert_eq!(return_grids(&e).await.0, expected);
+
+    // The entries behind a grid add up to it.
+    let month = tradocraft_core::today().month();
+    let periods = format!("from_period={month}&to_period={month}");
+    let base = "/accounting/reports/belgian-vat-return";
+    let uri = format!("{base}/lines?grid=82&{periods}");
+    let (s, v) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let amounts: Vec<Decimal> = v["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| dec(&l["amount"]))
+        .collect();
+    assert_eq!(amounts.iter().sum::<Decimal>(), Decimal::from(50));
+    assert!(amounts.contains(&Decimal::from(100)));
+    let (s, _) = get(&e.app, ADMIN, &format!("{base}/lines?grid=99&{periods}")).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _) = get(&e.app, SALES, &format!("{base}?{periods}")).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // The entry of an invoice reversed by hand, and that reversal reversed. With grids on its VAT
+    // mapping too, an invoice counts once.
+    sqlx::query(
+        "UPDATE accounting.tax_mappings SET tax_tags = '{59}' WHERE direction = 'purchase'",
+    )
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let line = json!([{ "description": "Paper", "quantity": "1", "unit_price": "10",
+                        "vat_rate": "21", "nature": "goods" }]);
+    let paper = invoice_from(&e, "BV4", "BE", line, json!({})).await;
+    let (s, v) = approve(&e, &paper).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (with_paper, r) = return_grids(&e).await;
+    assert!(with_paper.contains(&"59:258.30".to_string()), "{r}");
+    let mut entry = id(&e.entry_of("supplier_invoice", &id(&paper)).await.unwrap());
+    for after in [expected.map(String::from).to_vec(), with_paper] {
+        let uri = format!("/accounting/entries/{entry}/reverse");
+        let (s, v) = post(&e.app, ADMIN, &uri, json!({})).await;
+        assert!(s.is_success(), "{v}");
+        entry = id(&v);
+        assert_eq!(return_grids(&e).await.0, after);
+        // A reversal settles what it reverses; that is undone before it can be reversed too.
+        let settled: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+               JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+              WHERE r.company_id = $1::uuid AND l.entry_id = $2::uuid",
+        )
+        .bind(COMPANY)
+        .bind(&entry)
+        .fetch_all(&e.db)
+        .await
+        .unwrap();
+        for r in settled {
+            let uri = format!("/accounting/reconciliations/{r}");
+            let (s, v) = delete(&e.app, ADMIN, &uri).await;
+            assert!(s.is_success(), "{v}");
+        }
+    }
+    let expected = return_grids(&e).await.0;
+
+    // What the migration makes of the entries of before is what posting keeps.
+    let all = "SELECT string_agg(concat_ws(' ', entry_id, direction, credit_note, vat_regime, vat_rate, nature,
+                                         partner_id, base, vat), E'\\n'
+                               ORDER BY entry_id, vat_rate, nature)
+                 FROM accounting.vat_details WHERE entry_id NOT IN
+                      (SELECT id FROM accounting.journal_entries WHERE source_id = $1::uuid)";
+    let kept: String = sqlx::query_scalar(all)
+        .bind(id(&home))
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM accounting.vat_details")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let sql = include_str!("../../../migrations/20270504000001_vat_details.sql");
+    let fill = &sql[sql.find("-- Entries posted before").unwrap()..];
+    sqlx::raw_sql(fill).execute(&e.db).await.unwrap();
+    let filled: String = sqlx::query_scalar(all)
+        .bind(id(&home))
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    assert_eq!(filled, kept);
+    // The disputed one has no figures; the return names its two entries.
+    let (grids, r) = return_grids(&e).await;
+    assert_eq!(grids, expected);
+    let missing = |r: &Value| -> String {
+        let all = r["problems"].as_array().unwrap();
+        let p = all.iter().find(|p| p["code"] == "without_figures");
+        p.map(|p| p["message"].to_string()).unwrap_or_default()
+    };
+    // Nor has what reverses one of them; the reversals of the other invoice have theirs.
+    let taken_back: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, number FROM accounting.journal_entries
+          WHERE company_id = $1::uuid AND source_id = $2::uuid AND purpose LIKE 'withdrawal %'",
+    )
+    .bind(COMPANY)
+    .bind(id(&home))
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    assert!(missing(&r).contains(&taken_back[0].1), "{r}");
+    let settled: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1::uuid AND l.entry_id = $2",
+    )
+    .bind(COMPANY)
+    .bind(taken_back[0].0)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    for r in settled {
+        let uri = format!("/accounting/reconciliations/{r}");
+        assert!(delete(&e.app, ADMIN, &uri).await.0.is_success());
+    }
+    let uri = format!("/accounting/entries/{}/reverse", taken_back[0].0);
+    let (s, reversal) = post(&e.app, ADMIN, &uri, json!({})).await;
+    assert!(s.is_success(), "{reversal}");
+    let (_, r) = return_grids(&e).await;
+    assert!(
+        missing(&r).contains(reversal["number"].as_str().unwrap()),
+        "{r}"
+    );
+    let with_figures: String =
+        sqlx::query_scalar("SELECT number FROM accounting.journal_entries WHERE id = $1::uuid")
+            .bind(&entry)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert!(!missing(&r).contains(&with_figures), "{r}");
+
+    // As a file, and not for a company elsewhere.
+    let uri = format!(
+        "/api/v1/accounting/reports/belgian_vat_return/export?format=csv&language=nl&{periods}"
+    );
+    let (s, _, bytes) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &uri, None).await;
+    assert_eq!(s, StatusCode::OK);
+    let csv = String::from_utf8_lossy(&bytes);
+    assert!(csv.contains("Aankopen van bedrijfsmiddelen"), "{csv}");
+    sqlx::query("UPDATE core.companies SET country_code = 'NL' WHERE id = $1::uuid")
+        .bind(COMPANY)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (s, _) = get(&e.app, ADMIN, &format!("{base}?{periods}")).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// Goods received at a value and invoiced for nothing have figures: zero.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_of_nothing_is_not_missing_from_the_belgian_vat_return(db: PgPool) {
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let po = approved_order(&e, "BV0", "EUR", &[("10", "10")]).await;
+    receive(&e, &po, &[(0, "10")]).await;
+    let inv = approved_invoice(&e, &po, "BV0-1", &[(0, "10", "0")]).await;
+    assert!(e.entry_of("supplier_invoice", &inv).await.is_some());
+    let (grids, r) = return_grids(&e).await;
+    assert!(grids.is_empty(), "{r}");
+    assert!(
+        !r["problems"].to_string().contains("without_figures"),
+        "{r}"
+    );
+}
+
+/// Sales and their credit notes.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn customer_invoices_and_credit_notes_reach_the_belgian_vat_return(db: PgPool) {
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let note = e.shipped("3").await;
+    let (_, before) = return_grids(&e).await;
+    assert_eq!(before["grids"], json!([]));
+    let draft = e.invoice_draft(&note, "2").await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK);
+    let doc = &invoice["document"];
+    let (net, vat) = (dec(&doc["net_total"]), dec(&doc["vat_total"]));
+    assert_eq!(
+        return_grids(&e).await.0,
+        [
+            format!("03:{net}"),
+            format!("54:{vat}"),
+            format!("71:{vat}")
+        ]
+    );
+    let credit = json!({ "invoice_id": id(doc), "document_date": tradocraft_core::today(),
+        "reason": "One returned",
+        "lines": [{ "invoice_line_id": id(&invoice["lines"][0]), "quantity": "2" }] });
+    let (s, credit) = post(&e.app, ADMIN, "/customer-invoices/credits", credit).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(e.post_document(&credit).await.0, StatusCode::OK);
+    assert_eq!(
+        return_grids(&e).await.0,
+        [
+            format!("03:{net}"),
+            format!("49:{net}"),
+            format!("54:{vat}"),
+            format!("64:{vat}")
+        ]
+    );
+}
+
+/// The kind of a purchase line follows from its product, and stays when a program leaves it out.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_purchase_line_has_a_kind(db: PgPool) {
+    let e = Env::new(db).await;
+    let line = |more: Value| -> Value {
+        let mut l = json!({ "description": "Thing", "quantity": "1", "unit_price": "100" });
+        l.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        l
+    };
+    let lines = json!([
+        line(json!({})),
+        line(json!({ "product_id": FRAME })),
+        line(json!({ "nature": "other_goods", "unit_price": "7" }))
+    ]);
+    let inv = invoice_from(&e, "KP1", "GB", lines, json!({})).await;
+    let natures = |v: &Value| -> Vec<String> {
+        let lines = v["lines"].as_array().unwrap().iter();
+        lines
+            .map(|l| {
+                format!(
+                    "{} {}",
+                    l["nature"].as_str().unwrap(),
+                    dec(&l["reverse_charge_rate"]).normalize()
+                )
+            })
+            .collect()
+    };
+    // Customs charges the VAT of goods, also of those without a product.
+    let expected = ["services 21", "goods 0", "other_goods 0"];
+    assert_eq!(natures(&inv), expected);
+    let uri = format!("/supplier-invoices/{}", id(&inv));
+    let same = json!({ "lines": [line(json!({})), line(json!({ "product_id": FRAME })),
+                                 line(json!({ "unit_price": "7" }))] });
+    let (s, v) = put(&e.app, ADMIN, &uri, same).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(natures(&v), expected);
+    // Another description is still the same line.
+    let renamed = json!({ "lines": [line(json!({})), line(json!({ "product_id": FRAME })),
+                                    line(json!({ "unit_price": "7", "description": "Desk" }))] });
+    let (s, v) = put(&e.app, ADMIN, &uri, renamed).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(natures(&v), expected);
+    let wrong = json!({ "lines": [line(json!({ "nature": "gift" }))] });
+    let (s, v) = put(&e.app, ADMIN, &uri, wrong).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
 }

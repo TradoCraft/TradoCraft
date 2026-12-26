@@ -57,6 +57,7 @@ Map<String, Object?> _line(int n, {String? poLine = 'pl1'}) => {
   'unit_price': '10.0000',
   'vat_rate': '21.00',
   'reverse_charge_rate': '0',
+  'nature': 'services',
   'line_net': '100.00',
   'line_vat': '21.00',
   'line_gross': '121.00',
@@ -1115,6 +1116,7 @@ void main() {
               ..._line(1),
               'vat_rate': '0',
               'reverse_charge_rate': '21.00',
+              'nature': 'goods',
               'line_vat': '0.00',
               'line_gross': '100.00',
             },
@@ -1135,6 +1137,27 @@ void main() {
       expect(line['vat_rate'], '21');
       expect(line['reverse_charge_rate'], isNull);
       expect(find.text('VAT you owe yourself'), findsNothing);
+    });
+
+    testWidgets('the kind of a purchase line is kept or changed', (
+      tester,
+    ) async {
+      final http = await open(
+        tester,
+        _write,
+        () => _detail(),
+        extra: {'PUT /api/v1/supplier-invoices/i1': (_) => _detail()},
+      );
+      expect(find.text('Services'), findsWidgets);
+      await _tapKey(tester, 'inv-edit');
+      await _tapKey(tester, 'inv-line-nature-0-services');
+      await tester.tap(find.text('Investment goods').last);
+      await tester.pumpAndSettle();
+      await _tapKey(tester, 'inv-edit-save');
+      final body = http.bodies['PUT /api/v1/supplier-invoices/i1']! as Map;
+      final natures = [for (final l in body['lines']! as List) l['nature']];
+      expect(natures.first, 'investment');
+      expect(natures.skip(1), everyElement('services'));
     });
 
     testWidgets('a draft is edited and deleted after confirmation', (

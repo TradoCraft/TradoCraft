@@ -14,6 +14,7 @@ class InvoiceLineInput {
     required this.unitPrice,
     this.analytics,
     this.description,
+    this.nature,
     this.productId,
     this.purchaseOrderLineId,
     this.reverseChargeRate,
@@ -30,6 +31,11 @@ class InvoiceLineInput {
   /// Description; required for a free-text line, defaults to the product name otherwise.
   @JsonKey(includeIfNull: false)
   final String? description;
+
+  /// goods (to sell or use in production) | other_goods | services | investment. Default: goods.
+  /// for a product that is no service, else services.
+  @JsonKey(includeIfNull: false)
+  final String? nature;
 
   /// Product for a free-text line; taken from the order line otherwise.
   @JsonKey(includeIfNull: false,name: 'product_id')

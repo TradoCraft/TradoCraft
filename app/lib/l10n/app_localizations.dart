@@ -29688,6 +29688,60 @@ abstract class AppLocalizations {
   /// **'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.'**
   String get accReportNoGrids;
 
+  /// No description provided for @accReportBelgianVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT return (Belgium)'**
+  String get accReportBelgianVat;
+
+  /// No description provided for @accReportBelgianVatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The amounts for the grids of the periodic return, from posted invoices and credit notes. Entries made by hand count when their lines have a grid. Choose one month or quarter. Select a grid for its entries.'**
+  String get accReportBelgianVatHint;
+
+  /// No description provided for @accReportBelgianVatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No amounts for these periods.'**
+  String get accReportBelgianVatEmpty;
+
+  /// No description provided for @finNature.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of purchase'**
+  String get finNature;
+
+  /// No description provided for @finNatureAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the product'**
+  String get finNatureAutomatic;
+
+  /// No description provided for @finNatureGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods to sell or use'**
+  String get finNatureGoods;
+
+  /// No description provided for @finNatureOtherGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other goods'**
+  String get finNatureOtherGoods;
+
+  /// No description provided for @finNatureServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get finNatureServices;
+
+  /// No description provided for @finNatureInvestment.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment goods'**
+  String get finNatureInvestment;
+
   /// No description provided for @accReportWithoutGrid.
   ///
   /// In en, this message translates to:

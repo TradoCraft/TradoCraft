@@ -135,7 +135,8 @@ pub(crate) async fn lock_settings(
     .execute(&mut *conn)
     .await?;
     Ok(sqlx::query_as(
-        "SELECT mode, lock_date, automatic_posting, automatic_depreciation FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
+        "SELECT mode, lock_date, automatic_posting, automatic_depreciation,
+                (SELECT c.country_code::text FROM core.companies c WHERE c.id = $1) AS country_code FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
     )
     .bind(company_id)
     .fetch_one(conn)
@@ -398,6 +399,8 @@ pub struct AccountingSettings {
     /// Whether the worker posts the depreciation of each month that has ended, in the name of
     /// who switched this on.
     pub automatic_depreciation: bool,
+    /// The company's country, which decides the statutory reports it has.
+    pub country_code: String,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -430,17 +433,27 @@ pub(crate) async fn get_settings(
 ) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingRead)?;
     let s: Option<AccountingSettings> = sqlx::query_as(
-        "SELECT mode, lock_date, automatic_posting, automatic_depreciation FROM accounting.settings WHERE company_id = $1",
+        "SELECT mode, lock_date, automatic_posting, automatic_depreciation,
+                (SELECT c.country_code::text FROM core.companies c WHERE c.id = $1) AS country_code FROM accounting.settings WHERE company_id = $1",
     )
     .bind(user.company_id)
     .fetch_optional(&state.db)
     .await?;
-    Ok(Json(s.unwrap_or(AccountingSettings {
+    if let Some(s) = s {
+        return Ok(Json(s));
+    }
+    let country_code: String =
+        sqlx::query_scalar("SELECT country_code::text FROM core.companies WHERE id = $1")
+            .bind(user.company_id)
+            .fetch_one(&state.db)
+            .await?;
+    Ok(Json(AccountingSettings {
         mode: "export".into(),
         lock_date: None,
         automatic_posting: false,
         automatic_depreciation: false,
-    })))
+        country_code,
+    }))
 }
 
 /// Changes the ledger mode, lock date or automatic posting (audited); what is left out is kept.
@@ -492,7 +505,8 @@ pub(crate) async fn put_settings(
                 depreciation_problem = CASE WHEN $5 THEN depreciation_problem ELSE '' END,
                 updated_at = now()
           WHERE company_id = $1
-      RETURNING mode, lock_date, automatic_posting, automatic_depreciation",
+      RETURNING mode, lock_date, automatic_posting, automatic_depreciation,
+                (SELECT c.country_code::text FROM core.companies c WHERE c.id = $1) AS country_code",
     )
     .bind(user.company_id)
     .bind(&mode)

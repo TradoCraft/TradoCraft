@@ -17142,6 +17142,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien n\'a été comptabilisé avec une grille. Complétez les grilles des correspondances de TVA dans les paramètres de comptabilisation ; elles valent pour les écritures suivantes.';
 
   @override
+  String get accReportBelgianVat => 'Déclaration TVA (Belgique)';
+
+  @override
+  String get accReportBelgianVatHint =>
+      'Les montants des grilles de la déclaration périodique, d’après les factures et notes de crédit comptabilisées. Les écritures manuelles comptent si leurs lignes ont une grille. Choisissez un mois ou un trimestre. Sélectionnez une grille pour voir ses écritures.';
+
+  @override
+  String get accReportBelgianVatEmpty => 'Aucun montant pour ces périodes.';
+
+  @override
+  String get finNature => 'Type d’achat';
+
+  @override
+  String get finNatureAutomatic => 'Selon le produit';
+
+  @override
+  String get finNatureGoods => 'Marchandises et matières';
+
+  @override
+  String get finNatureOtherGoods => 'Autres biens';
+
+  @override
+  String get finNatureServices => 'Services';
+
+  @override
+  String get finNatureInvestment => 'Biens d’investissement';
+
+  @override
   String get accReportWithoutGrid => 'Sur des comptes de TVA sans grille';
 
   @override

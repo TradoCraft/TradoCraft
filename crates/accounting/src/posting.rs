@@ -1180,6 +1180,7 @@ async fn reverse(
     )
     .await?;
     post_checked(&mut *conn, user, reversal, None, checks).await?;
+    crate::vat_details::take_vat_back(&mut *conn, user.company_id, reversal, id).await?;
     crate::reconcile::reconcile_reversal(&mut *conn, user, id, reversal).await?;
     audit::record(
         &mut *conn,
