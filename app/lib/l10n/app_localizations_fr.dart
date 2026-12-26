@@ -16005,6 +16005,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'supplier_invoice': 'Factures fournisseurs',
       'replaced_invoice_lines': 'Réévaluations de lignes de facture remplacées',
       'landed_cost': 'Frais accessoires d\'achat',
+      'deleted_landed_cost': 'Frais accessoires repris de factures supprimées',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16439,7 +16440,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get finLandedTakeBackConfirm =>
-      'Les frais quittent la valeur du stock et redeviennent une charge. Vous pouvez ensuite les répartir autrement.';
+      'La part des frais encore en stock quitte la valeur du stock, et le montant entier redevient une charge. Vous pouvez ensuite les répartir autrement.';
 
   @override
   String finLandedTakenBack(String date) {

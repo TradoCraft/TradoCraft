@@ -15984,6 +15984,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'replaced_invoice_lines':
           'Revalorizaciones de líneas de factura sustituidas',
       'landed_cost': 'Gastos accesorios de compra',
+      'deleted_landed_cost':
+          'Gastos accesorios deshechos de facturas eliminadas',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16418,7 +16420,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get finLandedTakeBackConfirm =>
-      'El gasto sale del valor del stock y vuelve a ser un gasto. Después puede repartirlo de otra forma.';
+      'La parte del coste que sigue en stock sale del valor del stock, y todo el importe vuelve a ser un gasto. Después puede repartirlo de otra forma.';
 
   @override
   String finLandedTakenBack(String date) {

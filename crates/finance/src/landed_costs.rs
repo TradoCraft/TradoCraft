@@ -33,7 +33,11 @@ use crate::ledger;
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// Source kind of the entries. Their source id is the invoice; the purpose names the landed cost.
-pub(crate) const SOURCE: &str = "landed_cost";
+const SOURCE: &str = "landed_cost";
+
+/// Source kind of the entry of a landed cost that was taken back and whose invoice was deleted
+/// since. Its source id is the landed cost, which has no screen.
+const ORPHAN_SOURCE: &str = "deleted_landed_cost";
 
 /// The label of the line that takes the cost off the expense account.
 const COST_LABEL: &str = "Landed cost";
@@ -382,15 +386,19 @@ async fn create(
             assets.join(", ")
         )));
     }
-    let rate = if accounting::posting_active(&mut *conn, company_id).await? {
-        // The expense is taken off the account the approval booked it on, at its rate.
+    let rate = if accounting::posting_active(&mut *conn, company_id).await?
+        || ledger::approval_is_posted(&mut *conn, company_id, &inv).await?
+    {
+        // The expense is taken off the account the approval booked it on, at its rate, also when
+        // automatic posting was switched off since: the backfill then posts this one.
         ledger::expense_of_line(&mut *conn, company_id, &inv, line)
             .await?
             .1
     } else {
         exchange_rates::rate_on(&mut *conn, company_id, &inv.currency, inv.invoice_date).await?
     };
-    let amount = money(net_of_credits(&mut *conn, company_id, line).await? * rate);
+    let net = net_of_credits(&mut *conn, company_id, line).await?;
+    let amount = money(net * rate);
     if amount <= Decimal::ZERO {
         return Err(AppError::Validation(
             "nothing is left of the line after its credit notes".into(),
@@ -415,8 +423,9 @@ async fn create(
     };
     sqlx::query(
         "INSERT INTO finance.landed_costs
-                (id, company_id, invoice_id, invoice_line_id, description, basis, amount, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                (id, company_id, invoice_id, invoice_line_id, description, basis, amount, net_amount,
+                 created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(id)
     .bind(company_id)
@@ -425,6 +434,7 @@ async fn create(
     .bind(&description)
     .bind(input.basis)
     .bind(amount)
+    .bind(net)
     .bind(user.user_id)
     .execute(&mut *conn)
     .await?;
@@ -457,7 +467,7 @@ async fn create(
         &inv,
         line,
         id,
-        amount,
+        net,
         &line_ids,
         before,
         today(),
@@ -520,7 +530,7 @@ async fn stock_parts(
 async fn post_entry(
     conn: &mut PgConnection,
     user: &CurrentUser,
-    invoice_id: Uuid,
+    source: (&str, Uuid),
     reference: String,
     memo: String,
     purpose: String,
@@ -572,8 +582,8 @@ async fn post_entry(
             reference,
             memo,
             source: Some(Source {
-                kind: SOURCE.into(),
-                id: invoice_id,
+                kind: source.0.into(),
+                id: source.1,
                 purpose,
             }),
             lines,
@@ -583,7 +593,9 @@ async fn post_entry(
     Ok(())
 }
 
-/// Posts a landed cost that was spread. Does nothing while automatic posting is off.
+/// Posts a landed cost that was spread. Does nothing while automatic posting is off. `net` leaves
+/// the expense account at the rate the approval was booked at, so nothing stays behind on it; when
+/// that is not the rate the stock was revalued at, the price difference account takes the rest.
 #[allow(clippy::too_many_arguments)]
 async fn post(
     conn: &mut PgConnection,
@@ -591,7 +603,7 @@ async fn post(
     inv: &InvoiceSummary,
     line: &InvoiceLine,
     id: Uuid,
-    amount: Decimal,
+    net: Decimal,
     line_ids: &[Uuid],
     before: i64,
     entry_date: NaiveDate,
@@ -600,18 +612,18 @@ async fn post(
     if !accounting::posting_active(&mut *conn, company_id).await? {
         return Ok(());
     }
-    let (expense, _) = ledger::expense_of_line(&mut *conn, company_id, inv, line).await?;
+    let (expense, rate) = ledger::expense_of_line(&mut *conn, company_id, inv, line).await?;
     let stock = stock_parts(&mut *conn, company_id, line_ids, before).await?;
     post_entry(
         conn,
         user,
-        inv.id,
+        (SOURCE, inv.id),
         inv.number.clone(),
         format!("{} {}", inv.supplier_name, inv.invoice_number),
         format!("spread {id}"),
         entry_date,
         stock,
-        Some((expense, -amount)),
+        Some((expense, -money(net * rate))),
         accounting::tags::tag_ids(&line.analytics),
     )
     .await
@@ -624,12 +636,13 @@ struct Stored {
     invoice_line_id: Option<Uuid>,
     description: String,
     amount: Decimal,
+    net_amount: Decimal,
     cancelled: bool,
 }
 
 async fn stored(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Stored> {
     sqlx::query_as(
-        "SELECT invoice_id, invoice_line_id, description, amount,
+        "SELECT invoice_id, invoice_line_id, description, amount, net_amount,
                 cancelled_at IS NOT NULL AS cancelled
            FROM finance.landed_costs WHERE company_id = $1 AND id = $2",
     )
@@ -703,7 +716,7 @@ async fn cancel(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppRes
         post_entry(
             &mut *conn,
             user,
-            invoice_id,
+            (SOURCE, invoice_id),
             entry.reference.clone(),
             entry.memo.clone(),
             format!("take back {id}"),
@@ -744,7 +757,7 @@ pub(crate) async fn unposted(
           WHERE c.company_id = $1
             AND NOT EXISTS (
                 SELECT 1 FROM accounting.journal_entries e
-                 WHERE e.company_id = c.company_id AND e.source_type = $2
+                 WHERE e.company_id = c.company_id AND e.source_type IN ($2, $4)
                    AND e.purpose = 'spread ' || c.id::text)
             AND (c.cancelled_at IS NULL OR EXISTS (
                 SELECT 1 FROM inventory.cost_adjustments a
@@ -758,19 +771,21 @@ pub(crate) async fn unposted(
     .bind(company_id)
     .bind(SOURCE)
     .bind(costing::LANDED_COST_LINE)
+    .bind(ORPHAN_SOURCE)
     .fetch_all(conn)
     .await?)
 }
 
 /// Posts a landed cost that was spread, and perhaps taken back, while automatic posting was off,
 /// after the approval of its invoice. One whose invoice has no outstanding approval in the ledger
-/// (an accountant reversed it) is left out: it is booked by hand.
+/// (an accountant reversed it) is left out: it is booked by hand. Returns the source kind it was
+/// posted with.
 pub(crate) async fn post_unposted(
     conn: &mut PgConnection,
     user: &CurrentUser,
     id: Uuid,
     day: NaiveDate,
-) -> AppResult<bool> {
+) -> AppResult<Option<&'static str>> {
     let company_id = user.company_id;
     let cost = stored(&mut *conn, company_id, id).await?;
     let line_ids: Vec<Uuid> = sqlx::query_scalar(
@@ -784,11 +799,15 @@ pub(crate) async fn post_unposted(
         (cost.invoice_id, cost.invoice_line_id, cost.cancelled)
     else {
         // The expense never left its account: only what stayed in the stock value moves.
+        let source = match cost.invoice_id {
+            Some(invoice) => (SOURCE, invoice),
+            None => (ORPHAN_SOURCE, id),
+        };
         let stock = stock_parts(&mut *conn, company_id, &line_ids, 0).await?;
         post_entry(
             conn,
             user,
-            cost.invoice_id.unwrap_or(id),
+            source,
             COST_LABEL.into(),
             cost.description,
             format!("spread {id}"),
@@ -798,21 +817,32 @@ pub(crate) async fn post_unposted(
             vec![],
         )
         .await?;
-        return Ok(true);
+        return Ok(Some(source.0));
     };
     let inv = invoices::lock(&mut *conn, company_id, invoice_id).await?;
     if stored(&mut *conn, company_id, id).await?.cancelled
         || !ledger::approval_is_posted(&mut *conn, company_id, &inv).await?
     {
-        return Ok(false);
+        return Ok(None);
     }
     let lines = invoices::load_lines(&mut *conn, invoice_id).await?;
     let line = lines
         .iter()
         .find(|l| l.id == line_id)
         .ok_or(AppError::NotFound("invoice line"))?;
-    post(conn, user, &inv, line, id, cost.amount, &line_ids, 0, day).await?;
-    Ok(true)
+    post(
+        conn,
+        user,
+        &inv,
+        line,
+        id,
+        cost.net_amount,
+        &line_ids,
+        0,
+        day,
+    )
+    .await?;
+    Ok(Some(SOURCE))
 }
 
 /// The landed costs of an invoice, newest first, or the one with `id`.

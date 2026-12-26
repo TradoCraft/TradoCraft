@@ -16011,6 +16011,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'supplier_invoice': 'Eingangsrechnungen',
       'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
       'landed_cost': 'Bezugsnebenkosten',
+      'deleted_landed_cost':
+          'Zurückgenommene Bezugsnebenkosten gelöschter Rechnungen',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16445,7 +16447,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get finLandedTakeBackConfirm =>
-      'Die Kosten verlassen den Bestandswert und sind wieder Aufwand. Danach können Sie sie anders verteilen.';
+      'Was von den Kosten noch im Bestand steckt, verlässt den Bestandswert, und der ganze Betrag ist wieder Aufwand. Danach können Sie ihn anders verteilen.';
 
   @override
   String finLandedTakenBack(String date) {

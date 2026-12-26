@@ -27831,7 +27831,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillKind.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} landed_cost{Landed costs} other{{kind}}}'**
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} landed_cost{Landed costs} deleted_landed_cost{Landed costs taken back, of deleted invoices} other{{kind}}}'**
   String accBackfillKind(String kind);
 
   /// No description provided for @accExports.
@@ -28539,7 +28539,7 @@ abstract class AppLocalizations {
   /// No description provided for @finLandedTakeBackConfirm.
   ///
   /// In en, this message translates to:
-  /// **'The cost leaves the value of the stock and is an expense again. You can then spread it differently.'**
+  /// **'What is still in stock of the cost leaves the stock value, and the whole amount is an expense again. You can then spread it differently.'**
   String get finLandedTakeBackConfirm;
 
   /// No description provided for @finLandedTakenBack.

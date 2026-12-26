@@ -15893,6 +15893,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'supplier_invoice': 'Supplier invoices',
       'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
       'landed_cost': 'Landed costs',
+      'deleted_landed_cost': 'Landed costs taken back, of deleted invoices',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16324,7 +16325,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get finLandedTakeBackConfirm =>
-      'The cost leaves the value of the stock and is an expense again. You can then spread it differently.';
+      'What is still in stock of the cost leaves the stock value, and the whole amount is an expense again. You can then spread it differently.';
 
   @override
   String finLandedTakenBack(String date) {

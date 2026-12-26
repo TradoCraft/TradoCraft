@@ -225,8 +225,12 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
       _error = null;
     });
     try {
-      await _api.cancelLandedCost(id: cost.id);
-      await _loadLanded();
+      final back = await _api.cancelLandedCost(id: cost.id);
+      if (mounted) {
+        setState(
+          () => _landed = [for (final c in _landed) c.id == back.id ? back : c],
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     } finally {

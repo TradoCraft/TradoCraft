@@ -15976,6 +15976,8 @@ class AppLocalizationsNl extends AppLocalizations {
       'supplier_invoice': 'Inkoopfacturen',
       'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
       'landed_cost': 'Bijkomende aankoopkosten',
+      'deleted_landed_cost':
+          'Teruggenomen bijkomende kosten van verwijderde facturen',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16410,7 +16412,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get finLandedTakeBackConfirm =>
-      'De kosten gaan uit de voorraadwaarde en zijn weer een uitgave. Daarna kunt u ze anders verdelen.';
+      'Wat er van de kosten nog in voorraad zit, gaat uit de voorraadwaarde, en het hele bedrag is weer een uitgave. Daarna kunt u ze anders verdelen.';
 
   @override
   String finLandedTakenBack(String date) {

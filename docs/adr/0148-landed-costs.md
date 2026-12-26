@@ -32,14 +32,17 @@ comes after the goods, covers several receipts, and has no purchase order of its
    credited, with the cost centre and project of the line, so the cost leaves them too. The tax tags of the invoice stay where they are.
    The entry comes from the invoice (source `landed_cost`).
 
-6. **A preview** does the same in a transaction that is rolled back, so what it shows is what will be booked.
+6. **A preview** does the same in a transaction that is rolled back, so it uses the same calculation. When goods leave the stock
+   between the preview and the booking, the booking measures again and the division between stock and price difference changes.
 
 7. **Taking it back** puts the amount on the expense account again and takes out of the stock what is still there of it, in an entry of its own.
    What was issued meanwhile was booked at the higher average, so its part stays between the cost of those issues and the price difference. An
    invoice with spread lines cannot be disputed, and a spread line cannot be credited, until that is done; then the rest can be spread again. What was
    taken back stays in the list of the invoice.
 
-8. **With automatic posting off** only the stock value changes, and the backfill posts it later, after the approvals. With it on, a line
+8. **With automatic posting off** only the stock value changes, and the backfill posts it later, after the approvals. The
+   expense then leaves its account at the rate the approval is booked at; if that rate was changed since the cost was spread, the
+   difference is a price difference. With it on, a line
    whose approval is not in the ledger is refused until the backfill has run, so that the stock account and the stock value stay equal.
 
 9. **No FIFO.** The plan has it only for when a user needs it, and nobody has asked. Average cost stays the only method.

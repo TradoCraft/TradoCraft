@@ -654,3 +654,80 @@ async fn the_cost_leaves_the_project_of_the_line(db: PgPool) {
     assert_eq!(on_project(EXPENSE).await, q("80"));
     assert_eq!(on_project(DIFFERENCE).await, Decimal::ZERO);
 }
+
+/// A rate changed afterwards leaves nothing behind on the expense account.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_changed_rate_leaves_nothing_on_the_expense_account(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    e.ok(
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": tradocraft_core::today(), "rate": "0.5" }),
+    )
+    .await;
+    let rate = |rate: &'static str| {
+        let db = e.db.clone();
+        async move {
+            sqlx::query("UPDATE core.exchange_rates SET rate = $1 WHERE currency = 'USD'")
+                .bind(q(rate))
+                .execute(&db)
+                .await
+                .unwrap();
+        }
+    };
+    let input = json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) });
+
+    // Approved in the ledger at 0.5, spread with posting off: the rate of the approval counts.
+    let booked = e.freight("BOOKED", "USD", &[("Freight", "100")]).await;
+    e.posting(false).await;
+    rate("0.6").await;
+    let made = e.ok(&spread_uri(&booked, 0), input.clone()).await;
+    assert_eq!(dec(&made["amount"]), q("50"));
+
+    // Approved and spread with posting off at 0.6; the backfill books the approval at 0.7.
+    let later = e.freight("LATER", "USD", &[("Freight", "100")]).await;
+    let made = e.ok(&spread_uri(&later, 0), input).await;
+    assert_eq!(dec(&made["amount"]), q("60"));
+    rate("0.7").await;
+    e.posting(true).await;
+    e.ok("/accounting/backfill", json!({})).await;
+    assert_eq!(e.balance(EXPENSE).await, Decimal::ZERO);
+    assert_eq!(e.balance(DIFFERENCE).await, q("10"));
+    e.check().await;
+
+    // Taken back, all of it is an expense again.
+    e.ok(&format!("/landed-costs/{}/cancel", id(&made)), json!({}))
+        .await;
+    assert_eq!(e.balance(EXPENSE).await, q("70"));
+    assert_eq!(e.balance(DIFFERENCE).await, Decimal::ZERO);
+    e.check().await;
+}
+
+/// What a deleted invoice left in the stock value is posted without pointing to the invoice.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_what_a_deleted_invoice_left(db: PgPool) {
+    let e = Env::new(db, false).await;
+    let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
+    let inv = e.freight("FREIGHT", "EUR", &[("Freight", "80")]).await;
+    let made = e
+        .ok(
+            &spread_uri(&inv, 0),
+            json!({ "basis": "value", "goods_receipt_line_ids": line_ids(&gr) }),
+        )
+        .await;
+    e.issue(FRAME, "5").await;
+    e.ok(&format!("/landed-costs/{}/cancel", id(&made)), json!({}))
+        .await;
+    let invoice = format!("/supplier-invoices/{}", id(&inv));
+    e.ok(&format!("{invoice}/dispute"), json!({ "reason": "wrong" }))
+        .await;
+    e.ok(&format!("{invoice}/reopen"), json!({})).await;
+    let (s, v) = e.req(ADMIN, Method::DELETE, &invoice, json!({})).await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    e.posting(true).await;
+    let report = e.ok("/accounting/backfill", json!({})).await.to_string();
+    assert!(report.contains("deleted_landed_cost"), "{report}");
+    e.check().await;
+    let again = e.ok("/accounting/backfill", json!({})).await;
+    assert_eq!(again["entries"], 0, "{again}");
+}

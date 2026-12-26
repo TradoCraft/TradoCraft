@@ -389,11 +389,11 @@ pub async fn run(
     }
 
     for (id, label, day) in crate::landed_costs::unposted(&mut *conn, company_id).await? {
-        if crate::landed_costs::post_unposted(&mut *conn, user, id, day)
+        if let Some(kind) = crate::landed_costs::post_unposted(&mut *conn, user, id, day)
             .await
             .map_err(|e| in_document(e, &format!("landed cost {label}")))?
         {
-            seen(crate::landed_costs::SOURCE);
+            seen(kind);
         }
     }
 

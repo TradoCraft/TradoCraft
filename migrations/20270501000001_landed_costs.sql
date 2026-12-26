@@ -11,6 +11,9 @@ CREATE TABLE finance.landed_costs (
     basis             text NOT NULL CHECK (basis IN ('value', 'quantity', 'weight')),
     -- In the company currency: the line less its approved credit notes, at the rate of the invoice.
     amount            numeric(28, 2) NOT NULL CHECK (amount > 0),
+    -- The same in the currency of the invoice. The backfill takes it off the expense account at the
+    -- rate it books the approval at, which can have changed since.
+    net_amount        numeric(28, 2) NOT NULL CHECK (net_amount > 0),
     created_by        uuid NOT NULL REFERENCES core.users(id),
     created_at        timestamptz NOT NULL DEFAULT now(),
     cancelled_by      uuid REFERENCES core.users(id),
