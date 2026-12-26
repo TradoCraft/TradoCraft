@@ -15,12 +15,15 @@ import '../models/finance_settings.dart';
 import '../models/invoice_detail.dart';
 import '../models/invoice_line_asset_input.dart';
 import '../models/invoice_page.dart';
+import '../models/landed_cost.dart';
+import '../models/landed_cost_input.dart';
 import '../models/new_credit_note_input.dart';
 import '../models/new_invoice_input.dart';
 import '../models/new_payment_run.dart';
 import '../models/payment_run.dart';
 import '../models/payment_run_created.dart';
 import '../models/payment_run_summary.dart';
+import '../models/receipt_line_option.dart';
 import '../models/run_bank_account.dart';
 import '../models/supplier_bank_account.dart';
 import '../models/supplier_bank_account_input.dart';
@@ -164,6 +167,25 @@ abstract class FinanceClient {
     @Body() required ConfirmBankAccountInput body,
   });
 
+  /// The goods receipt lines costs can be spread over, of the newest receipts first.
+  ///
+  /// [q] - Searches the numbers of the receipt and the order, the supplier and the product.
+  ///
+  /// [limit] - At most this many receipts, newest first (default 50, at most 200).
+  @GET('/api/v1/landed-costs/receipt-lines')
+  Future<List<ReceiptLineOption>> listLandedCostReceiptLines({
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+  });
+
+  /// Takes a landed cost back: the cost returns to the expense account (ADR 0148).
+  ///
+  /// [id] - Landed cost ID.
+  @POST('/api/v1/landed-costs/{id}/cancel')
+  Future<LandedCost> cancelLandedCost({
+    @Path('id') required String id,
+  });
+
   /// Lists supplier invoices with filters and paging.
   ///
   /// [status] - draft | matched | disputed | approved.
@@ -255,12 +277,37 @@ abstract class FinanceClient {
     @Body() required DisputeInvoiceInput body,
   });
 
+  /// The landed costs of a supplier invoice, newest first, with those taken back.
+  ///
+  /// [id] - Supplier invoice ID.
+  @GET('/api/v1/supplier-invoices/{id}/landed-costs')
+  Future<List<LandedCost>> listLandedCosts({
+    @Path('id') required String id,
+  });
+
   /// Makes a draft asset of a free line of an approved supplier invoice, or one per unit.
   @POST('/api/v1/supplier-invoices/{id}/lines/{line_id}/assets')
   Future<List<AssetDetail>> createInvoiceLineAssets({
     @Path('id') required String id,
     @Path('line_id') required String lineId,
     @Body() required InvoiceLineAssetInput body,
+  });
+
+  /// Spreads a free line of an approved supplier invoice over goods receipt lines (ADR 0148).
+  @POST('/api/v1/supplier-invoices/{id}/lines/{line_id}/landed-cost')
+  Future<LandedCost> createLandedCost({
+    @Path('id') required String id,
+    @Path('line_id') required String lineId,
+    @Body() required LandedCostInput body,
+  });
+
+  /// What spreading the line would do, without doing it: the share of each receipt line, and how.
+  /// much of it is for goods still in stock.
+  @POST('/api/v1/supplier-invoices/{id}/lines/{line_id}/landed-cost/preview')
+  Future<LandedCost> previewLandedCost({
+    @Path('id') required String id,
+    @Path('line_id') required String lineId,
+    @Body() required LandedCostInput body,
   });
 
   /// Takes a disputed or matched invoice back to draft.

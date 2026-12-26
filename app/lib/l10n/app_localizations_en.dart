@@ -15892,6 +15892,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'stock_move': 'Stock moves',
       'supplier_invoice': 'Supplier invoices',
       'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
+      'landed_cost': 'Landed costs',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16257,6 +16258,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get finCreditNote => 'Credit note';
+
+  @override
+  String get finLandedSpread => 'Spread over receipts';
+
+  @override
+  String get finLandedCosts => 'Landed costs';
+
+  @override
+  String get finLandedHelp =>
+      'The cost becomes part of the value of the goods you choose. For goods that have already left the stock, it is booked as a price difference.';
+
+  @override
+  String get finLandedBasis => 'Spread by';
+
+  @override
+  String get finLandedByValue => 'Value';
+
+  @override
+  String get finLandedByQuantity => 'Quantity';
+
+  @override
+  String get finLandedByWeight => 'Weight';
+
+  @override
+  String get finLandedSearch => 'Search a receipt, order, supplier or product';
+
+  @override
+  String get finLandedNone => 'No goods receipts found.';
+
+  @override
+  String get finLandedPreview => 'Show the shares';
+
+  @override
+  String finLandedChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines chosen',
+      one: '1 line chosen',
+      zero: 'Nothing chosen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get finLandedShare => 'Share';
+
+  @override
+  String get finLandedInStock => 'In stock value';
+
+  @override
+  String get finLandedIssued => 'Price difference';
+
+  @override
+  String finLandedEarlier(String amount) {
+    return 'already $amount of landed costs';
+  }
+
+  @override
+  String get finLandedNoWeight => 'no weight';
+
+  @override
+  String get finLandedTakeBack => 'Take back';
+
+  @override
+  String get finLandedTakeBackConfirm =>
+      'The cost leaves the value of the stock and is an expense again. You can then spread it differently.';
+
+  @override
+  String finLandedTakenBack(String date) {
+    return 'Taken back on $date';
+  }
 
   @override
   String get finCreateCreditNote => 'Create credit note';

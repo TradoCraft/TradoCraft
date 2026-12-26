@@ -20,7 +20,9 @@ import 'accounting_repository.dart';
 String? sourceLocation(String? type, String? id) {
   if (type == null || id == null) return null;
   return switch (type) {
-    'supplier_invoice' || 'supplier_credit_note' => '/supplier-invoices/$id',
+    'supplier_invoice' ||
+    'supplier_credit_note' ||
+    'landed_cost' => '/supplier-invoices/$id',
     'purchase_order' => '/purchase-orders/$id',
     'goods_receipt' => '/goods-receipts/$id',
     'delivery_note' => '/delivery/$id',

@@ -464,14 +464,18 @@ pub(crate) const REVALUATION_LABEL: &str = "Stock revaluation";
 
 const SUPPLIER_INVOICE_SOURCE: &str = "supplier_invoice";
 
+/// A product as the account mappings need it.
 #[derive(FromRow)]
-struct ProductRow {
+pub(crate) struct ProductRow {
     id: Uuid,
     code: String,
     family_id: Option<Uuid>,
 }
 
-async fn products(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<BTreeMap<Uuid, ProductRow>> {
+pub(crate) async fn products(
+    conn: &mut PgConnection,
+    ids: &[Uuid],
+) -> AppResult<BTreeMap<Uuid, ProductRow>> {
     let rows: Vec<ProductRow> =
         sqlx::query_as("SELECT id, code, family_id FROM products.products WHERE id = ANY($1)")
             .bind(ids)
@@ -480,7 +484,10 @@ async fn products(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<BTreeMap<U
     Ok(rows.into_iter().map(|p| (p.id, p)).collect())
 }
 
-fn product_ref(products: &BTreeMap<Uuid, ProductRow>, id: Option<Uuid>) -> Option<ProductRef<'_>> {
+pub(crate) fn product_ref(
+    products: &BTreeMap<Uuid, ProductRow>,
+    id: Option<Uuid>,
+) -> Option<ProductRef<'_>> {
     id.and_then(|id| products.get(&id)).map(|p| ProductRef {
         id: p.id,
         family_id: p.family_id,
@@ -559,16 +566,17 @@ pub(crate) fn value_of_first(
     (value, account)
 }
 
-/// The revaluation lines of an approval or withdrawal: what costing booked for the invoice's lines
-/// after `revalued_after`, per stock account.
+/// The revaluation lines of an approval or withdrawal: what costing booked for the lines of the
+/// reference type `kind` after `revalued_after`, per stock account.
 async fn revaluation_parts(
     conn: &mut PgConnection,
     company_id: Uuid,
+    kind: &str,
     line_ids: &[Uuid],
     revalued_after: i64,
 ) -> AppResult<Vec<Part>> {
     let revaluations =
-        costing::invoice_revaluations(&mut *conn, company_id, line_ids, revalued_after).await?;
+        costing::revaluations(&mut *conn, company_id, kind, line_ids, revalued_after).await?;
     let ids: Vec<Uuid> = revaluations.iter().map(|r| r.0).collect();
     let products = products(&mut *conn, &ids).await?;
     let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
@@ -661,7 +669,7 @@ async fn post_parts(
 /// Posts the approval of a supplier invoice in the purchase journal, dated on the invoice date.
 /// Does nothing while automatic posting is off. `revalued_after` is the last revaluation of the
 /// invoice's lines before the approval revalued the stock (see
-/// `costing::last_invoice_revaluation`).
+/// `costing::last_revaluation`).
 ///
 /// The payable is credited with the gross amount and VAT receivable debited per rate, at the rate
 /// of the invoice date. A line of an order clears goods received not invoiced for the units of
@@ -848,7 +856,16 @@ pub(crate) async fn post_supplier_invoice_approval(
         });
     }
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
+    parts.extend(
+        revaluation_parts(
+            &mut *conn,
+            company_id,
+            costing::INVOICE_LINE,
+            &line_ids,
+            revalued_after,
+        )
+        .await?,
+    );
     let payable = accounting::account_for(&mut *conn, company_id, "payable", None).await?;
     parts.push(Part {
         account_id: payable,
@@ -902,6 +919,17 @@ async fn outstanding_approval(
     .await?)
 }
 
+/// Whether the approval of an invoice has an entry that is neither withdrawn nor reversed.
+pub(crate) async fn approval_is_posted(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    inv: &crate::invoices::InvoiceSummary,
+) -> AppResult<bool> {
+    Ok(outstanding_approval(conn, company_id, &inv.kind, inv.id)
+        .await?
+        .is_some())
+}
+
 /// The account that the approval of an invoice booked a free line on, and the rate it used. A 409
 /// says so when the approval is not in the ledger, or was booked on another account than the
 /// purchases of the line have now.
@@ -915,7 +943,7 @@ pub(crate) async fn expense_of_line(
         outstanding_approval(&mut *conn, company_id, &inv.kind, inv.id).await?
     else {
         return Err(AppError::Conflict(format!(
-            "invoice {} is not in the ledger: add the asset by hand",
+            "invoice {} is not in the ledger: post the earlier documents first (Accounting, Posting), or book it by hand",
             inv.number
         )));
     };
@@ -935,7 +963,7 @@ pub(crate) async fn expense_of_line(
         .any(|l| l.account_id == account && l.debit > Decimal::ZERO)
     {
         return Err(AppError::Conflict(format!(
-            "invoice {} was booked before the account of its purchases changed: add the asset by hand",
+            "invoice {} was booked before the account of its purchases changed: book it by hand",
             inv.number
         )));
     }
@@ -992,7 +1020,16 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
         })
         .collect();
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
+    parts.extend(
+        revaluation_parts(
+            &mut *conn,
+            company_id,
+            costing::INVOICE_LINE,
+            &line_ids,
+            revalued_after,
+        )
+        .await?,
+    );
     let rate = approval.lines.iter().find_map(|l| l.rate);
     let purpose = purpose.replacen("approval", "withdrawal", 1);
     post_parts(

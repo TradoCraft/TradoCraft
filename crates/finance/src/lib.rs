@@ -26,6 +26,8 @@ mod rebate_routes;
 mod invoice_assets;
 /// Supplier invoices: registration, match, approval, dispute.
 pub mod invoices;
+/// Freight, duties and other costs spread over goods receipts.
+mod landed_costs;
 /// Posting documents to the general ledger.
 mod ledger;
 mod ledger_export;
@@ -64,4 +66,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(bank::router())
         .merge(supplier_bank_accounts::router())
         .merge(payment_runs::router())
+        .merge(landed_costs::router())
 }

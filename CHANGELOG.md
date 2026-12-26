@@ -17,6 +17,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Finance: **landed costs** (ADR 0148). **Spread over receipts** on a line of an approved supplier invoice, such as
+  freight or customs duties, makes it part of the value of the goods received, by value, quantity or weight. The average cost
+  rises for what is still in stock; the rest is a price difference. You see the shares first and can take it back.
 - Tutorial: three chapters that finish the story of the first order: **Delivering and invoicing**,
   **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
 - Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)

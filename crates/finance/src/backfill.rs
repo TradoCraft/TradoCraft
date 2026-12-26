@@ -17,7 +17,9 @@
 //! 4. approved supplier invoices without an outstanding approval entry, in the order they were
 //!    approved, after the receipts they clear;
 //! 5. the revaluations booked on supplier invoice lines that were replaced or deleted since and
-//!    that no invoice entry took, in one entry of the company.
+//!    that no invoice entry took, in one entry of the company;
+//! 6. costs of supplier invoices spread over goods receipts (ADR 0148), in the order they were
+//!    spread, dated on that day.
 //!
 //! A reversal of a goods receipt move whose accounts are not known (the receipt was posted to
 //! several stock accounts before each move kept its accounts) is left out: it is posted by hand.
@@ -384,6 +386,15 @@ pub async fn run(
         .map_err(|e| in_document(e, "revaluations of replaced invoice lines"))?
     {
         seen(crate::ledger::REPLACED_LINES_SOURCE);
+    }
+
+    for (id, label, day) in crate::landed_costs::unposted(&mut *conn, company_id).await? {
+        if crate::landed_costs::post_unposted(&mut *conn, user, id, day)
+            .await
+            .map_err(|e| in_document(e, &format!("landed cost {label}")))?
+        {
+            seen(crate::landed_costs::SOURCE);
+        }
     }
 
     // The entries this transaction wrote, per source.

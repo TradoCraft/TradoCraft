@@ -27831,7 +27831,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillKind.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} landed_cost{Landed costs} other{{kind}}}'**
   String accBackfillKind(String kind);
 
   /// No description provided for @accExports.
@@ -28433,6 +28433,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Credit note'**
   String get finCreditNote;
+
+  /// No description provided for @finLandedSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread over receipts'**
+  String get finLandedSpread;
+
+  /// No description provided for @finLandedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs'**
+  String get finLandedCosts;
+
+  /// No description provided for @finLandedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost becomes part of the value of the goods you choose. For goods that have already left the stock, it is booked as a price difference.'**
+  String get finLandedHelp;
+
+  /// No description provided for @finLandedBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread by'**
+  String get finLandedBasis;
+
+  /// No description provided for @finLandedByValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get finLandedByValue;
+
+  /// No description provided for @finLandedByQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get finLandedByQuantity;
+
+  /// No description provided for @finLandedByWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get finLandedByWeight;
+
+  /// No description provided for @finLandedSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a receipt, order, supplier or product'**
+  String get finLandedSearch;
+
+  /// No description provided for @finLandedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No goods receipts found.'**
+  String get finLandedNone;
+
+  /// No description provided for @finLandedPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the shares'**
+  String get finLandedPreview;
+
+  /// No description provided for @finLandedChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing chosen} =1{1 line chosen} other{{count} lines chosen}}'**
+  String finLandedChosen(int count);
+
+  /// No description provided for @finLandedShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get finLandedShare;
+
+  /// No description provided for @finLandedInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock value'**
+  String get finLandedInStock;
+
+  /// No description provided for @finLandedIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Price difference'**
+  String get finLandedIssued;
+
+  /// No description provided for @finLandedEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'already {amount} of landed costs'**
+  String finLandedEarlier(String amount);
+
+  /// No description provided for @finLandedNoWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'no weight'**
+  String get finLandedNoWeight;
+
+  /// No description provided for @finLandedTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get finLandedTakeBack;
+
+  /// No description provided for @finLandedTakeBackConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost leaves the value of the stock and is an expense again. You can then spread it differently.'**
+  String get finLandedTakeBackConfirm;
+
+  /// No description provided for @finLandedTakenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back on {date}'**
+  String finLandedTakenBack(String date);
 
   /// No description provided for @finCreateCreditNote.
   ///

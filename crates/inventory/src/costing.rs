@@ -301,7 +301,13 @@ pub(crate) struct StockChange {
     pub reversed_of: Option<Uuid>,
 }
 
-/// Revalues stock for a supplier invoice price (ADR 0123 decision 4). `difference` is what the
+/// Reference type of the revaluations of a supplier invoice line whose price differs from its order.
+pub const INVOICE_LINE: &str = "supplier_invoice_line";
+/// Reference type of the revaluations of a goods receipt line that landed costs were spread over.
+pub const LANDED_COST_LINE: &str = "landed_cost_line";
+
+/// Revalues stock for a supplier invoice price (ADR 0123 decision 4), or for landed costs (ADR
+/// 0148): `reason` is the one of the cost adjustment. `difference` is what the
 /// invoice line should now add in total, in the company currency, for the `invoiced` units of
 /// its order line: the price difference while the invoice is approved, zero once that is
 /// withdrawn. What earlier calls booked for this reference is subtracted, so the change is booked
@@ -327,6 +333,7 @@ pub async fn revalue_for_invoice(
     received: Decimal,
     invoiced: Decimal,
     difference: Decimal,
+    reason: &'static str,
     reference: (&str, Uuid),
 ) -> AppResult<()> {
     let state = lock_product_cost(&mut *conn, company_id, product_id).await?;
@@ -417,7 +424,7 @@ pub async fn revalue_for_invoice(
             move_id: None,
             amount: in_stock,
             price_difference: issued,
-            reason: "invoice_price",
+            reason,
             reference: Some(reference),
             user_id: Some(user_id),
         },
@@ -425,39 +432,41 @@ pub async fn revalue_for_invoice(
     .await
 }
 
-/// The highest `seq` of the revaluations booked for the supplier invoice lines `lines` (0 when
-/// there are none), to tell the revaluations a later call books apart.
-pub async fn last_invoice_revaluation(
+/// The highest `seq` of the revaluations booked for the lines `lines` of the reference type `kind`
+/// (0 when there are none), to tell the revaluations a later call books apart.
+pub async fn last_revaluation(
     conn: &mut PgConnection,
     company_id: Uuid,
+    kind: &str,
     lines: &[Uuid],
 ) -> AppResult<i64> {
     Ok(sqlx::query_scalar(
         "SELECT COALESCE(MAX(seq), 0) FROM inventory.cost_adjustments
-          WHERE company_id = $1 AND reference_type = 'supplier_invoice_line'
-            AND reference_id = ANY($2)",
+          WHERE company_id = $1 AND reference_type = $2 AND reference_id = ANY($3)",
     )
     .bind(company_id)
+    .bind(kind)
     .bind(lines)
     .fetch_one(conn)
     .await?)
 }
 
-/// The revaluations booked for the supplier invoice lines `lines` after `after` (a `seq`), per
-/// product: `(product, added to the stock value, price difference)`, in the company currency.
-pub async fn invoice_revaluations(
+/// The revaluations booked for the lines `lines` of the reference type `kind` after `after` (a
+/// `seq`), per product: `(product, added to the stock value, price difference)`, in the company currency.
+pub async fn revaluations(
     conn: &mut PgConnection,
     company_id: Uuid,
+    kind: &str,
     lines: &[Uuid],
     after: i64,
 ) -> AppResult<Vec<(Uuid, Decimal, Decimal)>> {
     Ok(sqlx::query_as(
         "SELECT product_id, SUM(amount), SUM(price_difference) FROM inventory.cost_adjustments
-          WHERE company_id = $1 AND reference_type = 'supplier_invoice_line'
-            AND reference_id = ANY($2) AND seq > $3
+          WHERE company_id = $1 AND reference_type = $2 AND reference_id = ANY($3) AND seq > $4
           GROUP BY product_id ORDER BY product_id",
     )
     .bind(company_id)
+    .bind(kind)
     .bind(lines)
     .bind(after)
     .fetch_all(conn)

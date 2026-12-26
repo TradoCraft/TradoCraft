@@ -1595,7 +1595,8 @@ async fn revalue_stock(
             pl.quantity_received,
             received,
             difference,
-            ("supplier_invoice_line", l.id),
+            "invoice_price",
+            (costing::INVOICE_LINE, l.id),
         )
         .await?;
     }
@@ -1711,8 +1712,13 @@ pub async fn approve(
     .execute(&mut *conn)
     .await?;
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    let revalued_after =
-        costing::last_invoice_revaluation(&mut *conn, user.company_id, &line_ids).await?;
+    let revalued_after = costing::last_revaluation(
+        &mut *conn,
+        user.company_id,
+        costing::INVOICE_LINE,
+        &line_ids,
+    )
+    .await?;
     revalue_stock(conn, user, &inv, &lines, true).await?;
     // Post the approval to the ledger (ADR 0129), in this transaction.
     crate::ledger::post_supplier_invoice_approval(conn, user, &inv, &lines, revalued_after).await?;
@@ -1752,6 +1758,15 @@ async fn approve_credit_note(
             invoice.number, invoice.status
         )));
     }
+    let credited: Vec<Uuid> = lines.iter().filter_map(|l| l.credited_line_id).collect();
+    crate::landed_costs::refuse_if_spread(
+        &mut *conn,
+        user.company_id,
+        &invoice,
+        Some(&credited),
+        "credited",
+    )
+    .await?;
     // A run pays the invoice in full: crediting it meanwhile would pay too much. Its payable lines
     // are locked as a run being prepared locks them, so neither slips past the other.
     sqlx::query(
@@ -1843,6 +1858,8 @@ pub async fn dispute(
             assets.join(", ")
         )));
     }
+    crate::landed_costs::refuse_if_spread(&mut *conn, user.company_id, &inv, None, "disputed")
+        .await?;
     sqlx::query(
         "UPDATE finance.supplier_invoices
          SET status = 'disputed', dispute_reason = $2, override_reason = '',
@@ -1858,8 +1875,13 @@ pub async fn dispute(
     } else if inv.status == "approved" {
         let lines = load_lines(conn, id).await?;
         let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-        let revalued_after =
-            costing::last_invoice_revaluation(&mut *conn, user.company_id, &line_ids).await?;
+        let revalued_after = costing::last_revaluation(
+            &mut *conn,
+            user.company_id,
+            costing::INVOICE_LINE,
+            &line_ids,
+        )
+        .await?;
         revalue_stock(conn, user, &inv, &lines, false).await?;
         // Withdraw the approval from the ledger (ADR 0129), in this transaction.
         crate::ledger::post_supplier_invoice_withdrawal(conn, user, &inv, &lines, revalued_after)

@@ -16004,6 +16004,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'stock_move': 'Mouvements de stock',
       'supplier_invoice': 'Factures fournisseurs',
       'replaced_invoice_lines': 'Réévaluations de lignes de facture remplacées',
+      'landed_cost': 'Frais accessoires d\'achat',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16371,6 +16372,79 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get finCreditNote => 'Avoir';
+
+  @override
+  String get finLandedSpread => 'Répartir sur les réceptions';
+
+  @override
+  String get finLandedCosts => 'Frais accessoires d\'achat';
+
+  @override
+  String get finLandedHelp =>
+      'Les frais entrent dans la valeur des marchandises choisies. Pour les marchandises déjà sorties du stock, ils sont comptabilisés en écart de prix.';
+
+  @override
+  String get finLandedBasis => 'Répartir selon';
+
+  @override
+  String get finLandedByValue => 'Valeur';
+
+  @override
+  String get finLandedByQuantity => 'Quantité';
+
+  @override
+  String get finLandedByWeight => 'Poids';
+
+  @override
+  String get finLandedSearch =>
+      'Chercher une réception, une commande, un fournisseur ou un produit';
+
+  @override
+  String get finLandedNone => 'Aucune réception trouvée.';
+
+  @override
+  String get finLandedPreview => 'Afficher la répartition';
+
+  @override
+  String finLandedChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes choisies',
+      one: '1 ligne choisie',
+      zero: 'Rien de choisi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get finLandedShare => 'Part';
+
+  @override
+  String get finLandedInStock => 'Dans la valeur du stock';
+
+  @override
+  String get finLandedIssued => 'Écart de prix';
+
+  @override
+  String finLandedEarlier(String amount) {
+    return 'déjà $amount de frais accessoires';
+  }
+
+  @override
+  String get finLandedNoWeight => 'sans poids';
+
+  @override
+  String get finLandedTakeBack => 'Reprendre';
+
+  @override
+  String get finLandedTakeBackConfirm =>
+      'Les frais quittent la valeur du stock et redeviennent une charge. Vous pouvez ensuite les répartir autrement.';
+
+  @override
+  String finLandedTakenBack(String date) {
+    return 'Repris le $date';
+  }
 
   @override
   String get finCreateCreditNote => 'Saisir un avoir';

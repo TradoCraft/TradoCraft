@@ -15983,6 +15983,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'supplier_invoice': 'Facturas de proveedor',
       'replaced_invoice_lines':
           'Revalorizaciones de líneas de factura sustituidas',
+      'landed_cost': 'Gastos accesorios de compra',
       'other': '$kind',
     });
     return '$_temp0';
@@ -16350,6 +16351,79 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get finCreditNote => 'Nota de crédito';
+
+  @override
+  String get finLandedSpread => 'Repartir entre recepciones';
+
+  @override
+  String get finLandedCosts => 'Gastos accesorios de compra';
+
+  @override
+  String get finLandedHelp =>
+      'El gasto pasa a formar parte del valor de las mercancías elegidas. Para las que ya salieron del stock, se contabiliza como diferencia de precio.';
+
+  @override
+  String get finLandedBasis => 'Repartir según';
+
+  @override
+  String get finLandedByValue => 'Valor';
+
+  @override
+  String get finLandedByQuantity => 'Cantidad';
+
+  @override
+  String get finLandedByWeight => 'Peso';
+
+  @override
+  String get finLandedSearch =>
+      'Buscar una recepción, un pedido, un proveedor o un producto';
+
+  @override
+  String get finLandedNone => 'No se encontraron recepciones.';
+
+  @override
+  String get finLandedPreview => 'Mostrar el reparto';
+
+  @override
+  String finLandedChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count líneas elegidas',
+      one: '1 línea elegida',
+      zero: 'Nada elegido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get finLandedShare => 'Parte';
+
+  @override
+  String get finLandedInStock => 'En el valor del stock';
+
+  @override
+  String get finLandedIssued => 'Diferencia de precio';
+
+  @override
+  String finLandedEarlier(String amount) {
+    return 'ya $amount de gastos accesorios';
+  }
+
+  @override
+  String get finLandedNoWeight => 'sin peso';
+
+  @override
+  String get finLandedTakeBack => 'Deshacer';
+
+  @override
+  String get finLandedTakeBackConfirm =>
+      'El gasto sale del valor del stock y vuelve a ser un gasto. Después puede repartirlo de otra forma.';
+
+  @override
+  String finLandedTakenBack(String date) {
+    return 'Deshecho el $date';
+  }
 
   @override
   String get finCreateCreditNote => 'Registrar nota de crédito';

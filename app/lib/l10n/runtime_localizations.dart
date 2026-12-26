@@ -14748,6 +14748,66 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finCreditNote => _m('finCreditNote', const {}) ?? this.base.finCreditNote;
 
   @override
+  String get finLandedSpread => _m('finLandedSpread', const {}) ?? this.base.finLandedSpread;
+
+  @override
+  String get finLandedCosts => _m('finLandedCosts', const {}) ?? this.base.finLandedCosts;
+
+  @override
+  String get finLandedHelp => _m('finLandedHelp', const {}) ?? this.base.finLandedHelp;
+
+  @override
+  String get finLandedBasis => _m('finLandedBasis', const {}) ?? this.base.finLandedBasis;
+
+  @override
+  String get finLandedByValue => _m('finLandedByValue', const {}) ?? this.base.finLandedByValue;
+
+  @override
+  String get finLandedByQuantity => _m('finLandedByQuantity', const {}) ?? this.base.finLandedByQuantity;
+
+  @override
+  String get finLandedByWeight => _m('finLandedByWeight', const {}) ?? this.base.finLandedByWeight;
+
+  @override
+  String get finLandedSearch => _m('finLandedSearch', const {}) ?? this.base.finLandedSearch;
+
+  @override
+  String get finLandedNone => _m('finLandedNone', const {}) ?? this.base.finLandedNone;
+
+  @override
+  String get finLandedPreview => _m('finLandedPreview', const {}) ?? this.base.finLandedPreview;
+
+  @override
+  String finLandedChosen(int count) =>
+      _m('finLandedChosen', {'count': count}) ?? this.base.finLandedChosen(count);
+
+  @override
+  String get finLandedShare => _m('finLandedShare', const {}) ?? this.base.finLandedShare;
+
+  @override
+  String get finLandedInStock => _m('finLandedInStock', const {}) ?? this.base.finLandedInStock;
+
+  @override
+  String get finLandedIssued => _m('finLandedIssued', const {}) ?? this.base.finLandedIssued;
+
+  @override
+  String finLandedEarlier(String amount) =>
+      _m('finLandedEarlier', {'amount': amount}) ?? this.base.finLandedEarlier(amount);
+
+  @override
+  String get finLandedNoWeight => _m('finLandedNoWeight', const {}) ?? this.base.finLandedNoWeight;
+
+  @override
+  String get finLandedTakeBack => _m('finLandedTakeBack', const {}) ?? this.base.finLandedTakeBack;
+
+  @override
+  String get finLandedTakeBackConfirm => _m('finLandedTakeBackConfirm', const {}) ?? this.base.finLandedTakeBackConfirm;
+
+  @override
+  String finLandedTakenBack(String date) =>
+      _m('finLandedTakenBack', {'date': date}) ?? this.base.finLandedTakenBack(date);
+
+  @override
   String get finCreateCreditNote => _m('finCreateCreditNote', const {}) ?? this.base.finCreateCreditNote;
 
   @override
@@ -20564,6 +20624,25 @@ const runtimeMessageKeys = <String>[
   'signInMemoryOnly',
   'finMatchOverCredited',
   'finCreditNote',
+  'finLandedSpread',
+  'finLandedCosts',
+  'finLandedHelp',
+  'finLandedBasis',
+  'finLandedByValue',
+  'finLandedByQuantity',
+  'finLandedByWeight',
+  'finLandedSearch',
+  'finLandedNone',
+  'finLandedPreview',
+  'finLandedChosen',
+  'finLandedShare',
+  'finLandedInStock',
+  'finLandedIssued',
+  'finLandedEarlier',
+  'finLandedNoWeight',
+  'finLandedTakeBack',
+  'finLandedTakeBackConfirm',
+  'finLandedTakenBack',
   'finCreateCreditNote',
   'finCreditsInvoice',
   'finCreditNoteHelp',
