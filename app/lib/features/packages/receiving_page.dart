@@ -8,6 +8,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../../shared/photos.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 
 const _carriers = ['PostNL', 'bpost', 'DHL', 'UPS', 'FedEx', 'GLS', 'DPD'];
 const packageConditions = ['intact', 'damaged', 'opened', 'wet'];
@@ -324,10 +325,13 @@ class _ReceivingPageState extends ConsumerState<ReceivingPage> {
             gap,
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                onPressed: _busy ? null : _save,
-                icon: const Icon(AppIcons.moveToInbox),
-                label: Text(l.registerParcel),
+              child: TutorialTarget(
+                id: 'parcel-register',
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : _save,
+                  icon: const Icon(AppIcons.moveToInbox),
+                  label: Text(l.registerParcel),
+                ),
               ),
             ),
           ],

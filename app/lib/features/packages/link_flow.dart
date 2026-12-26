@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/photos.dart' show newClientId;
+import '../tutorial/targets.dart';
 
 /// The explicit confirm step of matching a parcel with an announced repair. Nothing is linked until
 /// the person presses "Confirm and link"; when the customers differ they must also say that is
@@ -140,9 +141,14 @@ class _ConfirmLinkDialogState extends State<_ConfirmLinkDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: ok ? () => Navigator.pop(context, widget.mismatch) : null,
-          child: Text(l.confirmLink),
+        TutorialTarget(
+          id: 'parcel-link-confirm',
+          child: FilledButton(
+            onPressed: ok
+                ? () => Navigator.pop(context, widget.mismatch)
+                : null,
+            child: Text(l.confirmLink),
+          ),
         ),
       ],
     );

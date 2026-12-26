@@ -11,6 +11,7 @@ import '../../shared/photos.dart';
 import 'repairs_page.dart' show departmentsProvider;
 import '../../shared/app_icons.dart';
 import '../packages/repair_packages_section.dart';
+import '../tutorial/targets.dart';
 import 'repair_findings_section.dart';
 import 'repair_warranty_section.dart';
 
@@ -153,13 +154,17 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
       IconData icon,
       VoidCallback action, {
       bool primary = false,
+      String? target,
     }) {
       final f = primary ? FilledButton.icon : OutlinedButton.icon;
-      return f(
+      final button = f(
         onPressed: _busy ? null : action,
         icon: Icon(icon, size: 18),
         label: Text(label),
       );
+      return target == null
+          ? button
+          : TutorialTarget(id: target, child: button);
     }
 
     final actions = <Widget>[
@@ -177,6 +182,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
             AppIcons.playArrow,
             () => _status('in_progress'),
             primary: true,
+            target: 'repair-start',
           ),
         if (r.status == 'in_progress') ...[
           btn(
@@ -184,6 +190,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
             AppIcons.checkCircle,
             () => _status('completed', askNote: true),
             primary: true,
+            target: 'repair-complete',
           ),
           btn(
             l.markWaitingParts,
@@ -206,6 +213,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
             AppIcons.localShipping,
             () => _status('shipped'),
             primary: true,
+            target: 'repair-ship',
           ),
         if (r.status == 'routed')
           btn(
@@ -238,6 +246,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
           AppIcons.accountTree,
           _route,
           primary: r.status == 'received',
+          target: 'repair-route',
         ),
     ];
 
@@ -508,18 +517,21 @@ class _RouteDialogState extends ConsumerState<RouteDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: _department == null
-              ? null
-              : () => Navigator.pop(
-                  context,
-                  RouteInput(
-                    departmentId: _department!,
-                    assignedUserId: _assignee,
-                    note: _note.text.trim(),
+        TutorialTarget(
+          id: 'repair-route-save',
+          child: FilledButton(
+            onPressed: _department == null
+                ? null
+                : () => Navigator.pop(
+                    context,
+                    RouteInput(
+                      departmentId: _department!,
+                      assignedUserId: _assignee,
+                      note: _note.text.trim(),
+                    ),
                   ),
-                ),
-          child: Text(l.routeRepair),
+            child: Text(l.routeRepair),
+          ),
         ),
       ],
     );

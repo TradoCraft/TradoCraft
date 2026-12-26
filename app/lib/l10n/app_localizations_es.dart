@@ -13440,11 +13440,123 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Queda alguna línea? Entonces todavía falta algo. Cree el pedido, o deje la línea a un lado con la cruz.';
 
   @override
-  String get tutPlanningDoneTitle => 'El final de la historia';
+  String get tutPlanningDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutPlanningDoneBody =>
-      'TradoCraft calcula y usted decide. Ejecute la planificación cada día o cada semana y nunca descubrirá demasiado tarde que falta una pieza. Desde el primer correo de Maya hasta un segundo almacén lleno de cintas transportadoras: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'TradoCraft calcula y usted decide. Ejecute la planificación cada día o cada semana y nunca descubrirá demasiado tarde que falta una pieza. A continuación: una cinta vuelve.';
+
+  @override
+  String get tutRepairsTitle => 'Una cinta vuelve';
+
+  @override
+  String get tutRepairsSummary =>
+      'Sombrero: reparaciones. Una cinta transportadora ya no funciona. Reciba el paquete, envíelo al taller y devuélvalo reparado.';
+
+  @override
+  String get tutRepairsAnnounceTitle => 'Llama Maya';
+
+  @override
+  String get tutRepairsAnnounceBody =>
+      'Una cinta transportadora de Brightwheel se para después de diez minutos. Maya se la devuelve. El botón de abajo anuncia la reparación en TradoCraft.';
+
+  @override
+  String get tutRepairsAnnounceHint =>
+      'Una reparación anunciada espera su producto. La ve en Reparaciones, en la aplicación Servicio.';
+
+  @override
+  String get tutRepairsAnnounceAction => 'Anunciar la reparación';
+
+  @override
+  String get tutRepairsRegisterTitle => 'Llega el paquete';
+
+  @override
+  String get tutRepairsRegisterBody =>
+      'Unos días después, el paquete está en la puerta. Cambie a Servicio y abra Recepción de mercancías. Elija Brightwheel como cliente, elija un transportista y pulse Registrar paquete.';
+
+  @override
+  String get tutRepairsRegisterHint =>
+      'En la puerta solo anota lo que ve en la caja. Con un lector, escanea el número de seguimiento. ¿La caja está dañada? Dígalo aquí, con una foto.';
+
+  @override
+  String get tutRepairsOpenTitle => '¿Qué hay en la caja?';
+
+  @override
+  String get tutRepairsOpenBody =>
+      'Ahora usted recibe las reparaciones. Abra Recepción de reparaciones y pulse Abrir paquete. Es una reparación, así que pulse otra vez Abrir paquete.';
+
+  @override
+  String get tutRepairsOpenHint =>
+      '¿Es otra cosa? Entonces elíjalo y escriba una nota, y el paquete queda terminado enseguida.';
+
+  @override
+  String get tutRepairsMatchTitle => 'Buscar la reparación';
+
+  @override
+  String get tutRepairsMatchBody =>
+      'Elija la pestaña Por procesar y pulse Asociar a una reparación. TradoCraft propone la reparación que anunció Maya. Pulse allí Asociar a una reparación y, después, Confirmar y asociar.';
+
+  @override
+  String get tutRepairsMatchHint =>
+      'La puntuación dice si encaja bien: el cliente, el número de serie, el producto. ¿No hay nada anunciado? Entonces cree una reparación nueva a partir del paquete.';
+
+  @override
+  String get tutRepairsRouteTitle => 'A las personas adecuadas';
+
+  @override
+  String get tutRepairsRouteBody =>
+      'Elija la pestaña Por derivar y pulse Enviar a departamento. Elija Mechanical workshop y pulse otra vez Enviar a departamento.';
+
+  @override
+  String get tutRepairsRouteHint =>
+      'También puede elegir a un compañero y escribir una nota. Solo las personas de un departamento pueden trabajar en sus reparaciones. Un administrador crea los departamentos.';
+
+  @override
+  String get tutRepairsStartTitle => 'A trabajar';
+
+  @override
+  String get tutRepairsStartBody =>
+      'Ahora está usted en el taller. Abra la reparación y pulse Empezar el trabajo.';
+
+  @override
+  String get tutRepairsStartHint =>
+      'También la encuentra en Reparaciones. El historial de abajo dice quién hizo qué, y cuándo.';
+
+  @override
+  String get tutRepairsFindingsTitle => '¿Qué fallaba?';
+
+  @override
+  String get tutRepairsFindingsBody =>
+      'En Hallazgos, escriba lo que ha encontrado, por ejemplo: la cinta está gastada. En Diagnóstico, escriba lo que ha hecho. Después, pulse Guardar hallazgos.';
+
+  @override
+  String get tutRepairsFindingsHint =>
+      'Si esta cinta vuelve otro día, todos pueden leer lo que pasó.';
+
+  @override
+  String get tutRepairsReadyTitle => 'Funciona de nuevo';
+
+  @override
+  String get tutRepairsReadyBody =>
+      'Pulse Marcar como completada. Puede escribir una nota. Después, pulse OK.';
+
+  @override
+  String get tutRepairsReadyHint =>
+      '¿Necesita una pieza o una respuesta del cliente? Entonces deje la reparación en espera y siga más tarde.';
+
+  @override
+  String get tutRepairsShipTitle => 'De vuelta a Brightwheel';
+
+  @override
+  String get tutRepairsShipBody =>
+      'Ponga la cinta en una caja y pulse Marcar como enviada.';
+
+  @override
+  String get tutRepairsDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutRepairsDoneBody =>
+      'Cada reparación tiene un solo lugar, desde la primera llamada hasta el camino de vuelta. En Garantía ve si el cliente tiene que pagar, cuando el producto tiene número de serie. Desde el primer correo de Maya hasta una cinta que funciona de nuevo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

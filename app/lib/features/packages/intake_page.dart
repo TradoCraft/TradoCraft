@@ -8,6 +8,7 @@ import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../repairs/repair_screen.dart' show RouteDialog;
 import '../repairs/repairs_page.dart' show departmentsProvider;
+import '../tutorial/targets.dart';
 import 'link_dialogs.dart';
 import 'receiving_page.dart' show PackageTile;
 
@@ -205,8 +206,18 @@ class _IntakePageState extends ConsumerState<IntakePage> {
           bottom: TabBar(
             tabs: [
               Tab(text: l.toOpen),
-              Tab(text: l.toProcess),
-              Tab(text: l.toRoute),
+              Tab(
+                child: TutorialTarget(
+                  id: 'intake-process',
+                  child: Text(l.toProcess),
+                ),
+              ),
+              Tab(
+                child: TutorialTarget(
+                  id: 'intake-route',
+                  child: Text(l.toRoute),
+                ),
+              ),
             ],
           ),
         ),
@@ -218,10 +229,13 @@ class _IntakePageState extends ConsumerState<IntakePage> {
               (o) => _openOffset = o,
               (p) => [
                 if (canOpen)
-                  FilledButton.icon(
-                    icon: const Icon(AppIcons.moveToInbox),
-                    label: Text(l.openParcel),
-                    onPressed: () => _open(p),
+                  TutorialTarget(
+                    id: 'parcel-open',
+                    child: FilledButton.icon(
+                      icon: const Icon(AppIcons.moveToInbox),
+                      label: Text(l.openParcel),
+                      onPressed: () => _open(p),
+                    ),
                   ),
                 if (canClose)
                   OutlinedButton(
@@ -236,10 +250,13 @@ class _IntakePageState extends ConsumerState<IntakePage> {
               (o) => _processOffset = o,
               (p) => [
                 if (canIntake && p.kind == 'repair')
-                  FilledButton.icon(
-                    icon: const Icon(AppIcons.link),
-                    label: Text(l.linkToRepair),
-                    onPressed: () => _link(p),
+                  TutorialTarget(
+                    id: 'parcel-link',
+                    child: FilledButton.icon(
+                      icon: const Icon(AppIcons.link),
+                      label: Text(l.linkToRepair),
+                      onPressed: () => _link(p),
+                    ),
                   ),
                 if (canClose && canOpen)
                   OutlinedButton(
@@ -285,10 +302,13 @@ class _IntakePageState extends ConsumerState<IntakePage> {
                         ),
                         onTap: () => context.push('/repairs/${r.id}'),
                         trailing: canRoute
-                            ? FilledButton.icon(
-                                icon: const Icon(AppIcons.accountTree),
-                                label: Text(l.routeRepair),
-                                onPressed: () => _route(r),
+                            ? TutorialTarget(
+                                id: 'repair-route',
+                                child: FilledButton.icon(
+                                  icon: const Icon(AppIcons.accountTree),
+                                  label: Text(l.routeRepair),
+                                  onPressed: () => _route(r),
+                                ),
                               )
                             : null,
                       ),
@@ -369,14 +389,17 @@ class _OpenDialogState extends State<_OpenDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: ok
-              ? () => Navigator.pop(
-                  context,
-                  PackageOpenInput(kind: _kind, note: _note.text.trim()),
-                )
-              : null,
-          child: Text(l.openParcel),
+        TutorialTarget(
+          id: 'parcel-open-save',
+          child: FilledButton(
+            onPressed: ok
+                ? () => Navigator.pop(
+                    context,
+                    PackageOpenInput(kind: _kind, note: _note.text.trim()),
+                  )
+                : null,
+            child: Text(l.openParcel),
+          ),
         ),
       ],
     );

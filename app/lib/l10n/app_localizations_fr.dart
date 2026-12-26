@@ -13465,11 +13465,123 @@ class AppLocalizationsFr extends AppLocalizations {
       'Il reste une ligne ? Alors il manque encore quelque chose. Créez la commande, ou mettez la ligne de côté avec la croix.';
 
   @override
-  String get tutPlanningDoneTitle => 'La fin de l\'histoire';
+  String get tutPlanningDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutPlanningDoneBody =>
-      'TradoCraft compte, et vous décidez. Lancez la planification chaque jour ou chaque semaine, et vous ne découvrirez jamais trop tard qu\'il manque une pièce. Du premier e-mail de Maya à un deuxième entrepôt plein de convoyeurs : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'TradoCraft compte, et vous décidez. Lancez la planification chaque jour ou chaque semaine, et vous ne découvrirez jamais trop tard qu\'il manque une pièce. Ensuite : un convoyeur revient.';
+
+  @override
+  String get tutRepairsTitle => 'Un convoyeur revient';
+
+  @override
+  String get tutRepairsSummary =>
+      'Casquette : réparations. Un convoyeur ne marche plus. Recevez le colis, envoyez-le à l\'atelier et renvoyez-le réparé.';
+
+  @override
+  String get tutRepairsAnnounceTitle => 'Maya appelle';
+
+  @override
+  String get tutRepairsAnnounceBody =>
+      'Un convoyeur de Brightwheel s\'arrête après dix minutes. Maya vous le renvoie. Le bouton ci-dessous annonce la réparation dans TradoCraft.';
+
+  @override
+  String get tutRepairsAnnounceHint =>
+      'Une réparation annoncée attend son produit. Vous la voyez dans Réparations, dans l\'application Service.';
+
+  @override
+  String get tutRepairsAnnounceAction => 'Annoncer la réparation';
+
+  @override
+  String get tutRepairsRegisterTitle => 'Le colis arrive';
+
+  @override
+  String get tutRepairsRegisterBody =>
+      'Quelques jours plus tard, le colis est à la porte. Passez à Service et ouvrez Réception des marchandises. Choisissez Brightwheel comme client, choisissez un transporteur et appuyez sur Enregistrer le colis.';
+
+  @override
+  String get tutRepairsRegisterHint =>
+      'À la porte, vous notez seulement ce que vous voyez sur la boîte. Avec un lecteur, vous scannez le numéro de suivi. La boîte est abîmée ? Dites-le ici, avec une photo.';
+
+  @override
+  String get tutRepairsOpenTitle => 'Qu\'y a-t-il dans la boîte ?';
+
+  @override
+  String get tutRepairsOpenBody =>
+      'Maintenant, vous êtes à l\'accueil des réparations. Ouvrez Réception réparations et appuyez sur Ouvrir le colis. C\'est une réparation, alors appuyez encore sur Ouvrir le colis.';
+
+  @override
+  String get tutRepairsOpenHint =>
+      'C\'est autre chose ? Choisissez-le et écrivez une remarque : le colis est alors terminé tout de suite.';
+
+  @override
+  String get tutRepairsMatchTitle => 'Trouver la réparation';
+
+  @override
+  String get tutRepairsMatchBody =>
+      'Choisissez l\'onglet À traiter et appuyez sur Associer à une réparation. TradoCraft propose la réparation annoncée par Maya. Appuyez là sur Associer à une réparation, puis sur Confirmer et associer.';
+
+  @override
+  String get tutRepairsMatchHint =>
+      'Le score dit si cela correspond bien : le client, le numéro de série, le produit. Rien n\'est annoncé ? Créez alors une nouvelle réparation à partir du colis.';
+
+  @override
+  String get tutRepairsRouteTitle => 'Aux bonnes personnes';
+
+  @override
+  String get tutRepairsRouteBody =>
+      'Choisissez l\'onglet À orienter et appuyez sur Transmettre à un département. Choisissez Mechanical workshop et appuyez encore sur Transmettre à un département.';
+
+  @override
+  String get tutRepairsRouteHint =>
+      'Vous pouvez aussi choisir un collègue et écrire une remarque. Seules les personnes d\'un département peuvent travailler sur ses réparations. Un administrateur crée les départements.';
+
+  @override
+  String get tutRepairsStartTitle => 'Au travail';
+
+  @override
+  String get tutRepairsStartBody =>
+      'Maintenant, vous êtes le technicien. Ouvrez la réparation et appuyez sur Commencer le travail.';
+
+  @override
+  String get tutRepairsStartHint =>
+      'Vous la trouvez aussi dans Réparations. L\'historique en bas dit qui a fait quoi, et quand.';
+
+  @override
+  String get tutRepairsFindingsTitle => 'Qu\'est-ce qui n\'allait pas ?';
+
+  @override
+  String get tutRepairsFindingsBody =>
+      'Sous Constatations, tapez ce que vous avez trouvé, par exemple : la bande est usée. Tapez sous Diagnostic ce que vous avez fait. Appuyez ensuite sur Enregistrer les constatations.';
+
+  @override
+  String get tutRepairsFindingsHint =>
+      'Si ce convoyeur revient un jour, tout le monde peut lire ce qui s\'est passé.';
+
+  @override
+  String get tutRepairsReadyTitle => 'Il tourne de nouveau';
+
+  @override
+  String get tutRepairsReadyBody =>
+      'Appuyez sur Marquer comme terminée. Vous pouvez taper une remarque. Appuyez ensuite sur OK.';
+
+  @override
+  String get tutRepairsReadyHint =>
+      'Il vous faut une pièce, ou une réponse du client ? Mettez alors la réparation en attente et continuez plus tard.';
+
+  @override
+  String get tutRepairsShipTitle => 'Retour chez Brightwheel';
+
+  @override
+  String get tutRepairsShipBody =>
+      'Mettez le convoyeur dans une boîte et appuyez sur Marquer comme renvoyée.';
+
+  @override
+  String get tutRepairsDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutRepairsDoneBody =>
+      'Chaque réparation a une seule place, du premier appel au retour. Sous Garantie, vous voyez si le client doit payer, quand le produit a un numéro de série. Du premier e-mail de Maya à un convoyeur qui tourne de nouveau : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

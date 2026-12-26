@@ -13473,11 +13473,123 @@ class AppLocalizationsDe extends AppLocalizations {
       'Steht noch eine Zeile da? Dann fehlt noch etwas. Legen Sie den Auftrag an, oder legen Sie die Zeile mit dem Kreuz beiseite.';
 
   @override
-  String get tutPlanningDoneTitle => 'Das Ende der Geschichte';
+  String get tutPlanningDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutPlanningDoneBody =>
-      'TradoCraft rechnet, und Sie entscheiden. Führen Sie die Planung jeden Tag oder jede Woche aus, dann merken Sie nie zu spät, dass ein Teil fehlt. Von Mayas erster E-Mail bis zu einem zweiten Lager voller Förderbänder: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'TradoCraft rechnet, und Sie entscheiden. Führen Sie die Planung jeden Tag oder jede Woche aus, dann merken Sie nie zu spät, dass ein Teil fehlt. Als Nächstes: Ein Förderband kommt zurück.';
+
+  @override
+  String get tutRepairsTitle => 'Ein Förderband kommt zurück';
+
+  @override
+  String get tutRepairsSummary =>
+      'Hut: Reparaturen. Ein Förderband läuft nicht mehr. Nehmen Sie das Paket an, geben Sie es in die Werkstatt und schicken Sie es repariert zurück.';
+
+  @override
+  String get tutRepairsAnnounceTitle => 'Maya ruft an';
+
+  @override
+  String get tutRepairsAnnounceBody =>
+      'Ein Förderband bei Brightwheel bleibt nach zehn Minuten stehen. Maya schickt es Ihnen zurück. Die Schaltfläche unten kündigt die Reparatur in TradoCraft an.';
+
+  @override
+  String get tutRepairsAnnounceHint =>
+      'Eine angekündigte Reparatur wartet auf ihr Produkt. Sie sehen sie unter Reparaturen, in der Anwendung Service.';
+
+  @override
+  String get tutRepairsAnnounceAction => 'Die Reparatur ankündigen';
+
+  @override
+  String get tutRepairsRegisterTitle => 'Das Paket kommt an';
+
+  @override
+  String get tutRepairsRegisterBody =>
+      'Ein paar Tage später steht das Paket an der Tür. Wechseln Sie zu Service und öffnen Sie den Wareneingang. Wählen Sie Brightwheel als Kunden, wählen Sie einen Spediteur und drücken Sie Paket erfassen.';
+
+  @override
+  String get tutRepairsRegisterHint =>
+      'An der Tür notieren Sie nur, was Sie am Karton sehen. Mit einem Scanner scannen Sie die Sendungsnummer. Ist der Karton beschädigt? Sagen Sie es hier, mit einem Foto.';
+
+  @override
+  String get tutRepairsOpenTitle => 'Was ist im Karton?';
+
+  @override
+  String get tutRepairsOpenBody =>
+      'Jetzt sind Sie die Reparaturannahme. Öffnen Sie die Reparaturannahme und drücken Sie Paket öffnen. Es ist eine Reparatur, drücken Sie also noch einmal Paket öffnen.';
+
+  @override
+  String get tutRepairsOpenHint =>
+      'Ist es etwas anderes? Dann wählen Sie das und schreiben eine Notiz, und das Paket ist sofort erledigt.';
+
+  @override
+  String get tutRepairsMatchTitle => 'Die Reparatur finden';
+
+  @override
+  String get tutRepairsMatchBody =>
+      'Wählen Sie den Reiter Zu bearbeiten und drücken Sie Reparatur zuordnen. TradoCraft schlägt die Reparatur vor, die Maya angekündigt hat. Drücken Sie dort Reparatur zuordnen und dann Bestätigen und zuordnen.';
+
+  @override
+  String get tutRepairsMatchHint =>
+      'Die Punktzahl sagt, wie gut es passt: der Kunde, die Seriennummer, das Produkt. Ist nichts angekündigt? Dann legen Sie aus dem Paket eine neue Reparatur an.';
+
+  @override
+  String get tutRepairsRouteTitle => 'Zu den richtigen Leuten';
+
+  @override
+  String get tutRepairsRouteBody =>
+      'Wählen Sie den Reiter Weiterzuleiten und drücken Sie An Abteilung weiterleiten. Wählen Sie Mechanical workshop und drücken Sie noch einmal An Abteilung weiterleiten.';
+
+  @override
+  String get tutRepairsRouteHint =>
+      'Sie können auch eine Person auswählen und einen Hinweis schreiben. Nur Leute einer Abteilung können an ihren Reparaturen arbeiten. Die Abteilungen legt ein Administrator an.';
+
+  @override
+  String get tutRepairsStartTitle => 'An die Arbeit';
+
+  @override
+  String get tutRepairsStartBody =>
+      'Jetzt sind Sie in der Werkstatt. Öffnen Sie die Reparatur und drücken Sie Arbeit beginnen.';
+
+  @override
+  String get tutRepairsStartHint =>
+      'Sie finden sie auch unter Reparaturen. Der Verlauf unten sagt, wer was wann gemacht hat.';
+
+  @override
+  String get tutRepairsFindingsTitle => 'Was war kaputt?';
+
+  @override
+  String get tutRepairsFindingsBody =>
+      'Tippen Sie unter Befunde ein, was Sie gefunden haben, zum Beispiel: Das Band ist abgenutzt. Tippen Sie unter Diagnose ein, was Sie getan haben. Drücken Sie dann Befunde speichern.';
+
+  @override
+  String get tutRepairsFindingsHint =>
+      'Kommt dieses Förderband wieder einmal zurück, können alle lesen, was passiert ist.';
+
+  @override
+  String get tutRepairsReadyTitle => 'Es läuft wieder';
+
+  @override
+  String get tutRepairsReadyBody =>
+      'Drücken Sie Als abgeschlossen markieren. Sie können eine Notiz eintippen. Drücken Sie dann OK.';
+
+  @override
+  String get tutRepairsReadyHint =>
+      'Brauchen Sie ein Teil oder eine Antwort des Kunden? Dann setzen Sie die Reparatur auf Warten und machen später weiter.';
+
+  @override
+  String get tutRepairsShipTitle => 'Zurück zu Brightwheel';
+
+  @override
+  String get tutRepairsShipBody =>
+      'Packen Sie das Förderband ein und drücken Sie Als zurückgesendet markieren.';
+
+  @override
+  String get tutRepairsDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutRepairsDoneBody =>
+      'Jede Reparatur hat einen Platz, vom ersten Anruf bis zum Rückweg. Unter Garantie sehen Sie, ob der Kunde zahlen muss, wenn das Produkt eine Seriennummer hat. Von Mayas erster E-Mail bis zu einem Förderband, das wieder läuft: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';
