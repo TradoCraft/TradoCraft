@@ -49,7 +49,10 @@ final yearEndMission = Mission(
       hasHint: true,
       route: '/accounting',
       targets: const ['acc-year-create', 'accounting-segment-years'],
-      completion: const OnApi('POST', _years),
+      // A new year may also be an earlier one, and its answer does not tell. So the new year itself
+      // finishes nothing: it makes the probe look at the year of the sales again.
+      completion: OnApi('POST', _years, predicate: (_, _) => false),
+      recheckOn: const [OnApi('POST', _years)],
       probe: _anyYear((p) => _hasSales(p) && _hasNextYear(p)),
     ),
     const MissionStep(

@@ -264,7 +264,8 @@ async fn zone_prices_are_proposed_from_net_prices_and_applied(db: PgPool) {
     let (_, a) = post(
         &app,
         &format!("{base}/supplier-price-proposal"),
-        json!({ "valid_from": next, "product_ids": [FRAME] }),
+        // As the app sends a date: with a time.
+        json!({ "valid_from": format!("{next}T00:00:00.000"), "product_ids": [FRAME] }),
     )
     .await;
     assert_eq!(a["written"], 1, "{a}");
