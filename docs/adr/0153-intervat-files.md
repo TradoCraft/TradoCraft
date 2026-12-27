@@ -27,7 +27,7 @@ administration. Intervat also takes an XML file for each.
 
 ## Checks
 
-The site of the administration does not let programs download its schemas (`NewTVA-in_v0_9.xsd`, `NewLK-in_v0_9.xsd`, `NewICO-in_v0_9.xsd` and the
+The site of the administration does not let programs download its schemas (`NewTVA-in_v0_9.xsd`, `NewICO-in_v0_9.xsd`, that of the client listing and the
 two they share). The files are written from copies of the schemas of the two listings in an open source package (`l10n_be_vat_reports` of the
 Odoo Community Association), and for the VAT return from two open source libraries that agree with each other. The two listings were validated
 against those copies, with stand-ins for the shared types. **Before the first real filing** the files have to be validated against the official schemas.
