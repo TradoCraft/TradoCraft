@@ -36,7 +36,8 @@ pub struct StockRow {
     pub on_hand: Decimal,
     #[schema(value_type = String)]
     pub reserved: Decimal,
-    /// On hand minus reserved; negative when stock was adjusted away from reservations.
+    /// On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from
+    /// reservations.
     #[schema(value_type = String)]
     pub available: Decimal,
 }
@@ -74,7 +75,7 @@ fn stock_rows() -> String {
         "SELECT * FROM (
     SELECT b.product_id, p.code AS product_code, p.name AS product_name, p.unit, p.tracking,
            w.id AS warehouse_id, w.kind AS warehouse_kind, b.location_id, w.code || '/' || l.code AS location,
-           b.lot_id, lot.lot_number, lot.expiry_date, b.quantity AS on_hand,
+           l.purpose, b.lot_id, lot.lot_number, lot.expiry_date, b.quantity AS on_hand,
            COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
                      WHERE r.company_id = b.company_id AND r.product_id = b.product_id
                        AND r.location_id = b.location_id AND r.lot_id IS NOT DISTINCT FROM b.lot_id
@@ -110,7 +111,8 @@ async fn list_stock(
     let stock_rows = stock_rows();
     let pattern = tradocraft_core::search::pattern(p.q.as_deref());
     let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT *, on_hand - reserved AS available FROM ({stock_rows}) x
+        "SELECT *, CASE WHEN purpose = 'quarantine' THEN 0 ELSE on_hand - reserved END AS available
+         FROM ({stock_rows}) x
          ORDER BY product_code, location, lot_number NULLS FIRST LIMIT $8 OFFSET $9"
     )))
     .bind(user.company_id)
@@ -162,6 +164,7 @@ pub struct ProductStock {
     pub in_vans: Decimal,
     #[schema(value_type = String)]
     pub reserved: Decimal,
+    /// On hand minus reserved and minus what is in quarantine.
     #[schema(value_type = String)]
     pub available: Decimal,
     /// Available is below the reorder minimum.
@@ -197,12 +200,14 @@ fn product_stock() -> String {
                  ORDER BY pb.position, pb.code) AS barcodes, p.reorder_min, p.reorder_max,
            p.lead_time_days,
            COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.in_vans, 0) AS in_vans, COALESCE(r.reserved, 0) AS reserved,
-           COALESCE(s.on_hand, 0) - COALESCE(r.reserved, 0) AS available,
-           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand, 0) - COALESCE(r.reserved, 0) < p.reorder_min) AS below_reorder
+           COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) AS available,
+           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) < p.reorder_min) AS below_reorder
     FROM products.products p
     LEFT JOIN (
         SELECT b.product_id,
                sum(b.quantity) FILTER (WHERE ($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3) AS on_hand,
+               COALESCE(sum(b.quantity) FILTER (WHERE l.purpose = 'quarantine'
+                   AND (($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3)), 0) AS quarantined,
                sum(b.quantity) FILTER (WHERE $3::uuid IS NULL AND w.kind = 'van') AS in_vans
         FROM inventory.stock_balances b
         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'

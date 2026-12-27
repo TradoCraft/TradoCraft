@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
+import '../../shared/decimal_field.dart';
 import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/format.dart';
 import '../../shared/scan/label_printing.dart';
 
 /// Warehouses, service vans and their locations (inventory administrators change them).
@@ -199,6 +201,8 @@ class _WarehouseCard extends ConsumerWidget {
                 subtitle: Text(
                   [
                     '${l.locationBarcode}: ${loc.barcode}',
+                    if (loc.purpose != 'storage')
+                      l.locationPurpose(loc.purpose),
                     if (loc.zone.isNotEmpty) '${l.whZone}: ${loc.zone}',
                     if (loc.pickSequence > 0)
                       '${l.whPickSequence}: ${loc.pickSequence}',
@@ -393,7 +397,8 @@ class _WarehouseDialogState extends ConsumerState<_WarehouseDialog> {
   }
 }
 
-/// The name of a location, its zone, and its place in the walk of a pick list (ADR 0144).
+/// The name of a location, what it is for and what fits in it (ADR 0154), its zone, and its place
+/// in the walk of a pick list (ADR 0144).
 class _LocationDialog extends ConsumerStatefulWidget {
   const _LocationDialog({required this.location});
   final Location location;
@@ -408,14 +413,26 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
   late final _sequence = TextEditingController(
     text: '${widget.location.pickSequence}',
   );
+  late String _purpose = widget.location.purpose;
+  late final _maxQuantity = _limit(widget.location.maxQuantity);
+  late final _maxWeight = _limit(widget.location.maxWeightKg);
+  late final _maxVolume = _limit(widget.location.maxVolumeM3);
+  late bool _mixedProducts = widget.location.mixedProducts;
+  late bool _mixedLots = widget.location.mixedLots;
   String? _error;
   bool _saving = false;
+
+  static DecimalInputController _limit(String? value) =>
+      DecimalInputController(text: value == null ? '' : editableDecimal(value));
 
   @override
   void dispose() {
     _name.dispose();
     _zone.dispose();
     _sequence.dispose();
+    _maxQuantity.dispose();
+    _maxWeight.dispose();
+    _maxVolume.dispose();
     super.dispose();
   }
 
@@ -424,6 +441,15 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
     final sequence = int.tryParse(_sequence.text.trim());
     if (sequence == null || sequence < 0) {
       setState(() => _error = context.l10n.whPickSequenceInvalid);
+      return;
+    }
+    // An emptied limit is sent as 0, which takes it away.
+    final limits = [
+      for (final c in [_maxQuantity, _maxWeight, _maxVolume])
+        c.text.trim().isEmpty ? '0' : c.decimal,
+    ];
+    if (limits.contains(null)) {
+      setState(() => _error = context.l10n.cfgInvalidNumber);
       return;
     }
     setState(() {
@@ -443,6 +469,12 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
               name: _name.text.trim(),
               zone: _zone.text.trim(),
               pickSequence: sequence,
+              purpose: _purpose,
+              maxQuantity: limits[0],
+              maxWeightKg: limits[1],
+              maxVolumeM3: limits[2],
+              mixedProducts: _mixedProducts,
+              mixedLots: _mixedLots,
             ),
           );
       container.invalidate(warehousesProvider);
@@ -474,6 +506,36 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
                 decoration: InputDecoration(labelText: l.name),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('location-purpose'),
+                initialValue: _purpose,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l.locationPurposeLabel,
+                  helperText: switch (_purpose) {
+                    'receiving' => l.locationReceivingHelp,
+                    'quarantine' => l.locationQuarantineHelp,
+                    _ => null,
+                  },
+                  helperMaxLines: 3,
+                ),
+                items: [
+                  for (final p in const [
+                    'receiving',
+                    'storage',
+                    'picking',
+                    'packing',
+                    'shipping',
+                    'quarantine',
+                  ])
+                    DropdownMenuItem(
+                      value: p,
+                      child: Text(l.locationPurpose(p)),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _purpose = v ?? _purpose),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 key: const ValueKey('location-zone'),
                 controller: _zone,
@@ -488,10 +550,44 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
                   labelText: l.whPickSequence,
                   helperText: l.whPickSequenceHelp,
                   helperMaxLines: 2,
-                  errorText: _error,
-                  errorMaxLines: 3,
                 ),
               ),
+              const SizedBox(height: 12),
+              for (final (name, controller, label) in [
+                ('quantity', _maxQuantity, l.locationMaxQuantity),
+                ('weight', _maxWeight, l.locationMaxWeight),
+                ('volume', _maxVolume, l.locationMaxVolume),
+              ]) ...[
+                DecimalField(
+                  fieldKey: ValueKey('location-max-$name'),
+                  controller: controller,
+                  decoration: InputDecoration(
+                    labelText: label,
+                    helperText: name == 'volume' ? l.locationLimitHelp : null,
+                    helperMaxLines: 3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SwitchListTile(
+                key: const ValueKey('location-mixed-products'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.locationMixedProducts),
+                value: _mixedProducts,
+                onChanged: (v) => setState(() => _mixedProducts = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('location-mixed-lots'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.locationMixedLots),
+                value: _mixedLots,
+                onChanged: (v) => setState(() => _mixedLots = v),
+              ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
             ],
           ),
         ),

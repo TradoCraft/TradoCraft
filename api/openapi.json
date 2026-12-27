@@ -28851,6 +28851,303 @@
         }
       }
     },
+    "/api/v1/inventory/put-away": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "What stands in the receiving locations of a warehouse, and where it goes.",
+        "operationId": "put_away_list",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutAwayList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Puts goods from receiving in their place.",
+        "operationId": "put_away",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutAwayInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Retry of a move that was already posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMove"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMove"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not enough stock, or it does not fit in the location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/put-away/rules": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The rules of a warehouse, in the order they are tried.",
+        "operationId": "list_put_away_rules",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PutAwayRule"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "create_put_away_rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutAwayRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutAwayRule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/put-away/rules/{id}": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "update_put_away_rule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutAwayRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutAwayRule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "delete_put_away_rule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/receipts": {
       "post": {
         "tags": [
@@ -71784,6 +72081,7 @@
           "on_hand",
           "reserved_total",
           "expired",
+          "quarantined",
           "available",
           "shortfall",
           "state"
@@ -71833,6 +72131,10 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Of `on_hand`, in quarantine: not available either."
           },
           "reserved": {
             "type": "string",
@@ -72246,6 +72548,9 @@
           "barcode",
           "pick_sequence",
           "zone",
+          "purpose",
+          "mixed_products",
+          "mixed_lots",
           "active"
         ],
         "properties": {
@@ -72263,6 +72568,33 @@
             "type": "string",
             "format": "uuid"
           },
+          "max_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The most stock units it takes, of all products together; put-away keeps to it."
+          },
+          "max_volume_m3": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_weight_kg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mixed_lots": {
+            "type": "boolean",
+            "description": "Put-away may add a lot to another lot of the same product."
+          },
+          "mixed_products": {
+            "type": "boolean",
+            "description": "Put-away may add a product to another one."
+          },
           "name": {
             "type": "string"
           },
@@ -72270,6 +72602,10 @@
             "type": "integer",
             "format": "int32",
             "description": "The place of the location on the walk through the warehouse: a pick list is sorted by it.\n0: no place, such locations come last."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the location is for: receiving | storage | picking | packing | shipping | quarantine.\nGoods in `receiving` wait to be put away; stock in `quarantine` cannot be reserved, shipped\nor used (ADR 0154)."
           },
           "warehouse_id": {
             "type": "string",
@@ -72303,6 +72639,41 @@
           "code": {
             "type": "string"
           },
+          "max_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The most stock units it takes. Omitted: no limit when creating, unchanged when updating;\n0 takes the limit away. The same goes for the weight and the volume.",
+            "example": "200"
+          },
+          "max_volume_m3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "1.2"
+          },
+          "max_weight_kg": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "500"
+          },
+          "mixed_lots": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "mixed_products": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Omitted: true when creating, unchanged when updating."
+          },
           "name": {
             "type": "string"
           },
@@ -72313,6 +72684,13 @@
             ],
             "format": "int32",
             "description": "The place on the walk through the warehouse, 0 for none. Omitted: 0 when creating,\nunchanged when updating."
+          },
+          "purpose": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "receiving | storage | picking | packing | shipping | quarantine. Omitted: storage when\ncreating, unchanged when updating."
           },
           "warehouse_id": {
             "type": [
@@ -80570,7 +80948,8 @@
         ],
         "properties": {
           "available": {
-            "type": "string"
+            "type": "string",
+            "description": "On hand minus reserved and minus what is in quarantine."
           },
           "barcodes": {
             "type": "array",
@@ -82714,6 +83093,317 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PutAwayInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "from_location_id",
+          "to_location_id",
+          "quantity"
+        ],
+        "properties": {
+          "from_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The receiving location the goods stand in."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the client; a retry with the same id changes nothing."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "In the stock unit of the product.",
+            "example": "10"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "to_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where they go: any storage, picking or quarantine location of the same warehouse, also\nanother one than was proposed."
+          }
+        }
+      },
+      "PutAwayLine": {
+        "type": "object",
+        "description": "Goods that stand in a receiving location.",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "tracking",
+          "location_id",
+          "location",
+          "serial_units",
+          "reserved",
+          "quantity",
+          "proposals"
+        ],
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Where the goods stand, `WAREHOUSE/LOCATION`."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PutAwayProposal"
+            },
+            "description": "Where it goes. Less than `quantity`, or nothing, when no rule names a place with room."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What can be put away: on hand without what is reserved."
+          },
+          "reserved": {
+            "type": "string",
+            "description": "Reserved for orders: it stays where it is and is picked from there."
+          },
+          "serial_units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PutAwayUnit"
+            },
+            "description": "The units that stand there, of a product with serial numbers."
+          },
+          "tracking": {
+            "type": "string",
+            "description": "none | serial | lot"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "PutAwayList": {
+        "type": "object",
+        "required": [
+          "warehouse_id",
+          "has_receiving",
+          "lines"
+        ],
+        "properties": {
+          "has_receiving": {
+            "type": "boolean",
+            "description": "Whether the warehouse has a receiving location at all."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PutAwayLine"
+            }
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PutAwayProposal": {
+        "type": "object",
+        "description": "A part of the goods and the place it goes to.",
+        "required": [
+          "location_id",
+          "location",
+          "quantity"
+        ],
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "`WAREHOUSE/LOCATION`"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        }
+      },
+      "PutAwayRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "warehouse_id",
+          "position"
+        ],
+        "properties": {
+          "family_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "family_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`WAREHOUSE/LOCATION`"
+          },
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "product_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "zone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PutAwayRuleInput": {
+        "type": "object",
+        "description": "A rule is for a product, for a family, or (without either) for everything; it names a location\nor a zone.",
+        "required": [
+          "warehouse_id"
+        ],
+        "properties": {
+          "family_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The order among rules for the same goods; the lowest comes first."
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Any storage or picking location of this zone."
+          }
+        }
+      },
+      "PutAwayUnit": {
+        "type": "object",
+        "required": [
+          "id",
+          "serial_number"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serial_number": {
+            "type": "string"
           }
         }
       },
@@ -89494,7 +90184,7 @@
         "properties": {
           "available": {
             "type": "string",
-            "description": "On hand minus reserved; negative when stock was adjusted away from reservations."
+            "description": "On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from\nreservations."
           },
           "expiry_date": {
             "type": [

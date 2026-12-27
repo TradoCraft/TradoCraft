@@ -24,6 +24,19 @@ pub struct Location {
     pub pick_sequence: i32,
     #[serde(default)]
     pub zone: String,
+    /// `receiving` | `storage` | `picking` | `packing` | `shipping` | `quarantine`
+    #[serde(default)]
+    pub purpose: String,
+    #[serde(default)]
+    pub max_quantity: Option<Decimal>,
+    #[serde(default)]
+    pub max_weight_kg: Option<Decimal>,
+    #[serde(default)]
+    pub max_volume_m3: Option<Decimal>,
+    #[serde(default)]
+    pub mixed_products: bool,
+    #[serde(default)]
+    pub mixed_lots: bool,
     pub active: bool,
 }
 
@@ -45,6 +58,21 @@ pub struct LocationInput {
     /// None: no zone (create) or unchanged (update).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zone: Option<String>,
+    /// None: storage (create) or unchanged (update).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<String>,
+    /// None: no limit (create) or unchanged (update); 0: no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_quantity: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_weight_kg: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_volume_m3: Option<Decimal>,
+    /// None: true (create) or unchanged (update).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixed_products: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixed_lots: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
 }
@@ -643,6 +671,9 @@ pub struct LineAvailability {
     pub on_hand: Decimal,
     pub reserved_total: Decimal,
     pub expired: Decimal,
+    /// Of `on_hand`, in quarantine.
+    #[serde(default)]
+    pub quarantined: Decimal,
     pub available: Decimal,
     pub shortfall: Decimal,
     /// `reserved | available | partial | short | not_stocked`

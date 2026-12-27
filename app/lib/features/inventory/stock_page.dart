@@ -111,6 +111,15 @@ class _StockPageState extends ConsumerState<StockPage> {
           ),
         ],
         OutlinedButton.icon(
+          key: const ValueKey('stock-put-away'),
+          icon: const Icon(AppIcons.inventory2),
+          label: Text(l.putAwayTitle),
+          onPressed: () async {
+            await context.push('/stock/put-away');
+            _reload();
+          },
+        ),
+        OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),
           label: Text(l.stockCounts),
           onPressed: () => context.push('/stock/counts'),

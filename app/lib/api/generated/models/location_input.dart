@@ -12,8 +12,14 @@ class LocationInput {
     required this.code,
     this.active,
     this.barcode,
+    this.maxQuantity,
+    this.maxVolumeM3,
+    this.maxWeightKg,
+    this.mixedLots,
+    this.mixedProducts,
     this.name,
     this.pickSequence,
+    this.purpose,
     this.warehouseId,
     this.zone,
   });
@@ -27,6 +33,21 @@ class LocationInput {
   @JsonKey(includeIfNull: false)
   final String? barcode;
   final String code;
+
+  /// The most stock units it takes. Omitted: no limit when creating, unchanged when updating;.
+  /// 0 takes the limit away. The same goes for the weight and the volume.
+  @JsonKey(includeIfNull: false,name: 'max_quantity')
+  final String? maxQuantity;
+  @JsonKey(includeIfNull: false,name: 'max_volume_m3')
+  final String? maxVolumeM3;
+  @JsonKey(includeIfNull: false,name: 'max_weight_kg')
+  final String? maxWeightKg;
+  @JsonKey(includeIfNull: false,name: 'mixed_lots')
+  final bool? mixedLots;
+
+  /// Omitted: true when creating, unchanged when updating.
+  @JsonKey(includeIfNull: false,name: 'mixed_products')
+  final bool? mixedProducts;
   @JsonKey(includeIfNull: false)
   final String? name;
 
@@ -34,6 +55,11 @@ class LocationInput {
   /// unchanged when updating.
   @JsonKey(includeIfNull: false,name: 'pick_sequence')
   final int? pickSequence;
+
+  /// receiving | storage | picking | packing | shipping | quarantine. Omitted: storage when.
+  /// creating, unchanged when updating.
+  @JsonKey(includeIfNull: false)
+  final String? purpose;
 
   /// Required when creating.
   @JsonKey(includeIfNull: false,name: 'warehouse_id')

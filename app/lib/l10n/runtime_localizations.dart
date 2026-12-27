@@ -2608,6 +2608,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get stockCounts => _m('stockCounts', const {}) ?? this.base.stockCounts;
 
   @override
+  String stockQuarantinedQty(String quantity) =>
+      _m('stockQuarantinedQty', {'quantity': quantity}) ?? this.base.stockQuarantinedQty(quantity);
+
+  @override
   String stockExpiredQty(String quantity) =>
       _m('stockExpiredQty', {'quantity': quantity}) ?? this.base.stockExpiredQty(quantity);
 
@@ -16336,6 +16340,128 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get whPickSequenceInvalid => _m('whPickSequenceInvalid', const {}) ?? this.base.whPickSequenceInvalid;
 
   @override
+  String get putAwayTitle => _m('putAwayTitle', const {}) ?? this.base.putAwayTitle;
+
+  @override
+  String get putAwayRules => _m('putAwayRules', const {}) ?? this.base.putAwayRules;
+
+  @override
+  String get putAwayRulesHelp => _m('putAwayRulesHelp', const {}) ?? this.base.putAwayRulesHelp;
+
+  @override
+  String get putAwayNewRule => _m('putAwayNewRule', const {}) ?? this.base.putAwayNewRule;
+
+  @override
+  String get putAwayNoRules => _m('putAwayNoRules', const {}) ?? this.base.putAwayNoRules;
+
+  @override
+  String get putAwayGoods => _m('putAwayGoods', const {}) ?? this.base.putAwayGoods;
+
+  @override
+  String get putAwayFamily => _m('putAwayFamily', const {}) ?? this.base.putAwayFamily;
+
+  @override
+  String get putAwayEverything => _m('putAwayEverything', const {}) ?? this.base.putAwayEverything;
+
+  @override
+  String get putAwayOrder => _m('putAwayOrder', const {}) ?? this.base.putAwayOrder;
+
+  @override
+  String get putAwayOrderHelp => _m('putAwayOrderHelp', const {}) ?? this.base.putAwayOrderHelp;
+
+  @override
+  String get putAwayRuleIncomplete => _m('putAwayRuleIncomplete', const {}) ?? this.base.putAwayRuleIncomplete;
+
+  @override
+  String get putAwayNoPlace => _m('putAwayNoPlace', const {}) ?? this.base.putAwayNoPlace;
+
+  @override
+  String get putAwayNoProposal => _m('putAwayNoProposal', const {}) ?? this.base.putAwayNoProposal;
+
+  @override
+  String get putAwayNothing => _m('putAwayNothing', const {}) ?? this.base.putAwayNothing;
+
+  @override
+  String get putAwayNoReceiving => _m('putAwayNoReceiving', const {}) ?? this.base.putAwayNoReceiving;
+
+  @override
+  String get putAwayScanGoods => _m('putAwayScanGoods', const {}) ?? this.base.putAwayScanGoods;
+
+  @override
+  String get putAwayScanPlace => _m('putAwayScanPlace', const {}) ?? this.base.putAwayScanPlace;
+
+  @override
+  String get putAwayGoodsFirst => _m('putAwayGoodsFirst', const {}) ?? this.base.putAwayGoodsFirst;
+
+  @override
+  String get putAwayWrongPlace => _m('putAwayWrongPlace', const {}) ?? this.base.putAwayWrongPlace;
+
+  @override
+  String get locationPurposeLabel => _m('locationPurposeLabel', const {}) ?? this.base.locationPurposeLabel;
+
+  @override
+  String get locationPurposeReceiving => _m('locationPurposeReceiving', const {}) ?? this.base.locationPurposeReceiving;
+
+  @override
+  String get locationPurposeStorage => _m('locationPurposeStorage', const {}) ?? this.base.locationPurposeStorage;
+
+  @override
+  String get locationPurposePicking => _m('locationPurposePicking', const {}) ?? this.base.locationPurposePicking;
+
+  @override
+  String get locationPurposePacking => _m('locationPurposePacking', const {}) ?? this.base.locationPurposePacking;
+
+  @override
+  String get locationPurposeShipping => _m('locationPurposeShipping', const {}) ?? this.base.locationPurposeShipping;
+
+  @override
+  String get locationPurposeQuarantine => _m('locationPurposeQuarantine', const {}) ?? this.base.locationPurposeQuarantine;
+
+  @override
+  String get locationReceivingHelp => _m('locationReceivingHelp', const {}) ?? this.base.locationReceivingHelp;
+
+  @override
+  String get locationQuarantineHelp => _m('locationQuarantineHelp', const {}) ?? this.base.locationQuarantineHelp;
+
+  @override
+  String get locationMaxQuantity => _m('locationMaxQuantity', const {}) ?? this.base.locationMaxQuantity;
+
+  @override
+  String get locationMaxWeight => _m('locationMaxWeight', const {}) ?? this.base.locationMaxWeight;
+
+  @override
+  String get locationMaxVolume => _m('locationMaxVolume', const {}) ?? this.base.locationMaxVolume;
+
+  @override
+  String get locationLimitHelp => _m('locationLimitHelp', const {}) ?? this.base.locationLimitHelp;
+
+  @override
+  String get locationMixedProducts => _m('locationMixedProducts', const {}) ?? this.base.locationMixedProducts;
+
+  @override
+  String get locationMixedLots => _m('locationMixedLots', const {}) ?? this.base.locationMixedLots;
+
+  @override
+  String putAwayNotHere(String code) =>
+      _m('putAwayNotHere', {'code': code}) ?? this.base.putAwayNotHere(code);
+
+  @override
+  String putAwayOtherPlace(String place) =>
+      _m('putAwayOtherPlace', {'place': place}) ?? this.base.putAwayOtherPlace(place);
+
+  @override
+  String putAwayReserved(String amount) =>
+      _m('putAwayReserved', {'amount': amount}) ?? this.base.putAwayReserved(amount);
+
+  @override
+  String putAwayAnyOf(String zone) =>
+      _m('putAwayAnyOf', {'zone': zone}) ?? this.base.putAwayAnyOf(zone);
+
+  @override
+  String putAwayDone(String goods, String place) =>
+      _m('putAwayDone', {'goods': goods, 'place': place}) ?? this.base.putAwayDone(goods, place);
+
+  @override
   String get whGs1Prefix => _m('whGs1Prefix', const {}) ?? this.base.whGs1Prefix;
 
   @override
@@ -17499,6 +17625,7 @@ const runtimeMessageKeys = <String>[
   'stockBelowReorder',
   'stockChangeBy',
   'stockCounts',
+  'stockQuarantinedQty',
   'stockExpiredQty',
   'stockExpiry',
   'stockFrom',
@@ -21891,6 +22018,45 @@ const runtimeMessageKeys = <String>[
   'whPickSequence',
   'whPickSequenceHelp',
   'whPickSequenceInvalid',
+  'putAwayTitle',
+  'putAwayRules',
+  'putAwayRulesHelp',
+  'putAwayNewRule',
+  'putAwayNoRules',
+  'putAwayGoods',
+  'putAwayFamily',
+  'putAwayEverything',
+  'putAwayOrder',
+  'putAwayOrderHelp',
+  'putAwayRuleIncomplete',
+  'putAwayNoPlace',
+  'putAwayNoProposal',
+  'putAwayNothing',
+  'putAwayNoReceiving',
+  'putAwayScanGoods',
+  'putAwayScanPlace',
+  'putAwayGoodsFirst',
+  'putAwayWrongPlace',
+  'locationPurposeLabel',
+  'locationPurposeReceiving',
+  'locationPurposeStorage',
+  'locationPurposePicking',
+  'locationPurposePacking',
+  'locationPurposeShipping',
+  'locationPurposeQuarantine',
+  'locationReceivingHelp',
+  'locationQuarantineHelp',
+  'locationMaxQuantity',
+  'locationMaxWeight',
+  'locationMaxVolume',
+  'locationLimitHelp',
+  'locationMixedProducts',
+  'locationMixedLots',
+  'putAwayNotHere',
+  'putAwayOtherPlace',
+  'putAwayReserved',
+  'putAwayAnyOf',
+  'putAwayDone',
   'whGs1Prefix',
   'whGs1PrefixHelp',
   'tplDocPackingSlip',

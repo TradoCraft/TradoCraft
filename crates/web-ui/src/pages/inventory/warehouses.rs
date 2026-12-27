@@ -298,6 +298,7 @@ pub fn WarehousesPage() -> impl IntoView {
                     barcode: None,
                     pick_sequence: None,
                     zone: None,
+                    ..Default::default()
                 };
                 match edit_id {
                     Some(id) => client.update_location(id, &req).await,
@@ -338,6 +339,7 @@ pub fn WarehousesPage() -> impl IntoView {
                             barcode: None,
                             pick_sequence: None,
                             zone: None,
+                            ..Default::default()
                         },
                     )
                     .await

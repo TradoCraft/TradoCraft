@@ -2750,6 +2750,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get stockCounts => 'Inventarisaties';
 
   @override
+  String stockQuarantinedQty(String quantity) {
+    return '$quantity in quarantaine';
+  }
+
+  @override
   String stockExpiredQty(String quantity) {
     return '$quantity vervallen';
   }
@@ -18190,6 +18195,142 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get whPickSequenceInvalid => 'Vul een geheel getal van 0 of meer in.';
+
+  @override
+  String get putAwayTitle => 'Inslag';
+
+  @override
+  String get putAwayRules => 'Inslagregels';
+
+  @override
+  String get putAwayRulesHelp =>
+      'De regel voor een product gaat voor, dan die voor de familie, dan die voor alles. Wat geen regel noemt, gaat naar waar het product al ligt.';
+
+  @override
+  String get putAwayNewRule => 'Nieuwe regel';
+
+  @override
+  String get putAwayNoRules => 'Er zijn nog geen regels.';
+
+  @override
+  String get putAwayGoods => 'Voor';
+
+  @override
+  String get putAwayFamily => 'Productfamilie';
+
+  @override
+  String get putAwayEverything => 'Alles';
+
+  @override
+  String get putAwayOrder => 'Volgorde';
+
+  @override
+  String get putAwayOrderHelp =>
+      'Regels voor dezelfde goederen worden van laag naar hoog geprobeerd.';
+
+  @override
+  String get putAwayRuleIncomplete =>
+      'Kies waarvoor de regel is en waar het naartoe gaat.';
+
+  @override
+  String get putAwayNoPlace => 'Kies waar het naartoe gaat.';
+
+  @override
+  String get putAwayNoProposal =>
+      'Geen regel noemt een plaats met ruimte. Kies er zelf een.';
+
+  @override
+  String get putAwayNothing => 'Er wacht niets op inslag.';
+
+  @override
+  String get putAwayNoReceiving =>
+      'Dit magazijn heeft geen ontvangstlocatie. Zet het type van een locatie op Ontvangst bij Magazijnen.';
+
+  @override
+  String get putAwayScanGoods => 'Scan de goederen';
+
+  @override
+  String get putAwayScanPlace => 'Scan de plaats';
+
+  @override
+  String get putAwayGoodsFirst => 'Scan of kies eerst de goederen.';
+
+  @override
+  String get putAwayWrongPlace =>
+      'Daar worden geen goederen ingeslagen: het is geen opslag-, pick- of quarantainelocatie van dit magazijn.';
+
+  @override
+  String get locationPurposeLabel => 'Type';
+
+  @override
+  String get locationPurposeReceiving => 'Ontvangst';
+
+  @override
+  String get locationPurposeStorage => 'Opslag';
+
+  @override
+  String get locationPurposePicking => 'Picken';
+
+  @override
+  String get locationPurposePacking => 'Inpakken';
+
+  @override
+  String get locationPurposeShipping => 'Verzending';
+
+  @override
+  String get locationPurposeQuarantine => 'Quarantaine';
+
+  @override
+  String get locationReceivingHelp =>
+      'Hier komen goederen binnen en wachten ze op inslag.';
+
+  @override
+  String get locationQuarantineHelp =>
+      'Voorraad hier kan niet worden gereserveerd, verzonden of gebruikt.';
+
+  @override
+  String get locationMaxQuantity => 'Hoogstens aantal voorraadeenheden';
+
+  @override
+  String get locationMaxWeight => 'Hoogste gewicht (kg)';
+
+  @override
+  String get locationMaxVolume => 'Hoogste volume (m³)';
+
+  @override
+  String get locationLimitHelp =>
+      'Leeg: geen grens. Alleen de inslag houdt zich aan de grenzen. Producten zonder gewicht of maten tellen er niet voor mee.';
+
+  @override
+  String get locationMixedProducts => 'Neemt verschillende producten';
+
+  @override
+  String get locationMixedLots => 'Neemt verschillende loten van een product';
+
+  @override
+  String putAwayNotHere(String code) {
+    return '$code wacht hier niet op inslag.';
+  }
+
+  @override
+  String putAwayOtherPlace(String place) {
+    return '$place is niet de voorgestelde plaats. Scan ze opnieuw of druk op de knop om ze te gebruiken.';
+  }
+
+  @override
+  String putAwayReserved(String amount) {
+    return '$amount gereserveerd voor orders blijft hier';
+  }
+
+  @override
+  String putAwayAnyOf(String zone) {
+    return 'Elke plaats in zone $zone';
+  }
+
+  @override
+  String putAwayDone(String goods, String place) {
+    return '$goods ingeslagen op $place';
+  }
 
   @override
   String get whGs1Prefix => 'GS1-bedrijfsprefix';

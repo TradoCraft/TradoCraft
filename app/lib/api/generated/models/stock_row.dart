@@ -29,7 +29,8 @@ class StockRow {
   
   factory StockRow.fromJson(Map<String, Object?> json) => _$StockRowFromJson(json);
   
-  /// On hand minus reserved; negative when stock was adjusted away from reservations.
+  /// On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from.
+  /// reservations.
   final String available;
   @JsonKey(includeIfNull: false,name: 'expiry_date')
   final DateTime? expiryDate;

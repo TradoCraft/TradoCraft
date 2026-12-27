@@ -550,11 +550,12 @@ struct Candidate {
 }
 
 /// The stock a reservation can draw from: free quantity (on hand minus what is already reserved)
-/// per location and lot, in active warehouses and internal locations, without expired lots. Bound
+/// per location and lot, in active warehouses and internal locations, without expired lots and
+/// without what is in quarantine. Bound
 /// to `$1` company, `$2` product and the pin: `$3` warehouse, `$4` location, `$5` lot.
 const CANDIDATES: &str = "SELECT b.location_id, b.lot_id, b.quantity - COALESCE(res.q, 0) AS free
          FROM inventory.stock_balances b
-         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal' AND l.active
+         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal' AND l.active AND l.purpose <> 'quarantine'
          JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.active
          LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
          LEFT JOIN (
@@ -595,7 +596,7 @@ async fn allocate(
     pin: &ReservePin,
 ) -> AppResult<()> {
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, w.code, l.code FOR UPDATE OF b"
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.code FOR UPDATE OF b"
     )))
     .bind(user.company_id)
     .bind(t.product_id)
@@ -693,7 +694,7 @@ pub async fn reallocate(
 ) -> AppResult<Vec<Found>> {
     lock_product_balances(conn, user.company_id, t.product_id).await?;
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, NULLIF(l.pick_sequence, 0) NULLS LAST, l.code"
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', NULLIF(l.pick_sequence, 0) NULLS LAST, l.code"
     )))
     .bind(user.company_id)
     .bind(t.product_id)
@@ -936,6 +937,9 @@ pub struct LineAvailability {
     /// Of the on hand quantity: in lots that are past their expiry date (not available).
     #[schema(value_type = String)]
     pub expired: Decimal,
+    /// Of `on_hand`, in quarantine: not available either.
+    #[schema(value_type = String)]
+    pub quarantined: Decimal,
     /// Available to promise: on hand minus expired stock minus what is reserved in good lots.
     #[schema(value_type = String)]
     pub available: Decimal,
@@ -998,11 +1002,14 @@ async fn order_availability(
     .fetch_all(&mut *conn)
     .await?;
     let ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
-    // (on hand, of which in expired lots) per product: expired stock stays in the on hand figure
-    // but is not available.
-    let on_hand: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+    // (on hand, of which in quarantine, of which elsewhere in expired lots) per product: such stock
+    // stays in the on hand figure but is not available.
+    type OnHand = (Decimal, Decimal, Decimal);
+    let on_hand: HashMap<Uuid, OnHand> = sqlx::query_as::<_, (Uuid, Decimal, Decimal, Decimal)>(
         "SELECT b.product_id, sum(b.quantity),
-                    COALESCE(sum(b.quantity) FILTER (WHERE lot.expiry_date < current_date), 0)
+                    COALESCE(sum(b.quantity) FILTER (WHERE l.purpose = 'quarantine'), 0),
+                    COALESCE(sum(b.quantity) FILTER (WHERE lot.expiry_date < current_date
+                                                       AND l.purpose <> 'quarantine'), 0)
              FROM inventory.stock_balances b
              JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
              JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.kind = 'warehouse'
@@ -1014,7 +1021,7 @@ async fn order_availability(
     .fetch_all(&mut *conn)
     .await?
     .into_iter()
-    .map(|(p, q, e)| (p, (q, e)))
+    .map(|(p, q, h, e)| (p, (q, h, e)))
     .collect();
     // (reserved, of which in expired lots) per product.
     let reserved: HashMap<Uuid, (Decimal, Decimal)> =
@@ -1073,6 +1080,7 @@ async fn order_availability(
             on_hand: Decimal::ZERO,
             reserved_total: Decimal::ZERO,
             expired: Decimal::ZERO,
+            quarantined: Decimal::ZERO,
             available: Decimal::ZERO,
             shortfall: Decimal::ZERO,
             state: "not_stocked".into(),
@@ -1088,14 +1096,15 @@ async fn order_availability(
             let needed = (ordered_stock - consumed).max(Decimal::ZERO);
             item.ordered_stock = ordered_stock;
             item.consumed = consumed;
-            let (on, expired) = on_hand.get(&pid).copied().unwrap_or_default();
+            let (on, quarantined, expired) = on_hand.get(&pid).copied().unwrap_or_default();
             let (held, held_expired) = reserved.get(&pid).copied().unwrap_or_default();
             item.on_hand = on;
             item.expired = expired;
+            item.quarantined = quarantined;
             item.reserved_total = held;
             // Expired stock cannot be promised; what was reserved in expired lots no longer
             // reduces the good stock.
-            item.available = on - expired - (held - held_expired);
+            item.available = on - quarantined - expired - (held - held_expired);
             let (own_held, own_expired) = own.get(&l.id).copied().unwrap_or_default();
             item.reserved = own_held;
             // A reservation in an expired lot does not cover the demand.

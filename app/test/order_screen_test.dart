@@ -182,7 +182,10 @@ Future<void> _pump(WidgetTester tester, FakeHttp http, Widget home) async {
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -738,6 +741,7 @@ void main() {
         'reserved': '0.0000',
         'on_hand': '3.0000',
         'expired': '0.0000',
+        'quarantined': '0.0000',
         'reserved_total': '1.0000',
         'available': '2.0000',
         'shortfall': '0.0000',
@@ -756,6 +760,7 @@ void main() {
         'reserved': '4.0000',
         'on_hand': '4.0000',
         'expired': '2.0000',
+        'quarantined': '3.0000',
         'reserved_total': '4.0000',
         'available': '0.0000',
         'shortfall': '6.0000',
@@ -774,6 +779,7 @@ void main() {
         'reserved': '0.0000',
         'on_hand': '0.0000',
         'expired': '0.0000',
+        'quarantined': '0.0000',
         'reserved_total': '0.0000',
         'available': '0.0000',
         'shortfall': '0.0000',
@@ -921,5 +927,6 @@ void main() {
     expect(find.textContaining('has no conversion from set'), findsOneWidget);
     // Expired stock is called out next to the line.
     expect(find.textContaining('2 expired'), findsOneWidget);
+    expect(find.textContaining('3 in quarantine'), findsOneWidget);
   });
 }

@@ -95,6 +95,17 @@ The stock goes up at once. The order becomes **partially received** or **receive
 
 If you see "Enter a quantity for at least one line." or "Choose a destination location.", fill in what the message says.
 
+### How do I put received goods away?
+
+This works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
+
+1. Open **Inventory** and click **Put away**. You see what stands in receiving, and where each product goes.
+2. Scan the goods (product, lot or serial number), or click them in the list.
+3. Change the **Quantity** if you put away less.
+4. Scan the place shown. That books the move. By hand, click **Put away**.
+
+If you scan another place than the one shown, it is filled in and you confirm it by scanning it again or with the button. A place that is full, or that takes only one product, is refused. Goods reserved for orders stay in receiving and are picked from there.
+
 ## Supplier invoices and matching
 
 TradoCraft keeps a register of supplier invoices and checks them. When the company keeps its ledger in TradoCraft, it also pays them with payment runs: a file you upload to your bank.
