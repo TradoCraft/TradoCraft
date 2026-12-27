@@ -157,7 +157,7 @@ pub struct ZonePriceProposal {
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct ApplyProposalInput {
     /// Default: today. Not before today.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub valid_from: Option<NaiveDate>,
     /// Only these products; none: every product of the proposal.
     #[serde(default)]
