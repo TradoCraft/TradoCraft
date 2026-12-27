@@ -191,7 +191,7 @@ impl Xml {
         attributes: &[(&str, String)],
         content: impl FnOnce(&mut Self) -> Written,
     ) -> anyhow::Result<Vec<u8>> {
-        let mut x = Self(Writer::new_with_indent(Vec::new(), b' ', 2));
+        let mut x = Self(Writer::new_with_indent(Vec::new(), ' ', 2));
         x.0.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
         let mut all = vec![
             ("xmlns", COMMON.to_string()),
