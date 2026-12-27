@@ -164,7 +164,7 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-nine: saying sorry with a credit note](docs/media/tutorial-part-29-credit.jpg)](docs/media/tradocraft-tutorial-part-twenty-nine-saying-sorry-with-a-credit-note.mp4)
 
-**Tutorial, part thirty: what do we owe the taxman?** (1:11): choose the month, see the Belgian VAT return that your invoices filled in, and open the client listing.
+**Tutorial, part thirty: what do we owe the taxman?** (1:12): choose the month, see the Belgian VAT return that your invoices filled in, and open the client listing.
 
 [![TradoCraft tutorial part thirty: what do we owe the taxman?](docs/media/tutorial-part-30-vat.jpg)](docs/media/tradocraft-tutorial-part-thirty-what-do-we-owe-the-taxman.mp4)
 
