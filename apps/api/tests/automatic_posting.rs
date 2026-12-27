@@ -5,7 +5,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{call, dec, raw, setup_test_environment, Who};
+use common::{call, dec, raw, setup_test_environment, typst_available, Who};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -132,6 +132,10 @@ impl Env {
 
     /// A shipped delivery of `quantity` frames to Alpha; returns the note.
     async fn shipped(&self, quantity: &str) -> Value {
+        self.shipped_to(ALPHA, "domestic", quantity).await
+    }
+
+    async fn shipped_to(&self, customer: &str, regime: &str, quantity: &str) -> Value {
         let (s, m) = post(
             &self.app,
             STORES,
@@ -144,7 +148,7 @@ impl Env {
             &self.app,
             SALES,
             "/quotations",
-            json!({ "customer_id": ALPHA, "vat_regime_override": "domestic",
+            json!({ "customer_id": customer, "vat_regime_override": regime,
                     "lines": [{ "product_id": FRAME, "quantity": quantity }] }),
         )
         .await;
@@ -4185,4 +4189,238 @@ async fn a_purchase_line_has_a_kind(db: PgPool) {
     let wrong = json!({ "lines": [line(json!({ "nature": "gift" }))] });
     let (s, v) = put(&e.app, ADMIN, &uri, wrong).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+}
+
+async fn listing(e: &Env, uri: &str) -> Value {
+    let (s, r) = get(&e.app, ADMIN, uri).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    r
+}
+
+fn problem(r: &Value, code: &str) -> String {
+    let all = r["problems"].as_array().unwrap();
+    let found = all.iter().find(|p| p["code"] == code);
+    found
+        .map(|p| p["message"].as_str().unwrap().to_string())
+        .unwrap_or_default()
+}
+
+/// A posted customer invoice for frames.
+async fn sale(e: &Env, customer: &str, regime: &str, quantity: &str) -> Value {
+    let note = e.shipped_to(customer, regime, quantity).await;
+    let draft = e.invoice_draft(&note, quantity).await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    invoice
+}
+
+async fn credit_sale(e: &Env, invoice: &Value, quantity: &str) -> Value {
+    let credit = json!({ "invoice_id": id(&invoice["document"]),
+        "document_date": tradocraft_core::today(), "reason": "Returned",
+        "lines": [{ "invoice_line_id": id(&invoice["lines"][0]), "quantity": quantity }] });
+    let (s, credit) = post(&e.app, ADMIN, "/customer-invoices/credits", credit).await;
+    assert_eq!(s, StatusCode::OK, "{credit}");
+    let (s, credit) = e.post_document(&credit).await;
+    assert_eq!(s, StatusCode::OK, "{credit}");
+    credit
+}
+
+async fn customer(e: &Env, name: &str, country: &str, vat: Option<&str>) -> String {
+    let zone = "00000000-0000-7000-8000-000000000202";
+    let body = json!({ "name": name, "code": name, "country_code": country, "vat_number": vat,
+                       "price_zone_id": zone, "discount_percent": "0", "email": "books@example.com",
+                       "street": "Street 1", "postal_code": "1000", "city": "Town" });
+    let (s, c) = post(&e.app, ADMIN, "/customers", body).await;
+    assert_eq!(s, StatusCode::CREATED, "{c}");
+    id(&c)
+}
+
+/// Customers with a Belgian number are listed once per number, above 250 euro after credit notes.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_belgian_client_listing_adds_up_a_year_per_vat_number(db: PgPool) {
+    use chrono::Datelike;
+    let e = Env::new(db).await;
+    let year = tradocraft_core::today().year();
+    let uri = format!("/accounting/belgian-client-listing?year={year}&language=en");
+    let one = customer(&e, "One", "BE", Some("BE 0403.170.701")).await;
+    let branch = customer(&e, "Branch", "BE", Some("BE403170701")).await;
+    let person = customer(&e, "Person", "BE", None).await;
+    let odd = customer(&e, "Odd", "BE", Some("US123")).await;
+    // Before automatic posting an invoice does not reach the ledger.
+    let unbooked = sale(&e, &one, "domestic", "1").await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let r = listing(&e, &uri).await;
+    assert_eq!(r["lines"], json!([]));
+    let number = unbooked["document"]["number"].as_str().unwrap();
+    assert!(problem(&r, "not_booked").contains(number), "{r}");
+    assert!(!problem(&r, "unfinished").is_empty(), "{r}");
+
+    let first = sale(&e, &one, "domestic", "10").await;
+    let second = sale(&e, &branch, "domestic_reverse_charge", "10").await;
+    sale(&e, &person, "domestic", "10").await;
+    sale(&e, &odd, "domestic", "10").await;
+    let r = listing(&e, &uri).await;
+    let lines = r["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "{r}");
+    assert_eq!(lines[0]["vat_number"], "BE0403170701");
+    let net = |i: &Value| dec(&i["document"]["net_total"]);
+    assert_eq!(dec(&lines[0]["turnover"]), net(&first) + net(&second));
+    assert_eq!(dec(&lines[0]["vat"]), dec(&first["document"]["vat_total"]));
+    assert_eq!(dec(&r["turnover"]), dec(&lines[0]["turnover"]));
+    let without = problem(&r, "no_number");
+    assert!(without.contains("Person") && without.contains("Odd"), "{r}");
+    assert_eq!(problem(&r, "invalid_number"), "");
+
+    // Credited in full, the customer is no longer above 250 euro.
+    credit_sale(&e, &first, "10").await;
+    credit_sale(&e, &second, "10").await;
+    let r = listing(&e, &uri).await;
+    assert_eq!(r["lines"], json!([]), "{r}");
+    let last = format!("/accounting/belgian-client-listing?year={}", year - 1);
+    assert_eq!(problem(&listing(&e, &last).await, "unfinished"), "");
+
+    let (s, _) = get(&e.app, SALES, &uri).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = get(&e.app, ADMIN, "/accounting/belgian-client-listing?year=0").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    for format in ["csv", "xlsx", "pdf"] {
+        if format == "pdf" && !typst_available() {
+            continue;
+        }
+        let uri = format!("/api/v1/accounting/belgian-client-listing/file?format={format}&year={year}&language=nl");
+        let (s, _, bytes) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &uri, None).await;
+        assert_eq!(s, StatusCode::OK);
+        if format == "csv" {
+            let csv = String::from_utf8_lossy(&bytes);
+            assert!(
+                csv.contains("Btw-nummer") && csv.contains("Person"),
+                "{csv}"
+            );
+        }
+    }
+    for change in ["currency = 'USD'", "currency = 'EUR', country_code = 'NL'"] {
+        let sql = format!("UPDATE core.companies SET {change} WHERE id = $1::uuid");
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(COMPANY)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        let (s, _) = get(&e.app, ADMIN, &uri).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+    }
+}
+
+/// The intra-EU listing agrees with the VAT return, and a credit note on an earlier invoice names
+/// the period it corrects.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_belgian_intra_eu_listing_agrees_with_the_vat_return(db: PgPool) {
+    use chrono::Datelike;
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let today = tradocraft_core::today();
+    let month = today.month();
+    let periods = format!("from_period={month}&to_period={month}&language=en");
+    let uri = format!("/accounting/belgian-intra-eu-listing?{periods}");
+    let german = customer(&e, "German", "DE", Some("DE136695976")).await;
+    let nameless = customer(&e, "Nameless", "FR", None).await;
+    let first = sale(&e, &german, "intra_eu", "3").await;
+    let second = sale(&e, &german, "intra_eu", "2").await;
+    sale(&e, ALPHA, "domestic", "1").await;
+    credit_sale(&e, &second, "1").await;
+    let price = dec(&first["document"]["net_total"]) / Decimal::from(3);
+
+    let r = listing(&e, &uri).await;
+    let lines = r["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "{r}");
+    assert_eq!(lines[0]["vat_number"], "DE136695976");
+    assert_eq!(lines[0]["code"], "L");
+    assert_eq!(lines[0]["corrects"], Value::Null);
+    assert_eq!(dec(&lines[0]["amount"]), price * Decimal::from(4));
+    let (_, grids) = return_grids(&e).await;
+    let grid = |g: &str| {
+        let all = grids["grids"].as_array().unwrap();
+        dec(&all.iter().find(|x| x["grid"] == g).unwrap()["amount"])
+    };
+    assert_eq!(dec(&r["total"]), grid("46") - grid("48"));
+
+    // An invoice of an earlier month, credited now.
+    let earlier = today - chrono::Duration::days(i64::from(today.day()));
+    sqlx::query("UPDATE finance.customer_documents SET document_date = $2 WHERE id = $1::uuid")
+        .bind(id(&first["document"]))
+        .bind(earlier)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let credit = credit_sale(&e, &first, "1").await;
+    let r = listing(&e, &uri).await;
+    let lines = r["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 2, "{r}");
+    assert_eq!(lines[1]["corrects"], earlier.format("%Y-%m").to_string());
+    assert_eq!(dec(&lines[1]["amount"]), -price);
+    // Without the number both lines are missing, also when they add up to nothing.
+    let set_number = |number: Option<&'static str>| {
+        sqlx::query("UPDATE crm.customers SET vat_number = $2 WHERE id = $1::uuid")
+            .bind(german.clone())
+            .bind(number)
+            .execute(&e.db)
+    };
+    set_number(None).await.unwrap();
+    let missing = problem(&listing(&e, &uri).await, "no_eu_number");
+    assert_eq!(missing.matches("German").count(), 2, "{missing}");
+    set_number(Some("DE136695976")).await.unwrap();
+    // Reversed in the same month, the credit note and its reversal cancel out.
+    let entry = id(&entries_of(&e, "customer_credit_note", &id(&credit["document"])).await[0]);
+    let matches: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1::uuid AND l.entry_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(&entry)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    for m in matches {
+        let uri = format!("/accounting/reconciliations/{m}");
+        let (s, r) = delete(&e.app, ADMIN, &uri).await;
+        assert!(s.is_success(), "{r}");
+    }
+    let reverse = format!("/accounting/entries/{entry}/reverse");
+    let (s, reversal) = post(&e.app, ADMIN, &reverse, json!({})).await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let r = listing(&e, &uri).await;
+    assert_eq!(r["lines"].as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(dec(&r["total"]), price * Decimal::from(4));
+
+    // Without a VAT number the customer cannot be listed; the listing says so.
+    sale(&e, &nameless, "intra_eu", "1").await;
+    let r = listing(&e, &uri).await;
+    assert_eq!(r["lines"].as_array().unwrap().len(), 1);
+    assert!(problem(&r, "no_eu_number").contains("Nameless"), "{r}");
+    assert_eq!(problem(&r, "period"), "");
+    assert!(!problem(
+        &listing(&e, "/accounting/belgian-intra-eu-listing").await,
+        "period"
+    )
+    .is_empty());
+
+    // A sale booked by hand has no customer to list.
+    let draft = json!({ "journal_id": e.journal("GEN").await, "entry_date": today,
+        "lines": [{ "account_id": e.account("1100").await, "debit": "9", "partner_type": "customer",
+                    "partner_id": german },
+                  { "account_id": e.account("4000").await, "credit": "9", "tax_tags": ["44"] }] });
+    let (s, draft) = post(&e.app, ADMIN, "/accounting/entries", draft).await;
+    assert_eq!(s, StatusCode::CREATED, "{draft}");
+    let entry = format!("/accounting/entries/{}/post", id(&draft));
+    let (s, entry) = post(&e.app, ADMIN, &entry, json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{entry}");
+    let r = listing(&e, &uri).await;
+    assert!(
+        problem(&r, "by_hand").contains(entry["number"].as_str().unwrap()),
+        "{r}"
+    );
+    let file = format!("/api/v1/accounting/belgian-intra-eu-listing/file?format=csv&{periods}");
+    let (s, _, bytes) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &file, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(String::from_utf8_lossy(&bytes).contains("DE136695976"));
 }

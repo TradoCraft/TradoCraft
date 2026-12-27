@@ -917,6 +917,19 @@ enum Content {
 }
 
 impl ReportFile {
+    /// The file as a download. Needs no database either.
+    pub async fn response(self) -> AppResult<Response> {
+        let headers = [
+            (header::CONTENT_TYPE, self.content_type.to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{}.{}\"", self.stem, self.extension),
+            ),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+        ];
+        Ok((headers, self.bytes().await?).into_response())
+    }
+
     /// Prints a PDF. Needs no database, so a transaction can end before it.
     pub async fn bytes(self) -> anyhow::Result<Vec<u8>> {
         match self.content {
@@ -959,29 +972,109 @@ pub async fn make_file(
         R::FixedAssets => fixed_assets(&mut *conn, company_id, p, &l, limit).await?,
         R::Budget => budget(&mut *conn, company_id, p, &l).await?,
     };
+    if !pdf && matches!(report, R::FixedAssets | R::BelgianVatReturn) {
+        notes_as_rows(&mut table);
+    }
+    write_table(
+        conn,
+        documents,
+        company_id,
+        report.code(),
+        p.format,
+        &language,
+        labels,
+        table,
+    )
+    .await
+}
+
+/// A file has no notes under the table. Most repeat what the rows show; the others become rows.
+fn notes_as_rows(table: &mut Table) {
+    for note in &table.notes {
+        let cells = vec![CellValue::Empty, text(note)];
+        table.rows.push(Row::new(Style::Plain, 0, cells));
+    }
+}
+
+/// A plain list with a total, for a report of another module.
+pub struct ListReport {
+    /// Names the file: `belgian_client_listing`.
+    pub code: &'static str,
+    pub title: String,
+    pub subtitle: String,
+    /// Headings, and whether the column is an amount.
+    pub columns: Vec<(String, bool)>,
+    pub rows: Vec<Vec<CellValue>>,
+    pub total: Vec<CellValue>,
+    pub notes: Vec<String>,
+}
+
+/// Writes a list as PDF, CSV or Excel, as the financial reports are.
+pub async fn list_file(
+    conn: &mut PgConnection,
+    documents: &DocumentConfig,
+    company_id: Uuid,
+    format: FinancialReportFormat,
+    language: &str,
+    list: ListReport,
+) -> AppResult<ReportFile> {
+    let labels = document_labels(&mut *conn, company_id, language).await?;
+    let mut rows: Vec<Row> = list
+        .rows
+        .into_iter()
+        .map(|cells| Row::new(Style::Plain, 0, cells))
+        .collect();
+    rows.push(Row::new(Style::Total, 0, list.total));
+    let mut table = Table {
+        title: list.title,
+        subtitle: vec![list.subtitle],
+        columns: list.columns,
+        indent: 1,
+        rows,
+        notes: list.notes,
+        scope: None,
+    };
+    if format != FinancialReportFormat::Pdf {
+        notes_as_rows(&mut table);
+    }
+    write_table(
+        conn, documents, company_id, list.code, format, language, labels, table,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn write_table(
+    conn: &mut PgConnection,
+    documents: &DocumentConfig,
+    company_id: Uuid,
+    code: &str,
+    format: FinancialReportFormat,
+    language: &str,
+    labels: Catalogue,
+    table: Table,
+) -> AppResult<ReportFile> {
+    let file_format = match format {
+        FinancialReportFormat::Pdf => None,
+        FinancialReportFormat::Csv => Some(Format::Csv),
+        FinancialReportFormat::Xlsx => Some(Format::Xlsx),
+    };
+    let limit = if file_format.is_none() {
+        MAX_PDF_ROWS
+    } else {
+        MAX_FILE_ROWS
+    };
     // The rows of openings, totals and headings count too.
     if table.rows.len() as i64 > limit {
         return Err(too_long(limit));
     }
-    let stem = report.code().replace('_', "-");
-    if !pdf {
-        // The other notes repeat what the rows show; these are only there.
-        if matches!(report, R::FixedAssets | R::BelgianVatReturn) {
-            for note in &table.notes {
-                let cells = vec![CellValue::Empty, text(note)];
-                table.rows.push(Row::new(Style::Plain, 0, cells));
-            }
-        }
-        let format = if p.format == FinancialReportFormat::Csv {
-            Format::Csv
-        } else {
-            Format::Xlsx
-        };
+    let stem = code.replace('_', "-");
+    if let Some(format) = file_format {
         let header = file_header(&table, format);
         let header: Vec<&str> = header.iter().map(String::as_str).collect();
         let bytes = import::write(
             format,
-            report.code(),
+            code,
             &header,
             table.rows.into_iter().map(|r| r.cells),
         )?;
@@ -1005,7 +1098,7 @@ pub async fn make_file(
         content_type: "application/pdf",
         content: Content::Pdf {
             templates: Box::new(templates),
-            data: pdf_data(&table, &company, &currency, &language),
+            data: pdf_data(&table, &company, &currency, language),
             labels,
         },
     })
@@ -1027,13 +1120,5 @@ pub(crate) async fn export_financial_report(
     let mut tx = snapshot(&state.db).await?;
     let file = make_file(&mut tx, &state.documents, user.company_id, report, &p).await?;
     drop(tx);
-    let headers = [
-        (header::CONTENT_TYPE, file.content_type.to_string()),
-        (
-            header::CONTENT_DISPOSITION,
-            format!("attachment; filename=\"{}.{}\"", file.stem, file.extension),
-        ),
-        (header::CACHE_CONTROL, "private, no-store".to_string()),
-    ];
-    Ok((headers, file.bytes().await?).into_response())
+    file.response().await
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart';
 import 'package:tradocraft_app/features/accounting/account_ledger_page.dart';
 import 'package:tradocraft_app/features/accounting/accounting_page.dart';
 import 'package:tradocraft_app/features/accounting/asset_screen.dart';
@@ -2722,6 +2723,75 @@ void reportTests() {
     expect(find.text('90'), findsOneWidget);
   });
 
+  testWidgets('a Belgian company sees its two listings', (tester) async {
+    var asked = 0;
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/belgian-client-listing': (_) => {
+        'year': 2026 + 0 * asked++,
+        'currency': 'EUR',
+        'lines': [
+          {
+            'customer_id': 'c1',
+            'name': 'Alpha',
+            'vat_number': 'BE0403170701',
+            'turnover': '1000.00',
+            'vat': '210.00',
+          },
+        ],
+        'turnover': '1000.00',
+        'vat': '210.00',
+        'problems': [
+          {'code': 'no_number', 'message': 'Without a number: Beta.'},
+        ],
+      },
+      'GET /api/v1/accounting/belgian-intra-eu-listing': (_) => {
+        'from_date': '2027-01-01',
+        'to_date': '2027-01-31',
+        'currency': 'EUR',
+        'lines': [
+          {
+            'customer_id': 'c2',
+            'name': 'Gamma',
+            'vat_number': 'DE136695976',
+            'code': 'L',
+            'corrects': '2026-12',
+            'amount': '-50.00',
+          },
+        ],
+        'total': '-50.00',
+        'problems': <Object>[],
+      },
+    });
+    await open(tester, http);
+    await tester.tap(
+      find.byKey(const ValueKey('acc-report-belgian_client_listing')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('BE0403170701'), findsOneWidget);
+    expect(find.text('Without a number: Beta.'), findsOneWidget);
+    // It is of a calendar year, not of fiscal periods.
+    expect(find.text('Calendar year'), findsOneWidget);
+    expect(find.text('From period'), findsNothing);
+    // Back from the tab of a customer it is read again: the VAT number may have changed.
+    final workspace = ProviderScope.containerOf(
+      tester.element(find.text('BE0403170701')),
+    ).read(workspaceProvider.notifier);
+    final before = asked;
+    workspace.open('/customers/c1');
+    await tester.pump();
+    workspace.focusHome();
+    await tester.pumpAndSettle();
+    expect(asked, before + 1);
+    await tester.tap(
+      find.byKey(const ValueKey('acc-report-belgian_intra_eu_listing')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('DE136695976'), findsOneWidget);
+    expect(find.text('2026-12'), findsOneWidget);
+    expect(find.text('From period'), findsOneWidget);
+  });
+
   testWidgets('a company elsewhere has no Belgian VAT return', (tester) async {
     final http = FakeHttp({
       ...routes(),
@@ -2737,6 +2807,10 @@ void reportTests() {
     expect(find.byKey(const ValueKey('acc-report-vat')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('acc-report-belgian_vat_return')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('acc-report-belgian_client_listing')),
       findsNothing,
     );
   });

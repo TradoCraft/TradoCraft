@@ -3328,6 +3328,364 @@
         }
       }
     },
+    "/api/v1/accounting/belgian-client-listing": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The customers with a Belgian VAT number and more than 250 euro of turnover in a calendar year.",
+        "operationId": "belgian_client_listing",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "description": "The calendar year; default: the last one that is over.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the messages; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientListing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The company is not in Belgium, or no such year",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/belgian-client-listing/file": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The Belgian client listing as PDF, CSV or Excel file.",
+        "operationId": "belgian_client_listing_file",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FinancialReportFormat"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/belgian-intra-eu-listing": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Goods and services to customers with a VAT number of another EU country, over fiscal periods.",
+        "operationId": "belgian_intra_eu_listing",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "description": "First period number (default 1).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "description": "Last period number (default: the last of the year).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the messages; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntraEuListing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The company is not in Belgium, or a wrong choice of periods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/belgian-intra-eu-listing/file": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The Belgian intra-EU listing as PDF, CSV or Excel file.",
+        "operationId": "belgian_intra_eu_listing_file",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FinancialReportFormat"
+            }
+          },
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/budget-report": {
       "get": {
         "tags": [
@@ -59572,6 +59930,74 @@
           }
         }
       },
+      "ClientListing": {
+        "type": "object",
+        "required": [
+          "year",
+          "currency",
+          "lines",
+          "turnover",
+          "vat",
+          "problems"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientListingLine"
+            },
+            "description": "By VAT number."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingProblem"
+            }
+          },
+          "turnover": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ClientListingLine": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "vat_number",
+          "turnover",
+          "vat"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer, or the first of those with this VAT number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "turnover": {
+            "type": "string"
+          },
+          "vat": {
+            "type": "string"
+          },
+          "vat_number": {
+            "type": "string"
+          }
+        }
+      },
       "Closure": {
         "type": "object",
         "required": [
@@ -68556,6 +68982,85 @@
           }
         }
       },
+      "IntraEuListing": {
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "currency",
+          "lines",
+          "total",
+          "problems"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntraEuListingLine"
+            },
+            "description": "By VAT number and code."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingProblem"
+            }
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "string",
+            "description": "Grids 44 and 46 less 48 of the VAT return of the same periods, as far as customers are known."
+          }
+        }
+      },
+      "IntraEuListingLine": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "vat_number",
+          "code",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "L (goods) | S (services)"
+          },
+          "corrects": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The earlier period this corrects, such as 2027-03 or 2027-Q1."
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer, or the first of those with this VAT number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "vat_number": {
+            "type": "string",
+            "description": "With the two letters of the country."
+          }
+        }
+      },
       "InvoiceDetail": {
         "allOf": [
           {
@@ -71319,6 +71824,23 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ListingProblem": {
+        "type": "object",
+        "description": "Something to look at before a listing is filed.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "period | unfinished | vat_number | not_booked | by_hand | no_number | invalid_number |\nnot_counted | no_eu_number"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

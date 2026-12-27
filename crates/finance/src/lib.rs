@@ -14,6 +14,8 @@ pub mod bank;
 /// Which open items a bank movement pays, as a pure function.
 mod bank_duplicates;
 mod bank_match;
+/// The yearly client listing and the intra-EU listing of a Belgian company.
+pub mod belgian_listings;
 pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
@@ -62,6 +64,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(ledger_export::router())
         .merge(payments::router())
         .merge(aged::router())
+        .merge(belgian_listings::router())
         .merge(statements::router())
         .merge(bank::router())
         .merge(supplier_bank_accounts::router())

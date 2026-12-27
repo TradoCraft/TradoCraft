@@ -17270,6 +17270,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accReportBelgianVatEmpty => 'Keine Beträge für diese Perioden.';
 
   @override
+  String get accReportClientListing => 'Kundenliste (Belgien)';
+
+  @override
+  String get accReportClientListingHint =>
+      'Kunden mit belgischer MwSt.-Nummer und mehr als 250 Euro Umsatz im Jahr nach Abzug von Gutschriften, oder unter -250. Bis 31. März bei Intervat einreichen.';
+
+  @override
+  String get accReportIntraEuListing =>
+      'Innergemeinschaftliche Meldung (Belgien)';
+
+  @override
+  String get accReportIntraEuListingHint =>
+      'Verkäufe an Kunden mit MwSt.-Nummer eines anderen EU-Landes. L sind Waren, S Dienstleistungen. Wählen Sie den Monat oder das Quartal Ihrer MwSt.-Erklärung.';
+
+  @override
+  String get accReportListingEmpty => 'Keine Kunden zu melden.';
+
+  @override
+  String get accReportCalendarYear => 'Kalenderjahr';
+
+  @override
+  String get accReportTurnover => 'Umsatz ohne MwSt.';
+
+  @override
+  String get accReportVatAmount => 'MwSt.';
+
+  @override
+  String get accReportListingCode => 'Code';
+
+  @override
+  String get accReportCorrects => 'Berichtigt';
+
+  @override
   String get finNature => 'Art des Einkaufs';
 
   @override
