@@ -64,7 +64,8 @@ final yearEndMission = Mission(
       id: 'close',
       hasHint: true,
       route: '/accounting',
-      targets: const ['acc-year-close', 'accounting-segment-years'],
+      // The year has to be opened first; a highlight of the tab would only dim the years.
+      targets: const ['acc-year-close'],
       completion: OnApi(
         'GET',
         '$_years/[^/]+/close-preview',
