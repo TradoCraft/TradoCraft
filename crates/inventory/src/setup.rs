@@ -451,6 +451,14 @@ async fn update_warehouse(
             "the warehouse still holds stock; move it out first".into(),
         ));
     }
+    if was_active
+        && !active
+        && crate::transfers::in_transit_for(&mut tx, user.company_id, id).await?
+    {
+        return Err(AppError::Conflict(
+            "goods are on their way to or from the warehouse; receive or return them first".into(),
+        ));
+    }
     sqlx::query(
         "UPDATE inventory.warehouses SET code = $2, name = $3, assigned_user_id = $4, active = $5 WHERE id = $1",
     )
@@ -720,6 +728,15 @@ async fn update_location(
     {
         return Err(AppError::Conflict(
             "the location still holds stock; move it out first".into(),
+        ));
+    }
+    if was_active
+        && !active
+        && crate::transfers::in_transit_from(&mut tx, user.company_id, id).await?
+    {
+        return Err(AppError::Conflict(
+            "goods taken from the location are still on their way to another warehouse; receive or return them first"
+                .into(),
         ));
     }
     let barcode = location_barcode(input.barcode.as_deref())?;

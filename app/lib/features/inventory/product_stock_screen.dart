@@ -308,6 +308,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                 InfoItem(l.stockReserved, number(t.reserved)),
                 InfoItem(l.stockAvailable, number(t.available)),
                 InfoItem(l.stockInVans, number(t.inVans)),
+                InfoItem(l.transferInTransit, number(t.inTransit)),
                 InfoItem(l.stockReorderMin, number(t.reorderMin)),
                 InfoItem(l.stockReorderMax, number(t.reorderMax)),
                 InfoItem(l.stockLeadTime, t.leadTimeDays?.toString() ?? ''),

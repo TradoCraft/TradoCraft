@@ -311,7 +311,7 @@ pub async fn run(
                JOIN products.products p ON p.id = m.product_id
               WHERE m.company_id = $1 AND m.kind <> 'transfer'
                 AND (m.reference_type IS NULL
-                     OR m.reference_type IN ('stock_move', 'sales_order_line')))
+                     OR m.reference_type IN ('stock_move', 'sales_order_line', 'warehouse_transfer')))
          SELECT u.kind, u.id, u.label, (u.last_at AT TIME ZONE 'UTC')::date AS day
            FROM units u
           WHERE NOT EXISTS (

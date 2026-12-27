@@ -120,6 +120,15 @@ class _StockPageState extends ConsumerState<StockPage> {
           },
         ),
         OutlinedButton.icon(
+          key: const ValueKey('stock-transfers'),
+          icon: const Icon(AppIcons.localShipping),
+          label: Text(l.transferTitle),
+          onPressed: () async {
+            await context.push('/stock/transfers');
+            _reload();
+          },
+        ),
+        OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),
           label: Text(l.stockCounts),
           onPressed: () => context.push('/stock/counts'),
@@ -165,6 +174,11 @@ class _StockPageState extends ConsumerState<StockPage> {
           ),
         ),
         EntityColumn(l.stockInVans, (p) => number(p.inVans), numeric: true),
+        EntityColumn(
+          l.transferInTransit,
+          (p) => number(p.inTransit),
+          numeric: true,
+        ),
         EntityColumn(
           l.stockReorderMin,
           (p) => p.reorderMin == null ? '' : number(p.reorderMin),

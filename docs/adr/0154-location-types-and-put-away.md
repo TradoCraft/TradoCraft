@@ -61,4 +61,4 @@ stock may not be used, and whoever received goods had to know where they go.
 * The limits are not checked when goods come in another way, so a location can be over its limit. Put-away then
   proposes nothing more there.
 * The Leptos web UI cannot set these attributes yet and has no put-away screen. It leaves the attributes as they are.
-* Still to come in WH2: two-step transfers between warehouses and pick-face replenishment.
+* Two-step transfers between warehouses followed in [ADR 0155](0155-two-step-warehouse-transfers.md). Still to come in WH2: pick-face replenishment.

@@ -66,7 +66,7 @@ place by a rule goes where the product already is, if it fits there. Otherwise n
 
 **Deactivate:** use **Deactivate** on the warehouse or location (and **Activate** to bring it back).
 Nothing is deleted. It is refused with "the warehouse still holds stock; move it out first" (or "the
-location still holds stock...") until the stock is moved out. **Show inactive** lists deactivated ones.
+location still holds stock...") until the stock is moved out. A warehouse also stays active while goods are on their way to or from it. **Show inactive** lists deactivated ones.
 
 Good to know:
 
@@ -100,6 +100,7 @@ save fails, the number is not used. A new year starts again at 1. The formats ar
 | Service contract | `SC<year>-<5 digits>` | SC2027-00001 |
 | Incoming parcel | `PK-<year>-<5 digits>` | PK-2027-00001 |
 | Stock count | `CNT-<year>-<5 digits>` | CNT-2027-00001 |
+| Transfer between warehouses | `TR-<year>-<5 digits>` | TR-2027-00001 |
 | Customer invoice | `INV-<year>-<6 digits>` | INV-2027-000001 |
 | Customer credit note | `CN-<year>-<6 digits>` | CN-2027-000001 |
 | Knowledge base entry | `KB-<5 digits>` (no year, never resets) | KB-00001 |

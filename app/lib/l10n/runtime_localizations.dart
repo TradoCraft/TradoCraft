@@ -16848,6 +16848,132 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accDueTags => _m('accDueTags', const {}) ?? this.base.accDueTags;
+
+  @override
+  String get transferTitle => _m('transferTitle', const {}) ?? this.base.transferTitle;
+
+  @override
+  String get transferNew => _m('transferNew', const {}) ?? this.base.transferNew;
+
+  @override
+  String get transferTwoWarehouses => _m('transferTwoWarehouses', const {}) ?? this.base.transferTwoWarehouses;
+
+  @override
+  String get transferExpected => _m('transferExpected', const {}) ?? this.base.transferExpected;
+
+  @override
+  String get transferLate => _m('transferLate', const {}) ?? this.base.transferLate;
+
+  @override
+  String get transferStatusInTransit => _m('transferStatusInTransit', const {}) ?? this.base.transferStatusInTransit;
+
+  @override
+  String get transferInTransit => _m('transferInTransit', const {}) ?? this.base.transferInTransit;
+
+  @override
+  String get transferSend => _m('transferSend', const {}) ?? this.base.transferSend;
+
+  @override
+  String transferSendAsk(String from, String to) =>
+      _m('transferSendAsk', {'from': from, 'to': to}) ?? this.base.transferSendAsk(from, to);
+
+  @override
+  String get transferCancel => _m('transferCancel', const {}) ?? this.base.transferCancel;
+
+  @override
+  String get transferCancelAsk => _m('transferCancelAsk', const {}) ?? this.base.transferCancelAsk;
+
+  @override
+  String get transferAdd => _m('transferAdd', const {}) ?? this.base.transferAdd;
+
+  @override
+  String get transferNoGoods => _m('transferNoGoods', const {}) ?? this.base.transferNoGoods;
+
+  @override
+  String get transferTakenFrom => _m('transferTakenFrom', const {}) ?? this.base.transferTakenFrom;
+
+  @override
+  String get transferChooseFrom => _m('transferChooseFrom', const {}) ?? this.base.transferChooseFrom;
+
+  @override
+  String get transferScanFrom => _m('transferScanFrom', const {}) ?? this.base.transferScanFrom;
+
+  @override
+  String transferNoStock(String product) =>
+      _m('transferNoStock', {'product': product}) ?? this.base.transferNoStock(product);
+
+  @override
+  String transferAlreadyOnIt(String code) =>
+      _m('transferAlreadyOnIt', {'code': code}) ?? this.base.transferAlreadyOnIt(code);
+
+  @override
+  String transferNotOnIt(String code) =>
+      _m('transferNotOnIt', {'code': code}) ?? this.base.transferNotOnIt(code);
+
+  @override
+  String get transferSent => _m('transferSent', const {}) ?? this.base.transferSent;
+
+  @override
+  String get transferReceived => _m('transferReceived', const {}) ?? this.base.transferReceived;
+
+  @override
+  String get transferReturned => _m('transferReturned', const {}) ?? this.base.transferReturned;
+
+  @override
+  String get transferLost => _m('transferLost', const {}) ?? this.base.transferLost;
+
+  @override
+  String get transferReceiveInto => _m('transferReceiveInto', const {}) ?? this.base.transferReceiveInto;
+
+  @override
+  String get transferChooseInto => _m('transferChooseInto', const {}) ?? this.base.transferChooseInto;
+
+  @override
+  String get transferEverything => _m('transferEverything', const {}) ?? this.base.transferEverything;
+
+  @override
+  String get transferEnterQuantities => _m('transferEnterQuantities', const {}) ?? this.base.transferEnterQuantities;
+
+  @override
+  String transferTooMany(String quantity, String product) =>
+      _m('transferTooMany', {'quantity': quantity, 'product': product}) ?? this.base.transferTooMany(quantity, product);
+
+  @override
+  String transferCounted(String goods, String quantity, String open) =>
+      _m('transferCounted', {'goods': goods, 'quantity': quantity, 'open': open}) ?? this.base.transferCounted(goods, quantity, open);
+
+  @override
+  String get transferReturn => _m('transferReturn', const {}) ?? this.base.transferReturn;
+
+  @override
+  String get transferReturnAsk => _m('transferReturnAsk', const {}) ?? this.base.transferReturnAsk;
+
+  @override
+  String get transferWriteOff => _m('transferWriteOff', const {}) ?? this.base.transferWriteOff;
+
+  @override
+  String get transferWriteOffHelp => _m('transferWriteOffHelp', const {}) ?? this.base.transferWriteOffHelp;
+
+  @override
+  String get transferLossNote => _m('transferLossNote', const {}) ?? this.base.transferLossNote;
+
+  @override
+  String get stockReasonTransferSent => _m('stockReasonTransferSent', const {}) ?? this.base.stockReasonTransferSent;
+
+  @override
+  String get stockReasonTransferReceived => _m('stockReasonTransferReceived', const {}) ?? this.base.stockReasonTransferReceived;
+
+  @override
+  String get stockReasonTransferReturned => _m('stockReasonTransferReturned', const {}) ?? this.base.stockReasonTransferReturned;
+
+  @override
+  String get stockReasonTransitLoss => _m('stockReasonTransitLoss', const {}) ?? this.base.stockReasonTransitLoss;
+
+  @override
+  String get transferScanAgain => _m('transferScanAgain', const {}) ?? this.base.transferScanAgain;
+
+  @override
+  String get transferUnanswered => _m('transferUnanswered', const {}) ?? this.base.transferUnanswered;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -22245,4 +22371,44 @@ const runtimeMessageKeys = <String>[
   'accVatDueAccount',
   'accVatDeductible',
   'accDueTags',
+  'transferTitle',
+  'transferNew',
+  'transferTwoWarehouses',
+  'transferExpected',
+  'transferLate',
+  'transferStatusInTransit',
+  'transferInTransit',
+  'transferSend',
+  'transferSendAsk',
+  'transferCancel',
+  'transferCancelAsk',
+  'transferAdd',
+  'transferNoGoods',
+  'transferTakenFrom',
+  'transferChooseFrom',
+  'transferScanFrom',
+  'transferNoStock',
+  'transferAlreadyOnIt',
+  'transferNotOnIt',
+  'transferSent',
+  'transferReceived',
+  'transferReturned',
+  'transferLost',
+  'transferReceiveInto',
+  'transferChooseInto',
+  'transferEverything',
+  'transferEnterQuantities',
+  'transferTooMany',
+  'transferCounted',
+  'transferReturn',
+  'transferReturnAsk',
+  'transferWriteOff',
+  'transferWriteOffHelp',
+  'transferLossNote',
+  'stockReasonTransferSent',
+  'stockReasonTransferReceived',
+  'stockReasonTransferReturned',
+  'stockReasonTransitLoss',
+  'transferScanAgain',
+  'transferUnanswered',
 ];

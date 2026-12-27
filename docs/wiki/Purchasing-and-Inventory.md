@@ -247,6 +247,19 @@ Fill in the **Product** and **Quantity**, the **Location**, and a **Note**. For 
 
 Stock bought on a purchase order is booked through **Receive goods**, not here.
 
+### How do I send goods to another warehouse?
+
+**Transfer** moves stock at once, which suits moves inside a warehouse. When goods are on the road for a while, use a transfer between warehouses. This is in the Flutter app, not in the web app yet.
+
+1. Open **Inventory** and click **Transfers between warehouses**, then **New transfer**. Choose the warehouses under **From** and **To**, and if you like the day it is **Expected on** and a **Note**.
+2. Scan the location, then the goods, or click **Add goods**. This is still a draft: no stock has moved and nothing is reserved.
+3. Click **Send**. All goods leave the stock, or none if something is missing or reserved for orders. The transfer is now **on its way**.
+4. In the other warehouse, open the transfer and scan what arrives, or click **Everything arrived**. Check the location under **Received in** and click **Receive**. What did not come yet stays on its way.
+
+If something does not arrive, enter its quantity and click **Send back** to put it back in the location it came from. Someone with the stock administration right can also **Write off as lost** and say what happened; the value is then booked as a cost.
+
+The list opens with what is **on its way**. A date in red means the goods should have arrived already. On the stock list, **On its way** shows these goods apart: they still belong to your stock value, but cannot be sold or used. The planning does count them, unless they go to a van.
+
 ### How do I correct the stock (adjustment)?
 
 Use this when you find that the real stock is not what the system says. You need the stock administration right.
@@ -260,7 +273,7 @@ Adjusting is not offered for products tracked by serial number: move or receive 
 
 ### How do I undo a wrong movement?
 
-On the product's **Movements**, click the **Reverse** button of the movement. Reversed movements are marked "reversed". A movement that shipped a delivery note cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
+On the product's **Movements**, click the **Reverse** button of the movement. Reversed movements are marked "reversed". A movement that shipped a delivery note, or that belongs to a transfer between warehouses, cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
 
 ### Stock counts
 

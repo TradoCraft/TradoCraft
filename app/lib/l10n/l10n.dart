@@ -241,10 +241,23 @@ extension CodeLabels on AppLocalizations {
     'transfer' => stockTransfer,
     'van_replenishment' => stockReasonVanReplenishment,
     'put_away' => putAwayTitle,
+    'transfer_sent' => stockReasonTransferSent,
+    'transfer_received' => stockReasonTransferReceived,
+    'transfer_returned' => stockReasonTransferReturned,
+    'transit_loss' => stockReasonTransitLoss,
     'count' => stockReasonCount,
     'correction' => stockReasonCorrection,
     'reversal' => stockReasonReversal,
     'production_output' => stockReasonProductionOutput,
+    _ => s,
+  };
+
+  /// The status of a transfer between warehouses (ADR 0155).
+  String transferStatus(String s) => switch (s) {
+    'draft' => statusDraft,
+    'in_transit' => transferStatusInTransit,
+    'done' => whStatusCompleted,
+    'cancelled' => cancelled,
     _ => s,
   };
 

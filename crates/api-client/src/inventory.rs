@@ -246,6 +246,8 @@ pub struct ProductStock {
     pub reorder_max: Option<Decimal>,
     pub on_hand: Decimal,
     pub in_vans: Decimal,
+    #[serde(default)]
+    pub in_transit: Decimal,
     pub reserved: Decimal,
     pub available: Decimal,
     pub below_reorder: bool,

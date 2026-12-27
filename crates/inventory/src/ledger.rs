@@ -14,6 +14,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::costing;
+use crate::transfers::WAREHOUSE_TRANSFER;
 
 /// Quantities have four decimals.
 pub const QUANTITY_SCALE: u32 = 4;
@@ -252,6 +253,12 @@ struct Existing {
     currency: Option<String>,
 }
 
+/// Whether stock at a location of this kind is the company's: in a warehouse, or on its way between
+/// two of them. The balance of the other kinds only mirrors what went in and out.
+fn is_owned(kind: &str) -> bool {
+    matches!(kind, "internal" | "transit")
+}
+
 #[derive(FromRow)]
 struct Loc {
     kind: String,
@@ -417,11 +424,22 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         to = lock_stock_location(conn, m.company_id, m.to_location_id).await?;
     }
     let (from_internal, to_internal) = (from.kind == "internal", to.kind == "internal");
+    // What is on its way between two warehouses is still the company's stock: it keeps its value.
+    let (from_owned, to_owned) = (is_owned(&from.kind), is_owned(&to.kind));
     let shape_ok = if m.kind == "transfer" {
-        from_internal && to_internal
+        from_owned && to_owned
     } else {
-        from_internal != to_internal
+        from_owned != to_owned
     };
+    if (from.kind == "transit" || to.kind == "transit")
+        && m.reference
+            .as_ref()
+            .is_none_or(|r| r.0 != WAREHOUSE_TRANSFER)
+    {
+        return Err(AppError::Validation(
+            "only a transfer between warehouses moves stock into or out of transit".into(),
+        ));
+    }
     if !shape_ok {
         return Err(AppError::Validation(format!(
             "a {} cannot go from {} to {}",
@@ -451,7 +469,7 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     }
 
     // The cost row is locked before any balance (see `costing::lock_product_cost`).
-    let cost = move_cost(conn, m, &product, from_internal, to_internal).await?;
+    let cost = move_cost(conn, m, &product, from_owned, to_owned).await?;
     let inserted = sqlx::query(
         "INSERT INTO inventory.stock_moves (id, company_id, product_id, quantity, from_location_id, to_location_id,
              lot_id, serial_unit_id, kind, reason, reference_type, reference_id, note, entered_quantity,
@@ -513,18 +531,18 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
 
     // Balances: always in the order of the location ids, so concurrent moves cannot deadlock.
     let mut sides = [
-        (m.from_location_id, -m.quantity, from_internal, &from.label),
-        (m.to_location_id, m.quantity, to_internal, &to.label),
+        (m.from_location_id, -m.quantity, from_owned, &from.label),
+        (m.to_location_id, m.quantity, to_owned, &to.label),
     ];
     sides.sort_by_key(|s| s.0);
-    for (location_id, delta, internal, label) in sides {
+    for (location_id, delta, owned, label) in sides {
         apply_balance(
             conn,
             m,
             &product,
             location_id,
             delta,
-            internal,
+            owned,
             label,
             m.respect_reservations && delta < Decimal::ZERO,
         )
@@ -532,7 +550,7 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     }
 
     if let Some(unit) = m.serial_unit_id {
-        move_serial(conn, m, unit, from_internal, to_internal, &from.label).await?;
+        move_serial(conn, m, unit, from_owned, to_owned, &from.label).await?;
     }
     Ok(Posted::Created(load_move(conn, m.company_id, m.id).await?))
 }
@@ -565,8 +583,8 @@ async fn move_cost(
     conn: &mut PgConnection,
     m: &NewMove,
     product: &Product,
-    from_internal: bool,
-    to_internal: bool,
+    from_owned: bool,
+    to_owned: bool,
 ) -> AppResult<MoveCost> {
     if m.currency.is_some() && m.unit_cost.is_none() && !m.inherit_cost {
         return Err(AppError::Validation("a currency needs a unit cost".into()));
@@ -574,8 +592,8 @@ async fn move_cost(
     if m.unit_cost.is_some_and(|c| c < Decimal::ZERO) {
         return Err(AppError::Validation("unit cost cannot be negative".into()));
     }
-    let inflow = to_internal && !from_internal;
-    let outflow = from_internal && !to_internal;
+    let inflow = to_owned && !from_owned;
+    let outflow = from_owned && !to_owned;
     if m.unit_cost.is_some() && !m.inherit_cost && !inflow {
         return Err(AppError::Validation(
             "a move out of stock or between locations is booked at the average cost; it takes no unit cost"
@@ -803,11 +821,11 @@ async fn apply_balance(
     product: &Product,
     location_id: Uuid,
     delta: Decimal,
-    internal: bool,
+    owned: bool,
     label: &str,
     check_reserved: bool,
 ) -> AppResult<()> {
-    if delta < Decimal::ZERO && internal {
+    if delta < Decimal::ZERO && owned {
         let have = lock_balance(conn, m.company_id, m.product_id, location_id, m.lot_id).await?;
         if have + delta < Decimal::ZERO {
             return Err(AppError::Conflict(format!(
@@ -887,7 +905,7 @@ async fn apply_balance(
         .bind(location_id)
         .bind(m.lot_id)
         .bind(delta)
-        .bind(!internal)
+        .bind(!owned)
         .bind(require_empty)
         .execute(conn)
         .await?;
@@ -939,7 +957,7 @@ pub async fn lock_balance(
 }
 
 /// A balance to lock with [`lock_balances`]: product, location, lot, and whether the location is
-/// an internal one (virtual balances may go negative).
+/// one that holds the company's stock (virtual balances may go negative).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct BalanceKey {
     pub product_id: Uuid,
@@ -1089,11 +1107,11 @@ async fn move_serial(
     conn: &mut PgConnection,
     m: &NewMove,
     unit: Uuid,
-    from_internal: bool,
-    to_internal: bool,
+    from_owned: bool,
+    to_owned: bool,
     from_label: &str,
 ) -> AppResult<()> {
-    if from_internal {
+    if from_owned {
         let left = sqlx::query(
             "DELETE FROM inventory.serial_stock WHERE serial_unit_id = $1 AND location_id = $2",
         )
@@ -1107,7 +1125,7 @@ async fn move_serial(
             )));
         }
     }
-    if to_internal {
+    if to_owned {
         let put = sqlx::query(
             "INSERT INTO inventory.serial_stock (serial_unit_id, company_id, product_id, location_id)
              VALUES ($1, $2, $3, $4) ON CONFLICT (serial_unit_id) DO NOTHING",
@@ -1169,6 +1187,13 @@ pub async fn reverse_move(
         return Err(AppError::Conflict(
             "this move shipped a delivery note; it cannot be reversed on its own, because the delivery \
              and the order would no longer match the stock"
+                .into(),
+        ));
+    }
+    if o.reference_type.as_deref() == Some(WAREHOUSE_TRANSFER) {
+        return Err(AppError::Conflict(
+            "this move belongs to a transfer between warehouses; return the goods on that transfer, or \
+             send them back with a new one"
                 .into(),
         ));
     }
@@ -1429,7 +1454,7 @@ pub async fn rebuild_balances(conn: &mut PgConnection, company_id: Uuid) -> AppR
         .await?;
     let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
         "INSERT INTO inventory.stock_balances (company_id, product_id, location_id, lot_id, quantity, allow_negative)
-         SELECT $1, s.product_id, s.location_id, s.lot_id, s.quantity, loc.kind <> 'internal'
+         SELECT $1, s.product_id, s.location_id, s.lot_id, s.quantity, loc.kind NOT IN ('internal', 'transit')
          FROM ({LEDGER_SUMS}) s JOIN inventory.locations loc ON loc.id = s.location_id"
     )))
     .bind(company_id)
@@ -1445,7 +1470,7 @@ pub async fn rebuild_balances(conn: &mut PgConnection, company_id: Uuid) -> AppR
              SELECT DISTINCT ON (serial_unit_id) serial_unit_id, company_id, product_id, to_location_id
              FROM inventory.stock_moves WHERE company_id = $1 AND serial_unit_id IS NOT NULL
              ORDER BY serial_unit_id, seq DESC
-         ) last JOIN inventory.locations l ON l.id = last.to_location_id AND l.kind = 'internal'",
+         ) last JOIN inventory.locations l ON l.id = last.to_location_id AND l.kind IN ('internal', 'transit')",
     )
     .bind(company_id)
     .execute(conn)

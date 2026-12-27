@@ -29730,6 +29730,611 @@
         }
       }
     },
+    "/api/v1/inventory/warehouse-transfers": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The transfers, newest first: with `status=in_transit` what is on its way.",
+        "operationId": "list_warehouse_transfers",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "draft | in_transit | done | cancelled",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "description": "From or to this warehouse.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the number or of the note.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Prepares a transfer to another warehouse. Nothing moves until it is sent.",
+        "operationId": "create_warehouse_transfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWarehouseTransfer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Retry of a transfer that was already made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "get_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Changes a draft: the lines given replace the ones it had.",
+        "operationId": "update_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseTransferChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}/cancel": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Cancels a draft. Goods that were sent come back with a return.",
+        "operationId": "cancel_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}/receive": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Receives goods that were on their way, all or a part; the rest stays in transit.",
+        "operationId": "receive_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferArrivals"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}/return": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Puts goods that were on their way back in the warehouse they came from.",
+        "operationId": "return_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferArrivals"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}/send": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Sends a draft: all its goods leave their locations, or none do. Sending again what was sent\nchanges nothing.",
+        "operationId": "send_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseTransferSend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/warehouse-transfers/{id}/write-off": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Writes off goods that never arrived, as a stock correction with its cost.",
+        "operationId": "write_off_warehouse_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferLosses"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseTransferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/warehouses": {
       "get": {
         "tags": [
@@ -75150,6 +75755,26 @@
           }
         }
       },
+      "NewWarehouseTransfer": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WarehouseTransferInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Chosen by the client; a retry with the same id makes no second transfer."
+              }
+            }
+          }
+        ]
+      },
       "NoteInput": {
         "type": "object",
         "required": [
@@ -80942,6 +81567,7 @@
           "barcodes",
           "on_hand",
           "in_vans",
+          "in_transit",
           "reserved",
           "available",
           "below_reorder"
@@ -80960,10 +81586,14 @@
           },
           "below_reorder": {
             "type": "boolean",
-            "description": "Available is below the reorder minimum."
+            "description": "Available and what is on its way to a warehouse are together below the reorder minimum."
           },
           "code": {
             "type": "string"
+          },
+          "in_transit": {
+            "type": "string",
+            "description": "On its way between warehouses (or to the chosen warehouse); not part of the other numbers."
           },
           "in_vans": {
             "type": "string",
@@ -92749,6 +93379,50 @@
           }
         }
       },
+      "TransferArrival": {
+        "type": "object",
+        "description": "Goods of one line that arrive or go back.",
+        "required": [
+          "id",
+          "line_id",
+          "quantity",
+          "location_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the client for the stock move; a retry with the same id books nothing twice."
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where the goods are put: in the warehouse they go to, or for a return in the one they left."
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2"
+          }
+        }
+      },
+      "TransferArrivals": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferArrival"
+            }
+          }
+        }
+      },
       "TransferInput": {
         "type": "object",
         "required": [
@@ -92808,6 +93482,48 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "TransferLoss": {
+        "type": "object",
+        "required": [
+          "id",
+          "line_id",
+          "quantity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the client for the stock move."
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "1"
+          }
+        }
+      },
+      "TransferLosses": {
+        "type": "object",
+        "required": [
+          "entries",
+          "note"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferLoss"
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "What happened; required."
           }
         }
       },
@@ -94253,6 +94969,353 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "WarehouseTransfer": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "from_warehouse_id",
+          "from_warehouse_code",
+          "from_warehouse_name",
+          "to_warehouse_id",
+          "to_warehouse_code",
+          "to_warehouse_name",
+          "status",
+          "note",
+          "created_by_name",
+          "created_at",
+          "line_count",
+          "open_line_count",
+          "version"
+        ],
+        "properties": {
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "expected_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When the goods should arrive."
+          },
+          "from_warehouse_code": {
+            "type": "string"
+          },
+          "from_warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_warehouse_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "open_line_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lines of which something is still on its way."
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "sent_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "draft | in_transit | done | cancelled"
+          },
+          "to_warehouse_code": {
+            "type": "string"
+          },
+          "to_warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_warehouse_name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Goes up with every change; sent along when a draft is changed or sent."
+          }
+        }
+      },
+      "WarehouseTransferChange": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WarehouseTransferInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "version"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The version the change was made on. When the draft has another one by now, it is refused."
+              }
+            }
+          }
+        ]
+      },
+      "WarehouseTransferDetail": {
+        "type": "object",
+        "required": [
+          "transfer",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarehouseTransferLine"
+            }
+          },
+          "transfer": {
+            "$ref": "#/components/schemas/WarehouseTransfer"
+          }
+        }
+      },
+      "WarehouseTransferInput": {
+        "type": "object",
+        "required": [
+          "from_warehouse_id",
+          "to_warehouse_id",
+          "lines"
+        ],
+        "properties": {
+          "expected_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "from_warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarehouseTransferLineInput"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "to_warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "WarehouseTransferLine": {
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "tracking",
+          "from_location_id",
+          "from_location",
+          "quantity",
+          "received_quantity",
+          "returned_quantity",
+          "lost_quantity",
+          "open_quantity"
+        ],
+        "properties": {
+          "expiry_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "from_location": {
+            "type": "string"
+          },
+          "from_location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lost_quantity": {
+            "type": "string",
+            "description": "Written off: it never arrived."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "open_quantity": {
+            "type": "string",
+            "description": "Still on its way; 0 for a draft."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "In the stock unit; once the transfer is sent, what was sent."
+          },
+          "received_quantity": {
+            "type": "string"
+          },
+          "returned_quantity": {
+            "type": "string",
+            "description": "Went back to the warehouse it came from."
+          },
+          "serial_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "tracking": {
+            "type": "string",
+            "description": "none | lot | serial"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "WarehouseTransferLineInput": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "from_location_id",
+          "quantity"
+        ],
+        "properties": {
+          "from_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where the goods are taken, in the warehouse they leave."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "In the stock unit of the product.",
+            "example": "2"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "WarehouseTransferPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarehouseTransfer"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WarehouseTransferSend": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version that is sent. When the draft has another one by now, it is refused."
           }
         }
       },
