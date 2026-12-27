@@ -13788,11 +13788,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatMonthBody =>
-      'Oben steht eine Warnung: Eine Erklärung gilt für einen Monat oder ein Quartal. Wählen Sie den Monat Ihrer Rechnungen, zuerst unter Ab Periode und dann unter Bis Periode.';
+      'Oben steht eine Warnung: Eine Erklärung gilt für einen Monat oder ein Quartal. Wählen Sie den Monat der Rechnung an Brightwheel, zuerst unter Ab Periode und dann unter Bis Periode.';
 
   @override
   String get tutVatMonthHint =>
-      'Ging Ihre Geschichte über zwei Monate? Dann wählen Sie das Quartal: seinen ersten und seinen letzten Monat.';
+      'Sind Ihre Rechnungen in zwei Monaten desselben Quartals? Dann wählen Sie seinen ersten und seinen letzten Monat. Ist die Rechnung vom letzten Jahr? Dann wählen Sie zuerst dieses Geschäftsjahr.';
 
   @override
   String get tutVatSalesTitle => 'Was Sie verkauft haben';
@@ -13803,7 +13803,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatSalesHint =>
-      'Es ist keine MwSt. darauf. Sie haben bei einem Unternehmen in Belgien gearbeitet, und dann meldet der Kunde die MwSt. Das heißt Umkehrung der Steuerschuld.';
+      'Es ist keine MwSt. darauf. Sie haben bei einem Unternehmen in Belgien gearbeitet, und dann meldet der Kunde die MwSt. Das heißt Umkehrung der Steuerschuld. Keine Kennziffer 49? Dann haben Sie die Gutschrift in einem anderen Monat erstellt.';
 
   @override
   String get tutVatBehindTitle => 'Was steckt dahinter?';
@@ -13814,7 +13814,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatBehindHint =>
-      'Sie sehen die Rechnungen von Voltaic Drives und von Ironbridge Frames. Klicken Sie auf eine, um ihre Buchung zu öffnen.';
+      'Sie sehen die Rechnungen von Voltaic Drives und von Ironbridge Frames. Keine Kennziffer 59 oder nur eine Rechnung? Dann sind die anderen Einkäufe in einem anderen Monat.';
 
   @override
   String get tutVatResultTitle => 'Das Ergebnis';
@@ -13825,14 +13825,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatResultHint =>
-      'Steht dort Kennziffer 71? Dann müssen Sie zahlen. TradoCraft sendet die Erklärung nicht: Sie übertragen die Beträge in Intervat. Lassen Sie die erste von Ihrer Buchhaltung prüfen.';
+      'Steht dort Kennziffer 71? Dann müssen Sie zahlen. TradoCraft sendet die Erklärung nicht: „Datei für Intervat“ erstellt die Datei, die Sie dort hochladen. Lassen Sie die erste von Ihrer Buchhaltung prüfen.';
 
   @override
   String get tutVatClientsTitle => 'Die Kundenliste';
 
   @override
   String get tutVatClientsBody =>
-      'Einmal im Jahr will die Steuerbehörde auch Ihre Kunden in Belgien kennen. Wählen Sie Kundenliste (Belgien) und unter Kalenderjahr das Jahr Ihrer Rechnungen.';
+      'Einmal im Jahr will die Steuerbehörde auch Ihre Kunden in Belgien kennen. Wählen Sie Kundenliste (Belgien) und unter Kalenderjahr das Jahr der Rechnung an Brightwheel.';
 
   @override
   String get tutVatClientsHint =>
@@ -13847,7 +13847,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'Steht oben eine Warnung? Dann ist das Jahr noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein.';
+      'Steht oben eine Warnung? Dann ist das Jahr noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein. Stehen dort 14.500? Dann haben Sie die Gutschrift im nächsten Jahr erstellt.';
 
   @override
   String get tutVatDoneTitle => 'Das Ende der Geschichte';

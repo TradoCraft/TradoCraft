@@ -99,13 +99,15 @@ void main() {
     ProviderContainer c,
     String method,
     String path,
-    Object? data,
-  ) async {
+    Object? data, {
+    Map<String, String>? query,
+  }) async {
     await c
         .read(dioProvider)
         .request<Object?>(
           '/api/v1$path',
           data: data,
+          queryParameters: query,
           options: Options(method: method),
         );
     await pumpEventQueue(times: 200);
@@ -903,6 +905,7 @@ void main() {
 
   test('chapter 30: a return is for one period, and has entries', () async {
     const grids = [
+      {'grid': '45', 'amount': '14500.00'},
       {'grid': '72', 'amount': '3748.50'},
     ];
     // Without a period the return covers the whole year, which is what the app asks for first.
@@ -913,9 +916,15 @@ void main() {
       ],
     };
     var lines = <Object>[];
-    var customers = <Object>[];
+    var customers = <Object>[
+      {'name': 'Another customer'},
+    ];
     const returnPath = '/accounting/reports/belgian-vat-return';
     final http = FakeHttp({
+      'GET /api/v1/accounting/fiscal-years': (_) => [
+        {'id': 'y1'},
+      ],
+      'GET /api/v1$returnPath?fiscal_year_id=y1': (_) => report,
       'GET /api/v1$returnPath': (_) => report,
       'GET /api/v1$returnPath/lines': (_) => {'lines': lines},
       'GET /api/v1/accounting/belgian-client-listing': (_) => {
@@ -934,6 +943,15 @@ void main() {
     report = {'grids': <Object>[], 'problems': <Object>[]};
     await send(c, 'GET', returnPath, null);
     expect(step(c), 'month');
+    // Nor is a month with only the purchases the one to read the sale in.
+    report = {
+      'grids': [
+        {'grid': '59', 'amount': '3748.50'},
+      ],
+      'problems': <Object>[],
+    };
+    await send(c, 'GET', returnPath, null);
+    expect(step(c), 'month');
     // Other warnings, such as a draft, do not stop the story.
     report = {
       'grids': grids,
@@ -945,16 +963,19 @@ void main() {
     expect(step(c), 'sales');
     c.read(tutorialProvider.notifier).next();
     expect(step(c), 'behind');
-    await send(c, 'GET', '$returnPath/lines', null);
+    await send(c, 'GET', '$returnPath/lines', null, query: {'grid': '59'});
     expect(step(c), 'behind');
     lines = [
       {'entry_id': 'e1'},
     ];
-    await send(c, 'GET', '$returnPath/lines', null);
+    // The entries of the sale are not the ones the step is about.
+    await send(c, 'GET', '$returnPath/lines', null, query: {'grid': '45'});
+    expect(step(c), 'behind');
+    await send(c, 'GET', '$returnPath/lines', null, query: {'grid': '59'});
     expect(step(c), 'result');
     c.read(tutorialProvider.notifier).next();
     expect(step(c), 'clients');
-    // It opens on last year, in which the story sold nothing.
+    // It opens on last year, which may have other customers.
     await send(c, 'GET', '/accounting/belgian-client-listing', null);
     expect(step(c), 'clients');
     customers = [
@@ -962,6 +983,27 @@ void main() {
     ];
     await send(c, 'GET', '/accounting/belgian-client-listing', null);
     expect(step(c), 'listing');
+  });
+
+  test('chapter 30 also starts when the invoices are from last year', () async {
+    const path = 'GET /api/v1/accounting/reports/belgian-vat-return';
+    final c = _boot(
+      FakeHttp({
+        'GET /api/v1/accounting/fiscal-years': (_) => [
+          {'id': 'new'},
+          {'id': 'old'},
+        ],
+        '$path?fiscal_year_id=new': (_) => {'grids': <Object>[]},
+        '$path?fiscal_year_id=old': (_) => {
+          'grids': [
+            {'grid': '45', 'amount': '14500.00'},
+          ],
+        },
+      }),
+      active: 'vat',
+    );
+    await start(c);
+    expect(step(c), 'open');
   });
 
   test('chapter 30 says it is for Belgium when there is no return', () async {
