@@ -57,6 +57,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   report. In all five languages.
 - Tutorial: the chapter **Saying sorry with a credit note**: credit a part of a paid invoice, and see what the customer
   still has to get. In all five languages.
+- Tutorial: the chapter **How did the year go?**: add the next fiscal year, make TradoCraft the official ledger and see what closing
+  the year will do. In all five languages.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
@@ -299,6 +301,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks
   (ADR 0112). It always took the price of the minimum order quantity.
 - A new database could not be set up: two migrations had the same number. A test database that already has the

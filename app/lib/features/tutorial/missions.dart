@@ -14,6 +14,7 @@ import 'missions_repairs.dart';
 import 'missions_sales.dart';
 import 'missions_service.dart';
 import 'missions_vat.dart';
+import 'missions_year_end.dart';
 import 'model.dart';
 
 /// The chapters of the tutorial, in order. To add a chapter: append a [Mission] here, add its
@@ -51,6 +52,7 @@ final List<Mission> allMissions = [
   serviceMission,
   creditMission,
   vatMission,
+  yearEndMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

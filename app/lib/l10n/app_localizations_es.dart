@@ -13817,11 +13817,87 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Hay un aviso arriba? Entonces el año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente. ¿Aparecen 14.500? Entonces hizo la nota de crédito en el año siguiente.';
 
   @override
-  String get tutVatDoneTitle => 'El final de la historia';
+  String get tutVatDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutVatDoneBody =>
-      'No ha escrito ni un importe de IVA para esto: lo hicieron las facturas. Desde el primer correo de Maya hasta la declaración de IVA: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'No ha escrito ni un importe de IVA para esto: lo hicieron las facturas. A continuación: el cierre del ejercicio.';
+
+  @override
+  String get tutYearEndTitle => '¿Cómo fue el año?';
+
+  @override
+  String get tutYearEndSummary =>
+      'Sombrero: finanzas. Prepare el cierre del ejercicio y vea el beneficio.';
+
+  @override
+  String get tutYearEndNeedsTitle => 'Primero el capítulo 16';
+
+  @override
+  String get tutYearEndNeedsBody =>
+      'Este capítulo lee los libros, y (todavía) no hay en ellos ninguna factura de cliente. Termine antes el capítulo 16.';
+
+  @override
+  String get tutYearEndOpenTitle => 'Abrir los ejercicios';
+
+  @override
+  String get tutYearEndOpenBody =>
+      'En Contabilidad, elija Ejercicios. Un ejercicio es el año de su contabilidad.';
+
+  @override
+  String get tutYearEndOpenHint =>
+      'A menudo va de enero a diciembre, pero puede empezar en otro mes.';
+
+  @override
+  String get tutYearEndNextTitle => 'Añadir el año siguiente';
+
+  @override
+  String get tutYearEndNextBody =>
+      'Pulse Nuevo ejercicio. TradoCraft propone el primer día después del último ejercicio. Pulse ACEPTAR.';
+
+  @override
+  String get tutYearEndNextHint =>
+      'Sin un ejercicio siguiente, no puede contabilizar facturas después del último día de este.';
+
+  @override
+  String get tutYearEndOfficialTitle => 'Su contabilidad oficial';
+
+  @override
+  String get tutYearEndOfficialBody =>
+      'Active TradoCraft es nuestra contabilidad oficial y pulse Guardar.';
+
+  @override
+  String get tutYearEndOfficialHint =>
+      'En su propia empresa, pregunte antes a su contable. Si otro programa lleva su contabilidad oficial, el ejercicio se cierra allí.';
+
+  @override
+  String get tutYearEndCloseTitle => 'Cerrar el ejercicio';
+
+  @override
+  String get tutYearEndCloseBody =>
+      'Haga clic en el ejercicio de sus facturas para abrirlo y pulse Cerrar el ejercicio. Todavía no pasa nada: primero ve lo que hará.';
+
+  @override
+  String get tutYearEndCloseHint =>
+      '¿No sabe cuál es? El otro no tiene ingresos.';
+
+  @override
+  String get tutYearEndResultTitle => 'El beneficio';
+
+  @override
+  String get tutYearEndResultBody =>
+      'Ve lo que entró, lo que costó y el beneficio que queda: más de 12.000 euros. Va a Retained earnings, el beneficio que se queda en la empresa. Pulse Cancelar y después Siguiente.';
+
+  @override
+  String get tutYearEndResultHint =>
+      '¿El ejercicio todavía no ha terminado? Entonces no puede cerrarlo ahora, y es correcto. Después del último día, pulse el mismo botón: sus meses se cierran y nadie los cambia por error.';
+
+  @override
+  String get tutYearEndDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutYearEndDoneBody =>
+      'Un botón, y el ejercicio está listo para su contable. Desde el primer correo de Maya hasta el beneficio del año: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

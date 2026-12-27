@@ -507,10 +507,12 @@ async fn nothing_is_posted_into_a_closed_period_before_the_lock_date_or_outside_
         &l.app,
         ADMIN,
         "/accounting/fiscal-years",
-        json!({ "start_date": format!("{}-01-01", l.year + 1) }),
+        // As the app sends a date: with a time.
+        json!({ "start_date": format!("{}-01-01T00:00:00.000", l.year + 1) }),
     )
     .await;
     assert_eq!(s, StatusCode::CREATED, "{y}");
+    assert_eq!(y["start_date"], format!("{}-01-01", l.year + 1));
     assert_eq!(y["periods"].as_array().unwrap().len(), 12);
     let (s, posted) = post(
         &l.app,

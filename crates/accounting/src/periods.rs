@@ -48,8 +48,10 @@ pub struct FiscalYear {
 pub struct FiscalYearInput {
     /// Default: the year, or both years when it spans two (2027-2028).
     pub name: Option<String>,
+    #[serde(deserialize_with = "tradocraft_core::serde_util::date")]
     pub start_date: NaiveDate,
     /// Default: one year after the start, less a day.
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub end_date: Option<NaiveDate>,
 }
 

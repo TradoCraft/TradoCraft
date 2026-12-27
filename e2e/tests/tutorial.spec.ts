@@ -1407,7 +1407,41 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'vat', 'done');
     await next(page);
-    await expect(page.getByText('Chapter What do we owe the taxman? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 31: closing the year', async () => {
+    // The books have the invoice of the story, so `needs` is skipped automatically.
+    await expectStep(page, 'yearEnd', 'open');
+    await segment(page, 'Fiscal years');
+    await expectStep(page, 'yearEnd', 'next');
+    await page.getByRole('button', { name: 'New fiscal year', exact: true }).click();
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await expectStep(page, 'yearEnd', 'official');
+    await page.getByRole('switch', { name: /TradoCraft is our official ledger/ }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'yearEnd', 'close');
+    const year = (await invoice()).document_date.slice(0, 4);
+    await page.getByRole('button', { name: new RegExp(`^${year} · Open`) }).click();
+    await page.getByRole('button', { name: 'Close the year', exact: true }).click();
+    await expectStep(page, 'yearEnd', 'result');
+    await seen(page, 'Retained earnings');
+    const yearsRes = await request.get(`${api}/accounting/fiscal-years`, { headers });
+    await expect(yearsRes).toBeOK();
+    const years: { id: string; name: string }[] = await yearsRes.json();
+    expect(years.map((y) => y.name)).toEqual([String(Number(year) + 1), year]);
+    const previewRes = await request.get(`${api}/accounting/fiscal-years/${years[1].id}/close-preview`, { headers });
+    await expect(previewRes).toBeOK();
+    const preview = await previewRes.json();
+    expect(Number(preview.income)).toBe(14300);
+    expect(Number(preview.result)).toBeGreaterThan(12000);
+    // Nothing else stands in the way, so the year can be closed after its last day.
+    expect(preview.problems.map((p: { code: string }) => p.code)).toEqual(['not_ended']);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+    await next(page);
+    await expectStep(page, 'yearEnd', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter How did the year go? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

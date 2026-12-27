@@ -13818,11 +13818,87 @@ class AppLocalizationsNl extends AppLocalizations {
       'Staat er een waarschuwing bovenaan? Dan is het jaar nog niet voorbij. Je dient de listing uiterlijk op 31 maart van het volgende jaar in. Staat er 14.500? Dan heb je de creditnota in het volgende jaar gemaakt.';
 
   @override
-  String get tutVatDoneTitle => 'Het einde van het verhaal';
+  String get tutVatDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutVatDoneBody =>
-      'Je hebt hiervoor geen enkel btw-bedrag ingetypt: dat deden de facturen. Van Maya\'s eerste e-mail tot de btw-aangifte: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Je hebt hiervoor geen enkel btw-bedrag ingetypt: dat deden de facturen. Hierna: het jaar afsluiten.';
+
+  @override
+  String get tutYearEndTitle => 'Hoe was het jaar?';
+
+  @override
+  String get tutYearEndSummary =>
+      'Hoed: boekhouding. Maak het jaar klaar om af te sluiten, en bekijk de winst.';
+
+  @override
+  String get tutYearEndNeedsTitle => 'Eerst hoofdstuk 16';
+
+  @override
+  String get tutYearEndNeedsBody =>
+      'Dit hoofdstuk leest de boeken, en er staat (nog) geen klantfactuur in. Rond eerst hoofdstuk 16 af.';
+
+  @override
+  String get tutYearEndOpenTitle => 'Open de boekjaren';
+
+  @override
+  String get tutYearEndOpenBody =>
+      'Kies in Boekhouding Boekjaren. Een boekjaar is het jaar van je boekhouding.';
+
+  @override
+  String get tutYearEndOpenHint =>
+      'Vaak loopt het van januari tot december, maar het kan ook in een andere maand beginnen.';
+
+  @override
+  String get tutYearEndNextTitle => 'Voeg het volgende jaar toe';
+
+  @override
+  String get tutYearEndNextBody =>
+      'Druk op Nieuw boekjaar. TradoCraft stelt de eerste dag na het laatste jaar voor. Druk op OK.';
+
+  @override
+  String get tutYearEndNextHint =>
+      'Zonder volgend jaar kun je na de laatste dag van dit jaar geen factuur meer boeken.';
+
+  @override
+  String get tutYearEndOfficialTitle => 'Je officiële boekhouding';
+
+  @override
+  String get tutYearEndOfficialBody =>
+      'Zet TradoCraft is onze officiële boekhouding aan, en druk op Opslaan.';
+
+  @override
+  String get tutYearEndOfficialHint =>
+      'Vraag het in je eigen bedrijf eerst aan je boekhouder. Staat je officiële boekhouding in een ander pakket, dan sluit je het jaar daar af.';
+
+  @override
+  String get tutYearEndCloseTitle => 'Sluit het jaar af';
+
+  @override
+  String get tutYearEndCloseBody =>
+      'Klik op het jaar van je facturen om het te openen, en druk op Jaar afsluiten. Er gebeurt nog niets: je ziet eerst wat het zal doen.';
+
+  @override
+  String get tutYearEndCloseHint =>
+      'Weet je niet welk jaar? Het andere heeft geen opbrengsten.';
+
+  @override
+  String get tutYearEndResultTitle => 'De winst';
+
+  @override
+  String get tutYearEndResultBody =>
+      'Je ziet wat er binnenkwam, wat het kostte, en de winst die overblijft: meer dan 12.000 euro. Die gaat naar Retained earnings, de winst die in het bedrijf blijft. Druk op Annuleren, en dan op Volgende.';
+
+  @override
+  String get tutYearEndResultHint =>
+      'Is het jaar nog niet voorbij? Dan kun je het nu niet afsluiten, en dat is juist. Druk na de laatste dag op dezelfde knop: je maanden gaan dicht, en niemand verandert ze nog per ongeluk.';
+
+  @override
+  String get tutYearEndDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutYearEndDoneBody =>
+      'Eén knop, en het jaar is klaar voor je boekhouder. Van Maya\'s eerste e-mail tot de winst van het jaar: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

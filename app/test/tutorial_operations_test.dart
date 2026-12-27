@@ -1011,4 +1011,81 @@ void main() {
     await start(c);
     expect(step(c), 'needs');
   });
+
+  test(
+    'chapter 31: the next year, the official ledger and the profit',
+    () async {
+      final years = [
+        {'id': 'y1', 'closed_at': null},
+      ];
+      var mode = 'export';
+      const path = '/accounting/fiscal-years';
+      final http = FakeHttp({
+        'GET /api/v1$path': (_) => years,
+        'POST /api/v1$path': (_) {
+          years.insert(0, {'id': 'y2', 'closed_at': null});
+          return years.first;
+        },
+        'GET /api/v1$path/y1/close-preview': (_) => {
+          'income': '14300.00',
+          'warnings': [
+            if (years.length == 1) {'code': 'no_next_year'},
+          ],
+        },
+        'GET /api/v1$path/y2/close-preview': (_) => {
+          'income': '-0',
+          'warnings': [
+            {'code': 'no_next_year'},
+          ],
+        },
+        'GET /api/v1/accounting/settings': (_) => {'mode': mode},
+        'PUT /api/v1/accounting/settings': (b) => {
+          'mode': mode = '${(b! as Map)['mode']}',
+        },
+      });
+      final c = _boot(http, active: 'yearEnd');
+      await start(c);
+      expect(step(c), 'open');
+      await send(c, 'GET', path, null);
+      expect(step(c), 'next', reason: 'the story has no next year yet');
+      await send(c, 'POST', path, {'start_date': '2027-01-01'});
+      expect(step(c), 'official');
+      await send(c, 'PUT', '/accounting/settings', {'mode': 'export'});
+      expect(step(c), 'official');
+      await send(c, 'PUT', '/accounting/settings', {'mode': 'book_of_record'});
+      expect(step(c), 'close');
+      // The new year is empty: the profit is in the other one.
+      await send(c, 'GET', '$path/y2/close-preview', null);
+      expect(step(c), 'close');
+      await send(c, 'GET', '$path/y1/close-preview', null);
+      expect(step(c), 'result');
+    },
+  );
+
+  test('chapter 31 skips the year and the ledger that are there', () async {
+    const path = '/api/v1/accounting/fiscal-years';
+    final c = _boot(
+      FakeHttp({
+        'GET $path': (_) => [
+          {'id': 'y1', 'closed_at': null},
+        ],
+        'GET $path/y1/close-preview': (_) => {
+          'income': '14300.00',
+          'warnings': <Object>[],
+        },
+        'GET /api/v1/accounting/settings': (_) => {'mode': 'book_of_record'},
+      }),
+      active: 'yearEnd',
+    );
+    await start(c);
+    expect(step(c), 'open');
+    await send(c, 'GET', '/accounting/fiscal-years', null);
+    expect(step(c), 'close');
+  });
+
+  test('chapter 31 needs an invoice in the books', () async {
+    final c = _boot(FakeHttp({}), active: 'yearEnd');
+    await start(c);
+    expect(step(c), 'needs');
+  });
 }

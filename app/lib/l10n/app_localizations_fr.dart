@@ -13842,11 +13842,87 @@ class AppLocalizationsFr extends AppLocalizations {
       'Un avertissement en haut ? Alors l\'année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante. Vous voyez 14 500 ? Alors vous avez fait la note de crédit l\'année suivante.';
 
   @override
-  String get tutVatDoneTitle => 'La fin de l\'histoire';
+  String get tutVatDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutVatDoneBody =>
-      'Vous n\'avez tapé aucun montant de TVA pour cela : les factures l\'ont fait. Du premier e-mail de Maya à la déclaration TVA : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Vous n\'avez tapé aucun montant de TVA pour cela : les factures l\'ont fait. Ensuite : la clôture de l\'exercice.';
+
+  @override
+  String get tutYearEndTitle => 'Comment s\'est passée l\'année ?';
+
+  @override
+  String get tutYearEndSummary =>
+      'Casquette : finance. Préparez la clôture de l\'exercice, et voyez le bénéfice.';
+
+  @override
+  String get tutYearEndNeedsTitle => 'D\'abord le chapitre 16';
+
+  @override
+  String get tutYearEndNeedsBody =>
+      'Ce chapitre lit les livres, et aucune facture client n\'y figure (encore). Terminez d\'abord le chapitre 16.';
+
+  @override
+  String get tutYearEndOpenTitle => 'Ouvrir les exercices';
+
+  @override
+  String get tutYearEndOpenBody =>
+      'Dans Comptabilité, choisissez Exercices. Un exercice est l\'année de votre comptabilité.';
+
+  @override
+  String get tutYearEndOpenHint =>
+      'Il va souvent de janvier à décembre, mais il peut commencer un autre mois.';
+
+  @override
+  String get tutYearEndNextTitle => 'Ajouter l\'exercice suivant';
+
+  @override
+  String get tutYearEndNextBody =>
+      'Appuyez sur Nouvel exercice. TradoCraft propose le premier jour après le dernier exercice. Appuyez sur OK.';
+
+  @override
+  String get tutYearEndNextHint =>
+      'Sans exercice suivant, vous ne pouvez plus comptabiliser de facture après le dernier jour de celui-ci.';
+
+  @override
+  String get tutYearEndOfficialTitle => 'Votre comptabilité officielle';
+
+  @override
+  String get tutYearEndOfficialBody =>
+      'Activez TradoCraft est notre comptabilité officielle, et appuyez sur Enregistrer.';
+
+  @override
+  String get tutYearEndOfficialHint =>
+      'Dans votre propre entreprise, demandez d\'abord à votre comptable. Si un autre logiciel tient votre comptabilité officielle, vous clôturez l\'exercice là-bas.';
+
+  @override
+  String get tutYearEndCloseTitle => 'Clôturer l\'exercice';
+
+  @override
+  String get tutYearEndCloseBody =>
+      'Cliquez sur l\'exercice de vos factures pour l\'ouvrir, et appuyez sur Clôturer l’exercice. Rien ne se passe encore : vous voyez d\'abord ce que cela fera.';
+
+  @override
+  String get tutYearEndCloseHint =>
+      'Vous ne savez pas lequel ? L\'autre n\'a pas de produits.';
+
+  @override
+  String get tutYearEndResultTitle => 'Le bénéfice';
+
+  @override
+  String get tutYearEndResultBody =>
+      'Vous voyez ce qui est entré, ce que cela a coûté, et le bénéfice qui reste : plus de 12 000 euros. Il va vers Retained earnings, le bénéfice qui reste dans l\'entreprise. Appuyez sur Annuler, puis sur Suivant.';
+
+  @override
+  String get tutYearEndResultHint =>
+      'L\'exercice n\'est pas encore terminé ? Alors vous ne pouvez pas le clôturer maintenant, et c\'est normal. Après le dernier jour, appuyez sur le même bouton : vos mois se ferment, et personne ne les modifie plus par erreur.';
+
+  @override
+  String get tutYearEndDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutYearEndDoneBody =>
+      'Un bouton, et l\'exercice est prêt pour votre comptable. Du premier e-mail de Maya au bénéfice de l\'année : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

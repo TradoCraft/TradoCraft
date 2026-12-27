@@ -13850,11 +13850,87 @@ class AppLocalizationsDe extends AppLocalizations {
       'Steht oben eine Warnung? Dann ist das Jahr noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein. Stehen dort 14.500? Dann haben Sie die Gutschrift im nächsten Jahr erstellt.';
 
   @override
-  String get tutVatDoneTitle => 'Das Ende der Geschichte';
+  String get tutVatDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutVatDoneBody =>
-      'Sie haben dafür keinen einzigen MwSt.-Betrag eingetippt: Das haben die Rechnungen getan. Von Mayas erster E-Mail bis zur MwSt.-Erklärung: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Sie haben dafür keinen einzigen MwSt.-Betrag eingetippt: Das haben die Rechnungen getan. Als Nächstes: der Jahresabschluss.';
+
+  @override
+  String get tutYearEndTitle => 'Wie war das Jahr?';
+
+  @override
+  String get tutYearEndSummary =>
+      'Hut: Finanzen. Bereiten Sie den Jahresabschluss vor und sehen Sie den Gewinn.';
+
+  @override
+  String get tutYearEndNeedsTitle => 'Zuerst Kapitel 16';
+
+  @override
+  String get tutYearEndNeedsBody =>
+      'Dieses Kapitel liest die Bücher, und dort ist (noch) keine Kundenrechnung. Schließen Sie zuerst Kapitel 16 ab.';
+
+  @override
+  String get tutYearEndOpenTitle => 'Die Geschäftsjahre öffnen';
+
+  @override
+  String get tutYearEndOpenBody =>
+      'Wählen Sie in Buchhaltung Geschäftsjahre. Ein Geschäftsjahr ist das Jahr Ihrer Buchhaltung.';
+
+  @override
+  String get tutYearEndOpenHint =>
+      'Oft läuft es von Januar bis Dezember, aber es kann auch in einem anderen Monat beginnen.';
+
+  @override
+  String get tutYearEndNextTitle => 'Das nächste Jahr anlegen';
+
+  @override
+  String get tutYearEndNextBody =>
+      'Drücken Sie Neues Geschäftsjahr. TradoCraft schlägt den ersten Tag nach dem letzten Jahr vor. Drücken Sie OK.';
+
+  @override
+  String get tutYearEndNextHint =>
+      'Ohne nächstes Jahr können Sie nach dem letzten Tag dieses Jahres keine Rechnung mehr buchen.';
+
+  @override
+  String get tutYearEndOfficialTitle => 'Ihre offizielle Buchhaltung';
+
+  @override
+  String get tutYearEndOfficialBody =>
+      'Schalten Sie TradoCraft ist unsere offizielle Buchhaltung ein und drücken Sie Speichern.';
+
+  @override
+  String get tutYearEndOfficialHint =>
+      'Fragen Sie im eigenen Unternehmen zuerst Ihre Buchhaltung. Führt ein anderes Programm Ihre offiziellen Bücher, dann schließen Sie das Jahr dort ab.';
+
+  @override
+  String get tutYearEndCloseTitle => 'Das Jahr abschließen';
+
+  @override
+  String get tutYearEndCloseBody =>
+      'Klicken Sie auf das Jahr Ihrer Rechnungen, um es zu öffnen, und drücken Sie Jahr abschließen. Es passiert noch nichts: Zuerst sehen Sie, was es tun wird.';
+
+  @override
+  String get tutYearEndCloseHint =>
+      'Nicht sicher, welches Jahr? Das andere hat keine Erträge.';
+
+  @override
+  String get tutYearEndResultTitle => 'Der Gewinn';
+
+  @override
+  String get tutYearEndResultBody =>
+      'Sie sehen, was hereinkam, was es gekostet hat und welcher Gewinn übrig bleibt: mehr als 12.000 Euro. Er geht an Retained earnings, den Gewinn, der im Unternehmen bleibt. Drücken Sie Abbrechen und dann Weiter.';
+
+  @override
+  String get tutYearEndResultHint =>
+      'Ist das Jahr noch nicht zu Ende? Dann können Sie es jetzt nicht abschließen, und das ist richtig so. Drücken Sie nach dem letzten Tag denselben Knopf: Ihre Monate werden geschlossen, und niemand ändert sie mehr aus Versehen.';
+
+  @override
+  String get tutYearEndDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutYearEndDoneBody =>
+      'Ein Knopf, und das Jahr ist bereit für Ihre Buchhaltung. Von Mayas erster E-Mail bis zum Gewinn des Jahres: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

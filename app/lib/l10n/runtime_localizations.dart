@@ -12447,6 +12447,69 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutVatDoneBody => _m('tutVatDoneBody', const {}) ?? this.base.tutVatDoneBody;
 
   @override
+  String get tutYearEndTitle => _m('tutYearEndTitle', const {}) ?? this.base.tutYearEndTitle;
+
+  @override
+  String get tutYearEndSummary => _m('tutYearEndSummary', const {}) ?? this.base.tutYearEndSummary;
+
+  @override
+  String get tutYearEndNeedsTitle => _m('tutYearEndNeedsTitle', const {}) ?? this.base.tutYearEndNeedsTitle;
+
+  @override
+  String get tutYearEndNeedsBody => _m('tutYearEndNeedsBody', const {}) ?? this.base.tutYearEndNeedsBody;
+
+  @override
+  String get tutYearEndOpenTitle => _m('tutYearEndOpenTitle', const {}) ?? this.base.tutYearEndOpenTitle;
+
+  @override
+  String get tutYearEndOpenBody => _m('tutYearEndOpenBody', const {}) ?? this.base.tutYearEndOpenBody;
+
+  @override
+  String get tutYearEndOpenHint => _m('tutYearEndOpenHint', const {}) ?? this.base.tutYearEndOpenHint;
+
+  @override
+  String get tutYearEndNextTitle => _m('tutYearEndNextTitle', const {}) ?? this.base.tutYearEndNextTitle;
+
+  @override
+  String get tutYearEndNextBody => _m('tutYearEndNextBody', const {}) ?? this.base.tutYearEndNextBody;
+
+  @override
+  String get tutYearEndNextHint => _m('tutYearEndNextHint', const {}) ?? this.base.tutYearEndNextHint;
+
+  @override
+  String get tutYearEndOfficialTitle => _m('tutYearEndOfficialTitle', const {}) ?? this.base.tutYearEndOfficialTitle;
+
+  @override
+  String get tutYearEndOfficialBody => _m('tutYearEndOfficialBody', const {}) ?? this.base.tutYearEndOfficialBody;
+
+  @override
+  String get tutYearEndOfficialHint => _m('tutYearEndOfficialHint', const {}) ?? this.base.tutYearEndOfficialHint;
+
+  @override
+  String get tutYearEndCloseTitle => _m('tutYearEndCloseTitle', const {}) ?? this.base.tutYearEndCloseTitle;
+
+  @override
+  String get tutYearEndCloseBody => _m('tutYearEndCloseBody', const {}) ?? this.base.tutYearEndCloseBody;
+
+  @override
+  String get tutYearEndCloseHint => _m('tutYearEndCloseHint', const {}) ?? this.base.tutYearEndCloseHint;
+
+  @override
+  String get tutYearEndResultTitle => _m('tutYearEndResultTitle', const {}) ?? this.base.tutYearEndResultTitle;
+
+  @override
+  String get tutYearEndResultBody => _m('tutYearEndResultBody', const {}) ?? this.base.tutYearEndResultBody;
+
+  @override
+  String get tutYearEndResultHint => _m('tutYearEndResultHint', const {}) ?? this.base.tutYearEndResultHint;
+
+  @override
+  String get tutYearEndDoneTitle => _m('tutYearEndDoneTitle', const {}) ?? this.base.tutYearEndDoneTitle;
+
+  @override
+  String get tutYearEndDoneBody => _m('tutYearEndDoneBody', const {}) ?? this.base.tutYearEndDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -20657,6 +20720,27 @@ const runtimeMessageKeys = <String>[
   'tutVatListingHint',
   'tutVatDoneTitle',
   'tutVatDoneBody',
+  'tutYearEndTitle',
+  'tutYearEndSummary',
+  'tutYearEndNeedsTitle',
+  'tutYearEndNeedsBody',
+  'tutYearEndOpenTitle',
+  'tutYearEndOpenBody',
+  'tutYearEndOpenHint',
+  'tutYearEndNextTitle',
+  'tutYearEndNextBody',
+  'tutYearEndNextHint',
+  'tutYearEndOfficialTitle',
+  'tutYearEndOfficialBody',
+  'tutYearEndOfficialHint',
+  'tutYearEndCloseTitle',
+  'tutYearEndCloseBody',
+  'tutYearEndCloseHint',
+  'tutYearEndResultTitle',
+  'tutYearEndResultBody',
+  'tutYearEndResultHint',
+  'tutYearEndDoneTitle',
+  'tutYearEndDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',
