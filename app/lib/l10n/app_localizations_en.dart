@@ -18208,7 +18208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationLimitHelp =>
-      'Empty: no limit. Only put-away keeps to the limits. Products without a weight or size do not count for them.';
+      'Empty: no limit. Only put-away keeps to the limits. A product without a weight or size does not count for that limit, but always counts for the units.';
 
   @override
   String get locationMixedProducts => 'Takes different products';

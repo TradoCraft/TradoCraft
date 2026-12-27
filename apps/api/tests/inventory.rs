@@ -4060,3 +4060,34 @@ async fn locations_and_put_away_rules_are_checked(db: PgPool) {
     let (status, _) = put(json!({ "code": "S1", "purpose": "packing" })).await;
     assert_eq!(status, StatusCode::OK);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stock_put_in_quarantine_meanwhile_is_not_reserved_or_shipped(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "5").await;
+    let (order, line) = order_with(&e.app, FRAME, "5").await;
+    confirm(&e.app, &order).await;
+    // The change of the location is there, but not committed yet.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("UPDATE inventory.locations SET purpose = 'quarantine' WHERE id = $1::uuid")
+        .bind(&e.main)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let app = e.app.clone();
+    let reserving = tokio::spawn(async move { reserve(&app, &line, "5").await });
+    let (app, main) = (e.app.clone(), e.main.clone());
+    let issuing = tokio::spawn(async move {
+        let body = json!({ "id": uid(), "product_id": FRAME, "location_id": main,
+                           "quantity": "1", "reason": "shipment" });
+        post(&app, STORES, "/inventory/issues", body).await
+    });
+    wait_for_blocked(&e.db, 2).await;
+    tx.commit().await.unwrap();
+    let (status, r) = reserving.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, r) = issuing.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert!(r["message"].as_str().unwrap().contains("quarantine"), "{r}");
+    assert_eq!(e.totals(FRAME).await, (q("5"), q("0"), q("0")));
+}

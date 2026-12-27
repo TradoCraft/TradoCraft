@@ -18299,7 +18299,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get locationLimitHelp =>
-      'Leeg: geen grens. Alleen de inslag houdt zich aan de grenzen. Producten zonder gewicht of maten tellen er niet voor mee.';
+      'Leeg: geen grens. Alleen de inslag houdt zich aan de grenzen. Een product zonder gewicht of maten telt niet mee voor die grens, maar altijd wel voor de eenheden.';
 
   @override
   String get locationMixedProducts => 'Neemt verschillende producten';

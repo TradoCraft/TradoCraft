@@ -5849,7 +5849,7 @@
   "locationMaxQuantity": "Unités de stock maximum",
   "locationMaxWeight": "Poids maximum (kg)",
   "locationMaxVolume": "Volume maximum (m³)",
-  "locationLimitHelp": "Vide : pas de limite. Seule la mise en stock respecte les limites. Les produits sans poids ni dimensions ne comptent pas.",
+  "locationLimitHelp": "Vide : pas de limite. Seule la mise en stock respecte les limites. Un produit sans poids ou dimensions ne compte pas pour cette limite, mais compte toujours pour les unités.",
   "locationMixedProducts": "Accepte plusieurs produits",
   "locationMixedLots": "Accepte plusieurs lots d’un produit",
   "putAwayNotHere": "{code} n’attend pas d’être mis en stock ici.",

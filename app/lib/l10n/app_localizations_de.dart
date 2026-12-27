@@ -18338,7 +18338,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get locationLimitHelp =>
-      'Leer: keine Grenze. Nur die Einlagerung hält sich an die Grenzen. Produkte ohne Gewicht oder Maße zählen nicht mit.';
+      'Leer: keine Grenze. Nur die Einlagerung hält sich an die Grenzen. Ein Produkt ohne Gewicht oder Maße zählt für diese Grenze nicht mit, für die Einheiten aber immer.';
 
   @override
   String get locationMixedProducts => 'Nimmt verschiedene Produkte';

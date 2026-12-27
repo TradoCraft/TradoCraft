@@ -49,20 +49,20 @@ one pick list per part of the warehouse.
 
 | Type | What it does |
 | --- | --- |
-| **Receiving** | Goods arrive here and are listed under **Put away**. Orders take stock from here last |
+| **Receiving** | Goods arrive here and are listed under **Put away**. Among stock with the same expiry date, orders take it from here last |
 | **Storage**, **Picking** | Goods can be put away here |
 | **Packing**, **Shipping** | A label only; goods are not put away here |
 | **Quarantine** | Stock counts as on hand but not as available. It cannot be reserved, shipped or used. It can be scrapped or moved out |
 
 A location that holds reserved stock cannot become a quarantine location. **Most stock units**, **Most weight** and **Most volume** limit
 what is put away there, and the two switches say whether different products, or different lots of a product, may lie together.
-Only put-away keeps to these; an ordinary transfer, receipt or count does not. Products without a weight or
-size in their product data do not count for the weight and volume.
+Only put-away keeps to these; an ordinary transfer, receipt or count does not. A product without a weight or
+size in its product data does not count for that limit, but always counts for the units.
 
 **Put-away rules:** **Inventory**, **Put away**, **Put-away rules** (changing them needs `inventory.admin`). A rule sends a product, a product
 family or everything to one location or to any place in a zone. The rule for the product goes first, then the one for its
 family, then the one for everything; among rules for the same goods the lowest **Order** goes first. What finds no
-place by a rule goes where the product already is.
+place by a rule goes where the product already is, if it fits there. Otherwise no place is proposed and you choose one.
 
 **Deactivate:** use **Deactivate** on the warehouse or location (and **Activate** to bring it back).
 Nothing is deleted. It is refused with "the warehouse still holds stock; move it out first" (or "the

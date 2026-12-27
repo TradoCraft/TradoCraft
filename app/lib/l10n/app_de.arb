@@ -5849,7 +5849,7 @@
   "locationMaxQuantity": "Höchstens Lagereinheiten",
   "locationMaxWeight": "Höchstgewicht (kg)",
   "locationMaxVolume": "Höchstvolumen (m³)",
-  "locationLimitHelp": "Leer: keine Grenze. Nur die Einlagerung hält sich an die Grenzen. Produkte ohne Gewicht oder Maße zählen nicht mit.",
+  "locationLimitHelp": "Leer: keine Grenze. Nur die Einlagerung hält sich an die Grenzen. Ein Produkt ohne Gewicht oder Maße zählt für diese Grenze nicht mit, für die Einheiten aber immer.",
   "locationMixedProducts": "Nimmt verschiedene Produkte",
   "locationMixedLots": "Nimmt verschiedene Chargen eines Produkts",
   "putAwayNotHere": "{code} wartet hier nicht auf die Einlagerung.",

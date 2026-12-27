@@ -5849,7 +5849,7 @@
   "locationMaxQuantity": "Hoogstens aantal voorraadeenheden",
   "locationMaxWeight": "Hoogste gewicht (kg)",
   "locationMaxVolume": "Hoogste volume (m³)",
-  "locationLimitHelp": "Leeg: geen grens. Alleen de inslag houdt zich aan de grenzen. Producten zonder gewicht of maten tellen er niet voor mee.",
+  "locationLimitHelp": "Leeg: geen grens. Alleen de inslag houdt zich aan de grenzen. Een product zonder gewicht of maten telt niet mee voor die grens, maar altijd wel voor de eenheden.",
   "locationMixedProducts": "Neemt verschillende producten",
   "locationMixedLots": "Neemt verschillende loten van een product",
   "putAwayNotHere": "{code} wacht hier niet op inslag.",

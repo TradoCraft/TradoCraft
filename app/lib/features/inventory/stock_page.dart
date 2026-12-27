@@ -129,7 +129,10 @@ class _StockPageState extends ConsumerState<StockPage> {
           child: OutlinedButton.icon(
             icon: const Icon(AppIcons.warehouse),
             label: Text(l.stockWarehouses),
-            onPressed: () => context.push('/stock/warehouses'),
+            onPressed: () async {
+              await context.push('/stock/warehouses');
+              _reload();
+            },
           ),
         ),
         OutlinedButton.icon(

@@ -17,7 +17,8 @@ stock may not be used, and whoever received goods had to know where they go.
 
 2. **Stock in quarantine counts as on hand but not as available.** It is not reserved, and a move to a customer or into production is
    refused. It can be scrapped, counted, transferred, and moves of it can be reversed. The availability of an order shows it apart
-   (`quarantined`). A location with active reservations cannot become a quarantine location.
+   (`quarantined`). A location with active reservations cannot become a quarantine location. Reserving and booking stock out hold a
+   shared lock on the location, so that this also holds when they happen at the same moment.
 
 3. **Stock in receiving can be sold**, but reservations take it last among stock with the same expiry date.
 
@@ -57,8 +58,6 @@ stock may not be used, and whoever received goods had to know where they go.
 
 * Material planning still counts stock in quarantine, as it does expired lots: it is expected to come free. A company that rejects
   goods scraps them.
-* A reservation made at the very moment a location becomes quarantine can still land there. The goods then do not ship; the
-  message says why.
 * The limits are not checked when goods come in another way, so a location can be over its limit. Put-away then
   proposes nothing more there.
 * The Leptos web UI cannot set these attributes yet and has no put-away screen. It leaves the attributes as they are.

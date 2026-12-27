@@ -551,7 +551,8 @@ struct Candidate {
 
 /// The stock a reservation can draw from: free quantity (on hand minus what is already reserved)
 /// per location and lot, in active warehouses and internal locations, without expired lots and
-/// without what is in quarantine. Bound
+/// without what is in quarantine. Reserving also locks the locations: one that is being put in
+/// quarantine is waited for and left out, or that change waits and finds the reservation. Bound
 /// to `$1` company, `$2` product and the pin: `$3` warehouse, `$4` location, `$5` lot.
 const CANDIDATES: &str = "SELECT b.location_id, b.lot_id, b.quantity - COALESCE(res.q, 0) AS free
          FROM inventory.stock_balances b
@@ -596,7 +597,8 @@ async fn allocate(
     pin: &ReservePin,
 ) -> AppResult<()> {
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.code FOR UPDATE OF b"
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.code
+         FOR UPDATE OF b FOR SHARE OF l"
     )))
     .bind(user.company_id)
     .bind(t.product_id)
@@ -694,7 +696,8 @@ pub async fn reallocate(
 ) -> AppResult<Vec<Found>> {
     lock_product_balances(conn, user.company_id, t.product_id).await?;
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', NULLIF(l.pick_sequence, 0) NULLS LAST, l.code"
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', NULLIF(l.pick_sequence, 0) NULLS LAST, l.code
+         FOR SHARE OF l"
     )))
     .bind(user.company_id)
     .bind(t.product_id)

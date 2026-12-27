@@ -18331,7 +18331,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get locationLimitHelp =>
-      'Vide : pas de limite. Seule la mise en stock respecte les limites. Les produits sans poids ni dimensions ne comptent pas.';
+      'Vide : pas de limite. Seule la mise en stock respecte les limites. Un produit sans poids ou dimensions ne compte pas pour cette limite, mais compte toujours pour les unités.';
 
   @override
   String get locationMixedProducts => 'Accepte plusieurs produits';

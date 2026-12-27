@@ -97,14 +97,14 @@ If you see "Enter a quantity for at least one line." or "Choose a destination lo
 
 ### How do I put received goods away?
 
-This works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
+This is in the Flutter app, not in the web app yet. It works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
 
 1. Open **Inventory** and click **Put away**. You see what stands in receiving, and where each product goes.
-2. Scan the goods (product, lot or serial number), or click them in the list.
+2. Scan the goods (product, lot or serial number), or click them in the list. For a product with serial numbers, scan or choose the **Serial number** too.
 3. Change the **Quantity** if you put away less.
-4. Scan the place shown. That books the move. By hand, click **Put away**.
+4. Scan the place shown. That books the move. By hand, click **Put away**. If no place is shown, choose one under **To**, or scan one and confirm it.
 
-If you scan another place than the one shown, it is filled in and you confirm it by scanning it again or with the button. A place that is full, or that takes only one product, is refused. Goods reserved for orders stay in receiving and are picked from there.
+If you scan another place than the one shown, it is filled in and you confirm it by scanning it again or with the button. A place that is full, or that takes only one product and holds another one, is refused. Goods reserved for orders stay in receiving and are picked from there.
 
 ## Supplier invoices and matching
 

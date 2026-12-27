@@ -8927,7 +8927,7 @@
   "locationMaxQuantity": "Most stock units",
   "locationMaxWeight": "Most weight (kg)",
   "locationMaxVolume": "Most volume (m³)",
-  "locationLimitHelp": "Empty: no limit. Only put-away keeps to the limits. Products without a weight or size do not count for them.",
+  "locationLimitHelp": "Empty: no limit. Only put-away keeps to the limits. A product without a weight or size does not count for that limit, but always counts for the units.",
   "locationMixedProducts": "Takes different products",
   "locationMixedLots": "Takes different lots of a product",
   "putAwayNotHere": "{code} is not waiting to be put away here.",

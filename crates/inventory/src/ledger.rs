@@ -279,7 +279,7 @@ async fn load_location(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> A
 /// move commits. Deactivating a location or warehouse takes `FOR UPDATE` and then checks that it is
 /// empty: it waits for this move and sees its stock, or this read waits for the deactivation and
 /// sees `active = false`. A plain read could pass the active check just before a deactivation
-/// commits and put stock into an inactive place.
+/// commits and put stock into an inactive place. Putting a location in quarantine waits likewise.
 async fn lock_stock_location(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -407,7 +407,11 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         return Ok(posted);
     }
 
-    let from = load_location(conn, m.company_id, m.from_location_id).await?;
+    let mut from = load_location(conn, m.company_id, m.from_location_id).await?;
+    if from.kind == "internal" {
+        // Held, so that the place is not put in quarantine while its stock leaves.
+        from = lock_stock_location(conn, m.company_id, m.from_location_id).await?;
+    }
     let mut to = load_location(conn, m.company_id, m.to_location_id).await?;
     if to.kind == "internal" {
         to = lock_stock_location(conn, m.company_id, m.to_location_id).await?;

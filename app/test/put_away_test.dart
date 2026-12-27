@@ -246,6 +246,80 @@ void main() {
     expect(sent.single['quantity'], '1');
   });
 
+  testWidgets('a move without an answer keeps its id while others go on', (
+    tester,
+  ) async {
+    lines = [
+      _line(quantity: '4', to: [('a1', '4')]),
+      _line(product: 'p2', quantity: '2', to: [('a2', '2')]),
+    ];
+    await pump(tester, server(), const PutAwayPage());
+    fail = true;
+    await scan(tester, _goods('p1'));
+    await scan(tester, _place('a1'));
+    await scan(tester, _goods('p2'));
+    await scan(tester, _place('a2'));
+    fail = false;
+    await scan(tester, _goods('p1'));
+    await scan(tester, _place('a1'));
+    expect(sent, hasLength(3));
+    expect(sent[2]['id'], sent[0]['id']);
+    expect(sent[1]['id'], isNot(sent[0]['id']));
+  });
+
+  testWidgets('a code that is both goods and a place books nothing', (
+    tester,
+  ) async {
+    await pump(tester, server(), const PutAwayPage());
+    await scan(tester, _goods('p1'));
+    await scan(tester, {
+      'code': 'a1',
+      'matches': [
+        ...(_goods('p2')['matches']! as List<Object?>),
+        ...(_place('a1')['matches']! as List<Object?>),
+      ],
+    });
+    expect(sent, isEmpty);
+    // The next scan is handled as usual.
+    await scan(tester, _place('a1'));
+    expect(sent, hasLength(1));
+  });
+
+  testWidgets('a serial number that is not known does not pass for another', (
+    tester,
+  ) async {
+    lines = [
+      _line(
+        product: 'p2',
+        tracking: 'serial',
+        quantity: '1',
+        to: [('a1', '1')],
+        units: [
+          {'id': 'u1', 'serial_number': 'S-1'},
+        ],
+      ),
+    ];
+    await pump(tester, server(), const PutAwayPage());
+    await scan(tester, _goods('p2', unit: 'u1'));
+    await scan(tester, {
+      'code': 'x',
+      'matches': [
+        {
+          'kind': 'product',
+          'id': 'p2',
+          'label': 'p2',
+          'product_id': 'p2',
+          'serial_number': 'UNKNOWN',
+        },
+      ],
+    });
+    expect(
+      find.text('CODE is not waiting to be put away here.'),
+      findsOneWidget,
+    );
+    expect(sent, isEmpty);
+  });
+
   testWidgets('reserved goods stay, and a reader only looks', (tester) async {
     lines = [_line(quantity: '0', reserved: '3', to: [])];
     await pump(

@@ -5849,7 +5849,7 @@
   "locationMaxQuantity": "Máximo de unidades",
   "locationMaxWeight": "Peso máximo (kg)",
   "locationMaxVolume": "Volumen máximo (m³)",
-  "locationLimitHelp": "Vacío: sin límite. Solo la ubicación respeta los límites. Los productos sin peso ni medidas no cuentan.",
+  "locationLimitHelp": "Vacío: sin límite. Solo la ubicación respeta los límites. Un producto sin peso o medidas no cuenta para ese límite, pero siempre cuenta para las unidades.",
   "locationMixedProducts": "Admite productos distintos",
   "locationMixedLots": "Admite lotes distintos de un producto",
   "putAwayNotHere": "{code} no está por ubicar aquí.",

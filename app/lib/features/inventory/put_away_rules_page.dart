@@ -265,113 +265,116 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             (x.active && const {'storage', 'picking'}.contains(x.purpose)))
           'l:${x.id}': x.code,
     };
-    return AlertDialog(
-      title: Text(widget.rule == null ? l.putAwayNewRule : l.putAwayRules),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                key: const ValueKey('rule-goods'),
-                initialValue: _goods,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l.putAwayGoods),
-                items: [
-                  DropdownMenuItem(value: 'product', child: Text(l.product)),
-                  DropdownMenuItem(
-                    value: 'family',
-                    child: Text(l.putAwayFamily),
-                  ),
-                  DropdownMenuItem(
-                    value: 'all',
-                    child: Text(l.putAwayEverything),
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        title: Text(widget.rule == null ? l.putAwayNewRule : l.putAwayRules),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('rule-goods'),
+                  initialValue: _goods,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l.putAwayGoods),
+                  items: [
+                    DropdownMenuItem(value: 'product', child: Text(l.product)),
+                    DropdownMenuItem(
+                      value: 'family',
+                      child: Text(l.putAwayFamily),
+                    ),
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text(l.putAwayEverything),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => _goods = v ?? _goods),
+                ),
+                if (_goods == 'product') ...[
+                  gap,
+                  if (_productName != null) Text(_productName!),
+                  SearchPicker<Product>(
+                    label: l.product,
+                    display: (p) => '${p.code} · ${p.name}',
+                    search: (q) async =>
+                        (await ref
+                                .read(apiProvider)
+                                .products
+                                .listProducts(q: q, limit: 20, active: true))
+                            .items
+                            .where((p) => p.productType != 'service')
+                            .toList(),
+                    onSelected: (p) => setState(() {
+                      _product = p.id;
+                      _productName = '${p.code} · ${p.name}';
+                    }),
                   ),
                 ],
-                onChanged: (v) => setState(() => _goods = v ?? _goods),
-              ),
-              if (_goods == 'product') ...[
-                gap,
-                if (_productName != null) Text(_productName!),
-                SearchPicker<Product>(
-                  label: l.product,
-                  display: (p) => '${p.code} · ${p.name}',
-                  search: (q) async =>
-                      (await ref
-                              .read(apiProvider)
-                              .products
-                              .listProducts(q: q, limit: 20, active: true))
-                          .items
-                          .where((p) => p.productType != 'service')
-                          .toList(),
-                  onSelected: (p) => setState(() {
-                    _product = p.id;
-                    _productName = '${p.code} · ${p.name}';
-                  }),
-                ),
-              ],
-              if (_goods == 'family') ...[
+                if (_goods == 'family') ...[
+                  gap,
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('rule-family-${_families.length}'),
+                    initialValue: _families.any((f) => f.id == _family)
+                        ? _family
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.putAwayFamily),
+                    items: [
+                      for (final f in _families)
+                        if (f.active || f.id == _family)
+                          DropdownMenuItem(value: f.id, child: Text(f.name)),
+                    ],
+                    onChanged: (v) => setState(() => _family = v),
+                  ),
+                ],
                 gap,
                 DropdownButtonFormField<String>(
-                  key: ValueKey('rule-family-${_families.length}'),
-                  initialValue: _families.any((f) => f.id == _family)
-                      ? _family
-                      : null,
+                  key: const ValueKey('rule-place'),
+                  initialValue: places.containsKey(place) ? place : null,
                   isExpanded: true,
-                  decoration: InputDecoration(labelText: l.putAwayFamily),
+                  decoration: InputDecoration(labelText: l.stockTo),
                   items: [
-                    for (final f in _families)
-                      if (f.active || f.id == _family)
-                        DropdownMenuItem(value: f.id, child: Text(f.name)),
+                    for (final p in places.entries)
+                      DropdownMenuItem(value: p.key, child: Text(p.value)),
                   ],
-                  onChanged: (v) => setState(() => _family = v),
+                  onChanged: (v) => setState(() {
+                    _location = v!.startsWith('l:') ? v.substring(2) : null;
+                    _zone = v.startsWith('z:') ? v.substring(2) : null;
+                  }),
+                ),
+                gap,
+                TextField(
+                  key: const ValueKey('rule-position'),
+                  controller: _position,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l.putAwayOrder,
+                    helperText: l.putAwayOrderHelp,
+                    helperMaxLines: 3,
+                    errorText: _error,
+                    errorMaxLines: 3,
+                  ),
                 ),
               ],
-              gap,
-              DropdownButtonFormField<String>(
-                key: const ValueKey('rule-place'),
-                initialValue: places.containsKey(place) ? place : null,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l.stockTo),
-                items: [
-                  for (final p in places.entries)
-                    DropdownMenuItem(value: p.key, child: Text(p.value)),
-                ],
-                onChanged: (v) => setState(() {
-                  _location = v!.startsWith('l:') ? v.substring(2) : null;
-                  _zone = v.startsWith('z:') ? v.substring(2) : null;
-                }),
-              ),
-              gap,
-              TextField(
-                key: const ValueKey('rule-position'),
-                controller: _position,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: l.putAwayOrder,
-                  helperText: l.putAwayOrderHelp,
-                  helperMaxLines: 3,
-                  errorText: _error,
-                  errorMaxLines: 3,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('rule-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.save),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('rule-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(l.save),
-        ),
-      ],
     );
   }
 }

@@ -18306,7 +18306,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get locationLimitHelp =>
-      'Vacío: sin límite. Solo la ubicación respeta los límites. Los productos sin peso ni medidas no cuentan.';
+      'Vacío: sin límite. Solo la ubicación respeta los límites. Un producto sin peso o medidas no cuenta para ese límite, pero siempre cuenta para las unidades.';
 
   @override
   String get locationMixedProducts => 'Admite productos distintos';

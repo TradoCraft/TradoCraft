@@ -41,9 +41,9 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
   String? _unit;
   final _quantity = DecimalInputController();
 
-  /// The last move that got no clear answer, and its id: sent again with the same content it
-  /// keeps the id, so that it is never booked twice.
-  (String, String)? _unsettled;
+  /// The ids of the moves that got no clear answer, by their content: sent again with the same
+  /// content a move keeps its id, so that it is never booked twice.
+  final _unsettled = <String, String>{};
 
   /// Scans are handled one after the other, in the order they came in.
   Future<void> _scans = Future.value();
@@ -160,8 +160,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
     final place = _place;
     if (place == null) return _fail(l.putAwayNoPlace);
     final content = [_key(line), place, quantity, _unit].join('|');
-    final id = _unsettled?.$1 == content ? _unsettled!.$2 : newClientId();
-    _unsettled = (content, id);
+    final id = _unsettled.putIfAbsent(content, newClientId);
     setState(() => _busy = true);
     try {
       await ref
@@ -178,7 +177,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
               serialUnitId: _unit,
             ),
           );
-      _unsettled = null;
+      _unsettled.remove(content);
       if (!mounted) return;
       setState(
         () => _message = ScanMessage.ok(
@@ -199,12 +198,16 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
   // ---- scanning ----
 
   void _onScan(ScanEvent event) {
-    _scans = _scans.then((_) => _handleScan(event));
+    // One that goes wrong does not stop the next.
+    _scans = _scans.then((_) => _handleScan(event)).catchError((Object e) {
+      if (mounted) _fail(errorMessage(e));
+    });
   }
 
   Future<void> _handleScan(ScanEvent event) async {
     if (!mounted || _list == null) return;
     final l = context.l10n;
+    final warehouse = _warehouse;
     final ScanResult r;
     try {
       r = await ref.read(scanRepositoryProvider).resolve(event.code);
@@ -212,19 +215,26 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
       if (mounted) _fail(errorMessage(e));
       return;
     }
-    if (!mounted) return;
+    // Another warehouse may have been chosen meanwhile.
+    if (!mounted || warehouse != _warehouse || _list == null) return;
+    const goods = {'product', 'lot', 'serial_unit'};
     final location = r.matches
         .where((m) => m.kind == 'location')
         .map((m) => m.locationId)
         .firstOrNull;
-    if (location != null) return _scannedPlace(location);
+    if (location != null) {
+      // A place books the move, so it has to be a place and nothing else.
+      return r.matches.any((m) => goods.contains(m.kind))
+          ? _fail(l.scanAmbiguous(event.code))
+          : _scannedPlace(location);
+    }
     final lines = [
       for (final line in _list!.lines)
         for (final m in r.matches)
-          if (const {'product', 'lot', 'serial_unit'}.contains(m.kind) &&
+          if (goods.contains(m.kind) &&
               m.productId == line.productId &&
               (m.lotNumber == null || m.lotId == line.lotId) &&
-              (m.serialUnitId == null ||
+              (m.serialNumber == null && m.serialUnitId == null ||
                   line.serialUnits.any((u) => u.id == m.serialUnitId)))
             (line, m.serialUnitId),
     ];
