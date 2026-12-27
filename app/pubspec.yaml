@@ -30,7 +30,7 @@ dependencies:
   oidc_core: 4.0.0
   http: ^1.7.0
   path: ^1.9.1
-  path_provider: ^2.1.5
+  path_provider: ^2.1.7
   printing: ^6.0.0
   rational: ^2.3.0
   retrofit: ^4.10.0
