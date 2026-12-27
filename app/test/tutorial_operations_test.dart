@@ -714,4 +714,95 @@ void main() {
     expect(step(c), 'route');
     expect(asked, isNotEmpty);
   });
+
+  test('chapter 28: a job at the customer, from plan to report', () async {
+    Map<String, Object?> job({
+      String status = 'in_progress',
+      List<Object> who = const ['tom'],
+      int done = 0,
+      List<Object> logs = const [],
+      List<Object> parts = const [],
+      Object? signature,
+    }) => {
+      'job': {
+        'id': 'j1',
+        'status': status,
+        'technicians': who,
+        'tasks_total': 2,
+        'tasks_done': done,
+      },
+      'work_logs': logs,
+      'parts': parts,
+      'signature': signature,
+    };
+    var now = job(status: 'planned');
+    final http = FakeHttp({
+      'GET /api/v1/field/jobs': (_) => [
+        // A cancelled job, and one without a technician, are not the one to go on with.
+        {...job(status: 'cancelled')['job']! as Map, 'id': 'j8'},
+        {...job(who: const [])['job']! as Map, 'id': 'j9'},
+      ],
+      'POST /api/v1/field/jobs': (b) => b,
+      'GET /api/v1/field/jobs/j1': (_) => now,
+      for (final path in [
+        'start',
+        'tasks/t1/done',
+        'tasks/t2/done',
+        'work-logs',
+        'parts',
+        'signature/declined',
+        'complete',
+      ])
+        'POST /api/v1/field/jobs/j1/$path': (b) => b,
+    });
+    final c = _boot(http, active: 'service');
+    await start(c);
+    expect(step(c), 'plan');
+    await send(c, 'POST', '/field/jobs', job(status: 'planned', who: const []));
+    expect(step(c), 'plan');
+    await send(c, 'POST', '/field/jobs', now);
+    expect(step(c), 'start');
+    for (final (path, body, after) in [
+      ('start', job(), 'tasks'),
+      ('tasks/t1/done', job(done: 1), 'tasks'),
+      ('tasks/t2/done', job(done: 2), 'time'),
+      ('work-logs', job(logs: const ['1 hour']), 'part'),
+      ('parts', job(parts: const ['bolts']), 'sign'),
+      // The customer may refuse to sign.
+      (
+        'signature/declined',
+        job(signature: const {'declined': true}),
+        'complete',
+      ),
+      ('complete', job(status: 'completed'), 'report'),
+    ]) {
+      now = body;
+      await send(c, 'POST', '/field/jobs/j1/$path', body);
+      expect(step(c), after);
+    }
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'done');
+  });
+
+  test('chapter 28 sees a technician who was added afterwards', () async {
+    var technicians = <Object>[];
+    Map<String, Object?> job() => {
+      'id': 'j1',
+      'status': 'planned',
+      'technicians': technicians,
+      'tasks_total': 1,
+      'tasks_done': 0,
+    };
+    final http = FakeHttp({
+      'GET /api/v1/field/jobs': (_) => [job()],
+      'GET /api/v1/field/jobs/j1': (_) => {'job': job()},
+      'PUT /api/v1/field/jobs/j1': (_) => {'job': job()},
+    });
+    final c = _boot(http, active: 'service');
+    await start(c);
+    expect(step(c), 'plan');
+    technicians = ['tom'];
+    await send(c, 'PUT', '/field/jobs/j1', null);
+    expect(step(c), 'start');
+  });
 }

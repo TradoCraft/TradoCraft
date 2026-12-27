@@ -23625,14 +23625,176 @@ abstract class AppLocalizations {
   /// No description provided for @tutRepairsDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutRepairsDoneTitle;
 
   /// No description provided for @tutRepairsDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Every repair has one place, from the first call to the way back. Under Warranty you can see whether the customer has to pay, when the product has a serial number. Next: Tom puts the conveyor back in place.'**
   String get tutRepairsDoneBody;
+
+  /// No description provided for @tutServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom goes to Brightwheel'**
+  String get tutServiceTitle;
+
+  /// No description provided for @tutServiceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: technician. Plan a job at the customer, do the work, and let the customer sign for it.'**
+  String get tutServiceSummary;
+
+  /// No description provided for @tutServicePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan the job'**
+  String get tutServicePlanTitle;
+
+  /// No description provided for @tutServicePlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The repaired conveyor is back at Brightwheel. Somebody has to put it in place. Switch to Service, open Jobs and press New job. Type a title, choose Brightwheel as the customer, and press Tom Technician. Under Tasks, type two lines: Put the conveyor in place, and Test it. Then press Save.'**
+  String get tutServicePlanBody;
+
+  /// No description provided for @tutServicePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line under Tasks is one task to tick later. You may also choose a start and an end. Without them the job says Not scheduled, and you can plan it later on the planning board.'**
+  String get tutServicePlanHint;
+
+  /// No description provided for @tutServiceStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom is there'**
+  String get tutServiceStartTitle;
+
+  /// No description provided for @tutServiceStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Now you are Tom. Tom has driven to Brightwheel. Press Start job.'**
+  String get tutServiceStartBody;
+
+  /// No description provided for @tutServiceStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom sees only the jobs that are for Tom. This works on a telephone too, also without a connection: TradoCraft sends everything later.'**
+  String get tutServiceStartHint;
+
+  /// No description provided for @tutServiceTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the work'**
+  String get tutServiceTasksTitle;
+
+  /// No description provided for @tutServiceTasksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the conveyor in place, and test it. Tick the two tasks under Tasks.'**
+  String get tutServiceTasksBody;
+
+  /// No description provided for @tutServiceTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long did it take?'**
+  String get tutServiceTimeTitle;
+
+  /// No description provided for @tutServiceTimeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Log work. TradoCraft fills in the last hour. Press Save.'**
+  String get tutServiceTimeBody;
+
+  /// No description provided for @tutServiceTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Travel for the time in the van. The page adds up work and travel for you.'**
+  String get tutServiceTimeHint;
+
+  /// No description provided for @tutServicePartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you use?'**
+  String get tutServicePartTitle;
+
+  /// No description provided for @tutServicePartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Parts used, press Add part. Type floor bolts as the description and 4 as the quantity, and press Save.'**
+  String get tutServicePartBody;
+
+  /// No description provided for @tutServicePartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose one of your products too. This list is for the report only: it takes nothing out of your stock.'**
+  String get tutServicePartHint;
+
+  /// No description provided for @tutServiceSignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer signs'**
+  String get tutServiceSignTitle;
+
+  /// No description provided for @tutServiceSignBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Customer signature, press Capture signature. Type the name Maya Okafor, draw a signature with the mouse or a finger, and press Save.'**
+  String get tutServiceSignBody;
+
+  /// No description provided for @tutServiceSignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the customer not want to sign? Choose that, and write down why. That counts as well.'**
+  String get tutServiceSignHint;
+
+  /// No description provided for @tutServiceCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The job is done'**
+  String get tutServiceCompleteTitle;
+
+  /// No description provided for @tutServiceCompleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At the top, press Complete job. Write what you did, for example: conveyor in place, runs well. Then press Complete job again.'**
+  String get tutServiceCompleteBody;
+
+  /// No description provided for @tutServiceCompleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is a task still open? You can finish the job, but TradoCraft shows it, so write down why.'**
+  String get tutServiceCompleteHint;
+
+  /// No description provided for @tutServiceReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The report'**
+  String get tutServiceReportTitle;
+
+  /// No description provided for @tutServiceReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Service report, press View report. You get a PDF with the tasks, the time, the parts and the signature.'**
+  String get tutServiceReportBody;
+
+  /// No description provided for @tutServiceReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report by e-mail sends it to the customer. After that, nobody can change the signature.'**
+  String get tutServiceReportHint;
+
+  /// No description provided for @tutServiceDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutServiceDoneTitle;
+
+  /// No description provided for @tutServiceDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One job holds everything: who went there, what was done, how long it took, and who signed for it. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutServiceDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

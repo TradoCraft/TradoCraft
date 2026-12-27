@@ -16,6 +16,7 @@ import 'offline/offline_ui.dart' show showQueuedSnack;
 import 'signature_dialog.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/file_export.dart';
+import '../tutorial/targets.dart';
 
 /// A chip saying whether a unit is in warranty.
 class WarrantyChip extends StatelessWidget {
@@ -93,19 +94,22 @@ class JobExtras extends ConsumerWidget {
             Text(l.partsUsed, style: theme.textTheme.titleSmall),
             const Spacer(),
             if (canEdit)
-              TextButton.icon(
-                icon: const Icon(AppIcons.add),
-                label: Text(l.addPart),
-                onPressed: () async {
-                  final d = await showDialog<JobDetail>(
-                    context: context,
-                    builder: (_) => PartDialog(
-                      jobId: j.id,
-                      jobLabel: '${j.number} ${j.title}',
-                    ),
-                  );
-                  if (d != null) onChanged(d);
-                },
+              TutorialTarget(
+                id: 'job-part',
+                child: TextButton.icon(
+                  icon: const Icon(AppIcons.add),
+                  label: Text(l.addPart),
+                  onPressed: () async {
+                    final d = await showDialog<JobDetail>(
+                      context: context,
+                      builder: (_) => PartDialog(
+                        jobId: j.id,
+                        jobLabel: '${j.number} ${j.title}',
+                      ),
+                    );
+                    if (d != null) onChanged(d);
+                  },
+                ),
               ),
           ],
         ),
@@ -195,15 +199,18 @@ class JobExtras extends ConsumerWidget {
             Text(l.customerSignature, style: theme.textTheme.titleSmall),
             const Spacer(),
             if (canSign)
-              TextButton.icon(
-                icon: const Icon(AppIcons.draw),
-                label: Text(
-                  sig == null ? l.captureSignature : l.replaceSignature,
+              TutorialTarget(
+                id: 'job-sign',
+                child: TextButton.icon(
+                  icon: const Icon(AppIcons.draw),
+                  label: Text(
+                    sig == null ? l.captureSignature : l.replaceSignature,
+                  ),
+                  onPressed: () async {
+                    final d = await showSignatureDialog(context, detail);
+                    if (d != null) onChanged(d);
+                  },
                 ),
-                onPressed: () async {
-                  final d = await showSignatureDialog(context, detail);
-                  if (d != null) onChanged(d);
-                },
               ),
           ],
         ),
@@ -236,22 +243,25 @@ class JobExtras extends ConsumerWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
-              icon: const Icon(AppIcons.pictureAsPdf),
-              label: Text(l.reportView),
-              onPressed: () => runAction(context, () async {
-                final bytes = await downloadBytes(
-                  ref.read(dioProvider),
-                  '/api/v1/field/jobs/${j.id}/report',
-                );
-                if (!context.mounted) return;
-                await saveExport(
-                  context,
-                  ref,
-                  '${j.number}-service-report.pdf',
-                  Uint8List.fromList(bytes),
-                );
-              }),
+            TutorialTarget(
+              id: 'job-report',
+              child: OutlinedButton.icon(
+                icon: const Icon(AppIcons.pictureAsPdf),
+                label: Text(l.reportView),
+                onPressed: () => runAction(context, () async {
+                  final bytes = await downloadBytes(
+                    ref.read(dioProvider),
+                    '/api/v1/field/jobs/${j.id}/report',
+                  );
+                  if (!context.mounted) return;
+                  await saveExport(
+                    context,
+                    ref,
+                    '${j.number}-service-report.pdf',
+                    Uint8List.fromList(bytes),
+                  );
+                }),
+              ),
             ),
             if (canWork && j.status == 'completed')
               FilledButton.icon(
@@ -431,7 +441,13 @@ class _PartDialogState extends ConsumerState<PartDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(l.save)),
+        TutorialTarget(
+          id: 'job-part-save',
+          child: FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
+        ),
       ],
     );
   }

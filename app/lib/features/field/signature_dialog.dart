@@ -11,6 +11,7 @@ import '../../shared/photos.dart' show newClientId;
 import 'offline/offline_queue.dart';
 import 'offline/offline_ui.dart' show showQueuedSnack;
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 /// The strokes drawn on a [SignaturePad], and the picture made of them.
 class SignatureController extends ChangeNotifier {
@@ -286,7 +287,13 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                   decoration: InputDecoration(labelText: l.reason),
                 )
               else ...[
-                SignaturePad(controller: _pad, onSize: (s) => _size = s),
+                TutorialTarget(
+                  id: 'job-sign-pad',
+                  child: SignaturePad(
+                    controller: _pad,
+                    onSize: (s) => _size = s,
+                  ),
+                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
@@ -310,7 +317,13 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(l.save)),
+        TutorialTarget(
+          id: 'job-sign-save',
+          child: FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
+        ),
       ],
     );
   }

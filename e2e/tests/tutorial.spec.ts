@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, expectStep, field, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dump, drawSignature, expectStep, field, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -1280,7 +1280,55 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       { status: 'shipped', customer_reference: 'TUT-REPAIR', findings: 'The belt is worn.' },
     ]);
     await next(page);
-    await expect(page.getByText('Chapter A conveyor comes back complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 28: Tom goes to Brightwheel', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expectStep(page, 'service', 'plan');
+    await railTo(page, 'Jobs');
+    await overviewTab(page);
+    await button('New job').click();
+    await typeInto(field(page, 'Title'), 'Put the conveyor back');
+    await searchPick(page, 'Customer', 'Brightwheel', /Brightwheel/);
+    await page.getByRole('checkbox', { name: 'Tom Technician' }).click();
+    await typeInto(field(page, 'Tasks'), 'Put the conveyor in place\nTest it');
+    await button('Save').click();
+    await expectStep(page, 'service', 'start');
+    await button('Start job').click();
+    await expectStep(page, 'service', 'tasks');
+    await page.getByRole('checkbox', { name: 'Put the conveyor in place' }).click();
+    await page.getByRole('checkbox', { name: 'Test it' }).click();
+    await expectStep(page, 'service', 'time');
+    await button('Log work').click();
+    await button('Save').click();
+    await expectStep(page, 'service', 'part');
+    await button('Add part').click();
+    await typeInto(field(page, 'Description'), 'Floor bolts');
+    await typeInto(field(page, 'Quantity'), '4');
+    await button('Save').click();
+    await expectStep(page, 'service', 'sign');
+    await button('Capture signature').click();
+    await typeInto(field(page, 'Name of the signer'), 'Maya Okafor');
+    await drawSignature(page);
+    await button('Save').click();
+    await expectStep(page, 'service', 'complete');
+    await button('Complete job').click();
+    await typeInto(field(page, 'What was done (and anything left open)'), 'Conveyor in place, runs well.');
+    await button('Complete job').last().click();
+    await expectStep(page, 'service', 'report');
+    const report = page.waitForResponse((r) => /\/field\/jobs\/[^/]+\/report$/.test(r.url()));
+    await button('View report (PDF)').click();
+    expect((await report).ok()).toBe(true);
+    await next(page);
+    await expectStep(page, 'service', 'done');
+    const jobs = await request.get(`${api}/field/jobs`, { headers });
+    await expect(jobs).toBeOK();
+    expect(await jobs.json()).toMatchObject([
+      { status: 'completed', tasks_done: 2, tasks_total: 2, technicians: [{ display_name: 'Tom Technician' }] },
+    ]);
+    await next(page);
+    await expect(page.getByText('Chapter Tom goes to Brightwheel complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

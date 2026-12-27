@@ -7,6 +7,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/search_picker.dart';
 import '../helpdesk/ticket_screen.dart' show usersProvider;
+import '../tutorial/targets.dart';
 import 'work_log_dialog.dart' show pickDateTime;
 
 final _stamp = DateFormat('dd/MM/yyyy HH:mm');
@@ -392,7 +393,13 @@ class _JobFormState extends ConsumerState<JobForm> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(l.save)),
+        TutorialTarget(
+          id: 'job-save',
+          child: FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
+        ),
       ],
     );
   }

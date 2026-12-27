@@ -12228,6 +12228,87 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutRepairsDoneBody => _m('tutRepairsDoneBody', const {}) ?? this.base.tutRepairsDoneBody;
 
   @override
+  String get tutServiceTitle => _m('tutServiceTitle', const {}) ?? this.base.tutServiceTitle;
+
+  @override
+  String get tutServiceSummary => _m('tutServiceSummary', const {}) ?? this.base.tutServiceSummary;
+
+  @override
+  String get tutServicePlanTitle => _m('tutServicePlanTitle', const {}) ?? this.base.tutServicePlanTitle;
+
+  @override
+  String get tutServicePlanBody => _m('tutServicePlanBody', const {}) ?? this.base.tutServicePlanBody;
+
+  @override
+  String get tutServicePlanHint => _m('tutServicePlanHint', const {}) ?? this.base.tutServicePlanHint;
+
+  @override
+  String get tutServiceStartTitle => _m('tutServiceStartTitle', const {}) ?? this.base.tutServiceStartTitle;
+
+  @override
+  String get tutServiceStartBody => _m('tutServiceStartBody', const {}) ?? this.base.tutServiceStartBody;
+
+  @override
+  String get tutServiceStartHint => _m('tutServiceStartHint', const {}) ?? this.base.tutServiceStartHint;
+
+  @override
+  String get tutServiceTasksTitle => _m('tutServiceTasksTitle', const {}) ?? this.base.tutServiceTasksTitle;
+
+  @override
+  String get tutServiceTasksBody => _m('tutServiceTasksBody', const {}) ?? this.base.tutServiceTasksBody;
+
+  @override
+  String get tutServiceTimeTitle => _m('tutServiceTimeTitle', const {}) ?? this.base.tutServiceTimeTitle;
+
+  @override
+  String get tutServiceTimeBody => _m('tutServiceTimeBody', const {}) ?? this.base.tutServiceTimeBody;
+
+  @override
+  String get tutServiceTimeHint => _m('tutServiceTimeHint', const {}) ?? this.base.tutServiceTimeHint;
+
+  @override
+  String get tutServicePartTitle => _m('tutServicePartTitle', const {}) ?? this.base.tutServicePartTitle;
+
+  @override
+  String get tutServicePartBody => _m('tutServicePartBody', const {}) ?? this.base.tutServicePartBody;
+
+  @override
+  String get tutServicePartHint => _m('tutServicePartHint', const {}) ?? this.base.tutServicePartHint;
+
+  @override
+  String get tutServiceSignTitle => _m('tutServiceSignTitle', const {}) ?? this.base.tutServiceSignTitle;
+
+  @override
+  String get tutServiceSignBody => _m('tutServiceSignBody', const {}) ?? this.base.tutServiceSignBody;
+
+  @override
+  String get tutServiceSignHint => _m('tutServiceSignHint', const {}) ?? this.base.tutServiceSignHint;
+
+  @override
+  String get tutServiceCompleteTitle => _m('tutServiceCompleteTitle', const {}) ?? this.base.tutServiceCompleteTitle;
+
+  @override
+  String get tutServiceCompleteBody => _m('tutServiceCompleteBody', const {}) ?? this.base.tutServiceCompleteBody;
+
+  @override
+  String get tutServiceCompleteHint => _m('tutServiceCompleteHint', const {}) ?? this.base.tutServiceCompleteHint;
+
+  @override
+  String get tutServiceReportTitle => _m('tutServiceReportTitle', const {}) ?? this.base.tutServiceReportTitle;
+
+  @override
+  String get tutServiceReportBody => _m('tutServiceReportBody', const {}) ?? this.base.tutServiceReportBody;
+
+  @override
+  String get tutServiceReportHint => _m('tutServiceReportHint', const {}) ?? this.base.tutServiceReportHint;
+
+  @override
+  String get tutServiceDoneTitle => _m('tutServiceDoneTitle', const {}) ?? this.base.tutServiceDoneTitle;
+
+  @override
+  String get tutServiceDoneBody => _m('tutServiceDoneBody', const {}) ?? this.base.tutServiceDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -20344,6 +20425,33 @@ const runtimeMessageKeys = <String>[
   'tutRepairsShipBody',
   'tutRepairsDoneTitle',
   'tutRepairsDoneBody',
+  'tutServiceTitle',
+  'tutServiceSummary',
+  'tutServicePlanTitle',
+  'tutServicePlanBody',
+  'tutServicePlanHint',
+  'tutServiceStartTitle',
+  'tutServiceStartBody',
+  'tutServiceStartHint',
+  'tutServiceTasksTitle',
+  'tutServiceTasksBody',
+  'tutServiceTimeTitle',
+  'tutServiceTimeBody',
+  'tutServiceTimeHint',
+  'tutServicePartTitle',
+  'tutServicePartBody',
+  'tutServicePartHint',
+  'tutServiceSignTitle',
+  'tutServiceSignBody',
+  'tutServiceSignHint',
+  'tutServiceCompleteTitle',
+  'tutServiceCompleteBody',
+  'tutServiceCompleteHint',
+  'tutServiceReportTitle',
+  'tutServiceReportBody',
+  'tutServiceReportHint',
+  'tutServiceDoneTitle',
+  'tutServiceDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

@@ -23,6 +23,7 @@ import 'work_log_dialog.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/load_failed.dart';
 import '../todo/object_todos_button.dart';
+import '../tutorial/targets.dart';
 
 final _stamp = DateFormat('dd/MM HH:mm');
 
@@ -378,36 +379,45 @@ class _JobScreenState extends ConsumerState<JobScreen> {
             runSpacing: 8,
             children: [
               if (canWork && j.status == 'planned')
-                FilledButton.icon(
-                  icon: const Icon(AppIcons.playArrow),
-                  label: Text(l.startJob),
-                  onPressed: _busy
-                      ? null
-                      : () => _write(
-                          OpType.start,
-                          online: () => _field.startJob(id: widget.id),
-                        ),
+                TutorialTarget(
+                  id: 'job-start',
+                  child: FilledButton.icon(
+                    icon: const Icon(AppIcons.playArrow),
+                    label: Text(l.startJob),
+                    onPressed: _busy
+                        ? null
+                        : () => _write(
+                            OpType.start,
+                            online: () => _field.startJob(id: widget.id),
+                          ),
+                  ),
                 ),
               if (canWork && open)
-                OutlinedButton.icon(
-                  icon: const Icon(AppIcons.timer),
-                  label: Text(l.logWork),
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          final r = await showWorkLogDialog(
-                            context,
-                            widget.id,
-                            jobLabel: _label,
-                          );
-                          if (r != null) _setDetail(r);
-                        },
+                TutorialTarget(
+                  id: 'job-time',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(AppIcons.timer),
+                    label: Text(l.logWork),
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final r = await showWorkLogDialog(
+                              context,
+                              widget.id,
+                              jobLabel: _label,
+                            );
+                            if (r != null) _setDetail(r);
+                          },
+                  ),
                 ),
               if (canWork && open)
-                FilledButton.icon(
-                  icon: const Icon(AppIcons.checkCircle),
-                  label: Text(l.completeJob),
-                  onPressed: _busy ? null : _complete,
+                TutorialTarget(
+                  id: 'job-complete',
+                  child: FilledButton.icon(
+                    icon: const Icon(AppIcons.checkCircle),
+                    label: Text(l.completeJob),
+                    onPressed: _busy ? null : _complete,
+                  ),
                 ),
               if (planner && open)
                 OutlinedButton.icon(
@@ -456,12 +466,15 @@ class _JobScreenState extends ConsumerState<JobScreen> {
           ],
           const Divider(height: 32),
           // The checklist
-          Row(
-            children: [
-              Text(l.tasks, style: theme.textTheme.titleSmall),
-              const SizedBox(width: 8),
-              Text(l.tasksProgress('${j.tasksDone}', '${j.tasksTotal}')),
-            ],
+          TutorialTarget(
+            id: 'job-tasks',
+            child: Row(
+              children: [
+                Text(l.tasks, style: theme.textTheme.titleSmall),
+                const SizedBox(width: 8),
+                Text(l.tasksProgress('${j.tasksDone}', '${j.tasksTotal}')),
+              ],
+            ),
           ),
           for (final t in d.tasks)
             CheckboxListTile(
@@ -659,9 +672,12 @@ class _CompleteDialogState extends State<_CompleteDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _notes.text.trim()),
-          child: Text(l.completeJob),
+        TutorialTarget(
+          id: 'job-complete-save',
+          child: FilledButton(
+            onPressed: () => Navigator.pop(context, _notes.text.trim()),
+            child: Text(l.completeJob),
+          ),
         ),
       ],
     );
