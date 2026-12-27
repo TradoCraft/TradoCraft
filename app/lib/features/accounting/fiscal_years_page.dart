@@ -145,7 +145,10 @@ class _FiscalYearsPageState extends ConsumerState<FiscalYearsPage> {
         SwitchListTile(
           key: const ValueKey('acc-book-of-record'),
           contentPadding: EdgeInsets.zero,
-          title: Text(l.accBookOfRecord),
+          title: TutorialTarget(
+            id: 'acc-book-of-record',
+            child: Text(l.accBookOfRecord),
+          ),
           subtitle: Text(l.accBookOfRecordHint),
           value: official,
           onChanged: !canAdmin || _busy
@@ -213,7 +216,10 @@ class _FiscalYearsPageState extends ConsumerState<FiscalYearsPage> {
                 FilledButton(
                   key: ValueKey('acc-year-close-${y.id}'),
                   onPressed: _busy ? null : () => _close(y),
-                  child: Text(l.accYearClose),
+                  child: TutorialTarget(
+                    id: 'acc-year-close',
+                    child: Text(l.accYearClose),
+                  ),
                 ),
               if (y.closingEntryId != null)
                 OutlinedButton(

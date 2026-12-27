@@ -13754,11 +13754,87 @@ class AppLocalizationsEn extends AppLocalizations {
       'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year. Is it 14,500? Then you made the credit note in the next year.';
 
   @override
-  String get tutVatDoneTitle => 'The end of the story';
+  String get tutVatDoneTitle => 'What you learned';
 
   @override
   String get tutVatDoneBody =>
-      'You did not type one VAT amount for this: the invoices did it. From Maya\'s first e-mail to the VAT return: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'You did not type one VAT amount for this: the invoices did it. Next: closing the year.';
+
+  @override
+  String get tutYearEndTitle => 'How did the year go?';
+
+  @override
+  String get tutYearEndSummary =>
+      'Hat: finance. Get the year ready to close, and see the profit.';
+
+  @override
+  String get tutYearEndNeedsTitle => 'Chapter 16 first';
+
+  @override
+  String get tutYearEndNeedsBody =>
+      'This chapter reads the books, and there is no customer invoice in them (yet). Finish chapter 16 first.';
+
+  @override
+  String get tutYearEndOpenTitle => 'Open the fiscal years';
+
+  @override
+  String get tutYearEndOpenBody =>
+      'In Accounting, choose Fiscal years. A fiscal year is the year of your books.';
+
+  @override
+  String get tutYearEndOpenHint =>
+      'Often it runs from January to December, but it can start in another month.';
+
+  @override
+  String get tutYearEndNextTitle => 'Add the next year';
+
+  @override
+  String get tutYearEndNextBody =>
+      'Press New fiscal year. TradoCraft proposes the first day after the last year. Press OK.';
+
+  @override
+  String get tutYearEndNextHint =>
+      'Without a next year, you cannot post an invoice after the last day of this one.';
+
+  @override
+  String get tutYearEndOfficialTitle => 'Your official books';
+
+  @override
+  String get tutYearEndOfficialBody =>
+      'Switch on TradoCraft is our official ledger, and press Save.';
+
+  @override
+  String get tutYearEndOfficialHint =>
+      'In your own company, ask your accountant first. When another package keeps your official books, you close the year there.';
+
+  @override
+  String get tutYearEndCloseTitle => 'Close the year';
+
+  @override
+  String get tutYearEndCloseBody =>
+      'Click the year of your invoices to open it, and press Close the year. Nothing happens yet: first you see what it will do.';
+
+  @override
+  String get tutYearEndCloseHint =>
+      'Not sure which year? The other one has no income.';
+
+  @override
+  String get tutYearEndResultTitle => 'The profit';
+
+  @override
+  String get tutYearEndResultBody =>
+      'You see what came in, what it cost, and the profit that is left: more than 12,000 euros. It goes to Retained earnings, the profit that stays in the company. Press Cancel, and then Next.';
+
+  @override
+  String get tutYearEndResultHint =>
+      'The year has not ended yet? Then you cannot close it now, and that is right. After the last day, press the same button: your months close, and nobody changes them by accident.';
+
+  @override
+  String get tutYearEndDoneTitle => 'The end of the story';
+
+  @override
+  String get tutYearEndDoneBody =>
+      'One button, and the year is ready for your accountant. From Maya\'s first e-mail to the profit of the year: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

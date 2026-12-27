@@ -63,5 +63,5 @@ test('chapter 30: the VAT return', async () => {
     await press('Next');
     await expectStep(page, 'vat', 'done');
   }, 10000);
-  await r.cut({ last: true });
+  await r.cut();
 });

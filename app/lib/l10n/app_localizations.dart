@@ -24063,14 +24063,140 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutVatDoneTitle;
 
   /// No description provided for @tutVatDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'You did not type one VAT amount for this: the invoices did it. From Maya\'s first e-mail to the VAT return: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'You did not type one VAT amount for this: the invoices did it. Next: closing the year.'**
   String get tutVatDoneBody;
+
+  /// No description provided for @tutYearEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How did the year go?'**
+  String get tutYearEndTitle;
+
+  /// No description provided for @tutYearEndSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: finance. Get the year ready to close, and see the profit.'**
+  String get tutYearEndSummary;
+
+  /// No description provided for @tutYearEndNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 16 first'**
+  String get tutYearEndNeedsTitle;
+
+  /// No description provided for @tutYearEndNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter reads the books, and there is no customer invoice in them (yet). Finish chapter 16 first.'**
+  String get tutYearEndNeedsBody;
+
+  /// No description provided for @tutYearEndOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the fiscal years'**
+  String get tutYearEndOpenTitle;
+
+  /// No description provided for @tutYearEndOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Accounting, choose Fiscal years. A fiscal year is the year of your books.'**
+  String get tutYearEndOpenBody;
+
+  /// No description provided for @tutYearEndOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Often it runs from January to December, but it can start in another month.'**
+  String get tutYearEndOpenHint;
+
+  /// No description provided for @tutYearEndNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the next year'**
+  String get tutYearEndNextTitle;
+
+  /// No description provided for @tutYearEndNextBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press New fiscal year. TradoCraft proposes the first day after the last year. Press OK.'**
+  String get tutYearEndNextBody;
+
+  /// No description provided for @tutYearEndNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a next year, you cannot post an invoice after the last day of this one.'**
+  String get tutYearEndNextHint;
+
+  /// No description provided for @tutYearEndOfficialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your official books'**
+  String get tutYearEndOfficialTitle;
+
+  /// No description provided for @tutYearEndOfficialBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on TradoCraft is our official ledger, and press Save.'**
+  String get tutYearEndOfficialBody;
+
+  /// No description provided for @tutYearEndOfficialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In your own company, ask your accountant first. When another package keeps your official books, you close the year there.'**
+  String get tutYearEndOfficialHint;
+
+  /// No description provided for @tutYearEndCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the year'**
+  String get tutYearEndCloseTitle;
+
+  /// No description provided for @tutYearEndCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the year of your invoices to open it, and press Close the year. Nothing happens yet: first you see what it will do.'**
+  String get tutYearEndCloseBody;
+
+  /// No description provided for @tutYearEndCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure which year? The other one has no income.'**
+  String get tutYearEndCloseHint;
+
+  /// No description provided for @tutYearEndResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The profit'**
+  String get tutYearEndResultTitle;
+
+  /// No description provided for @tutYearEndResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You see what came in, what it cost, and the profit that is left: more than 12,000 euros. It goes to Retained earnings, the profit that stays in the company. Press Cancel, and then Next.'**
+  String get tutYearEndResultBody;
+
+  /// No description provided for @tutYearEndResultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The year has not ended yet? Then you cannot close it now, and that is right. After the last day, press the same button: your months close, and nobody changes them by accident.'**
+  String get tutYearEndResultHint;
+
+  /// No description provided for @tutYearEndDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutYearEndDoneTitle;
+
+  /// No description provided for @tutYearEndDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One button, and the year is ready for your accountant. From Maya\'s first e-mail to the profit of the year: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutYearEndDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
