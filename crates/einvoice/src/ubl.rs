@@ -62,7 +62,7 @@ pub fn to_ubl(document: &Document) -> Result<String, Vec<Problem>> {
     if !problems.is_empty() {
         return Err(problems);
     }
-    let mut xml = Xml(Writer::new_with_indent(Vec::new(), b' ', 2));
+    let mut xml = Xml(Writer::new_with_indent(Vec::new(), ' ', 2));
     xml.document(document)
         .expect("writing to memory does not fail");
     Ok(String::from_utf8(xml.0.into_inner()).expect("only strings were written"))
