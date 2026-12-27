@@ -4,4 +4,4 @@ draft | That is why there is a credit note. Press New credit note, and type the 
 post | Open the draft, check it, and press Post document. Now it has a number, and it is in the books.
 owed | In Accounting, choose Aged balances. Brightwheel has minus 200 euros. This time, you owe the customer.
 settle | You can take it off the next invoice, or pay it back from your bank.
-close | The invoice is still the same, the credit note says why, and the books agree. You have now seen the whole company at work, from the first e-mail to a customer who comes back. Enjoy TradoCraft.
+close | The invoice is still the same, the credit note says why, and the books agree. Next, all of this on the VAT return.
