@@ -2753,6 +2753,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stockCounts => 'Inventarios';
 
   @override
+  String stockQuarantinedQty(String quantity) {
+    return '$quantity en cuarentena';
+  }
+
+  @override
   String stockExpiredQty(String quantity) {
     return '$quantity caducado(s)';
   }
@@ -18274,6 +18279,141 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get whPickSequenceInvalid => 'Escriba un número entero de 0 o más.';
+
+  @override
+  String get putAwayTitle => 'Ubicar';
+
+  @override
+  String get putAwayRules => 'Reglas de ubicación';
+
+  @override
+  String get putAwayRulesHelp =>
+      'Primero vale la regla del producto, luego la de su familia y luego la de todo. Sin regla, el producto va adonde ya está.';
+
+  @override
+  String get putAwayNewRule => 'Nueva regla';
+
+  @override
+  String get putAwayNoRules => 'Todavía no hay reglas.';
+
+  @override
+  String get putAwayGoods => 'Para';
+
+  @override
+  String get putAwayFamily => 'Familia de productos';
+
+  @override
+  String get putAwayEverything => 'Todo';
+
+  @override
+  String get putAwayOrder => 'Orden';
+
+  @override
+  String get putAwayOrderHelp =>
+      'Las reglas para la misma mercancía se prueban de menor a mayor.';
+
+  @override
+  String get putAwayRuleIncomplete => 'Elija para qué es la regla y adónde va.';
+
+  @override
+  String get putAwayNoPlace => 'Elija adónde va.';
+
+  @override
+  String get putAwayNoProposal =>
+      'Ninguna regla indica un sitio con espacio. Elija uno.';
+
+  @override
+  String get putAwayNothing => 'No hay nada por ubicar.';
+
+  @override
+  String get putAwayNoReceiving =>
+      'Este almacén no tiene ubicación de recepción. Ponga el tipo Recepción a una ubicación en Almacenes.';
+
+  @override
+  String get putAwayScanGoods => 'Escanee la mercancía';
+
+  @override
+  String get putAwayScanPlace => 'Escanee la ubicación';
+
+  @override
+  String get putAwayGoodsFirst => 'Escanee o elija primero la mercancía.';
+
+  @override
+  String get putAwayWrongPlace =>
+      'Ahí no se ubica mercancía: no es una ubicación de almacenaje, picking o cuarentena de este almacén.';
+
+  @override
+  String get locationPurposeLabel => 'Tipo';
+
+  @override
+  String get locationPurposeReceiving => 'Recepción';
+
+  @override
+  String get locationPurposeStorage => 'Almacenaje';
+
+  @override
+  String get locationPurposePicking => 'Picking';
+
+  @override
+  String get locationPurposePacking => 'Embalaje';
+
+  @override
+  String get locationPurposeShipping => 'Envío';
+
+  @override
+  String get locationPurposeQuarantine => 'Cuarentena';
+
+  @override
+  String get locationReceivingHelp =>
+      'La mercancía llega aquí y espera a ser ubicada.';
+
+  @override
+  String get locationQuarantineHelp =>
+      'Las existencias de aquí no se pueden reservar, enviar ni usar.';
+
+  @override
+  String get locationMaxQuantity => 'Máximo de unidades';
+
+  @override
+  String get locationMaxWeight => 'Peso máximo (kg)';
+
+  @override
+  String get locationMaxVolume => 'Volumen máximo (m³)';
+
+  @override
+  String get locationLimitHelp =>
+      'Vacío: sin límite. Solo la ubicación respeta los límites. Un producto sin peso o medidas no cuenta para ese límite, pero siempre cuenta para las unidades.';
+
+  @override
+  String get locationMixedProducts => 'Admite productos distintos';
+
+  @override
+  String get locationMixedLots => 'Admite lotes distintos de un producto';
+
+  @override
+  String putAwayNotHere(String code) {
+    return '$code no está por ubicar aquí.';
+  }
+
+  @override
+  String putAwayOtherPlace(String place) {
+    return '$place no es la ubicación propuesta. Escanéela otra vez o pulse el botón para usarla.';
+  }
+
+  @override
+  String putAwayReserved(String amount) {
+    return '$amount reservado para pedidos se queda aquí';
+  }
+
+  @override
+  String putAwayAnyOf(String zone) {
+    return 'Cualquier sitio de la zona $zone';
+  }
+
+  @override
+  String putAwayDone(String goods, String place) {
+    return '$goods ubicado en $place';
+  }
 
   @override
   String get whGs1Prefix => 'Prefijo de empresa GS1';

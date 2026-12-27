@@ -19,6 +19,7 @@ class LineAvailability {
     required this.orderedStock,
     required this.position,
     required this.productCode,
+    required this.quarantined,
     required this.reserved,
     required this.reservedTotal,
     required this.shortfall,
@@ -56,6 +57,9 @@ class LineAvailability {
   final String productCode;
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
+
+  /// Of `on_hand`, in quarantine: not available either.
+  final String quarantined;
 
   /// Reserved for this line, in the stock unit.
   final String reserved;

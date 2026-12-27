@@ -29,6 +29,21 @@ pub struct Location {
     pub pick_sequence: i32,
     /// The zone of the warehouse the location is in; empty when zones are not used.
     pub zone: String,
+    /// What the location is for: receiving | storage | picking | packing | shipping | quarantine.
+    /// Goods in `receiving` wait to be put away; stock in `quarantine` cannot be reserved, shipped
+    /// or used (ADR 0154).
+    pub purpose: String,
+    /// The most stock units it takes, of all products together; put-away keeps to it.
+    #[schema(value_type = Option<String>)]
+    pub max_quantity: Option<Decimal>,
+    #[schema(value_type = Option<String>)]
+    pub max_weight_kg: Option<Decimal>,
+    #[schema(value_type = Option<String>)]
+    pub max_volume_m3: Option<Decimal>,
+    /// Put-away may add a product to another one.
+    pub mixed_products: bool,
+    /// Put-away may add a lot to another lot of the same product.
+    pub mixed_lots: bool,
     pub active: bool,
 }
 
@@ -84,6 +99,26 @@ pub struct LocationInput {
     /// At most 40 characters. Omitted: none when creating, unchanged when updating; blank clears it.
     #[serde(default)]
     pub zone: Option<String>,
+    /// receiving | storage | picking | packing | shipping | quarantine. Omitted: storage when
+    /// creating, unchanged when updating.
+    #[serde(default)]
+    pub purpose: Option<String>,
+    /// The most stock units it takes. Omitted: no limit when creating, unchanged when updating;
+    /// 0 takes the limit away. The same goes for the weight and the volume.
+    #[serde(default)]
+    #[schema(value_type = Option<String>, example = "200")]
+    pub max_quantity: Option<Decimal>,
+    #[serde(default)]
+    #[schema(value_type = Option<String>, example = "500")]
+    pub max_weight_kg: Option<Decimal>,
+    #[serde(default)]
+    #[schema(value_type = Option<String>, example = "1.2")]
+    pub max_volume_m3: Option<Decimal>,
+    /// Omitted: true when creating, unchanged when updating.
+    #[serde(default)]
+    pub mixed_products: Option<bool>,
+    #[serde(default)]
+    pub mixed_lots: Option<bool>,
     pub active: Option<bool>,
 }
 
@@ -205,6 +240,24 @@ pub struct LotInput {
     pub notes: String,
 }
 
+const SELECT_LOCATION: &str =
+    "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, purpose, max_quantity, max_weight_kg,
+            max_volume_m3, mixed_products, mixed_lots, active FROM inventory.locations";
+
+async fn load_location(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<Location> {
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT_LOCATION} WHERE id = $1 AND company_id = $2"
+    )))
+    .bind(id)
+    .bind(company_id)
+    .fetch_one(conn)
+    .await?)
+}
+
 async fn load_warehouses(
     state: &AppState,
     company_id: Uuid,
@@ -219,10 +272,9 @@ async fn load_warehouses(
     .bind(only)
     .fetch_all(&state.db)
     .await?;
-    let locations: Vec<Location> = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations
-         WHERE company_id = $1 AND warehouse_id IS NOT NULL ORDER BY code",
-    )
+    let locations: Vec<Location> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT_LOCATION} WHERE company_id = $1 AND warehouse_id IS NOT NULL ORDER BY code"
+    )))
     .bind(company_id)
     .fetch_all(&state.db)
     .await?;
@@ -462,7 +514,85 @@ fn location_place(input: &LocationInput) -> AppResult<(Option<i32>, Option<Strin
             "zone can be at most 40 characters".into(),
         ));
     }
+    if input
+        .purpose
+        .as_deref()
+        .is_some_and(|p| !PURPOSES.contains(&p))
+    {
+        return Err(AppError::Validation(format!(
+            "purpose must be one of {}",
+            PURPOSES.join(", ")
+        )));
+    }
+    for (name, limit, decimals, below) in [
+        (
+            "max_quantity",
+            input.max_quantity,
+            4,
+            100_000_000_000_000_i64,
+        ),
+        ("max_weight_kg", input.max_weight_kg, 3, 1_000_000_000),
+        ("max_volume_m3", input.max_volume_m3, 4, 100_000_000),
+    ] {
+        let Some(n) = limit else { continue };
+        if n < Decimal::ZERO || n >= Decimal::from(below) || n.round_dp(decimals) != n {
+            return Err(AppError::Validation(format!(
+                "{name} must be 0 (no limit) or more and below {below}, with at most {decimals} decimals"
+            )));
+        }
+    }
     Ok((input.pick_sequence, zone))
+}
+
+const PURPOSES: [&str; 6] = [
+    "receiving",
+    "storage",
+    "picking",
+    "packing",
+    "shipping",
+    "quarantine",
+];
+
+/// Whether a location can get another purpose: stock that is reserved is not put in quarantine,
+/// and a put-away rule needs a place to keep goods in.
+async fn check_purpose_change(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+    purpose: &str,
+) -> AppResult<()> {
+    if purpose == "quarantine" {
+        let reserved: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM inventory.reservations
+              WHERE company_id = $1 AND location_id = $2 AND status = 'active')",
+        )
+        .bind(company_id)
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if reserved {
+            return Err(AppError::Conflict(
+                "the location holds stock that is reserved for orders; release or move it first"
+                    .into(),
+            ));
+        }
+    }
+    if !matches!(purpose, "storage" | "picking") {
+        let ruled: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM inventory.putaway_rules
+              WHERE company_id = $1 AND location_id = $2)",
+        )
+        .bind(company_id)
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if ruled {
+            return Err(AppError::Conflict(
+                "a put-away rule names this location; change the rule first".into(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// A location code is unique in the company (whatever the case of its letters).
@@ -524,8 +654,10 @@ async fn create_location(
     check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
     sqlx::query(
         "INSERT INTO inventory.locations (id, company_id, warehouse_id, code, name, active, barcode,
-                                          pick_sequence, zone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, 0), COALESCE($9, ''))",
+                                          pick_sequence, zone, purpose, max_quantity, max_weight_kg,
+                                          max_volume_m3, mixed_products, mixed_lots)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, 0), COALESCE($9, ''), COALESCE($10, 'storage'),
+                 NULLIF($11, 0), NULLIF($12, 0), NULLIF($13, 0), COALESCE($14, true), COALESCE($15, true))",
     )
     .bind(id)
     .bind(user.company_id)
@@ -536,6 +668,12 @@ async fn create_location(
     .bind(&barcode)
     .bind(pick_sequence)
     .bind(&zone)
+    .bind(&input.purpose)
+    .bind(input.max_quantity)
+    .bind(input.max_weight_kg)
+    .bind(input.max_volume_m3)
+    .bind(input.mixed_products)
+    .bind(input.mixed_lots)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -547,12 +685,7 @@ async fn create_location(
         serde_json::json!({ "code": input.code.trim() }),
     )
     .await?;
-    let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let l = load_location(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(l)))
 }
@@ -571,14 +704,15 @@ async fn update_location(
         return Err(AppError::Validation("code is required".into()));
     }
     let mut tx = state.db.begin().await?;
-    let current: Option<bool> = sqlx::query_scalar(
-        "SELECT active FROM inventory.locations WHERE id = $1 AND company_id = $2 AND warehouse_id IS NOT NULL FOR UPDATE",
+    let current: Option<(bool, String)> = sqlx::query_as(
+        "SELECT active, purpose FROM inventory.locations
+          WHERE id = $1 AND company_id = $2 AND warehouse_id IS NOT NULL FOR UPDATE",
     )
     .bind(id)
     .bind(user.company_id)
     .fetch_optional(&mut *tx)
     .await?;
-    let was_active = current.ok_or(AppError::NotFound("location"))?;
+    let (was_active, old_purpose) = current.ok_or(AppError::NotFound("location"))?;
     let active = input.active.unwrap_or(was_active);
     if was_active
         && !active
@@ -590,11 +724,20 @@ async fn update_location(
     }
     let barcode = location_barcode(input.barcode.as_deref())?;
     let (pick_sequence, zone) = location_place(&input)?;
+    let purpose = input.purpose.as_deref().unwrap_or(&old_purpose);
+    if purpose != old_purpose {
+        check_purpose_change(&mut tx, user.company_id, id, purpose).await?;
+    }
     check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
     sqlx::query(
         "UPDATE inventory.locations SET code = $2, name = $3, active = $4, barcode = COALESCE($5, barcode),
-             pick_sequence = COALESCE($6, pick_sequence), zone = COALESCE($7, zone)
-         WHERE id = $1",
+             pick_sequence = COALESCE($6, pick_sequence), zone = COALESCE($7, zone),
+             purpose = COALESCE($8, purpose),
+             max_quantity = CASE WHEN $9::numeric IS NULL THEN max_quantity ELSE NULLIF($9, 0) END,
+             max_weight_kg = CASE WHEN $10::numeric IS NULL THEN max_weight_kg ELSE NULLIF($10, 0) END,
+             max_volume_m3 = CASE WHEN $11::numeric IS NULL THEN max_volume_m3 ELSE NULLIF($11, 0) END,
+             mixed_products = COALESCE($12, mixed_products), mixed_lots = COALESCE($13, mixed_lots)
+         WHERE id = $1 AND company_id = $14",
     )
         .bind(id)
         .bind(input.code.trim())
@@ -603,7 +746,14 @@ async fn update_location(
         .bind(&barcode)
         .bind(pick_sequence)
         .bind(&zone)
-        .execute(&mut *tx)
+    .bind(&input.purpose)
+    .bind(input.max_quantity)
+    .bind(input.max_weight_kg)
+    .bind(input.max_volume_m3)
+    .bind(input.mixed_products)
+    .bind(input.mixed_lots)
+    .bind(user.company_id)
+    .execute(&mut *tx)
         .await?;
     audit::record(
         &mut tx,
@@ -611,15 +761,10 @@ async fn update_location(
         "location",
         id,
         "updated",
-        serde_json::json!({ "active": active }),
+        serde_json::json!({ "active": active, "purpose": purpose }),
     )
     .await?;
-    let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, barcode, pick_sequence, zone, active FROM inventory.locations WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let l = load_location(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(Json(l))
 }

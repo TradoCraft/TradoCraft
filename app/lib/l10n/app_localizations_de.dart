@@ -2757,6 +2757,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stockCounts => 'Inventuren';
 
   @override
+  String stockQuarantinedQty(String quantity) {
+    return '$quantity in Quarantäne';
+  }
+
+  @override
   String stockExpiredQty(String quantity) {
     return '$quantity abgelaufen';
   }
@@ -18305,6 +18310,142 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get whPickSequenceInvalid => 'Geben Sie eine ganze Zahl ab 0 ein.';
+
+  @override
+  String get putAwayTitle => 'Einlagern';
+
+  @override
+  String get putAwayRules => 'Einlagerungsregeln';
+
+  @override
+  String get putAwayRulesHelp =>
+      'Zuerst gilt die Regel für das Produkt, dann die für seine Familie, dann die für alles. Ohne Regel kommt das Produkt dorthin, wo es schon liegt.';
+
+  @override
+  String get putAwayNewRule => 'Neue Regel';
+
+  @override
+  String get putAwayNoRules => 'Es gibt noch keine Regeln.';
+
+  @override
+  String get putAwayGoods => 'Für';
+
+  @override
+  String get putAwayFamily => 'Produktfamilie';
+
+  @override
+  String get putAwayEverything => 'Alles';
+
+  @override
+  String get putAwayOrder => 'Reihenfolge';
+
+  @override
+  String get putAwayOrderHelp =>
+      'Regeln für dieselbe Ware werden von niedrig nach hoch versucht.';
+
+  @override
+  String get putAwayRuleIncomplete =>
+      'Wählen Sie, wofür die Regel gilt und wohin es geht.';
+
+  @override
+  String get putAwayNoPlace => 'Wählen Sie, wohin es geht.';
+
+  @override
+  String get putAwayNoProposal =>
+      'Keine Regel nennt einen Platz mit Raum. Wählen Sie selbst einen.';
+
+  @override
+  String get putAwayNothing => 'Nichts wartet auf die Einlagerung.';
+
+  @override
+  String get putAwayNoReceiving =>
+      'Dieses Lager hat keinen Wareneingangsplatz. Setzen Sie den Typ eines Platzes unter „Lager und Fahrzeuge“ auf Wareneingang.';
+
+  @override
+  String get putAwayScanGoods => 'Scannen Sie die Ware';
+
+  @override
+  String get putAwayScanPlace => 'Scannen Sie den Platz';
+
+  @override
+  String get putAwayGoodsFirst => 'Scannen oder wählen Sie zuerst die Ware.';
+
+  @override
+  String get putAwayWrongPlace =>
+      'Dort wird nicht eingelagert: Es ist kein Lager-, Kommissionier- oder Quarantäneplatz dieses Lagers.';
+
+  @override
+  String get locationPurposeLabel => 'Typ';
+
+  @override
+  String get locationPurposeReceiving => 'Wareneingang';
+
+  @override
+  String get locationPurposeStorage => 'Lagerung';
+
+  @override
+  String get locationPurposePicking => 'Kommissionierung';
+
+  @override
+  String get locationPurposePacking => 'Verpackung';
+
+  @override
+  String get locationPurposeShipping => 'Versand';
+
+  @override
+  String get locationPurposeQuarantine => 'Quarantäne';
+
+  @override
+  String get locationReceivingHelp =>
+      'Hier kommt Ware an und wartet auf die Einlagerung.';
+
+  @override
+  String get locationQuarantineHelp =>
+      'Bestand hier kann nicht reserviert, versandt oder verwendet werden.';
+
+  @override
+  String get locationMaxQuantity => 'Höchstens Lagereinheiten';
+
+  @override
+  String get locationMaxWeight => 'Höchstgewicht (kg)';
+
+  @override
+  String get locationMaxVolume => 'Höchstvolumen (m³)';
+
+  @override
+  String get locationLimitHelp =>
+      'Leer: keine Grenze. Nur die Einlagerung hält sich an die Grenzen. Ein Produkt ohne Gewicht oder Maße zählt für diese Grenze nicht mit, für die Einheiten aber immer.';
+
+  @override
+  String get locationMixedProducts => 'Nimmt verschiedene Produkte';
+
+  @override
+  String get locationMixedLots => 'Nimmt verschiedene Chargen eines Produkts';
+
+  @override
+  String putAwayNotHere(String code) {
+    return '$code wartet hier nicht auf die Einlagerung.';
+  }
+
+  @override
+  String putAwayOtherPlace(String place) {
+    return '$place ist nicht der vorgeschlagene Platz. Scannen Sie ihn erneut oder drücken Sie die Taste, um ihn zu verwenden.';
+  }
+
+  @override
+  String putAwayReserved(String amount) {
+    return '$amount für Aufträge reserviert bleibt hier';
+  }
+
+  @override
+  String putAwayAnyOf(String zone) {
+    return 'Jeder Platz in Zone $zone';
+  }
+
+  @override
+  String putAwayDone(String goods, String place) {
+    return '$goods eingelagert auf $place';
+  }
 
   @override
   String get whGs1Prefix => 'GS1-Basisnummer';

@@ -2743,6 +2743,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockCounts => 'Stock counts';
 
   @override
+  String stockQuarantinedQty(String quantity) {
+    return '$quantity in quarantine';
+  }
+
+  @override
   String stockExpiredQty(String quantity) {
     return '$quantity expired';
   }
@@ -18175,6 +18180,142 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whPickSequenceInvalid => 'Enter a whole number of 0 or more.';
+
+  @override
+  String get putAwayTitle => 'Put away';
+
+  @override
+  String get putAwayRules => 'Put-away rules';
+
+  @override
+  String get putAwayRulesHelp =>
+      'The rule for a product goes first, then the one for its family, then the one for everything. What no rule names goes where the product already is.';
+
+  @override
+  String get putAwayNewRule => 'New rule';
+
+  @override
+  String get putAwayNoRules => 'There are no rules yet.';
+
+  @override
+  String get putAwayGoods => 'For';
+
+  @override
+  String get putAwayFamily => 'Product family';
+
+  @override
+  String get putAwayEverything => 'Everything';
+
+  @override
+  String get putAwayOrder => 'Order';
+
+  @override
+  String get putAwayOrderHelp =>
+      'Rules for the same goods are tried from low to high.';
+
+  @override
+  String get putAwayRuleIncomplete =>
+      'Choose what the rule is for and where it goes.';
+
+  @override
+  String get putAwayNoPlace => 'Choose where it goes.';
+
+  @override
+  String get putAwayNoProposal =>
+      'No rule names a place with room. Choose one yourself.';
+
+  @override
+  String get putAwayNothing => 'Nothing is waiting to be put away.';
+
+  @override
+  String get putAwayNoReceiving =>
+      'This warehouse has no receiving location. Set the type of a location to Receiving under Warehouses.';
+
+  @override
+  String get putAwayScanGoods => 'Scan the goods';
+
+  @override
+  String get putAwayScanPlace => 'Scan the place';
+
+  @override
+  String get putAwayGoodsFirst => 'Scan or choose the goods first.';
+
+  @override
+  String get putAwayWrongPlace =>
+      'Goods are not put away there: it is not a storage, picking or quarantine location of this warehouse.';
+
+  @override
+  String get locationPurposeLabel => 'Type';
+
+  @override
+  String get locationPurposeReceiving => 'Receiving';
+
+  @override
+  String get locationPurposeStorage => 'Storage';
+
+  @override
+  String get locationPurposePicking => 'Picking';
+
+  @override
+  String get locationPurposePacking => 'Packing';
+
+  @override
+  String get locationPurposeShipping => 'Shipping';
+
+  @override
+  String get locationPurposeQuarantine => 'Quarantine';
+
+  @override
+  String get locationReceivingHelp =>
+      'Goods arrive here and wait to be put away.';
+
+  @override
+  String get locationQuarantineHelp =>
+      'Stock here cannot be reserved, shipped or used.';
+
+  @override
+  String get locationMaxQuantity => 'Most stock units';
+
+  @override
+  String get locationMaxWeight => 'Most weight (kg)';
+
+  @override
+  String get locationMaxVolume => 'Most volume (m³)';
+
+  @override
+  String get locationLimitHelp =>
+      'Empty: no limit. Only put-away keeps to the limits. A product without a weight or size does not count for that limit, but always counts for the units.';
+
+  @override
+  String get locationMixedProducts => 'Takes different products';
+
+  @override
+  String get locationMixedLots => 'Takes different lots of a product';
+
+  @override
+  String putAwayNotHere(String code) {
+    return '$code is not waiting to be put away here.';
+  }
+
+  @override
+  String putAwayOtherPlace(String place) {
+    return '$place is not the place that was proposed. Scan it again or press the button to use it.';
+  }
+
+  @override
+  String putAwayReserved(String amount) {
+    return '$amount reserved for orders stays here';
+  }
+
+  @override
+  String putAwayAnyOf(String zone) {
+    return 'Any place in zone $zone';
+  }
+
+  @override
+  String putAwayDone(String goods, String place) {
+    return '$goods put away at $place';
+  }
 
   @override
   String get whGs1Prefix => 'GS1 company prefix';

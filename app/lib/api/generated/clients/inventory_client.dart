@@ -26,6 +26,10 @@ import '../models/order_availability.dart';
 import '../models/product_stock_page.dart';
 import '../models/product_uom.dart';
 import '../models/product_uoms_input.dart';
+import '../models/put_away_input.dart';
+import '../models/put_away_list.dart';
+import '../models/put_away_rule.dart';
+import '../models/put_away_rule_input.dart';
 import '../models/rebuilt.dart';
 import '../models/receipt_input.dart';
 import '../models/reservation_row.dart';
@@ -229,6 +233,40 @@ abstract class InventoryClient {
   Future<List<ProductUom>> setProductUoms({
     @Path('id') required String id,
     @Body() required ProductUomsInput body,
+  });
+
+  /// What stands in the receiving locations of a warehouse, and where it goes.
+  @GET('/api/v1/inventory/put-away')
+  Future<PutAwayList> putAwayList({
+    @Query('warehouse_id') required String warehouseId,
+  });
+
+  /// Puts goods from receiving in their place.
+  @POST('/api/v1/inventory/put-away')
+  Future<StockMove> putAway({
+    @Body() required PutAwayInput body,
+  });
+
+  /// The rules of a warehouse, in the order they are tried.
+  @GET('/api/v1/inventory/put-away/rules')
+  Future<List<PutAwayRule>> listPutAwayRules({
+    @Query('warehouse_id') required String warehouseId,
+  });
+
+  @POST('/api/v1/inventory/put-away/rules')
+  Future<PutAwayRule> createPutAwayRule({
+    @Body() required PutAwayRuleInput body,
+  });
+
+  @PUT('/api/v1/inventory/put-away/rules/{id}')
+  Future<PutAwayRule> updatePutAwayRule({
+    @Path('id') required String id,
+    @Body() required PutAwayRuleInput body,
+  });
+
+  @DELETE('/api/v1/inventory/put-away/rules/{id}')
+  Future<void> deletePutAwayRule({
+    @Path('id') required String id,
   });
 
   /// Receives stock at a location from outside (a manual receipt; purchasing posts its own).

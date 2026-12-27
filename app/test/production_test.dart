@@ -187,6 +187,9 @@ Map<String, Object?> _warehouse() => {
       'code': 'MAIN',
       'barcode': 'WH1-MAIN',
       'pick_sequence': 0,
+      'purpose': 'storage',
+      'mixed_products': true,
+      'mixed_lots': true,
       'zone': '',
       'name': '',
       'active': true,
@@ -259,7 +262,10 @@ Future<void> _pump(
       ],
       child: MaterialApp.router(
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
       ),
@@ -1158,11 +1164,7 @@ void main() {
     testWidgets('operations show where they run, what is planned and worked', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        opsHttp(_planner),
-        const ProductionScreen(id: 'po1'),
-      );
+      await _pump(tester, opsHttp(_planner), const ProductionScreen(id: 'po1'));
       expect(find.text('Operations'), findsOneWidget);
       final cut = find.byKey(const ValueKey('operation-op1'));
       expect(
@@ -1258,10 +1260,7 @@ void main() {
       await tester.pumpAndSettle();
       // The planned minutes are the starting point.
       final minutes = find.byKey(const ValueKey('finish-minutes'));
-      expect(
-        (tester.widget(minutes) as TextField).controller!.text,
-        '50',
-      );
+      expect((tester.widget(minutes) as TextField).controller!.text, '50');
       await tester.enterText(minutes, '95');
       await tester.enterText(
         find.byKey(const ValueKey('finish-note')),
@@ -1349,7 +1348,10 @@ void main() {
         expect(find.textContaining('01/08/2099'), findsWidgets);
         await tester.tap(find.byKey(const ValueKey('use-scheduled-end')));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Planned ready: 01/08/2099'), findsOneWidget);
+        expect(
+          find.textContaining('Planned ready: 01/08/2099'),
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(const ValueKey('save-production')));
         await tester.pumpAndSettle();
         final sent = http.bodies['PUT /api/v1/production-orders/po1']! as Map;
@@ -1357,42 +1359,42 @@ void main() {
       },
     );
 
-    testWidgets('the order shows the internal remark and, to cost viewers, its cost', (
-      tester,
-    ) async {
-      final cost = {
-        'material_cost': '167.48',
-        'labour_cost': '145',
-        'total_cost': '312.48',
-        'incomplete': true,
-      };
-      await _pump(
-        tester,
-        opsHttp(
-          _planner,
-          order: _order(
-            remark: 'Paint RAL 5010',
-            plannedCost: cost,
-            actualCost: {...cost, 'total_cost': '299.98'},
+    testWidgets(
+      'the order shows the internal remark and, to cost viewers, its cost',
+      (tester) async {
+        final cost = {
+          'material_cost': '167.48',
+          'labour_cost': '145',
+          'total_cost': '312.48',
+          'incomplete': true,
+        };
+        await _pump(
+          tester,
+          opsHttp(
+            _planner,
+            order: _order(
+              remark: 'Paint RAL 5010',
+              plannedCost: cost,
+              actualCost: {...cost, 'total_cost': '299.98'},
+            ),
           ),
-        ),
-        const ProductionScreen(id: 'po1'),
-      );
-      expect(find.byKey(const ValueKey('production-remark')), findsOneWidget);
-      expect(find.text('Paint RAL 5010'), findsOneWidget);
-      expect(find.text('€ 312,48'), findsOneWidget);
-      expect(find.text('€ 299,98'), findsOneWidget);
-      expect(find.text('Some costs are missing and left out.'), findsOneWidget);
-    });
+          const ProductionScreen(id: 'po1'),
+        );
+        expect(find.byKey(const ValueKey('production-remark')), findsOneWidget);
+        expect(find.text('Paint RAL 5010'), findsOneWidget);
+        expect(find.text('€ 312,48'), findsOneWidget);
+        expect(find.text('€ 299,98'), findsOneWidget);
+        expect(
+          find.text('Some costs are missing and left out.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('without the cost right there is no cost on the order', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        opsHttp(_planner),
-        const ProductionScreen(id: 'po1'),
-      );
+      await _pump(tester, opsHttp(_planner), const ProductionScreen(id: 'po1'));
       expect(find.text('Cost'), findsNothing);
       expect(find.byKey(const ValueKey('production-remark')), findsNothing);
     });
@@ -1424,44 +1426,57 @@ void main() {
       expect(find.text('production child1'), findsOneWidget);
     });
 
-    testWidgets('completing lists the open operations and sends their minutes', (
-      tester,
-    ) async {
-      final http = opsHttp(
-        _planner,
-        extra: {
-          'POST /api/v1/production-orders/po1/complete': (_) =>
-              _order(status: 'completed', operations: ops),
-        },
-      );
-      await _pump(tester, http, const ProductionScreen(id: 'po1'));
-      await tester.tap(find.byKey(const ValueKey('complete-production')));
-      await tester.pumpAndSettle();
-      // Two operations are open (Cut, Weld); the finished one is not asked about.
-      expect(
-        find.byKey(const ValueKey('operations-open-warning')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('2 operations are still open'), findsOneWidget);
-      expect(find.byKey(const ValueKey('op-minutes-op1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('op-minutes-op2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('op-minutes-op3')), findsNothing);
-      await tester.enterText(find.byKey(const ValueKey('op-minutes-op1')), '70');
-      // Left empty: the operation is skipped, so it is not sent.
-      await tester.enterText(find.byKey(const ValueKey('op-minutes-op2')), '');
-      await tester.enterText(find.byKey(const ValueKey('output-quantity')), '2');
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('WH1/MAIN').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('complete-save')));
-      await tester.pumpAndSettle();
-      final sent =
-          http.bodies['POST /api/v1/production-orders/po1/complete']! as Map;
-      expect(sent['operations'], [
-        {'operation_id': 'op1', 'actual_minutes': 70},
-      ]);
-    });
+    testWidgets(
+      'completing lists the open operations and sends their minutes',
+      (tester) async {
+        final http = opsHttp(
+          _planner,
+          extra: {
+            'POST /api/v1/production-orders/po1/complete': (_) =>
+                _order(status: 'completed', operations: ops),
+          },
+        );
+        await _pump(tester, http, const ProductionScreen(id: 'po1'));
+        await tester.tap(find.byKey(const ValueKey('complete-production')));
+        await tester.pumpAndSettle();
+        // Two operations are open (Cut, Weld); the finished one is not asked about.
+        expect(
+          find.byKey(const ValueKey('operations-open-warning')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('2 operations are still open'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('op-minutes-op1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('op-minutes-op2')), findsOneWidget);
+        expect(find.byKey(const ValueKey('op-minutes-op3')), findsNothing);
+        await tester.enterText(
+          find.byKey(const ValueKey('op-minutes-op1')),
+          '70',
+        );
+        // Left empty: the operation is skipped, so it is not sent.
+        await tester.enterText(
+          find.byKey(const ValueKey('op-minutes-op2')),
+          '',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('output-quantity')),
+          '2',
+        );
+        await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('WH1/MAIN').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('complete-save')));
+        await tester.pumpAndSettle();
+        final sent =
+            http.bodies['POST /api/v1/production-orders/po1/complete']! as Map;
+        expect(sent['operations'], [
+          {'operation_id': 'op1', 'actual_minutes': 70},
+        ]);
+      },
+    );
 
     testWidgets('an order without operations completes as before', (
       tester,
@@ -1512,126 +1527,166 @@ void main() {
       expect(sent['auto_release_subassemblies'], true);
     });
 
-    testWidgets('the queue shows the progress of operations and what is behind', (
-      tester,
-    ) async {
-      final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson(_planner),
-        'GET /api/v1/production/divisions': (_) => [_division()],
-        'GET /api/v1/production-orders': (_) => {
-          'items': [
-            _summary(operations: 5, operationsDone: 2, behind: true),
+    testWidgets(
+      'the queue shows the progress of operations and what is behind',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson(_planner),
+          'GET /api/v1/production/divisions': (_) => [_division()],
+          'GET /api/v1/production-orders': (_) => {
+            'items': [_summary(operations: 5, operationsDone: 2, behind: true)],
+            'total': 1,
+          },
+        });
+        await _pump(tester, http, const ProductionQueuePage());
+        expect(find.byKey(const ValueKey('ops-po1')), findsOneWidget);
+        expect(find.text('2/5'), findsOneWidget);
+        expect(find.byKey(const ValueKey('behind-po1')), findsOneWidget);
+        // The queue leads to the work centres and the capacity.
+        await tester.tap(find.byKey(const ValueKey('capacity')));
+        await tester.pumpAndSettle();
+        // (The stub router answers every /production/... path with the detail page.)
+        expect(find.text('production capacity'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the work centres: the administrator adds one, others only look',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) =>
+              meJson(['production.read', 'production.admin', 'inventory.cost']),
+          'GET /api/v1/production/divisions': (_) => [_division()],
+          'GET /api/v1/production/work-centres': (_) => [
+            workCentre(
+              hours: [
+                {
+                  'weekday': 1,
+                  'start_time': '08:00:00',
+                  'end_time': '12:00:00',
+                },
+                {
+                  'weekday': 1,
+                  'start_time': '13:00:00',
+                  'end_time': '17:00:00',
+                },
+              ],
+            ),
+            workCentre(
+              id: 'wc2',
+              code: 'OLD',
+              name: 'Old press',
+              active: false,
+            ),
           ],
-          'total': 1,
-        },
-      });
-      await _pump(tester, http, const ProductionQueuePage());
-      expect(find.byKey(const ValueKey('ops-po1')), findsOneWidget);
-      expect(find.text('2/5'), findsOneWidget);
-      expect(find.byKey(const ValueKey('behind-po1')), findsOneWidget);
-      // The queue leads to the work centres and the capacity.
-      await tester.tap(find.byKey(const ValueKey('capacity')));
-      await tester.pumpAndSettle();
-      // (The stub router answers every /production/... path with the detail page.)
-      expect(find.text('production capacity'), findsOneWidget);
-    });
-
-    testWidgets('the work centres: the administrator adds one, others only look', (
-      tester,
-    ) async {
-      final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson([
-          'production.read',
-          'production.admin',
-          'inventory.cost',
-        ]),
-        'GET /api/v1/production/divisions': (_) => [_division()],
-        'GET /api/v1/production/work-centres': (_) => [
-          workCentre(
-            hours: [
-              {
-                'weekday': 1,
-                'start_time': '08:00:00',
-                'end_time': '12:00:00',
-              },
-              {
-                'weekday': 1,
-                'start_time': '13:00:00',
-                'end_time': '17:00:00',
-              },
-            ],
+          'POST /api/v1/production/work-centres': (_) => workCentre(),
+        });
+        await _pump(tester, http, const WorkCentresPage());
+        final row = find.byKey(const ValueKey('work-centre-wc1'));
+        expect(row, findsOneWidget);
+        expect(
+          find.descendant(of: row, matching: find.text('SAW · Saw')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.textContaining('Welding')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.textContaining('2 units')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining('Cost per hour: 30'),
           ),
-          workCentre(id: 'wc2', code: 'OLD', name: 'Old press', active: false),
-        ],
-        'POST /api/v1/production/work-centres': (_) => workCentre(),
-      });
-      await _pump(tester, http, const WorkCentresPage());
-      final row = find.byKey(const ValueKey('work-centre-wc1'));
-      expect(row, findsOneWidget);
-      expect(find.descendant(of: row, matching: find.text('SAW · Saw')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('Welding')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('2 units')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('Cost per hour: 30')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('3 open operations')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('08:00–12:00, 13:00–17:00')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('work-centre-wc2')),
-          matching: find.textContaining('No hours of its own'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('work-centre-wc2')),
-          matching: find.textContaining('inactive'),
-        ),
-        findsOneWidget,
-      );
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining('3 open operations'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining('08:00–12:00, 13:00–17:00'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('work-centre-wc2')),
+            matching: find.textContaining('No hours of its own'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('work-centre-wc2')),
+            matching: find.textContaining('inactive'),
+          ),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.byKey(const ValueKey('add-work-centre')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('wc-code')), 'CNC1');
-      await tester.enterText(find.byKey(const ValueKey('wc-name')), 'Lathe');
-      // A capacity that is not a whole number is refused, not saved as 1.
-      await tester.enterText(find.byKey(const ValueKey('wc-capacity')), '1.5');
-      await tester.tap(find.byKey(const ValueKey('wc-save')));
-      await tester.pumpAndSettle();
-      expect(find.text('Not a valid number'), findsOneWidget);
-      expect(http.requests, isNot(contains('POST /api/v1/production/work-centres')));
-      await tester.enterText(find.byKey(const ValueKey('wc-capacity')), '3');
-      await tester.enterText(find.byKey(const ValueKey('wc-cost')), '45,5');
-      await tester.tap(find.byKey(const ValueKey('wc-save')));
-      await tester.pumpAndSettle();
-      final sent = http.bodies['POST /api/v1/production/work-centres']! as Map;
-      expect(sent['code'], 'CNC1');
-      expect(sent['name'], 'Lathe');
-      expect(sent['capacity'], 3);
-      expect(sent['cost_per_hour'], '45.5');
-      expect(sent['active'], true);
-    });
+        await tester.tap(find.byKey(const ValueKey('add-work-centre')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const ValueKey('wc-code')), 'CNC1');
+        await tester.enterText(find.byKey(const ValueKey('wc-name')), 'Lathe');
+        // A capacity that is not a whole number is refused, not saved as 1.
+        await tester.enterText(
+          find.byKey(const ValueKey('wc-capacity')),
+          '1.5',
+        );
+        await tester.tap(find.byKey(const ValueKey('wc-save')));
+        await tester.pumpAndSettle();
+        expect(find.text('Not a valid number'), findsOneWidget);
+        expect(
+          http.requests,
+          isNot(contains('POST /api/v1/production/work-centres')),
+        );
+        await tester.enterText(find.byKey(const ValueKey('wc-capacity')), '3');
+        await tester.enterText(find.byKey(const ValueKey('wc-cost')), '45,5');
+        await tester.tap(find.byKey(const ValueKey('wc-save')));
+        await tester.pumpAndSettle();
+        final sent =
+            http.bodies['POST /api/v1/production/work-centres']! as Map;
+        expect(sent['code'], 'CNC1');
+        expect(sent['name'], 'Lathe');
+        expect(sent['capacity'], 3);
+        expect(sent['cost_per_hour'], '45.5');
+        expect(sent['active'], true);
+      },
+    );
 
-    testWidgets('someone without the admin right sees work centres but cannot change them', (
-      tester,
-    ) async {
-      final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson(['production.read']),
-        'GET /api/v1/production/divisions': (_) => [_division()],
-        'GET /api/v1/production/work-centres': (_) => [workCentre(cost: null)],
-      });
-      await _pump(tester, http, const WorkCentresPage());
-      expect(find.byKey(const ValueKey('work-centre-wc1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('add-work-centre')), findsNothing);
-      expect(find.byKey(const ValueKey('delete-wc1')), findsNothing);
-      expect(find.byKey(const ValueKey('hours-wc1')), findsNothing);
-      expect(find.textContaining('Cost per hour'), findsNothing);
-    });
+    testWidgets(
+      'someone without the admin right sees work centres but cannot change them',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson(['production.read']),
+          'GET /api/v1/production/divisions': (_) => [_division()],
+          'GET /api/v1/production/work-centres': (_) => [
+            workCentre(cost: null),
+          ],
+        });
+        await _pump(tester, http, const WorkCentresPage());
+        expect(find.byKey(const ValueKey('work-centre-wc1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('add-work-centre')), findsNothing);
+        expect(find.byKey(const ValueKey('delete-wc1')), findsNothing);
+        expect(find.byKey(const ValueKey('hours-wc1')), findsNothing);
+        expect(find.textContaining('Cost per hour'), findsNothing);
+      },
+    );
 
     testWidgets('the opening hours are saved as blocks per weekday', (
       tester,
     ) async {
       final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson(['production.read', 'production.admin']),
+        'GET /api/v1/me': (_) =>
+            meJson(['production.read', 'production.admin']),
         'GET /api/v1/production/divisions': (_) => [_division()],
         'GET /api/v1/production/work-centres': (_) => [workCentre()],
         'PUT /api/v1/production/work-centres/wc1/hours': (_) => workCentre(),
@@ -1665,7 +1720,8 @@ void main() {
         'note': 'Easter Monday',
       };
       final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson(['production.read', 'production.write']),
+        'GET /api/v1/me': (_) =>
+            meJson(['production.read', 'production.write']),
         'GET /api/v1/production/divisions': (_) => [_division()],
         'GET /api/v1/production/work-centres': (_) => [workCentre()],
         'GET /api/v1/production/closures': (_) => [closure],
@@ -1676,16 +1732,35 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('closures')));
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('closure-cl1'));
-      expect(find.descendant(of: row, matching: find.text('Whole plant · Holiday')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('05/04/2099')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('Easter Monday')), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('closure-note')), 'Overhaul');
+      expect(
+        find.descendant(of: row, matching: find.text('Whole plant · Holiday')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.textContaining('05/04/2099')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.textContaining('Easter Monday'),
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('closure-note')),
+        'Overhaul',
+      );
       await tester.tap(find.byKey(const ValueKey('closure-add')));
       await tester.pumpAndSettle();
       final sent = http.bodies['POST /api/v1/production/closures']! as Map;
       expect(sent['kind'], 'maintenance');
       expect(sent['note'], 'Overhaul');
-      expect(sent.containsKey('work_centre_id'), isFalse, reason: 'the whole plant');
+      expect(
+        sent.containsKey('work_centre_id'),
+        isFalse,
+        reason: 'the whole plant',
+      );
       await tester.tap(find.byKey(const ValueKey('delete-closure-cl1')));
       await tester.pumpAndSettle();
       expect(http.requests, contains('DELETE /api/v1/production/closures/cl1'));
@@ -1756,51 +1831,55 @@ void main() {
       expect(find.textContaining('Red: overloaded'), findsOneWidget);
     });
 
-    testWidgets('capacity moves a week at a time and can be limited to a division', (
+    testWidgets(
+      'capacity moves a week at a time and can be limited to a division',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson(['production.read']),
+          'GET /api/v1/production/divisions': (_) => [_division()],
+          'GET /api/v1/production/capacity': (_) => capacity(),
+        });
+        await _pump(tester, http, const CapacityPage());
+        final first = DateTime.parse(http.queries.last['from'] as String);
+        expect(
+          DateTime.parse(http.queries.last['to'] as String)
+              .difference(first)
+              .inDays,
+          13,
+          reason: 'two weeks',
+        );
+        await tester.tap(find.byKey(const ValueKey('capacity-later')));
+        await tester.pumpAndSettle();
+        expect(
+          DateTime.parse(http.queries.last['from'] as String)
+              .difference(first)
+              .inDays,
+          7,
+        );
+        await tester.tap(find.byKey(const ValueKey('capacity-today')));
+        await tester.pumpAndSettle();
+        expect(DateTime.parse(http.queries.last['from'] as String), first);
+        await tester.tap(find.byKey(const ValueKey('capacity-division')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Welding').last);
+        await tester.pumpAndSettle();
+        expect(http.queries.last['division_id'], 'd1');
+      },
+    );
+
+    testWidgets('capacity is only for those who see production', (
       tester,
     ) async {
-      final http = FakeHttp({
-        'GET /api/v1/me': (_) => meJson(['production.read']),
-        'GET /api/v1/production/divisions': (_) => [_division()],
-        'GET /api/v1/production/capacity': (_) => capacity(),
-      });
-      await _pump(tester, http, const CapacityPage());
-      final first = DateTime.parse(
-        http.queries.last['from'] as String,
-      );
-      expect(
-        DateTime.parse(http.queries.last['to'] as String)
-            .difference(first)
-            .inDays,
-        13,
-        reason: 'two weeks',
-      );
-      await tester.tap(find.byKey(const ValueKey('capacity-later')));
-      await tester.pumpAndSettle();
-      expect(
-        DateTime.parse(http.queries.last['from'] as String)
-            .difference(first)
-            .inDays,
-        7,
-      );
-      await tester.tap(find.byKey(const ValueKey('capacity-today')));
-      await tester.pumpAndSettle();
-      expect(DateTime.parse(http.queries.last['from'] as String), first);
-      await tester.tap(find.byKey(const ValueKey('capacity-division')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Welding').last);
-      await tester.pumpAndSettle();
-      expect(http.queries.last['division_id'], 'd1');
-    });
-
-    testWidgets('capacity is only for those who see production', (tester) async {
       final http = FakeHttp({
         'GET /api/v1/me': (_) => meJson(['helpdesk.read']),
         'GET /api/v1/production/divisions': (_) => [_division()],
         'GET /api/v1/production/capacity': (_) => capacity(),
       });
       await _pump(tester, http, const CapacityPage());
-      expect(find.text('You do not have permission to change these settings.'), findsOneWidget);
+      expect(
+        find.text('You do not have permission to change these settings.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('completing refuses minutes that are not a whole number', (
@@ -1816,14 +1895,20 @@ void main() {
       await _pump(tester, http, const ProductionScreen(id: 'po1'));
       await tester.tap(find.byKey(const ValueKey('complete-production')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('output-quantity')), '2');
+      await tester.enterText(
+        find.byKey(const ValueKey('output-quantity')),
+        '2',
+      );
       await tester.tap(find.byType(DropdownButtonFormField<String>).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('WH1/MAIN').last);
       await tester.pumpAndSettle();
       // Typed with a decimal point or a letter, the operation would silently have been skipped.
       for (final bad in ['7.5', 'abc', '-3']) {
-        await tester.enterText(find.byKey(const ValueKey('op-minutes-op1')), bad);
+        await tester.enterText(
+          find.byKey(const ValueKey('op-minutes-op1')),
+          bad,
+        );
         await tester.tap(find.byKey(const ValueKey('complete-save')));
         await tester.pumpAndSettle();
         expect(
@@ -1843,84 +1928,118 @@ void main() {
       await tester.pumpAndSettle();
       final sent =
           http.bodies['POST /api/v1/production-orders/po1/complete']! as Map;
-      expect(
-        (sent['operations'] as List).map((o) => o['operation_id']),
-        ['op2'],
-        reason: 'op2 still has its planned minutes; op1 was left empty',
-      );
+      expect((sent['operations'] as List).map((o) => o['operation_id']), [
+        'op2',
+      ], reason: 'op2 still has its planned minutes; op1 was left empty');
     });
 
-    testWidgets('finishing an operation refuses minutes that are not a whole number', (
-      tester,
-    ) async {
-      final http = opsHttp(
-        _planner,
-        extra: {
-          'POST /api/v1/production-orders/po1/operations/op2/finish': (_) =>
-              _order(status: 'in_progress', operations: ops),
-        },
-      );
-      await _pump(tester, http, const ProductionScreen(id: 'po1'));
-      await tester.tap(find.byKey(const ValueKey('finish-op-op2')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('finish-minutes')), '1.5h');
-      await tester.tap(find.byKey(const ValueKey('finish-save')));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter the minutes as a whole number.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('finish-save')), findsOneWidget, reason: 'the dialog stays');
-      expect(
-        http.requests,
-        isNot(contains('POST /api/v1/production-orders/po1/operations/op2/finish')),
-      );
-      // Typing again clears the message; an empty field means the planned minutes.
-      await tester.enterText(find.byKey(const ValueKey('finish-minutes')), '');
-      await tester.pumpAndSettle();
-      expect(find.text('Enter the minutes as a whole number.'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('finish-save')));
-      await tester.pumpAndSettle();
-      final sent =
-          http.bodies['POST /api/v1/production-orders/po1/operations/op2/finish']!
-              as Map;
-      expect(sent.containsKey('actual_minutes'), isFalse);
-    });
+    testWidgets(
+      'finishing an operation refuses minutes that are not a whole number',
+      (tester) async {
+        final http = opsHttp(
+          _planner,
+          extra: {
+            'POST /api/v1/production-orders/po1/operations/op2/finish': (_) =>
+                _order(status: 'in_progress', operations: ops),
+          },
+        );
+        await _pump(tester, http, const ProductionScreen(id: 'po1'));
+        await tester.tap(find.byKey(const ValueKey('finish-op-op2')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('finish-minutes')),
+          '1.5h',
+        );
+        await tester.tap(find.byKey(const ValueKey('finish-save')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Enter the minutes as a whole number.'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('finish-save')),
+          findsOneWidget,
+          reason: 'the dialog stays',
+        );
+        expect(
+          http.requests,
+          isNot(
+            contains(
+              'POST /api/v1/production-orders/po1/operations/op2/finish',
+            ),
+          ),
+        );
+        // Typing again clears the message; an empty field means the planned minutes.
+        await tester.enterText(
+          find.byKey(const ValueKey('finish-minutes')),
+          '',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Enter the minutes as a whole number.'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('finish-save')));
+        await tester.pumpAndSettle();
+        final sent =
+            http.bodies['POST /api/v1/production-orders/po1/operations/op2/finish']!
+                as Map;
+        expect(sent.containsKey('actual_minutes'), isFalse);
+      },
+    );
 
-    testWidgets('working on an operation keeps what the planner typed but did not save', (
-      tester,
-    ) async {
-      final http = opsHttp(
-        _planner,
-        order: _order(
-          operations: [_operation(id: 'op1', end: '2099-08-01')],
-          scheduledEnd: '2099-08-01',
-        ),
-        extra: {
-          // The server knows nothing of the unsaved date.
-          'POST /api/v1/production-orders/po1/operations/op1/start': (_) =>
-              _order(
-                status: 'in_progress',
-                operations: [
-                  _operation(id: 'op1', status: 'in_progress', end: '2099-08-01'),
-                ],
-                scheduledEnd: '2099-08-01',
-              ),
-        },
-      );
-      await _pump(tester, http, const ProductionScreen(id: 'po1'));
-      await tester.tap(find.byKey(const ValueKey('use-scheduled-end')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Notes'), 'urgent');
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Planned ready: 01/08/2099'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('start-op-op1')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('finish-op-op1')), findsOneWidget, reason: 'it started');
-      expect(find.textContaining('Planned ready: 01/08/2099'), findsOneWidget);
-      expect(
-        (tester.widget(find.widgetWithText(TextField, 'Notes')) as TextField)
-            .controller!
-            .text,
-        'urgent',
-      );
-    });
+    testWidgets(
+      'working on an operation keeps what the planner typed but did not save',
+      (tester) async {
+        final http = opsHttp(
+          _planner,
+          order: _order(
+            operations: [_operation(id: 'op1', end: '2099-08-01')],
+            scheduledEnd: '2099-08-01',
+          ),
+          extra: {
+            // The server knows nothing of the unsaved date.
+            'POST /api/v1/production-orders/po1/operations/op1/start': (_) =>
+                _order(
+                  status: 'in_progress',
+                  operations: [
+                    _operation(
+                      id: 'op1',
+                      status: 'in_progress',
+                      end: '2099-08-01',
+                    ),
+                  ],
+                  scheduledEnd: '2099-08-01',
+                ),
+          },
+        );
+        await _pump(tester, http, const ProductionScreen(id: 'po1'));
+        await tester.tap(find.byKey(const ValueKey('use-scheduled-end')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Notes'),
+          'urgent',
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Planned ready: 01/08/2099'),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('start-op-op1')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('finish-op-op1')),
+          findsOneWidget,
+          reason: 'it started',
+        );
+        expect(
+          find.textContaining('Planned ready: 01/08/2099'),
+          findsOneWidget,
+        );
+        expect(
+          (tester.widget(
+            find.widgetWithText(TextField, 'Notes'),
+          ) as TextField).controller!.text,
+          'urgent',
+        );
+      },
+    );
   });
 }

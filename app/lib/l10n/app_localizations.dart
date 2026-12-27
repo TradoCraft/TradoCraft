@@ -5120,6 +5120,12 @@ abstract class AppLocalizations {
   /// **'Stock counts'**
   String get stockCounts;
 
+  /// No description provided for @stockQuarantinedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} in quarantine'**
+  String stockQuarantinedQty(String quantity);
+
   /// No description provided for @stockExpiredQty.
   ///
   /// In en, this message translates to:
@@ -31607,6 +31613,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a whole number of 0 or more.'**
   String get whPickSequenceInvalid;
+
+  /// No description provided for @putAwayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put away'**
+  String get putAwayTitle;
+
+  /// No description provided for @putAwayRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Put-away rules'**
+  String get putAwayRules;
+
+  /// No description provided for @putAwayRulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The rule for a product goes first, then the one for its family, then the one for everything. What no rule names goes where the product already is.'**
+  String get putAwayRulesHelp;
+
+  /// No description provided for @putAwayNewRule.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule'**
+  String get putAwayNewRule;
+
+  /// No description provided for @putAwayNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no rules yet.'**
+  String get putAwayNoRules;
+
+  /// No description provided for @putAwayGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get putAwayGoods;
+
+  /// No description provided for @putAwayFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Product family'**
+  String get putAwayFamily;
+
+  /// No description provided for @putAwayEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get putAwayEverything;
+
+  /// No description provided for @putAwayOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get putAwayOrder;
+
+  /// No description provided for @putAwayOrderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules for the same goods are tried from low to high.'**
+  String get putAwayOrderHelp;
+
+  /// No description provided for @putAwayRuleIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the rule is for and where it goes.'**
+  String get putAwayRuleIncomplete;
+
+  /// No description provided for @putAwayNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where it goes.'**
+  String get putAwayNoPlace;
+
+  /// No description provided for @putAwayNoProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'No rule names a place with room. Choose one yourself.'**
+  String get putAwayNoProposal;
+
+  /// No description provided for @putAwayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting to be put away.'**
+  String get putAwayNothing;
+
+  /// No description provided for @putAwayNoReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'This warehouse has no receiving location. Set the type of a location to Receiving under Warehouses.'**
+  String get putAwayNoReceiving;
+
+  /// No description provided for @putAwayScanGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the goods'**
+  String get putAwayScanGoods;
+
+  /// No description provided for @putAwayScanPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the place'**
+  String get putAwayScanPlace;
+
+  /// No description provided for @putAwayGoodsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or choose the goods first.'**
+  String get putAwayGoodsFirst;
+
+  /// No description provided for @putAwayWrongPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods are not put away there: it is not a storage, picking or quarantine location of this warehouse.'**
+  String get putAwayWrongPlace;
+
+  /// No description provided for @locationPurposeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get locationPurposeLabel;
+
+  /// No description provided for @locationPurposeReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get locationPurposeReceiving;
+
+  /// No description provided for @locationPurposeStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get locationPurposeStorage;
+
+  /// No description provided for @locationPurposePicking.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking'**
+  String get locationPurposePicking;
+
+  /// No description provided for @locationPurposePacking.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing'**
+  String get locationPurposePacking;
+
+  /// No description provided for @locationPurposeShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping'**
+  String get locationPurposeShipping;
+
+  /// No description provided for @locationPurposeQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine'**
+  String get locationPurposeQuarantine;
+
+  /// No description provided for @locationReceivingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods arrive here and wait to be put away.'**
+  String get locationReceivingHelp;
+
+  /// No description provided for @locationQuarantineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock here cannot be reserved, shipped or used.'**
+  String get locationQuarantineHelp;
+
+  /// No description provided for @locationMaxQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Most stock units'**
+  String get locationMaxQuantity;
+
+  /// No description provided for @locationMaxWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Most weight (kg)'**
+  String get locationMaxWeight;
+
+  /// No description provided for @locationMaxVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Most volume (m³)'**
+  String get locationMaxVolume;
+
+  /// No description provided for @locationLimitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: no limit. Only put-away keeps to the limits. A product without a weight or size does not count for that limit, but always counts for the units.'**
+  String get locationLimitHelp;
+
+  /// No description provided for @locationMixedProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes different products'**
+  String get locationMixedProducts;
+
+  /// No description provided for @locationMixedLots.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes different lots of a product'**
+  String get locationMixedLots;
+
+  /// No description provided for @putAwayNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is not waiting to be put away here.'**
+  String putAwayNotHere(String code);
+
+  /// No description provided for @putAwayOtherPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is not the place that was proposed. Scan it again or press the button to use it.'**
+  String putAwayOtherPlace(String place);
+
+  /// No description provided for @putAwayReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} reserved for orders stays here'**
+  String putAwayReserved(String amount);
+
+  /// No description provided for @putAwayAnyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Any place in zone {zone}'**
+  String putAwayAnyOf(String zone);
+
+  /// No description provided for @putAwayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{goods} put away at {place}'**
+  String putAwayDone(String goods, String place);
 
   /// No description provided for @whGs1Prefix.
   ///

@@ -241,6 +241,11 @@ pub fn OrderStockPanel(
                                             <tr data-target=format!("order-stock-line-{line_id}")>
                                                 <td>
                                                     <div>{product_label}</div>
+                                                    {(!line.quarantined.is_zero()).then(|| view! {
+                                                        <div class="tc-text-xs">
+                                                            {format!("In quarantine: {}", line.quarantined)}
+                                                        </div>
+                                                    })}
                                                     {(!line.expired.is_zero()).then(|| view! {
                                                         <div class="tc-text-xs">
                                                             {format!("Expired lots: {}", line.expired)}

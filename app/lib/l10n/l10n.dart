@@ -240,10 +240,21 @@ extension CodeLabels on AppLocalizations {
     'repair_use' => stockReasonRepairUse,
     'transfer' => stockTransfer,
     'van_replenishment' => stockReasonVanReplenishment,
+    'put_away' => putAwayTitle,
     'count' => stockReasonCount,
     'correction' => stockReasonCorrection,
     'reversal' => stockReasonReversal,
     'production_output' => stockReasonProductionOutput,
+    _ => s,
+  };
+
+  String locationPurpose(String s) => switch (s) {
+    'receiving' => locationPurposeReceiving,
+    'storage' => locationPurposeStorage,
+    'picking' => locationPurposePicking,
+    'packing' => locationPurposePacking,
+    'shipping' => locationPurposeShipping,
+    'quarantine' => locationPurposeQuarantine,
     _ => s,
   };
 

@@ -255,6 +255,7 @@ struct Existing {
 #[derive(FromRow)]
 struct Loc {
     kind: String,
+    purpose: String,
     active: bool,
     warehouse_id: Option<Uuid>,
     warehouse_active: Option<bool>,
@@ -263,7 +264,7 @@ struct Loc {
 
 async fn load_location(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Loc> {
     sqlx::query_as(
-        "SELECT l.kind, l.active, l.warehouse_id, w.active AS warehouse_active, COALESCE(w.code || '/' || l.code, l.kind) AS label
+        "SELECT l.kind, l.purpose, l.active, l.warehouse_id, w.active AS warehouse_active, COALESCE(w.code || '/' || l.code, l.kind) AS label
          FROM inventory.locations l LEFT JOIN inventory.warehouses w ON w.id = l.warehouse_id
          WHERE l.id = $1 AND l.company_id = $2",
     )
@@ -278,14 +279,14 @@ async fn load_location(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> A
 /// move commits. Deactivating a location or warehouse takes `FOR UPDATE` and then checks that it is
 /// empty: it waits for this move and sees its stock, or this read waits for the deactivation and
 /// sees `active = false`. A plain read could pass the active check just before a deactivation
-/// commits and put stock into an inactive place.
+/// commits and put stock into an inactive place. Putting a location in quarantine waits likewise.
 async fn lock_stock_location(
     conn: &mut PgConnection,
     company_id: Uuid,
     id: Uuid,
 ) -> AppResult<Loc> {
     let mut loc: Loc = sqlx::query_as(
-        "SELECT l.kind, l.active, l.warehouse_id, NULL::boolean AS warehouse_active,
+        "SELECT l.kind, l.purpose, l.active, l.warehouse_id, NULL::boolean AS warehouse_active,
                 COALESCE(w.code || '/' || l.code, l.kind) AS label
          FROM inventory.locations l LEFT JOIN inventory.warehouses w ON w.id = l.warehouse_id
          WHERE l.id = $1 AND l.company_id = $2
@@ -406,7 +407,11 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         return Ok(posted);
     }
 
-    let from = load_location(conn, m.company_id, m.from_location_id).await?;
+    let mut from = load_location(conn, m.company_id, m.from_location_id).await?;
+    if from.kind == "internal" {
+        // Held, so that the place is not put in quarantine while its stock leaves.
+        from = lock_stock_location(conn, m.company_id, m.from_location_id).await?;
+    }
     let mut to = load_location(conn, m.company_id, m.to_location_id).await?;
     if to.kind == "internal" {
         to = lock_stock_location(conn, m.company_id, m.to_location_id).await?;
@@ -427,6 +432,16 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         return Err(AppError::Validation(
             "only a move out of stock can consume a reservation".into(),
         ));
+    }
+    // Undoing a move is not using the stock.
+    if from.purpose == "quarantine"
+        && matches!(to.kind.as_str(), "customer" | "production_consumption")
+        && m.reversed_of.is_none()
+    {
+        return Err(AppError::Conflict(format!(
+            "{} at {} is in quarantine and cannot be shipped or used; move it out first",
+            product.code, from.label
+        )));
     }
     if to_internal && !(to.active && to.warehouse_active.unwrap_or(false)) {
         return Err(AppError::Validation(format!(

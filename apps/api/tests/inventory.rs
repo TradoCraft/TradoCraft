@@ -3697,3 +3697,397 @@ async fn a_reversed_serial_receipt_leaves_the_unit_registered_and_receivable(db:
     assert_eq!(status, StatusCode::CREATED, "{m}");
     e.integrity_ok().await;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Put-away and location types (ADR 0154)
+// ---------------------------------------------------------------------------------------------
+
+impl Env {
+    async fn place(&self, code: &str, more: Value) -> String {
+        let mut body = json!({ "warehouse_id": self.wh, "code": code });
+        body.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let (status, l) = post(&self.app, ADMIN, "/inventory/locations", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{l}");
+        l["id"].as_str().unwrap().into()
+    }
+
+    async fn to_put_away(&self) -> Value {
+        let uri = format!("/inventory/put-away?warehouse_id={}", self.wh);
+        let (status, r) = get(&self.app, STORES, &uri).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        r
+    }
+
+    async fn put_away(
+        &self,
+        product: &str,
+        from: &str,
+        to: &str,
+        quantity: &str,
+    ) -> (StatusCode, Value) {
+        let body = json!({ "id": uid(), "product_id": product, "from_location_id": from,
+                           "to_location_id": to, "quantity": quantity });
+        post(&self.app, STORES, "/inventory/put-away", body).await
+    }
+
+    async fn rule(&self, rule: Value) -> (StatusCode, Value) {
+        let mut body = json!({ "warehouse_id": self.wh });
+        body.as_object_mut()
+            .unwrap()
+            .extend(rule.as_object().unwrap().clone());
+        post(&self.app, ADMIN, "/inventory/put-away/rules", body).await
+    }
+}
+
+/// `location:quantity` of the proposals of a line.
+fn proposals(line: &Value) -> Vec<String> {
+    let of = |p: &Value| {
+        let location = p["location"].as_str().unwrap();
+        format!("{location}:{}", dec(&p["quantity"]).normalize())
+    };
+    line["proposals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(of)
+        .collect()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn received_goods_are_put_away_where_the_rules_say(db: PgPool) {
+    let e = env(db).await;
+    let list = e.to_put_away().await;
+    assert_eq!(list["has_receiving"], false);
+    let dock = e.place("DOCK", json!({ "purpose": "receiving" })).await;
+    let small = e
+        .place("A1", json!({ "zone": "A", "max_quantity": "4" }))
+        .await;
+    let large = e
+        .place("A2", json!({ "zone": "a", "purpose": "picking" }))
+        .await;
+    e.receive(FRAME, &dock, "10").await;
+
+    // Without a rule, and without the product anywhere else, the place is up to the operator.
+    let list = e.to_put_away().await;
+    assert_eq!(list["has_receiving"], true);
+    assert_eq!(list["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(dec(&list["lines"][0]["quantity"]), q("10"));
+    assert!(proposals(&list["lines"][0]).is_empty(), "{list}");
+
+    let (status, rule) = e.rule(json!({ "zone": " A " })).await;
+    assert_eq!(status, StatusCode::CREATED, "{rule}");
+    let list = e.to_put_away().await;
+    assert_eq!(proposals(&list["lines"][0]), ["WH1/A1:4", "WH1/A2:6"]);
+    // A rule for the product goes first.
+    let (status, own) = e
+        .rule(json!({ "product_id": FRAME, "location_id": large }))
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{own}");
+    let list = e.to_put_away().await;
+    assert_eq!(proposals(&list["lines"][0]), ["WH1/A2:10"]);
+
+    // More than fits is refused; a retry of what was put away is not, although it is full by then.
+    let (status, r) = e.put_away(FRAME, &dock, &small, "5").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert!(r["message"].as_str().unwrap().contains("only 4 pcs"), "{r}");
+    let body = json!({ "id": uid(), "product_id": FRAME, "from_location_id": dock,
+                       "to_location_id": small, "quantity": "4" });
+    let (status, m) = post(&e.app, STORES, "/inventory/put-away", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert_eq!(m["reason"], "put_away");
+    let (status, _) = post(&e.app, STORES, "/inventory/put-away", body).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, r) = e.put_away(FRAME, &dock, &small, "1").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    // Only from receiving, and only to a place to keep goods in.
+    let (status, r) = e.put_away(FRAME, &small, &large, "1").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let gate = e.place("GATE", json!({ "purpose": "shipping" })).await;
+    let (status, r) = e.put_away(FRAME, &dock, &gate, "1").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let (status, r) = e.put_away(FRAME, &dock, &large, "7").await;
+    assert_eq!(status, StatusCode::CONFLICT, "more than there is: {r}");
+    let (status, r) = e.put_away(FRAME, &dock, &large, "6").await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(e.to_put_away().await["lines"], json!([]));
+    assert_eq!(e.totals(FRAME).await.0, q("10"));
+    e.integrity_ok().await;
+
+    let (status, _) = post(
+        &e.app,
+        VIEWER,
+        "/inventory/put-away",
+        json!({ "id": uid(), "product_id": FRAME, "from_location_id": dock, "to_location_id": large, "quantity": "1" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn put_away_keeps_products_and_reserved_stock_apart(db: PgPool) {
+    let e = env(db).await;
+    let dock = e.place("DOCK", json!({ "purpose": "receiving" })).await;
+    let one = e.place("ONE", json!({ "mixed_products": false })).await;
+    e.receive(PROFILE, &one, "2.5").await;
+    e.receive(FRAME, &dock, "5").await;
+    let (status, r) = e.put_away(FRAME, &dock, &one, "1").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert!(
+        r["message"].as_str().unwrap().contains("another product"),
+        "{r}"
+    );
+
+    // What is reserved stays on the dock and is picked from there.
+    sqlx::query(
+        "INSERT INTO inventory.reservations (id, company_id, reference_type, reference_id, product_id, location_id, quantity)
+         VALUES ($1, $2::uuid, 'production_component', $3, $4::uuid, $5::uuid, 3)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(Uuid::now_v7())
+    .bind(FRAME)
+    .bind(&dock)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let list = e.to_put_away().await;
+    assert_eq!(dec(&list["lines"][0]["quantity"]), q("2"));
+    assert_eq!(dec(&list["lines"][0]["reserved"]), q("3"));
+    let (status, r) = e.put_away(FRAME, &dock, &e.main, "3").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, r) = e.put_away(FRAME, &dock, &e.main, "2").await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    // A serial product names its units; each is put away by itself.
+    let (status, m) = post(
+        &e.app,
+        STORES,
+        "/inventory/receipts",
+        json!({ "id": uid(), "product_id": PUMP, "location_id": dock, "quantity": "1", "serial_number": "P-77" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let list = e.to_put_away().await;
+    let pump = list["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["product_id"] == PUMP)
+        .unwrap();
+    assert_eq!(pump["serial_units"][0]["serial_number"], "P-77");
+    let body = json!({ "id": uid(), "product_id": PUMP, "from_location_id": dock, "to_location_id": e.main,
+                       "quantity": "1", "serial_unit_id": pump["serial_units"][0]["id"] });
+    let (status, r) = post(&e.app, STORES, "/inventory/put-away", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stock_in_quarantine_is_neither_promised_nor_used(db: PgPool) {
+    let e = env(db).await;
+    let held = e.place("HOLD", json!({ "purpose": "quarantine" })).await;
+    e.receive(FRAME, &held, "5").await;
+    e.receive(FRAME, &e.main, "2").await;
+    assert_eq!(e.totals(FRAME).await, (q("7"), q("0"), q("2")));
+    let (_, rows) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/stock?location_id={held}"),
+    )
+    .await;
+    assert_eq!(dec(&rows["items"][0]["available"]), q("0"));
+    // Reports say the same.
+    let definition = json!({ "object": "stock", "columns": [{ "field": "stock.location" },
+        { "field": "stock.on_hand" }, { "field": "stock.available" }],
+        "sort": [{ "column": "stock.location" }] });
+    let (status, report) = post(
+        &e.app,
+        ADMIN,
+        "/custom-reports/run",
+        json!({ "definition": definition }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{report}");
+    let rows: Vec<_> = report["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r[0].as_str().unwrap(), r[1].as_f64(), r[2].as_f64()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("WH1/HOLD", Some(5.0), Some(0.0)),
+            ("WH1/MAIN", Some(2.0), Some(2.0))
+        ]
+    );
+    let mut conn = e.db.acquire().await.unwrap();
+    let free = tradocraft_inventory::reservations::free_to_reserve(
+        &mut conn,
+        COMPANY.parse().unwrap(),
+        FRAME.parse().unwrap(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(free, q("2"));
+    drop(conn);
+
+    let (status, r) = e.issue(FRAME, &held, "1").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert!(r["message"].as_str().unwrap().contains("quarantine"), "{r}");
+    // It can be scrapped, and moved out when it is good.
+    let (status, r) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": held, "quantity": "1", "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let (status, r) = post(
+        &e.app,
+        STORES,
+        "/inventory/transfers",
+        json!({ "id": uid(), "product_id": FRAME, "from_location_id": held, "to_location_id": e.main, "quantity": "4" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(e.totals(FRAME).await.2, q("6"));
+
+    // Reserved stock is not put in quarantine by changing its location.
+    sqlx::query(
+        "INSERT INTO inventory.reservations (id, company_id, reference_type, reference_id, product_id, location_id, quantity)
+         VALUES ($1, $2::uuid, 'production_component', $3, $4::uuid, $5::uuid, 1)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(Uuid::now_v7())
+    .bind(FRAME)
+    .bind(&e.main)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let uri = format!("/inventory/locations/{}", e.main);
+    let body = json!({ "code": "MAIN", "purpose": "quarantine" });
+    let (status, r) = api(&e.app, ADMIN, Method::PUT, &uri, Some(body)).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn locations_and_put_away_rules_are_checked(db: PgPool) {
+    let e = env(db).await;
+    let shelf = e
+        .place(
+            "S1",
+            json!({ "max_weight_kg": "50", "max_volume_m3": "1.5", "mixed_lots": false }),
+        )
+        .await;
+    let uri = format!("/inventory/locations/{shelf}");
+    let put = async |body: Value| api(&e.app, ADMIN, Method::PUT, &uri, Some(body)).await;
+    // What is left out stays; 0 takes a limit away.
+    let (status, l) = put(json!({ "code": "S1", "max_volume_m3": "0" })).await;
+    assert_eq!(status, StatusCode::OK, "{l}");
+    assert_eq!(dec(&l["max_weight_kg"]), q("50"));
+    assert_eq!(l["max_volume_m3"], Value::Null);
+    assert_eq!(l["mixed_lots"], false);
+    assert_eq!(l["mixed_products"], true);
+    assert_eq!(l["purpose"], "storage");
+    for wrong in [
+        json!({ "code": "S1", "purpose": "attic" }),
+        json!({ "code": "S1", "max_quantity": "-1" }),
+    ] {
+        let (status, r) = put(wrong).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    }
+
+    let dock = e.place("DOCK", json!({ "purpose": "receiving" })).await;
+    for wrong in [
+        json!({}),
+        json!({ "zone": "A", "location_id": shelf }),
+        json!({ "location_id": dock }),
+        json!({ "zone": "A", "product_id": SERVICE }),
+        json!({ "zone": "A", "position": -1 }),
+    ] {
+        let (status, r) = e.rule(wrong.clone()).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{wrong}: {r}");
+    }
+    let (status, r) = e.rule(json!({ "location_id": uid() })).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{r}");
+    let (_, rule) = e.rule(json!({ "location_id": shelf })).await;
+    // The location of a rule stays a place to keep goods in.
+    let (status, r) = put(json!({ "code": "S1", "purpose": "packing" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    let rule_uri = format!("/inventory/put-away/rules/{}", rule["id"].as_str().unwrap());
+    let body = json!({ "warehouse_id": e.wh, "zone": "B", "position": 3 });
+    let (status, r) = api(&e.app, STORES, Method::PUT, &rule_uri, Some(body.clone())).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{r}");
+    let (status, r) = api(&e.app, ADMIN, Method::PUT, &rule_uri, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!((&r["zone"], &r["position"]), (&json!("B"), &json!(3)));
+    assert_eq!(r["location_id"], Value::Null);
+
+    // Another company sees and changes nothing of it.
+    let other = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.companies (id, name) VALUES ($1, 'Other')")
+        .bind(other)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE core.user_companies SET company_id = $1, roles = '{admin}' WHERE user_id = (SELECT id FROM core.users WHERE email = $2)")
+        .bind(other)
+        .bind(STORES)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for uri in [
+        format!("/inventory/put-away?warehouse_id={}", e.wh),
+        format!("/inventory/put-away/rules?warehouse_id={}", e.wh),
+    ] {
+        let (status, r) = get(&e.app, STORES, &uri).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{r}");
+    }
+    let (status, _) = api(&e.app, STORES, Method::DELETE, &rule_uri, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = e.put_away(FRAME, &dock, &shelf, "1").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _) = api(&e.app, ADMIN, Method::DELETE, &rule_uri, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = put(json!({ "code": "S1", "purpose": "packing" })).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stock_put_in_quarantine_meanwhile_is_not_reserved_or_shipped(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "5").await;
+    let (order, line) = order_with(&e.app, FRAME, "5").await;
+    confirm(&e.app, &order).await;
+    // The change of the location is there, but not committed yet.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("UPDATE inventory.locations SET purpose = 'quarantine' WHERE id = $1::uuid")
+        .bind(&e.main)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let app = e.app.clone();
+    let reserving = tokio::spawn(async move { reserve(&app, &line, "5").await });
+    let (app, main) = (e.app.clone(), e.main.clone());
+    let issuing = tokio::spawn(async move {
+        let body = json!({ "id": uid(), "product_id": FRAME, "location_id": main,
+                           "quantity": "1", "reason": "shipment" });
+        post(&app, STORES, "/inventory/issues", body).await
+    });
+    wait_for_blocked(&e.db, 2).await;
+    tx.commit().await.unwrap();
+    let (status, r) = reserving.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, r) = issuing.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert!(r["message"].as_str().unwrap().contains("quarantine"), "{r}");
+    assert_eq!(e.totals(FRAME).await, (q("5"), q("0"), q("0")));
+}

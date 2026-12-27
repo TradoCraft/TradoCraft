@@ -46,7 +46,7 @@ tables below are explicit. The crate is `crates/inventory`, schema `inventory`, 
   `to_location_id` (different), `lot_id`, `serial_unit_id`, `kind`
   (`receipt | issue | transfer | adjustment`), `reason` (text, validated in code so later modules
   add reasons without a migration: `manual_receipt`, `purchase_receipt`, `production_output`,
-  `return`, `shipment`, `consumption`, `repair_use`, `scrap`, `transfer`, `van_replenishment`,
+  `return`, `shipment`, `consumption`, `repair_use`, `scrap`, `transfer`, `put_away`, `van_replenishment`,
   `count`, `correction`, `opening_balance`, `reversal`), `reference_type` + `reference_id` (the source document: a
   count, later a purchase receipt, delivery or production order), `note`, `entered_quantity` +
   `entered_uom` (what the user typed, for display), `unit_cost` + `currency` (see *Cost on moves*),
@@ -350,7 +350,8 @@ and every query filters on it; an id of another company is "not found".
 Purchasing receipts (B2) and delivery consumption (B3) will post moves with their own reasons and
 references; production (C1a, [ADR 0036](0036-production.md)) posts `production_output`, `consumption` and `scrap`. Deferred: two-step
 transfers and deliveries through the `transit` location (the kind exists, nothing posts to it yet),
-putaway rules, bin capacity, quarantine locations, stock on open POs/MOs in ATP, cycle-count
-scheduling, reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume
+stock on open POs/MOs in ATP, cycle-count
+scheduling, put-away rules, bin capacity and quarantine locations (done: [ADR 0154](0154-location-types-and-put-away.md)),
+reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume
 when issuing (the API has it) and an HTTP endpoint for non-sales reservations (the Rust function
 exists).

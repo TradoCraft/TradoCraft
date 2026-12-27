@@ -17,6 +17,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **location types and put-away** (ADR 0154). A location is for receiving, storage, picking, packing, shipping or quarantine, and can
+  have limits. **Inventory > Put away** lists what stands in receiving and proposes where it goes, by rules per product, product family or
+  everything; scan the goods and the place to confirm. Stock in quarantine cannot be reserved, shipped or used.
 - Accounting: **files for Intervat** (ADR 0153): the Belgian VAT return, client listing and intra-EU listing as XML files to upload,
   with the button **File for Intervat** at each report. They have not been validated against the official schemas yet.
 - Accounting: **the Belgian client listing and intra-EU listing** (ADR 0152), next to the VAT return under **Accounting > Financial reports**.

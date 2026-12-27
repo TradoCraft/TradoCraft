@@ -119,8 +119,7 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
     super.initState();
     final session = ref.read(sessionProvider);
     // The company the client writes to: the pinned one, else the one `/me` reported.
-    final company =
-        session.companyId ?? ref.read(meProvider).value?.company.id;
+    final company = session.companyId ?? ref.read(meProvider).value?.company.id;
     _scope = receiptScope(session.serverUrl, company, widget.po.id);
     final pending = _unsettled = unsettledReceipts[_scope];
     _resumed = pending != null;
@@ -304,8 +303,7 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
       }
       // The answer proves nothing was booked: the form can be changed.
       final settled =
-          status != null &&
-          receiptSettledBy(status, code: code, retry: retry);
+          status != null && receiptSettledBy(status, code: code, retry: retry);
       if (settled) unsettledReceipts.remove(scope);
       if (!mounted) return;
       setState(() {
@@ -327,107 +325,126 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
     // With a single active location there is nothing to choose: preselect it.
     final choices = locationChoices(ref.watch(warehousesProvider).value ?? []);
     if (_location == null && choices.length == 1) _location = choices.single.$1;
+    // Goods arrive at the receiving location (ADR 0154), when there is one.
+    final receiving = [
+      for (final w
+          in ref.watch(warehousesProvider).value ?? const <Warehouse>[])
+        if (w.active)
+          for (final x in w.locations)
+            if (x.active && x.purpose == 'receiving') x.id,
+    ];
+    if (_location == null && receiving.length == 1) {
+      _location = receiving.single;
+    }
     // No dismissal (barrier tap, Escape, back) while a send or lookup is in flight: its answer
     // must reach the order screen, or the stock it booked would go unreported.
-    return PopScope(canPop: !_busy, child: AlertDialog(
-      title: Text(l.purchReceiveTitle(widget.po.number)),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          // While a receipt is unsettled the form is locked: booking again resends that receipt.
-          child: AbsorbPointer(
-          absorbing: _unsettled != null,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_error != null || _resumed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _error ?? l.purchReceiveUnsettled,
-                    key: const ValueKey('receive-error'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(l.purchReceiveTitle(widget.po.number)),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            // While a receipt is unsettled the form is locked: booking again resends that receipt.
+            child: AbsorbPointer(
+              absorbing: _unsettled != null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_error != null || _resumed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _error ?? l.purchReceiveUnsettled,
+                        key: const ValueKey('receive-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                     ),
+                  LocationField(
+                    label: l.purchReceiveDestination,
+                    value: _location,
+                    onChanged: (v) => setState(() => _location = v),
                   ),
-                ),
-              LocationField(
-                label: l.purchReceiveDestination,
-                value: _location,
-                onChanged: (v) => setState(() => _location = v),
-              ),
-              const SizedBox(height: 12),
-              for (final r in _rows) ...[
-                Text(
-                  '${r.line.productCode} · ${r.line.productName}',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                DecimalField(
-                  fieldKey: ValueKey('receive-qty-${r.line.lineNumber}'),
-                  controller: r.qty,
-                  decoration: InputDecoration(
-                    labelText: l.purchReceiveQty,
-                    helperText: l.purchReceiveRemaining(_fmt(r.remaining)),
-                  ),
-                ),
-                if (r.tracking == 'lot')
-                  TextField(
-                    key: ValueKey('receive-lot-${r.line.lineNumber}'),
-                    controller: r.lot,
-                    decoration: InputDecoration(labelText: l.stockLotNumber),
-                  ),
-                if (r.tracking == 'serial')
-                  TextField(
-                    key: ValueKey('receive-serials-${r.line.lineNumber}'),
-                    controller: r.serials,
-                    minLines: 2,
-                    maxLines: 6,
-                    decoration: InputDecoration(
-                      labelText: l.serialNumbers,
-                      helperText: l.purchReceiveSerialsHelp,
+                  const SizedBox(height: 12),
+                  for (final r in _rows) ...[
+                    Text(
+                      '${r.line.productCode} · ${r.line.productName}',
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
+                    DecimalField(
+                      fieldKey: ValueKey('receive-qty-${r.line.lineNumber}'),
+                      controller: r.qty,
+                      decoration: InputDecoration(
+                        labelText: l.purchReceiveQty,
+                        helperText: l.purchReceiveRemaining(_fmt(r.remaining)),
+                      ),
+                    ),
+                    if (r.tracking == 'lot')
+                      TextField(
+                        key: ValueKey('receive-lot-${r.line.lineNumber}'),
+                        controller: r.lot,
+                        decoration: InputDecoration(
+                          labelText: l.stockLotNumber,
+                        ),
+                      ),
+                    if (r.tracking == 'serial')
+                      TextField(
+                        key: ValueKey('receive-serials-${r.line.lineNumber}'),
+                        controller: r.serials,
+                        minLines: 2,
+                        maxLines: 6,
+                        decoration: InputDecoration(
+                          labelText: l.serialNumbers,
+                          helperText: l.purchReceiveSerialsHelp,
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    key: const ValueKey('receive-carrier'),
+                    controller: _carrier,
+                    decoration: InputDecoration(labelText: l.carrier),
                   ),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                key: const ValueKey('receive-carrier'),
-                controller: _carrier,
-                decoration: InputDecoration(labelText: l.carrier),
+                  TextField(
+                    key: const ValueKey('receive-tracking'),
+                    controller: _tracking,
+                    decoration: InputDecoration(labelText: l.trackingNumber),
+                  ),
+                  TextField(
+                    key: const ValueKey('receive-delivery-note'),
+                    controller: _note,
+                    decoration: InputDecoration(labelText: l.purchDeliveryNote),
+                  ),
+                  TextField(
+                    key: const ValueKey('receive-notes'),
+                    controller: _notes,
+                    maxLines: 2,
+                    decoration: InputDecoration(labelText: l.notes),
+                  ),
+                ],
               ),
-              TextField(
-                key: const ValueKey('receive-tracking'),
-                controller: _tracking,
-                decoration: InputDecoration(labelText: l.trackingNumber),
-              ),
-              TextField(
-                key: const ValueKey('receive-delivery-note'),
-                controller: _note,
-                decoration: InputDecoration(labelText: l.purchDeliveryNote),
-              ),
-              TextField(
-                key: const ValueKey('receive-notes'),
-                controller: _notes,
-                maxLines: 2,
-                decoration: InputDecoration(labelText: l.notes),
-              ),
-            ],
-          ),
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            key: const ValueKey('receive-cancel'),
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          TutorialTarget(
+            id: 'po-receive-submit',
+            child: FilledButton(
+              key: const ValueKey('receive-submit'),
+              onPressed: _busy ? null : _submit,
+              child: Text(l.purchReceiveGoods),
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          key: const ValueKey('receive-cancel'),
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
-        TutorialTarget(id: 'po-receive-submit', child: FilledButton(
-          key: const ValueKey('receive-submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l.purchReceiveGoods),
-        )),
-      ],
-    ));
+    );
   }
 }
