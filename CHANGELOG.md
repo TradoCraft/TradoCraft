@@ -17,6 +17,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Accounting: **files for Intervat** (ADR 0153): the Belgian VAT return, client listing and intra-EU listing as XML files to upload,
+  with the button **File for Intervat** at each report. They have not been validated against the official schemas yet.
 - Accounting: **the Belgian client listing and intra-EU listing** (ADR 0152), next to the VAT return under **Accounting > Financial reports**.
   Turnover and VAT per Belgian VAT number in a year, and sales per VAT number of another EU country in a month or quarter, with what
   is missing or wrong. On screen and as PDF, Excel or CSV.

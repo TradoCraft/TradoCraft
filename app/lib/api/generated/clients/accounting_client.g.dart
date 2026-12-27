@@ -1590,6 +1590,43 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
+  Stream<String> belgianClientListingIntervat({
+    int? year,
+    String? replaces,
+    String? language,
+  }) async* {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'year': year,
+      r'replaces': replaces,
+      r'language': language,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<String>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.stream,
+          )
+          .compose(
+            _dio.options,
+            '/api/v1/accounting/belgian-client-listing/intervat',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = _dio.fetch<ResponseBody>(_options);
+    final _value = _result.asStream().asyncExpand(
+      (response) => utf8.decoder.bind(response.data!.stream),
+    );
+    yield* _value;
+  }
+
+  @override
   Future<IntraEuListing> belgianIntraEuListing({
     String? fiscalYearId,
     int? fromPeriod,
@@ -1656,6 +1693,47 @@ class _AccountingClient implements AccountingClient {
           .compose(
             _dio.options,
             '/api/v1/accounting/belgian-intra-eu-listing/file',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = _dio.fetch<ResponseBody>(_options);
+    final _value = _result.asStream().asyncExpand(
+      (response) => utf8.decoder.bind(response.data!.stream),
+    );
+    yield* _value;
+  }
+
+  @override
+  Stream<String> belgianIntraEuListingIntervat({
+    String? fiscalYearId,
+    int? fromPeriod,
+    int? toPeriod,
+    String? replaces,
+    String? language,
+  }) async* {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'fiscal_year_id': fiscalYearId,
+      r'from_period': fromPeriod,
+      r'to_period': toPeriod,
+      r'replaces': replaces,
+      r'language': language,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<String>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.stream,
+          )
+          .compose(
+            _dio.options,
+            '/api/v1/accounting/belgian-intra-eu-listing/intervat',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -3193,6 +3271,51 @@ class _AccountingClient implements AccountingClient {
       rethrow;
     }
     return _value;
+  }
+
+  @override
+  Stream<String> belgianVatReturnIntervat({
+    String? fiscalYearId,
+    int? fromPeriod,
+    int? toPeriod,
+    bool? refund,
+    bool? noClientListing,
+    String? replaces,
+    String? language,
+  }) async* {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'fiscal_year_id': fiscalYearId,
+      r'from_period': fromPeriod,
+      r'to_period': toPeriod,
+      r'refund': refund,
+      r'no_client_listing': noClientListing,
+      r'replaces': replaces,
+      r'language': language,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<String>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.stream,
+          )
+          .compose(
+            _dio.options,
+            '/api/v1/accounting/reports/belgian-vat-return/intervat',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = _dio.fetch<ResponseBody>(_options);
+    final _value = _result.asStream().asyncExpand(
+      (response) => utf8.decoder.bind(response.data!.stream),
+    );
+    yield* _value;
   }
 
   @override

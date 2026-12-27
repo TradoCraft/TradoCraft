@@ -2673,6 +2673,11 @@ void reportTests() {
     var amount = '100.00';
     final http = FakeHttp({
       ...routes(),
+      'GET /api/v1/accounting/reports/belgian-vat-return/intervat': (_) =>
+          FakeStatus(422, {
+            'error': 'validation',
+            'message': 'No VAT to pay out.',
+          }),
       'GET /api/v1/accounting/reports/belgian-vat-return': (_) => {
         'fiscal_year_id': 'y1',
         'from_date': '2027-01-01',
@@ -2711,6 +2716,24 @@ void reportTests() {
     await tester.pumpAndSettle();
     expect(find.text('Choose one month.'), findsOneWidget);
     expect(find.text('VAT to pay'), findsOneWidget);
+    // The file for Intervat says what the figures do not; a refusal is shown.
+    await tester.tap(find.byKey(const ValueKey('acc-report-intervat')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-intervat-refund')));
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-intervat-replaces')),
+      ' 1-0403170701-123456 ',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-intervat-make')));
+    await tester.pumpAndSettle();
+    final asked =
+        http.queries[http.requests.indexOf(
+          'GET /api/v1/accounting/reports/belgian-vat-return/intervat',
+        )];
+    expect(asked['refund'], true);
+    expect(asked['replaces'], '1-0403170701-123456');
+    expect(asked.containsKey('no_client_listing'), isFalse);
+    expect(find.text('No VAT to pay out.'), findsOneWidget);
     await tester.tap(find.text('Sales at 21%'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SAL/2027/00001 · INV-1 · Alpha'));
@@ -2790,6 +2813,11 @@ void reportTests() {
     expect(find.text('DE136695976'), findsOneWidget);
     expect(find.text('2026-12'), findsOneWidget);
     expect(find.text('From period'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-report-intervat')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-intervat-replaces')), findsOneWidget);
+    // Only the VAT return asks for money back.
+    expect(find.byKey(const ValueKey('acc-intervat-refund')), findsNothing);
   });
 
   testWidgets('a company elsewhere has no Belgian VAT return', (tester) async {

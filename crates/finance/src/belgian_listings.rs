@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting::balances::period_range;
 use tradocraft_accounting::belgian_vat::{is_month_or_quarter, made_by_hand, require_belgian};
+use tradocraft_accounting::intervat::{self, money, FilingPeriod, Texts, Xml};
 use tradocraft_accounting::report_export::{list_file, FinancialReportFormat, ListReport};
 use tradocraft_accounting::statements::{report_language, snapshot};
 use tradocraft_core::import::CellValue;
@@ -38,8 +39,10 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(belgian_client_listing))
         .routes(routes!(belgian_client_listing_file))
+        .routes(routes!(belgian_client_listing_intervat))
         .routes(routes!(belgian_intra_eu_listing))
         .routes(routes!(belgian_intra_eu_listing_file))
+        .routes(routes!(belgian_intra_eu_listing_intervat))
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -75,6 +78,27 @@ pub struct IntraEuListingFileParams {
     pub fiscal_year_id: Option<Uuid>,
     pub from_period: Option<i32>,
     pub to_period: Option<i32>,
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ClientListingIntervatParams {
+    /// The calendar year; default: the last one that is over.
+    pub year: Option<i32>,
+    /// The reference Intervat gave the listing that this one replaces.
+    pub replaces: Option<String>,
+    /// The language of what is wrong; default: that of the company.
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct IntraEuListingIntervatParams {
+    pub fiscal_year_id: Option<Uuid>,
+    pub from_period: Option<i32>,
+    pub to_period: Option<i32>,
+    /// The reference Intervat gave the listing that this one replaces.
+    pub replaces: Option<String>,
+    /// The language of what is wrong; default: that of the company.
     pub language: Option<String>,
 }
 
@@ -400,11 +424,98 @@ async fn client_listing(
 
 /// The month or quarter of a day, as the listing itself is of a month or a quarter.
 fn period_of(day: NaiveDate, quarterly: bool) -> String {
-    if quarterly {
-        format!("{}-Q{}", day.year(), day.month0() / 3 + 1)
+    let period = if quarterly {
+        FilingPeriod::Quarter(day.year(), day.month0() / 3 + 1)
     } else {
-        day.format("%Y-%m").to_string()
-    }
+        FilingPeriod::Month(day.year(), day.month())
+    };
+    period.code()
+}
+
+/// The other way round.
+fn parse_period(code: &str) -> Option<FilingPeriod> {
+    let (year, rest) = code.split_once('-')?;
+    let year = year.parse().ok()?;
+    Some(match rest.strip_prefix('Q') {
+        Some(quarter) => FilingPeriod::Quarter(year, quarter.parse().ok()?),
+        None => FilingPeriod::Month(year, rest.parse().ok()?),
+    })
+}
+
+fn client_listing_xml(
+    declarant: &intervat::Declarant,
+    replaces: Option<&str>,
+    r: &ClientListing,
+    numbers: &[String],
+) -> anyhow::Result<Vec<u8>> {
+    let listing = [
+        ("SequenceNumber", "1".to_string()),
+        ("ClientsNbr", r.lines.len().to_string()),
+        ("TurnOverSum", money(r.turnover)),
+        ("VATAmountSum", money(r.vat)),
+    ];
+    Xml::file(
+        "ns2:ClientListingConsignment",
+        "http://www.minfin.fgov.be/ClientListingConsignment",
+        &[("ClientListingsNbr", "1".into())],
+        |x| {
+            x.group_with("ns2:ClientListing", &listing, |x| {
+                x.text("ns2:ReplacedClientListing", replaces.unwrap_or_default())?;
+                x.declarant(declarant)?;
+                x.text("ns2:Period", &r.year.to_string())?;
+                for (i, (line, number)) in r.lines.iter().zip(numbers).enumerate() {
+                    let sequence = [("SequenceNumber", (i + 1).to_string())];
+                    x.group_with("ns2:Client", &sequence, |x| {
+                        let by = [("issuedBy", "BE".to_string())];
+                        x.text_with("ns2:CompanyVATNumber", &by, number)?;
+                        x.text("ns2:TurnOver", &money(line.turnover))?;
+                        x.text("ns2:VATAmount", &money(line.vat))
+                    })?;
+                }
+                Ok(())
+            })
+        },
+    )
+}
+
+fn intra_eu_listing_xml(
+    declarant: &intervat::Declarant,
+    replaces: Option<&str>,
+    period: FilingPeriod,
+    r: &IntraEuListing,
+) -> anyhow::Result<Vec<u8>> {
+    let listing = [
+        ("SequenceNumber", "1".to_string()),
+        ("ClientsNbr", r.lines.len().to_string()),
+        ("AmountSum", money(r.total)),
+    ];
+    Xml::file(
+        "ns2:IntraConsignment",
+        "http://www.minfin.fgov.be/IntraConsignment",
+        &[("IntraListingsNbr", "1".into())],
+        |x| {
+            x.group_with("ns2:IntraListing", &listing, |x| {
+                x.text("ns2:ReplacedIntraListing", replaces.unwrap_or_default())?;
+                x.declarant(declarant)?;
+                x.period("ns2:Period", period)?;
+                for (i, line) in r.lines.iter().enumerate() {
+                    let sequence = [("SequenceNumber", (i + 1).to_string())];
+                    x.group_with("ns2:IntraClient", &sequence, |x| {
+                        let (country, number) = line.vat_number.split_at(2);
+                        let by = [("issuedBy", country.to_string())];
+                        x.text_with("ns2:CompanyVATNumber", &by, number)?;
+                        x.text("ns2:Code", &line.code)?;
+                        x.text("ns2:Amount", &money(line.amount))?;
+                        match line.corrects.as_deref().and_then(parse_period) {
+                            Some(p) => x.period("ns2:CorrectingPeriod", p),
+                            None => Ok(()),
+                        }
+                    })?;
+                }
+                Ok(())
+            })
+        },
+    )
 }
 
 async fn intra_eu_listing(
@@ -601,6 +712,47 @@ async fn belgian_client_listing_file(
     file.response().await
 }
 
+/// The Belgian client listing as the XML file that Intervat takes.
+#[utoipa::path(get, path = "/accounting/belgian-client-listing/intervat", tag = "accounting", params(ClientListingIntervatParams),
+    responses((status = 200, content_type = "application/xml", body = inline(tradocraft_core::import::BinaryFile)),
+              (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody, description = "Something the file cannot hold, such as a wrong VAT number")))]
+async fn belgian_client_listing_intervat(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(p): Query<ClientListingIntervatParams>,
+) -> AppResult<Response> {
+    user.require(Permission::AccountingRead)?;
+    let mut tx = snapshot(&state.db).await?;
+    let texts = Texts::load(&mut tx, user.company_id, p.language.as_deref()).await?;
+    let declarant = intervat::declarant(&mut tx, user.company_id, &texts).await?;
+    let replaces = intervat::reference(p.replaces.as_deref(), &texts)?;
+    let r = client_listing(&mut tx, user.company_id, p.year, texts.0.clone()).await?;
+    if r.year >= today().year() {
+        return Err(texts.refuse("belgian_listing.problem.unfinished", ""));
+    }
+    let numbers: Vec<Option<String>> = r
+        .lines
+        .iter()
+        .map(|l| intervat::belgian_digits(&l.vat_number))
+        .collect();
+    let wrong: Vec<String> = r
+        .lines
+        .iter()
+        .zip(&numbers)
+        .filter(|(_, number)| number.is_none())
+        .map(|(l, _)| format!("{} ({})", l.name, l.vat_number))
+        .take(MAX_NAMED)
+        .collect();
+    if !wrong.is_empty() {
+        return Err(texts.refuse("belgian_listing.problem.invalid_number", &wrong.join(", ")));
+    }
+    let numbers: Vec<String> = numbers.into_iter().flatten().collect();
+    let bytes = client_listing_xml(&declarant, replaces, &r, &numbers)?;
+    let name = format!("client-listing-{}-{}", declarant.vat_number, r.year);
+    Ok(intervat::response(&name, bytes))
+}
+
 /// Goods and services to customers with a VAT number of another EU country, over fiscal periods.
 #[utoipa::path(get, path = "/accounting/belgian-intra-eu-listing", tag = "accounting", params(IntraEuListingParams),
     responses((status = 200, body = IntraEuListing), (status = 403, body = ErrorBody),
@@ -699,9 +851,103 @@ async fn belgian_intra_eu_listing_file(
     file.response().await
 }
 
+/// The Belgian intra-EU listing as the XML file that Intervat takes.
+#[utoipa::path(get, path = "/accounting/belgian-intra-eu-listing/intervat", tag = "accounting", params(IntraEuListingIntervatParams),
+    responses((status = 200, content_type = "application/xml", body = inline(tradocraft_core::import::BinaryFile)),
+              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 422, body = ErrorBody, description = "Nothing to list, or something the file cannot hold")))]
+async fn belgian_intra_eu_listing_intervat(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(p): Query<IntraEuListingIntervatParams>,
+) -> AppResult<Response> {
+    user.require(Permission::AccountingRead)?;
+    let mut tx = snapshot(&state.db).await?;
+    let texts = Texts::load(&mut tx, user.company_id, p.language.as_deref()).await?;
+    let declarant = intervat::declarant(&mut tx, user.company_id, &texts).await?;
+    let replaces = intervat::reference(p.replaces.as_deref(), &texts)?;
+    let r = intra_eu_listing(
+        &mut tx,
+        user.company_id,
+        p.fiscal_year_id,
+        p.from_period,
+        p.to_period,
+        texts.0.clone(),
+    )
+    .await?;
+    let Some(period) = FilingPeriod::of(r.from_date, r.to_date) else {
+        return Err(texts.refuse("belgian_listing.problem.period", ""));
+    };
+    if r.lines.is_empty() {
+        return Err(texts.refuse("intervat.empty", ""));
+    }
+    // A number of another country is refused only when it has not the shape of one: the check
+    // digits of some countries have exceptions that are not known here.
+    let wrong: Vec<String> = r
+        .lines
+        .iter()
+        .filter(|l| {
+            eu_number(Some(&l.vat_number), "")
+                .is_none_or(|n| vat::validate(&n) == Verdict::BadFormat)
+        })
+        .map(|l| format!("{} ({})", l.name, l.vat_number))
+        .take(MAX_NAMED)
+        .collect();
+    if !wrong.is_empty() {
+        return Err(texts.refuse("belgian_listing.problem.invalid_number", &wrong.join(", ")));
+    }
+    let bytes = intra_eu_listing_xml(&declarant, replaces, period, &r)?;
+    let name = format!(
+        "intra-eu-listing-{}-{}",
+        declarant.vat_number,
+        period.code()
+    );
+    Ok(intervat::response(&name, bytes))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_client_listing_has_its_parts_in_the_order_of_the_schema() {
+        use rust_decimal_macros::dec;
+        let declarant = intervat::Declarant::named("0403170701", "Tester");
+        let r = ClientListing {
+            year: 2026,
+            currency: "EUR".into(),
+            lines: vec![ClientListingLine {
+                customer_id: Uuid::nil(),
+                name: "One".into(),
+                vat_number: "BE0428759497".into(),
+                turnover: dec!(-300),
+                vat: dec!(-63.5),
+            }],
+            turnover: dec!(-300),
+            vat: dec!(-63.5),
+            problems: Vec::new(),
+        };
+        let file = client_listing_xml(&declarant, None, &r, &["0428759497".into()]).unwrap();
+        assert_eq!(
+            String::from_utf8(file).unwrap(),
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<ns2:ClientListingConsignment xmlns="http://www.minfin.fgov.be/InputCommon" xmlns:ns2="http://www.minfin.fgov.be/ClientListingConsignment" ClientListingsNbr="1">
+  <ns2:ClientListing SequenceNumber="1" ClientsNbr="1" TurnOverSum="-300.00" VATAmountSum="-63.50">
+    <ns2:Declarant>
+      <VATNumber>0403170701</VATNumber>
+      <Name>Tester</Name>
+      <CountryCode>BE</CountryCode>
+    </ns2:Declarant>
+    <ns2:Period>2026</ns2:Period>
+    <ns2:Client SequenceNumber="1">
+      <ns2:CompanyVATNumber issuedBy="BE">0428759497</ns2:CompanyVATNumber>
+      <ns2:TurnOver>-300.00</ns2:TurnOver>
+      <ns2:VATAmount>-63.50</ns2:VATAmount>
+    </ns2:Client>
+  </ns2:ClientListing>
+</ns2:ClientListingConsignment>"#
+        );
+    }
 
     #[test]
     fn a_vat_number_has_one_spelling() {
@@ -719,5 +965,9 @@ mod tests {
         let day = NaiveDate::from_ymd_opt(2027, 5, 9).unwrap();
         assert_eq!(period_of(day, false), "2027-05");
         assert_eq!(period_of(day, true), "2027-Q2");
+        for quarterly in [false, true] {
+            let code = period_of(day, quarterly);
+            assert_eq!(parse_period(&code).unwrap().code(), code);
+        }
     }
 }

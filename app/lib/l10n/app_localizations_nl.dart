@@ -17267,6 +17267,30 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accReportCorrects => 'Verbetert';
 
   @override
+  String get accReportIntervat => 'Bestand voor Intervat';
+
+  @override
+  String get accIntervatHint =>
+      'Maakt het XML-bestand dat u oplaadt bij Intervat. TradoCraft verstuurt het niet. Controleer eerst de cijfers en de meldingen boven het rapport.';
+
+  @override
+  String get accIntervatRefund => 'Teruggave van de btw vragen';
+
+  @override
+  String get accIntervatNoListing =>
+      'Er zijn geen klanten voor de jaarlijkse klantenlisting';
+
+  @override
+  String get accIntervatReplaces => 'Vervangt de indiening met deze referentie';
+
+  @override
+  String get accIntervatReplacesHint =>
+      'Alleen als u een eerdere indiening verbetert. De referentie staat op het ontvangstbewijs van Intervat.';
+
+  @override
+  String get accIntervatMake => 'Bestand maken';
+
+  @override
   String get finNature => 'Soort aankoop';
 
   @override

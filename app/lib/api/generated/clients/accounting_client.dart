@@ -508,6 +508,21 @@ abstract class AccountingClient {
     @Query('language') String? language,
   });
 
+  /// The Belgian client listing as the XML file that Intervat takes.
+  ///
+  /// [year] - The calendar year; default: the last one that is over.
+  ///
+  /// [replaces] - The reference Intervat gave the listing that this one replaces.
+  ///
+  /// [language] - The language of what is wrong; default: that of the company.
+  @GET('/api/v1/accounting/belgian-client-listing/intervat')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> belgianClientListingIntervat({
+    @Query('year') int? year,
+    @Query('replaces') String? replaces,
+    @Query('language') String? language,
+  });
+
   /// Goods and services to customers with a VAT number of another EU country, over fiscal periods.
   ///
   /// [fiscalYearId] - Default: the fiscal year that holds today.
@@ -533,6 +548,21 @@ abstract class AccountingClient {
     @Query('fiscal_year_id') String? fiscalYearId,
     @Query('from_period') int? fromPeriod,
     @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
+  });
+
+  /// The Belgian intra-EU listing as the XML file that Intervat takes.
+  ///
+  /// [replaces] - The reference Intervat gave the listing that this one replaces.
+  ///
+  /// [language] - The language of what is wrong; default: that of the company.
+  @GET('/api/v1/accounting/belgian-intra-eu-listing/intervat')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> belgianIntraEuListingIntervat({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('replaces') String? replaces,
     @Query('language') String? language,
   });
 
@@ -925,6 +955,33 @@ abstract class AccountingClient {
     @Query('fiscal_year_id') String? fiscalYearId,
     @Query('from_period') int? fromPeriod,
     @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
+  });
+
+  /// The Belgian VAT return as the XML file that Intervat takes.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  ///
+  /// [refund] - Asks to pay out the VAT that comes back.
+  ///
+  /// [noClientListing] - Says that there is nobody to put on the yearly client listing.
+  ///
+  /// [replaces] - The reference Intervat gave the return that this one replaces.
+  ///
+  /// [language] - The language of what is wrong; default: that of the company.
+  @GET('/api/v1/accounting/reports/belgian-vat-return/intervat')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> belgianVatReturnIntervat({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('refund') bool? refund,
+    @Query('no_client_listing') bool? noClientListing,
+    @Query('replaces') String? replaces,
     @Query('language') String? language,
   });
 

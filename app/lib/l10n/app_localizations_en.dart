@@ -17178,6 +17178,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accReportCorrects => 'Corrects';
 
   @override
+  String get accReportIntervat => 'File for Intervat';
+
+  @override
+  String get accIntervatHint =>
+      'Makes the XML file that you upload at Intervat. TradoCraft does not send it. Check the figures and the messages above the report first.';
+
+  @override
+  String get accIntervatRefund => 'Ask to pay out the VAT that comes back';
+
+  @override
+  String get accIntervatNoListing =>
+      'There are no customers for the yearly client listing';
+
+  @override
+  String get accIntervatReplaces => 'Replaces the filing with this reference';
+
+  @override
+  String get accIntervatReplacesHint =>
+      'Only when you correct what you filed before. The reference is on the receipt of Intervat.';
+
+  @override
+  String get accIntervatMake => 'Make the file';
+
+  @override
   String get finNature => 'Kind of purchase';
 
   @override

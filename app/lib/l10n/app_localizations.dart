@@ -29952,6 +29952,48 @@ abstract class AppLocalizations {
   /// **'Corrects'**
   String get accReportCorrects;
 
+  /// No description provided for @accReportIntervat.
+  ///
+  /// In en, this message translates to:
+  /// **'File for Intervat'**
+  String get accReportIntervat;
+
+  /// No description provided for @accIntervatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes the XML file that you upload at Intervat. TradoCraft does not send it. Check the figures and the messages above the report first.'**
+  String get accIntervatHint;
+
+  /// No description provided for @accIntervatRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to pay out the VAT that comes back'**
+  String get accIntervatRefund;
+
+  /// No description provided for @accIntervatNoListing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no customers for the yearly client listing'**
+  String get accIntervatNoListing;
+
+  /// No description provided for @accIntervatReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the filing with this reference'**
+  String get accIntervatReplaces;
+
+  /// No description provided for @accIntervatReplacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when you correct what you filed before. The reference is on the receipt of Intervat.'**
+  String get accIntervatReplacesHint;
+
+  /// No description provided for @accIntervatMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the file'**
+  String get accIntervatMake;
+
   /// No description provided for @finNature.
   ///
   /// In en, this message translates to:

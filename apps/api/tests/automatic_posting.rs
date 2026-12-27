@@ -4424,3 +4424,122 @@ async fn the_belgian_intra_eu_listing_agrees_with_the_vat_return(db: PgPool) {
     assert_eq!(s, StatusCode::OK);
     assert!(String::from_utf8_lossy(&bytes).contains("DE136695976"));
 }
+
+/// The three files for Intervat hold what the reports show (ADR 0153).
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_belgian_filings_are_files_for_intervat(db: PgPool) {
+    use chrono::Datelike;
+    let e = Env::new(db).await;
+    assert_eq!(e.automatic_posting(true).await.0, StatusCode::OK);
+    let today = tradocraft_core::today();
+    let (year, month) = (today.year(), today.month());
+    let file = async |uri: &str| {
+        let uri = format!("/api/v1/accounting/{uri}");
+        let (s, _, bytes) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &uri, None).await;
+        (s, String::from_utf8(bytes.to_vec()).unwrap())
+    };
+    let number = async |number: &str| {
+        sqlx::query("UPDATE core.companies SET vat_number = $2 WHERE id = $1::uuid")
+            .bind(COMPANY)
+            .bind(number.to_string())
+            .execute(&e.db)
+            .await
+            .unwrap();
+    };
+    let periods = format!("from_period={month}&to_period={month}&language=en");
+    let vat = format!("reports/belgian-vat-return/intervat?{periods}");
+    number("BE0403170702").await;
+    let (s, r) = file(&vat).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(r.contains("no valid Belgian VAT number"), "{r}");
+    number("BE 403.170.701").await;
+
+    // Nothing sold yet: a return that owes nothing, and no intra-EU listing.
+    let intra = format!("belgian-intra-eu-listing/intervat?{periods}");
+    let (s, r) = file(&vat).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert!(r.contains(r#"<ns2:Amount GridNumber="71">0.00<"#), "{r}");
+    let (s, r) = file(&intra).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(r.contains("nothing to list"), "{r}");
+
+    let german = customer(&e, "German", "DE", Some("DE136695976")).await;
+    let belgian = customer(&e, "Belgian", "BE", Some("BE428759497")).await;
+    let abroad = sale(&e, &german, "intra_eu", "3").await;
+    let home = sale(&e, &belgian, "domestic", "10").await;
+    let amount = |i: &Value, field: &str| format!("{:.2}", dec(&i["document"][field]));
+    let (s, r) = file(&vat).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    for (grid, amount) in [
+        ("46", amount(&abroad, "net_total")),
+        ("54", amount(&home, "vat_total")),
+        ("71", amount(&home, "vat_total")),
+    ] {
+        let line = format!(r#"<ns2:Amount GridNumber="{grid}">{amount}</ns2:Amount>"#);
+        assert!(r.contains(&line), "{line} in {r}");
+    }
+    assert!(r.contains("<VATNumber>0403170701</VATNumber>"), "{r}");
+    assert!(
+        r.contains(&format!("<ns2:Month>{month}</ns2:Month>")),
+        "{r}"
+    );
+    for wrong in ["refund=true", "replaces=123", "from_period=1&to_period=2"] {
+        let uri = match wrong {
+            w if w.starts_with("from") => format!("reports/belgian-vat-return/intervat?{w}"),
+            w => format!("{vat}&{w}"),
+        };
+        assert_eq!(
+            file(&uri).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{wrong}"
+        );
+    }
+
+    let (s, r) = file(&format!("{intra}&replaces=12-0403170701-123456")).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert!(r.contains(r#"issuedBy="DE">136695976<"#), "{r}");
+    assert!(r.contains(&format!(
+        r#"ClientsNbr="1" AmountSum="{}""#,
+        amount(&abroad, "net_total")
+    )));
+    assert!(
+        r.contains("<ns2:ReplacedIntraListing>12-0403170701-123456<"),
+        "{r}"
+    );
+    assert!(!r.contains("CorrectingPeriod"), "{r}");
+    // A credit note on an invoice of an earlier month names that month.
+    let earlier = today - chrono::Duration::days(i64::from(today.day()));
+    sqlx::query("UPDATE finance.customer_documents SET document_date = $2 WHERE id = $1::uuid")
+        .bind(id(&abroad["document"]))
+        .bind(earlier)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    credit_sale(&e, &abroad, "1").await;
+    let (s, r) = file(&intra).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let corrects = &r[r.find("<ns2:CorrectingPeriod>").expect("a correction")..];
+    let of = format!("<ns2:Month>{}</ns2:Month>", earlier.month());
+    assert!(corrects.contains(&of), "{r}");
+
+    // The client listing is of a year that is over.
+    let clients = "belgian-client-listing/intervat?language=en";
+    let (s, r) = file(&format!("{clients}&year={year}")).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(r.contains("not over yet"), "{r}");
+    let (s, r) = file(clients).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert!(
+        r.contains(r#"ClientsNbr="0" TurnOverSum="0.00" VATAmountSum="0.00""#),
+        "{r}"
+    );
+    assert!(
+        r.contains(&format!("<ns2:Period>{}</ns2:Period>", year - 1)),
+        "{r}"
+    );
+
+    for uri in [vat.as_str(), intra.as_str(), clients] {
+        let (s, _) = get(&e.app, SALES, &format!("/accounting/{uri}")).await;
+        assert_eq!(s, StatusCode::FORBIDDEN, "{uri}");
+    }
+}
