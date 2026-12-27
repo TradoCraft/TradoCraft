@@ -69,7 +69,10 @@ class _AgedPageState extends ConsumerState<AgedPage> {
               segments: [
                 ButtonSegment(
                   value: 'customer',
-                  label: Text(l.accOpenCustomers),
+                  label: TutorialTarget(
+                    id: 'acc-aged-customers',
+                    child: Text(l.accOpenCustomers),
+                  ),
                 ),
                 ButtonSegment(
                   value: 'supplier',

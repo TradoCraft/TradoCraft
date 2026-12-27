@@ -13650,11 +13650,80 @@ class AppLocalizationsEs extends AppLocalizations {
       'Enviar informe por correo lo envía al cliente. Después, nadie puede cambiar la firma.';
 
   @override
-  String get tutServiceDoneTitle => 'El final de la historia';
+  String get tutServiceDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutServiceDoneBody =>
-      'Un trabajo lo contiene todo: quién fue, qué se hizo, cuánto duró y quién firmó. Desde el primer correo de Maya hasta una cinta que funciona de nuevo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Un trabajo lo contiene todo: quién fue, qué se hizo, cuánto duró y quién firmó. A continuación: 200 euros de vuelta por un día perdido.';
+
+  @override
+  String get tutCreditTitle => 'Pedir perdón con una nota de crédito';
+
+  @override
+  String get tutCreditSummary =>
+      'Sombrero: finanzas. Brightwheel perdió un día por la cinta averiada. Devuelva 200 euros, con los papeles en regla.';
+
+  @override
+  String get tutCreditOpenTitle => 'Buscar la factura';
+
+  @override
+  String get tutCreditOpenBody =>
+      'Brightwheel no pudo trabajar durante un día, y usted quiere devolver 200 euros. Cambie a Administración, abra Finanzas y elija Facturas de clientes. Abra la factura pagada de Brightwheel.';
+
+  @override
+  String get tutCreditOpenHint =>
+      'Una factura contabilizada no se puede cambiar ni borrar, tampoco usted puede. Para eso existe la nota de crédito: un segundo documento que retira una parte.';
+
+  @override
+  String get tutCreditDraftTitle => 'Crear la nota de crédito';
+
+  @override
+  String get tutCreditDraftBody =>
+      'Pulse Nueva nota de crédito. Escriba un motivo: un día sin la cinta. Cambie la cantidad de 10 a 1 y escriba 200 en Sin IVA. Después, pulse Guardar borrador.';
+
+  @override
+  String get tutCreditDraftHint =>
+      '¿Deja vacío Sin IVA? Entonces abona el precio completo de esa cantidad. Nunca puede abonar más de lo que había en la factura.';
+
+  @override
+  String get tutCreditPostTitle => 'Contabilizarla';
+
+  @override
+  String get tutCreditPostBody =>
+      'Cierre la factura. El borrador está arriba en la lista. Ábralo, compruébelo y pulse Contabilizar documento.';
+
+  @override
+  String get tutCreditPostHint =>
+      'Solo ahora recibe un número y un asiento en el libro mayor. ¿Hay un error? Pulse Eliminar borrador y haga uno nuevo.';
+
+  @override
+  String get tutCreditOwedTitle => '¿Quién debe a quién?';
+
+  @override
+  String get tutCreditOwedBody =>
+      'Abra Contabilidad y elija Saldos por antigüedad y después Clientes. Brightwheel tiene menos 200 euros: esta vez es usted quien debe dinero al cliente.';
+
+  @override
+  String get tutCreditOwedHint =>
+      'Un menos en la lista de clientes es dinero que el cliente todavía tiene que recibir. Haga clic en el cliente para ver los documentos correspondientes.';
+
+  @override
+  String get tutCreditSettleTitle => 'Saldarlo';
+
+  @override
+  String get tutCreditSettleBody =>
+      'Hay dos maneras. Brightwheel paga 200 euros menos en la próxima factura, o usted devuelve el dinero por el banco. Mire la lista y pulse Siguiente.';
+
+  @override
+  String get tutCreditSettleHint =>
+      'Con la próxima factura, elija Partidas abiertas y case la factura con la nota de crédito. Hasta entonces, el importe se queda en esta lista y nadie lo olvida.';
+
+  @override
+  String get tutCreditDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutCreditDoneBody =>
+      'La factura sigue igual, la nota de crédito dice por qué, y las cuentas cuadran. Desde el primer correo de Maya hasta un cliente que vuelve: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

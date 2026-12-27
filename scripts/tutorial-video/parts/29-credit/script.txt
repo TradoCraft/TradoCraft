@@ -1,0 +1,7 @@
+hook | The conveyor runs again, but Brightwheel lost a whole day. In part twenty-nine, you give 200 euros back.
+open | Under Back office, open Finance, and choose Customer invoices. Open the paid invoice. It is posted, so nobody can change it.
+draft | That is why there is a credit note. Press New credit note, and type the reason. Change the quantity to one, and the amount to 200 euros. Then save the draft.
+post | Open the draft, check it, and press Post document. Now it has a number, and it is in the books.
+owed | In Accounting, choose Aged balances. Brightwheel has minus 200 euros. This time, you owe the customer.
+settle | You can take it off the next invoice, or pay it back from your bank.
+close | The invoice is still the same, the credit note says why, and the books agree. You have now seen the whole company at work, from the first e-mail to a customer who comes back. Enjoy TradoCraft.

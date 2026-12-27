@@ -80,5 +80,5 @@ test('chapter 28: Tom goes to Brightwheel', async () => {
     await button('Next').click();
     await expectStep(page, 'service', 'done');
   }, 8000);
-  await r.cut({ last: true });
+  await r.cut();
 });

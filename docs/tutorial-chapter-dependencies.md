@@ -35,6 +35,7 @@ saved-progress keys.
 | 26 · `planning` | `TUT-CUST` with a price for `CONV-BELT-1M` (chapters 9 and 10), its active bill of materials (chapter 1) and supplier `TUT-SUP-A` (chapter 5); the approved order of chapter 25 is the one to move. Its first button makes the confirmed order `TUT-PLAN` for 32 conveyors through the API | A planning run without open proposals, a released production order for 24 conveyors and an approved purchase order for 13 motors |
 | 27 · `repairs` | `TUT-CUST` (chapter 10), `CONV-BELT-1M` (chapter 1) and the workshop departments of the demo data. Its first button announces the repair `TUT-REPAIR` through the API | A parcel matched with the repair, and a repair with findings that was sent back |
 | 28 · `service` | `TUT-CUST` (chapter 10) and the technician Tom of the demo data | A completed job with its time, parts and signature |
+| 29 · `credit` | The posted and paid invoice of Brightwheel (chapters 15 and 17) and automatic posting (chapter 16) | A posted credit note of 200 euros that Brightwheel still has to get |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

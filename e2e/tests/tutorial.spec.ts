@@ -1328,7 +1328,42 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       { status: 'completed', tasks_done: 2, tasks_total: 2, technicians: [{ display_name: 'Tom Technician' }] },
     ]);
     await next(page);
-    await expect(page.getByText('Chapter Tom goes to Brightwheel complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 29: saying sorry with a credit note', async () => {
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    await expectStep(page, 'credit', 'open');
+    await railTo(page, 'Finance');
+    await overviewTab(page);
+    await segment(page, 'Customer invoices');
+    await button(/^INV-.*Brightwheel/).click();
+    await expectStep(page, 'credit', 'draft');
+    await button('New credit note').click();
+    await typeInto(field(page, 'Credit reason'), 'One day without the conveyor');
+    await typeInto(page.getByRole('textbox', { name: /\(pcs\)$/ }), '1');
+    await typeInto(field(page, 'Excluding VAT'), '200');
+    await button('Save draft').click();
+    await expectStep(page, 'credit', 'post');
+    await button('Close').click();
+    await button(/^Draft · Brightwheel/).click();
+    await button('Post document').click();
+    await expectStep(page, 'credit', 'owed');
+    await button('Close').click();
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Aged balances');
+    await expectStep(page, 'credit', 'settle');
+    await seen(page, '-200');
+    const notes = await request.get(`${api}/customer-invoices?kind=credit_note`, { headers });
+    await expect(notes).toBeOK();
+    expect(await notes.json()).toMatchObject([
+      { status: 'posted', gross_total: '200.00', reason: 'One day without the conveyor', payment_state: 'not_paid' },
+    ]);
+    await next(page);
+    await expectStep(page, 'credit', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Saying sorry with a credit note complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

@@ -23787,14 +23787,128 @@ abstract class AppLocalizations {
   /// No description provided for @tutServiceDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutServiceDoneTitle;
 
   /// No description provided for @tutServiceDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'One job holds everything: who went there, what was done, how long it took, and who signed for it. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'One job holds everything: who went there, what was done, how long it took, and who signed for it. Next: 200 euros back for a lost day.'**
   String get tutServiceDoneBody;
+
+  /// No description provided for @tutCreditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saying sorry with a credit note'**
+  String get tutCreditTitle;
+
+  /// No description provided for @tutCreditSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: finance. Brightwheel lost a day because of the broken conveyor. Give 200 euros back, on paper that is right.'**
+  String get tutCreditSummary;
+
+  /// No description provided for @tutCreditOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the invoice'**
+  String get tutCreditOpenTitle;
+
+  /// No description provided for @tutCreditOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel could not work for a day, and you want to give 200 euros back. Switch to Back office, open Finance and choose Customer invoices. Open the paid invoice of Brightwheel.'**
+  String get tutCreditOpenBody;
+
+  /// No description provided for @tutCreditOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A posted invoice cannot be changed or deleted, not even by you. That is why there is a credit note: a second document that takes a part back.'**
+  String get tutCreditOpenHint;
+
+  /// No description provided for @tutCreditDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the credit note'**
+  String get tutCreditDraftTitle;
+
+  /// No description provided for @tutCreditDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press New credit note. Type a reason: one day without the conveyor. Change the quantity from 10 to 1, and type 200 under Excluding VAT. Then press Save draft.'**
+  String get tutCreditDraftBody;
+
+  /// No description provided for @tutCreditDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you leave Excluding VAT empty? Then you credit the full price of that quantity. You can never credit more than was on the invoice.'**
+  String get tutCreditDraftHint;
+
+  /// No description provided for @tutCreditPostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post it'**
+  String get tutCreditPostTitle;
+
+  /// No description provided for @tutCreditPostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the invoice. The draft is at the top of the list. Open it, check it, and press Post document.'**
+  String get tutCreditPostBody;
+
+  /// No description provided for @tutCreditPostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only now does it get a number, and an entry in the ledger. Is something wrong? Press Discard draft and make a new one.'**
+  String get tutCreditPostHint;
+
+  /// No description provided for @tutCreditOwedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes whom?'**
+  String get tutCreditOwedTitle;
+
+  /// No description provided for @tutCreditOwedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Accounting and choose Aged balances, and then Customers. Brightwheel has minus 200 euros: this time you owe the customer.'**
+  String get tutCreditOwedBody;
+
+  /// No description provided for @tutCreditOwedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A minus in the list of customers is money the customer still has to get. You can click the customer to see the documents behind it.'**
+  String get tutCreditOwedHint;
+
+  /// No description provided for @tutCreditSettleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle it'**
+  String get tutCreditSettleTitle;
+
+  /// No description provided for @tutCreditSettleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have two ways. Brightwheel pays 200 euros less on the next invoice, or you pay the money back from your bank. Look at the list, and press Next.'**
+  String get tutCreditSettleBody;
+
+  /// No description provided for @tutCreditSettleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With the next invoice, choose Open items and match the invoice with the credit note. Until then, the amount stays in this list, so nobody forgets it.'**
+  String get tutCreditSettleHint;
+
+  /// No description provided for @tutCreditDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutCreditDoneTitle;
+
+  /// No description provided for @tutCreditDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice is still the same, the credit note says why, and the books agree. From Maya\'s first e-mail to a customer who comes back: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutCreditDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
