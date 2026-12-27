@@ -210,7 +210,7 @@ fn grids_of(f: &Figure) -> Option<Vec<(&'static str, Decimal)>> {
 }
 
 /// A return is for one calendar month or quarter.
-fn is_month_or_quarter(from: NaiveDate, to: NaiveDate) -> bool {
+pub fn is_month_or_quarter(from: NaiveDate, to: NaiveDate) -> bool {
     let ends = |months: u32| {
         from.checked_add_months(Months::new(months))
             .and_then(|d| d.pred_opt())
@@ -225,6 +225,67 @@ struct Found {
     amounts: BTreeMap<(Uuid, &'static str), Decimal>,
     /// Sales at a rate that has no grid.
     unknown: Vec<Decimal>,
+}
+
+/// Entries made by hand with tags: (entry, tag, debit less credit). Documents and what reverses them
+/// are not in it: they count by their figures alone.
+async fn tagged(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> AppResult<Vec<(Uuid, String, Decimal)>> {
+    Ok(sqlx::query_as(
+        "WITH RECURSIVE tagged AS (
+             SELECT DISTINCT e.id, e.source_type, e.reversed_of
+               FROM accounting.journal_entries e
+               JOIN accounting.journal_lines l ON l.company_id = e.company_id AND l.entry_id = e.id
+              WHERE e.company_id = $1 AND l.tax_tags <> '{}' AND e.status = 'posted'
+                AND e.entry_date BETWEEN $2 AND $3
+         ), origins AS (
+             SELECT * FROM tagged
+             UNION ALL
+             SELECT c.id, o.source_type, o.reversed_of
+               FROM origins c
+               JOIN accounting.journal_entries o ON o.company_id = $1 AND o.id = c.reversed_of
+         )
+         SELECT l.entry_id, t.tag, sum(l.debit - l.credit)
+           FROM accounting.journal_lines l
+          CROSS JOIN LATERAL (SELECT DISTINCT unnest(l.tax_tags) AS tag) t
+          WHERE l.company_id = $1 AND l.entry_id IN (SELECT id FROM tagged)
+            AND l.entry_id NOT IN (SELECT id FROM origins WHERE source_type = ANY($4))
+          GROUP BY l.entry_id, t.tag",
+    )
+    .bind(company_id)
+    .bind(from)
+    .bind(to)
+    .bind(DOCUMENTS)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+/// The numbers of the entries made by hand that count in one of the grids, by date.
+pub async fn made_by_hand(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+    grids: &[&str],
+) -> AppResult<Vec<String>> {
+    let ids: Vec<Uuid> = tagged(&mut *conn, company_id, from, to)
+        .await?
+        .into_iter()
+        .filter(|(_, tag, amount)| grids.contains(&tag.as_str()) && !amount.is_zero())
+        .map(|(entry, _, _)| entry)
+        .collect();
+    Ok(sqlx::query_scalar(
+        "SELECT number FROM accounting.journal_entries
+          WHERE company_id = $1 AND id = ANY($2) ORDER BY entry_date, number",
+    )
+    .bind(company_id)
+    .bind(&ids)
+    .fetch_all(conn)
+    .await?)
 }
 
 async fn find(
@@ -262,35 +323,7 @@ async fn find(
     }
     unknown.sort();
     unknown.dedup();
-    // Documents and what reverses them count by their figures alone.
-    let tagged: Vec<(Uuid, String, Decimal)> = sqlx::query_as(
-        "WITH RECURSIVE tagged AS (
-             SELECT DISTINCT e.id, e.source_type, e.reversed_of
-               FROM accounting.journal_entries e
-               JOIN accounting.journal_lines l ON l.company_id = e.company_id AND l.entry_id = e.id
-              WHERE e.company_id = $1 AND l.tax_tags <> '{}' AND e.status = 'posted'
-                AND e.entry_date BETWEEN $2 AND $3
-         ), origins AS (
-             SELECT * FROM tagged
-             UNION ALL
-             SELECT c.id, o.source_type, o.reversed_of
-               FROM origins c
-               JOIN accounting.journal_entries o ON o.company_id = $1 AND o.id = c.reversed_of
-         )
-         SELECT l.entry_id, t.tag, sum(l.debit - l.credit)
-           FROM accounting.journal_lines l
-          CROSS JOIN LATERAL (SELECT DISTINCT unnest(l.tax_tags) AS tag) t
-          WHERE l.company_id = $1 AND l.entry_id IN (SELECT id FROM tagged)
-            AND l.entry_id NOT IN (SELECT id FROM origins WHERE source_type = ANY($4))
-          GROUP BY l.entry_id, t.tag",
-    )
-    .bind(company_id)
-    .bind(from)
-    .bind(to)
-    .bind(DOCUMENTS)
-    .fetch_all(&mut *conn)
-    .await?;
-    for (entry, tag, balance) in tagged {
+    for (entry, tag, balance) in tagged(&mut *conn, company_id, from, to).await? {
         if let Some((grid, debit)) = GRIDS.iter().find(|(g, _)| *g == tag) {
             let amount = if *debit { balance } else { -balance };
             *amounts.entry((entry, grid)).or_default() += amount;
@@ -300,7 +333,11 @@ async fn find(
     Ok(Found { amounts, unknown })
 }
 
-async fn require_belgian(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Option<String>> {
+/// Refuses a company that is not in Belgium; else its VAT number.
+pub async fn require_belgian(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+) -> AppResult<Option<String>> {
     let (country, vat_number): (String, Option<String>) =
         sqlx::query_as("SELECT country_code::text, vat_number FROM core.companies WHERE id = $1")
             .bind(company_id)
@@ -308,7 +345,7 @@ async fn require_belgian(conn: &mut PgConnection, company_id: Uuid) -> AppResult
             .await?;
     if country != "BE" {
         return Err(AppError::Validation(
-            "the Belgian VAT return is for companies in Belgium".into(),
+            "this report is for companies in Belgium".into(),
         ));
     }
     Ok(vat_number)

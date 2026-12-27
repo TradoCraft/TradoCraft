@@ -17313,6 +17313,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accReportBelgianVatEmpty => 'No amounts for these periods.';
 
   @override
+  String get accReportClientListing => 'Client listing (Belgium)';
+
+  @override
+  String get accReportClientListingHint =>
+      'Customers with a Belgian VAT number and more than 250 euro of turnover in the year after credit notes, or below -250. File it at Intervat by 31 March.';
+
+  @override
+  String get accReportIntraEuListing => 'Intra-EU listing (Belgium)';
+
+  @override
+  String get accReportIntraEuListingHint =>
+      'Sales to customers with a VAT number of another EU country. L is goods, S is services. Choose the month or quarter of your VAT return.';
+
+  @override
+  String get accReportListingEmpty => 'No customers to list.';
+
+  @override
+  String get accReportCalendarYear => 'Calendar year';
+
+  @override
+  String get accReportTurnover => 'Turnover excl. VAT';
+
+  @override
+  String get accReportVatAmount => 'VAT';
+
+  @override
+  String get accReportListingCode => 'Code';
+
+  @override
+  String get accReportCorrects => 'Corrects';
+
+  @override
   String get finNature => 'Kind of purchase';
 
   @override

@@ -47,6 +47,7 @@ import '../models/budget_line.dart';
 import '../models/budget_line_input.dart';
 import '../models/budget_report.dart';
 import '../models/budget_status_input.dart';
+import '../models/client_listing.dart';
 import '../models/confirm_bank_statement.dart';
 import '../models/customer_statement.dart';
 import '../models/depreciation_input.dart';
@@ -62,6 +63,7 @@ import '../models/financial_statement.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
 import '../models/fiscal_year_input.dart';
+import '../models/intra_eu_listing.dart';
 import '../models/journal.dart';
 import '../models/journal_entry.dart';
 import '../models/journal_entry_input.dart';
@@ -484,6 +486,54 @@ abstract class AccountingClient {
   Future<BankStatementDetail> confirmBankStatement({
     @Path('id') required String id,
     @Body() required ConfirmBankStatement body,
+  });
+
+  /// The customers with a Belgian VAT number and more than 250 euro of turnover in a calendar year.
+  ///
+  /// [year] - The calendar year; default: the last one that is over.
+  ///
+  /// [language] - The language of the messages; default: that of the company.
+  @GET('/api/v1/accounting/belgian-client-listing')
+  Future<ClientListing> belgianClientListing({
+    @Query('year') int? year,
+    @Query('language') String? language,
+  });
+
+  /// The Belgian client listing as PDF, CSV or Excel file.
+  @GET('/api/v1/accounting/belgian-client-listing/file')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> belgianClientListingFile({
+    @Query('format') required FinancialReportFormat format,
+    @Query('year') int? year,
+    @Query('language') String? language,
+  });
+
+  /// Goods and services to customers with a VAT number of another EU country, over fiscal periods.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  ///
+  /// [language] - The language of the messages; default: that of the company.
+  @GET('/api/v1/accounting/belgian-intra-eu-listing')
+  Future<IntraEuListing> belgianIntraEuListing({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
+  });
+
+  /// The Belgian intra-EU listing as PDF, CSV or Excel file.
+  @GET('/api/v1/accounting/belgian-intra-eu-listing/file')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> belgianIntraEuListingFile({
+    @Query('format') required FinancialReportFormat format,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
   });
 
   /// Budget against actual per account over whole fiscal periods.

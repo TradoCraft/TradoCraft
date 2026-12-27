@@ -17431,6 +17431,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accReportBelgianVatEmpty => 'Aucun montant pour ces périodes.';
 
   @override
+  String get accReportClientListing => 'Listing clients (Belgique)';
+
+  @override
+  String get accReportClientListingHint =>
+      'Clients avec un numéro de TVA belge et plus de 250 euros de chiffre d’affaires dans l’année, notes de crédit déduites, ou moins de -250. À déposer dans Intervat avant le 31 mars.';
+
+  @override
+  String get accReportIntraEuListing => 'Relevé intracommunautaire (Belgique)';
+
+  @override
+  String get accReportIntraEuListingHint =>
+      'Ventes à des clients avec un numéro de TVA d’un autre pays de l’UE. L pour les biens, S pour les services. Choisissez le mois ou le trimestre de votre déclaration TVA.';
+
+  @override
+  String get accReportListingEmpty => 'Aucun client à déclarer.';
+
+  @override
+  String get accReportCalendarYear => 'Année civile';
+
+  @override
+  String get accReportTurnover => 'Chiffre d’affaires hors TVA';
+
+  @override
+  String get accReportVatAmount => 'TVA';
+
+  @override
+  String get accReportListingCode => 'Code';
+
+  @override
+  String get accReportCorrects => 'Corrige';
+
+  @override
   String get finNature => 'Type d’achat';
 
   @override

@@ -260,7 +260,7 @@ pub(crate) async fn rebuild_route(
 
 /// The date range of the periods `from`..`to` of a fiscal year (default: all of them), or of
 /// the year that holds today when no year is given.
-pub(crate) async fn period_range(
+pub async fn period_range(
     conn: &mut PgConnection,
     company_id: Uuid,
     fiscal_year_id: Option<Uuid>,

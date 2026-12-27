@@ -17402,6 +17402,38 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accReportBelgianVatEmpty => 'Geen bedragen voor deze periodes.';
 
   @override
+  String get accReportClientListing => 'Klantenlisting (België)';
+
+  @override
+  String get accReportClientListingHint =>
+      'Klanten met een Belgisch btw-nummer en meer dan 250 euro omzet in het jaar na aftrek van creditnota’s, of minder dan -250. Dien ze voor 31 maart in bij Intervat.';
+
+  @override
+  String get accReportIntraEuListing => 'Intracommunautaire opgave (België)';
+
+  @override
+  String get accReportIntraEuListingHint =>
+      'Verkopen aan klanten met een btw-nummer van een ander EU-land. L zijn goederen, S diensten. Kies de maand of het kwartaal van uw btw-aangifte.';
+
+  @override
+  String get accReportListingEmpty => 'Geen klanten om op te geven.';
+
+  @override
+  String get accReportCalendarYear => 'Kalenderjaar';
+
+  @override
+  String get accReportTurnover => 'Omzet excl. btw';
+
+  @override
+  String get accReportVatAmount => 'Btw';
+
+  @override
+  String get accReportListingCode => 'Code';
+
+  @override
+  String get accReportCorrects => 'Verbetert';
+
+  @override
   String get finNature => 'Soort aankoop';
 
   @override

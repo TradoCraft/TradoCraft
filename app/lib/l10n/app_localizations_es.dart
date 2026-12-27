@@ -17409,6 +17409,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accReportBelgianVatEmpty => 'Ningún importe para estos períodos.';
 
   @override
+  String get accReportClientListing => 'Listado de clientes (Bélgica)';
+
+  @override
+  String get accReportClientListingHint =>
+      'Clientes con número de IVA belga y más de 250 euros de facturación en el año, descontadas las notas de abono, o menos de -250. Preséntelo en Intervat antes del 31 de marzo.';
+
+  @override
+  String get accReportIntraEuListing =>
+      'Declaración intracomunitaria (Bélgica)';
+
+  @override
+  String get accReportIntraEuListingHint =>
+      'Ventas a clientes con número de IVA de otro país de la UE. L son bienes, S servicios. Elija el mes o trimestre de su declaración de IVA.';
+
+  @override
+  String get accReportListingEmpty => 'Ningún cliente que declarar.';
+
+  @override
+  String get accReportCalendarYear => 'Año natural';
+
+  @override
+  String get accReportTurnover => 'Facturación sin IVA';
+
+  @override
+  String get accReportVatAmount => 'IVA';
+
+  @override
+  String get accReportListingCode => 'Código';
+
+  @override
+  String get accReportCorrects => 'Corrige';
+
+  @override
   String get finNature => 'Tipo de compra';
 
   @override
