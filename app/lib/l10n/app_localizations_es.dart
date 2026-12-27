@@ -13799,11 +13799,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatClientsBody =>
-      'Una vez al año, la administración del IVA también quiere conocer a sus clientes en Bélgica. Elija Listado de clientes (Bélgica).';
+      'Una vez al año, la administración del IVA también quiere conocer a sus clientes en Bélgica. Elija Listado de clientes (Bélgica) y, en Año natural, el año de sus facturas.';
 
   @override
   String get tutVatClientsHint =>
-      'Un cliente aparece con más de 250 euros en un año.';
+      'Se abre en el año pasado, porque es el que normalmente se presenta. Un cliente aparece con más de 250 euros en un año.';
 
   @override
   String get tutVatListingTitle => 'Brightwheel aparece';
@@ -13814,7 +13814,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'El aviso es correcto: este año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente.';
+      '¿Hay un aviso arriba? Entonces el año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente.';
 
   @override
   String get tutVatDoneTitle => 'El final de la historia';

@@ -34,7 +34,7 @@ test('chapter 30: the VAT return', async () => {
     await expectStep(page, 'vat', 'behind');
   }, 800);
   await r.beat('behind', async () => {
-    await page.getByText('59', { exact: true }).click();
+    await page.getByRole('cell', { name: '59', exact: true }).click();
     await expectStep(page, 'vat', 'result');
     await seen(page, 'TUT-INV-003');
   }, 4000);
@@ -46,6 +46,8 @@ test('chapter 30: the VAT return', async () => {
   }, 800);
   await r.beat('clients', async () => {
     await either('Client listing (Belgium)');
+    await page.waitForTimeout(1500);
+    await choose(page, /^Calendar year/, String(new Date().getFullYear()));
     await expectStep(page, 'vat', 'listing');
     await seen(page, 'BE0123456749');
     await page.waitForTimeout(4000);

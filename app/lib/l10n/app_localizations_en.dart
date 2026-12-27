@@ -13736,11 +13736,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatClientsBody =>
-      'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium).';
+      'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of your invoices under Calendar year.';
 
   @override
   String get tutVatClientsHint =>
-      'A customer is on it with more than 250 euros in a year.';
+      'It opens on last year, because that is the year you normally file. A customer is on it with more than 250 euros in a year.';
 
   @override
   String get tutVatListingTitle => 'Brightwheel is on it';
@@ -13751,7 +13751,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'The warning is right: this year is not over yet. You file the listing by 31 March of the next year.';
+      'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year.';
 
   @override
   String get tutVatDoneTitle => 'The end of the story';

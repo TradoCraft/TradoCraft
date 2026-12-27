@@ -4,5 +4,5 @@ month | So choose the month of your invoices. Now the warning is gone, and here 
 sales | Grid 45 is the invoice of Brightwheel, and grid 49 is your credit note. There is no VAT on them, because this customer declares it.
 behind | Grid 59 is the VAT that you may deduct. Click it, and you see the two invoices of your suppliers.
 result | The last row is the result: you get more than 3,700 euros back. TradoCraft does not send the return. You copy it to Intervat, and your accountant checks the first one.
-clients | Once a year, there is the client listing too. Brightwheel is on it, for the invoice minus the credit note.
+clients | Once a year, there is the client listing too. Choose the year of your invoices. Brightwheel is on it, for the invoice minus the credit note.
 close | You did not type one VAT amount for this. The invoices did it. You have now seen the whole company at work, from the first e-mail to the VAT return. Enjoy TradoCraft.

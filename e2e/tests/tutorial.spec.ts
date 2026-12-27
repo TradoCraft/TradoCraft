@@ -1393,13 +1393,15 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     });
     await next(page);
     await expectStep(page, 'vat', 'behind');
-    await page.getByText('59', { exact: true }).click();
+    await page.getByRole('cell', { name: '59', exact: true }).click();
     await expectStep(page, 'vat', 'result');
     await seen(page, 'TUT-INV-003');
     await page.getByRole('button', { name: 'Close', exact: true }).last().click();
     await next(page);
     await expectStep(page, 'vat', 'clients');
     await reportChip(page, 'Client listing (Belgium)');
+    // It opens on last year, the one that is normally filed.
+    await choose(page, /^Calendar year/, (await invoice()).document_date.slice(0, 4));
     await expectStep(page, 'vat', 'listing');
     await seen(page, 'BE0123456749');
     await next(page);

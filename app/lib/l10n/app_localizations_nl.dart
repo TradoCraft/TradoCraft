@@ -13800,11 +13800,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatClientsBody =>
-      'Eén keer per jaar wil de btw-administratie ook je klanten in België kennen. Kies Klantenlisting (België).';
+      'Eén keer per jaar wil de btw-administratie ook je klanten in België kennen. Kies Klantenlisting (België), en bij Kalenderjaar het jaar van je facturen.';
 
   @override
   String get tutVatClientsHint =>
-      'Een klant staat erop vanaf meer dan 250 euro in een jaar.';
+      'Je ziet eerst vorig jaar, want dat is het jaar dat je normaal indient. Een klant staat erop vanaf meer dan 250 euro in een jaar.';
 
   @override
   String get tutVatListingTitle => 'Brightwheel staat erop';
@@ -13815,7 +13815,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'De waarschuwing klopt: dit jaar is nog niet voorbij. Je dient de listing in uiterlijk op 31 maart van het volgende jaar.';
+      'Staat er een waarschuwing bovenaan? Dan is het jaar nog niet voorbij. Je dient de listing uiterlijk op 31 maart van het volgende jaar in.';
 
   @override
   String get tutVatDoneTitle => 'Het einde van het verhaal';

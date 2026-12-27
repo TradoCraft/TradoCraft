@@ -24033,13 +24033,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatClientsBody.
   ///
   /// In en, this message translates to:
-  /// **'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium).'**
+  /// **'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of your invoices under Calendar year.'**
   String get tutVatClientsBody;
 
   /// No description provided for @tutVatClientsHint.
   ///
   /// In en, this message translates to:
-  /// **'A customer is on it with more than 250 euros in a year.'**
+  /// **'It opens on last year, because that is the year you normally file. A customer is on it with more than 250 euros in a year.'**
   String get tutVatClientsHint;
 
   /// No description provided for @tutVatListingTitle.
@@ -24057,7 +24057,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatListingHint.
   ///
   /// In en, this message translates to:
-  /// **'The warning is right: this year is not over yet. You file the listing by 31 March of the next year.'**
+  /// **'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year.'**
   String get tutVatListingHint;
 
   /// No description provided for @tutVatDoneTitle.

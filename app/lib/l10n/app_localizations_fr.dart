@@ -13824,11 +13824,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatClientsBody =>
-      'Une fois par an, l\'administration de la TVA veut aussi connaître vos clients en Belgique. Choisissez Listing clients (Belgique).';
+      'Une fois par an, l\'administration de la TVA veut aussi connaître vos clients en Belgique. Choisissez Listing clients (Belgique), et sous Année civile l\'année de vos factures.';
 
   @override
   String get tutVatClientsHint =>
-      'Un client y figure à partir de plus de 250 euros par an.';
+      'Il s\'ouvre sur l\'année passée, car c\'est normalement celle que vous déposez. Un client y figure à partir de plus de 250 euros par an.';
 
   @override
   String get tutVatListingTitle => 'Brightwheel y figure';
@@ -13839,7 +13839,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'L\'avertissement est juste : cette année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante.';
+      'Un avertissement en haut ? Alors l\'année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante.';
 
   @override
   String get tutVatDoneTitle => 'La fin de l\'histoire';

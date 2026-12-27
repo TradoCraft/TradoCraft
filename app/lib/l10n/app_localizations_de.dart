@@ -13832,11 +13832,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatClientsBody =>
-      'Einmal im Jahr will die Steuerbehörde auch Ihre Kunden in Belgien kennen. Wählen Sie Kundenliste (Belgien).';
+      'Einmal im Jahr will die Steuerbehörde auch Ihre Kunden in Belgien kennen. Wählen Sie Kundenliste (Belgien) und unter Kalenderjahr das Jahr Ihrer Rechnungen.';
 
   @override
   String get tutVatClientsHint =>
-      'Ein Kunde steht darauf, wenn er im Jahr mehr als 250 Euro gekauft hat.';
+      'Zuerst sehen Sie das letzte Jahr, denn dieses reichen Sie normalerweise ein. Ein Kunde steht darauf, wenn er im Jahr mehr als 250 Euro gekauft hat.';
 
   @override
   String get tutVatListingTitle => 'Brightwheel steht darauf';
@@ -13847,7 +13847,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'Die Warnung stimmt: Dieses Jahr ist noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein.';
+      'Steht oben eine Warnung? Dann ist das Jahr noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein.';
 
   @override
   String get tutVatDoneTitle => 'Das Ende der Geschichte';

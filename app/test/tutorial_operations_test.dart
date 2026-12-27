@@ -913,14 +913,13 @@ void main() {
       ],
     };
     var lines = <Object>[];
+    var customers = <Object>[];
     const returnPath = '/accounting/reports/belgian-vat-return';
     final http = FakeHttp({
       'GET /api/v1$returnPath': (_) => report,
       'GET /api/v1$returnPath/lines': (_) => {'lines': lines},
       'GET /api/v1/accounting/belgian-client-listing': (_) => {
-        'lines': [
-          {'name': 'Brightwheel Logistics BV'},
-        ],
+        'lines': customers,
       },
     });
     final c = _boot(http, active: 'vat');
@@ -955,6 +954,12 @@ void main() {
     expect(step(c), 'result');
     c.read(tutorialProvider.notifier).next();
     expect(step(c), 'clients');
+    // It opens on last year, in which the story sold nothing.
+    await send(c, 'GET', '/accounting/belgian-client-listing', null);
+    expect(step(c), 'clients');
+    customers = [
+      {'name': 'Brightwheel Logistics BV'},
+    ];
     await send(c, 'GET', '/accounting/belgian-client-listing', null);
     expect(step(c), 'listing');
   });
