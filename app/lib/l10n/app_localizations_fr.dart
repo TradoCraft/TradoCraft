@@ -13130,11 +13130,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutAssetsInvoiceBody =>
-      'Ironbridge Frames a livré une machine d\'assemblage. Dans Finance, créez une facture fournisseur pour Ironbridge, numéro TUT-INV-003, laissez la commande vide et ajoutez une ligne : description Machine d\'assemblage, quantité 1, prix unitaire 12000. Puis enregistrez.';
+      'Ironbridge Frames a livré une machine d\'assemblage. Dans Finance, créez une facture fournisseur pour Ironbridge, numéro TUT-INV-003, laissez la commande vide et ajoutez une ligne : description Machine d\'assemblage, quantité 1, prix unitaire 12000, et Biens d’investissement comme Type d’achat. Puis enregistrez.';
 
   @override
   String get tutAssetsInvoiceHint =>
-      'Pourquoi pas de commande d\'achat ? Ce que vous commandez entre en stock, et cette machine n\'est pas à vendre.';
+      'Pourquoi pas de commande d\'achat ? Ce que vous commandez entre en stock, et cette machine n\'est pas à vendre. Le type d\'achat met la machine au bon endroit dans la déclaration TVA.';
 
   @override
   String get tutAssetsApproveTitle => 'Approuvez-la avec un motif';
@@ -13744,11 +13744,109 @@ class AppLocalizationsFr extends AppLocalizations {
       'Avec la prochaine facture, choisissez Pièces ouvertes et associez la facture à la note de crédit. D\'ici là, le montant reste dans cette liste et personne ne l\'oublie.';
 
   @override
-  String get tutCreditDoneTitle => 'La fin de l\'histoire';
+  String get tutCreditDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutCreditDoneBody =>
-      'La facture est toujours la même, la note de crédit dit pourquoi, et les comptes sont justes. Du premier e-mail de Maya à un client qui revient : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'La facture est toujours la même, la note de crédit dit pourquoi, et les comptes sont justes. Ensuite : la déclaration TVA.';
+
+  @override
+  String get tutVatTitle => 'Que devons-nous au fisc ?';
+
+  @override
+  String get tutVatSummary =>
+      'Casquette : finance. Tout ce que vous avez acheté et vendu, sur une page pour l\'administration de la TVA.';
+
+  @override
+  String get tutVatNeedsTitle => 'Pour la Belgique seulement';
+
+  @override
+  String get tutVatNeedsBody =>
+      'Ce rapport existe pour les entreprises en Belgique qui ont des factures comptabilisées. Terminez d\'abord le chapitre 16. Votre entreprise est dans un autre pays ? Passez alors ce chapitre.';
+
+  @override
+  String get tutVatOpenTitle => 'Ouvrir la déclaration TVA';
+
+  @override
+  String get tutVatOpenBody =>
+      'Dans Comptabilité, choisissez Rapports financiers, puis Déclaration TVA (Belgique).';
+
+  @override
+  String get tutVatOpenHint =>
+      'Vous n\'avez rien tapé pour ce rapport. TradoCraft a gardé la TVA de chaque facture que vous avez comptabilisée.';
+
+  @override
+  String get tutVatMonthTitle => 'Choisir le mois';
+
+  @override
+  String get tutVatMonthBody =>
+      'Il y a un avertissement en haut : une déclaration porte sur un mois ou un trimestre. Choisissez le mois de vos factures, d\'abord sous De la période, puis sous À la période.';
+
+  @override
+  String get tutVatMonthHint =>
+      'Votre histoire s\'étend sur deux mois ? Choisissez alors le trimestre : son premier et son dernier mois.';
+
+  @override
+  String get tutVatSalesTitle => 'Ce que vous avez vendu';
+
+  @override
+  String get tutVatSalesBody =>
+      'La grille 45 est la facture de Brightwheel : 14 500 euros. La grille 49 est votre note de crédit. Regardez-les et appuyez sur Suivant.';
+
+  @override
+  String get tutVatSalesHint =>
+      'Il n\'y a pas de TVA dessus. Vous avez travaillé chez une entreprise en Belgique, et c\'est alors le client qui déclare la TVA. Cela s\'appelle l\'autoliquidation.';
+
+  @override
+  String get tutVatBehindTitle => 'Qu\'y a-t-il derrière ?';
+
+  @override
+  String get tutVatBehindBody =>
+      'La grille 59 est la TVA que vous pouvez déduire. Cliquez sur cette ligne pour voir d\'où elle vient.';
+
+  @override
+  String get tutVatBehindHint =>
+      'Vous voyez les factures de Voltaic Drives et d\'Ironbridge Frames. Cliquez sur l\'une d\'elles pour ouvrir son écriture.';
+
+  @override
+  String get tutVatResultTitle => 'Le résultat';
+
+  @override
+  String get tutVatResultBody =>
+      'Fermez la fenêtre. La dernière ligne est la grille 72 : cette TVA vous est rendue. C\'est le fisc qui vous doit de l\'argent ! Appuyez sur Suivant.';
+
+  @override
+  String get tutVatResultHint =>
+      'C\'est la grille 71 ? Alors vous devez payer. TradoCraft n\'envoie pas la déclaration : vous recopiez les montants dans Intervat. Faites vérifier la première par votre comptable.';
+
+  @override
+  String get tutVatClientsTitle => 'Le listing clients';
+
+  @override
+  String get tutVatClientsBody =>
+      'Une fois par an, l\'administration de la TVA veut aussi connaître vos clients en Belgique. Choisissez Listing clients (Belgique).';
+
+  @override
+  String get tutVatClientsHint =>
+      'Un client y figure à partir de plus de 250 euros par an.';
+
+  @override
+  String get tutVatListingTitle => 'Brightwheel y figure';
+
+  @override
+  String get tutVatListingBody =>
+      'Il y a une ligne : Brightwheel, pour 14 300 euros. C\'est la facture de 14 500 moins la note de crédit de 200. Appuyez sur Suivant.';
+
+  @override
+  String get tutVatListingHint =>
+      'L\'avertissement est juste : cette année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante.';
+
+  @override
+  String get tutVatDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutVatDoneBody =>
+      'Vous n\'avez tapé aucun montant de TVA pour cela : les factures l\'ont fait. Du premier e-mail de Maya à la déclaration TVA : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

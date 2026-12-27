@@ -13140,11 +13140,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutAssetsInvoiceBody =>
-      'Ironbridge Frames hat eine Montagemaschine geliefert. Legen Sie in Finanzen eine Eingangsrechnung für Ironbridge an, Nummer TUT-INV-003, lassen Sie die Bestellung leer und fügen Sie eine Position hinzu: Beschreibung Montagemaschine, Menge 1, Einzelpreis 12000. Speichern Sie dann.';
+      'Ironbridge Frames hat eine Montagemaschine geliefert. Legen Sie in Finanzen eine Eingangsrechnung für Ironbridge an, Nummer TUT-INV-003, lassen Sie die Bestellung leer und fügen Sie eine Position hinzu: Beschreibung Montagemaschine, Menge 1, Einzelpreis 12000, und Investitionsgüter als Art des Einkaufs. Speichern Sie dann.';
 
   @override
   String get tutAssetsInvoiceHint =>
-      'Warum keine Bestellung? Was Sie bestellen, geht ins Lager, und diese Maschine ist nicht zu verkaufen.';
+      'Warum keine Bestellung? Was Sie bestellen, geht ins Lager, und diese Maschine ist nicht zu verkaufen. Die Art des Einkaufs bringt die Maschine an die richtige Stelle der MwSt.-Erklärung.';
 
   @override
   String get tutAssetsApproveTitle => 'Mit einem Grund freigeben';
@@ -13752,11 +13752,109 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wählen Sie bei der nächsten Rechnung Offene Posten und ordnen Sie die Rechnung der Gutschrift zu. Bis dahin bleibt der Betrag in dieser Liste, und niemand vergisst ihn.';
 
   @override
-  String get tutCreditDoneTitle => 'Das Ende der Geschichte';
+  String get tutCreditDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutCreditDoneBody =>
-      'Die Rechnung ist noch dieselbe, die Gutschrift sagt, warum, und die Bücher stimmen. Von Mayas erster E-Mail bis zu einem Kunden, der wiederkommt: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Die Rechnung ist noch dieselbe, die Gutschrift sagt, warum, und die Bücher stimmen. Als Nächstes: die MwSt.-Erklärung.';
+
+  @override
+  String get tutVatTitle => 'Was bekommt das Finanzamt?';
+
+  @override
+  String get tutVatSummary =>
+      'Hut: Finanzen. Alles, was Sie gekauft und verkauft haben, auf einer Seite für die Steuerbehörde.';
+
+  @override
+  String get tutVatNeedsTitle => 'Nur für Belgien';
+
+  @override
+  String get tutVatNeedsBody =>
+      'Diesen Bericht gibt es für Unternehmen in Belgien mit gebuchten Rechnungen. Schließen Sie zuerst Kapitel 16 ab. Ist Ihr Unternehmen in einem anderen Land? Dann überspringen Sie dieses Kapitel.';
+
+  @override
+  String get tutVatOpenTitle => 'Die MwSt.-Erklärung öffnen';
+
+  @override
+  String get tutVatOpenBody =>
+      'Wählen Sie in Buchhaltung Finanzberichte und dann MwSt.-Erklärung (Belgien).';
+
+  @override
+  String get tutVatOpenHint =>
+      'Sie haben für diesen Bericht nichts eingetippt. TradoCraft hat die MwSt. jeder Rechnung behalten, die Sie gebucht haben.';
+
+  @override
+  String get tutVatMonthTitle => 'Den Monat wählen';
+
+  @override
+  String get tutVatMonthBody =>
+      'Oben steht eine Warnung: Eine Erklärung gilt für einen Monat oder ein Quartal. Wählen Sie den Monat Ihrer Rechnungen, zuerst unter Ab Periode und dann unter Bis Periode.';
+
+  @override
+  String get tutVatMonthHint =>
+      'Ging Ihre Geschichte über zwei Monate? Dann wählen Sie das Quartal: seinen ersten und seinen letzten Monat.';
+
+  @override
+  String get tutVatSalesTitle => 'Was Sie verkauft haben';
+
+  @override
+  String get tutVatSalesBody =>
+      'Kennziffer 45 ist die Rechnung an Brightwheel: 14.500 Euro. Kennziffer 49 ist Ihre Gutschrift. Sehen Sie sich beide an und drücken Sie Weiter.';
+
+  @override
+  String get tutVatSalesHint =>
+      'Es ist keine MwSt. darauf. Sie haben bei einem Unternehmen in Belgien gearbeitet, und dann meldet der Kunde die MwSt. Das heißt Umkehrung der Steuerschuld.';
+
+  @override
+  String get tutVatBehindTitle => 'Was steckt dahinter?';
+
+  @override
+  String get tutVatBehindBody =>
+      'Kennziffer 59 ist die MwSt., die Sie abziehen dürfen. Klicken Sie auf diese Zeile, um zu sehen, woher sie kommt.';
+
+  @override
+  String get tutVatBehindHint =>
+      'Sie sehen die Rechnungen von Voltaic Drives und von Ironbridge Frames. Klicken Sie auf eine, um ihre Buchung zu öffnen.';
+
+  @override
+  String get tutVatResultTitle => 'Das Ergebnis';
+
+  @override
+  String get tutVatResultBody =>
+      'Schließen Sie das Fenster. Die letzte Zeile ist Kennziffer 72: Diese MwSt. bekommen Sie zurück. Das Finanzamt schuldet Ihnen Geld! Drücken Sie Weiter.';
+
+  @override
+  String get tutVatResultHint =>
+      'Steht dort Kennziffer 71? Dann müssen Sie zahlen. TradoCraft sendet die Erklärung nicht: Sie übertragen die Beträge in Intervat. Lassen Sie die erste von Ihrer Buchhaltung prüfen.';
+
+  @override
+  String get tutVatClientsTitle => 'Die Kundenliste';
+
+  @override
+  String get tutVatClientsBody =>
+      'Einmal im Jahr will die Steuerbehörde auch Ihre Kunden in Belgien kennen. Wählen Sie Kundenliste (Belgien).';
+
+  @override
+  String get tutVatClientsHint =>
+      'Ein Kunde steht darauf, wenn er im Jahr mehr als 250 Euro gekauft hat.';
+
+  @override
+  String get tutVatListingTitle => 'Brightwheel steht darauf';
+
+  @override
+  String get tutVatListingBody =>
+      'Es gibt eine Zeile: Brightwheel, mit 14.300 Euro. Das ist die Rechnung über 14.500 minus die Gutschrift über 200. Drücken Sie Weiter.';
+
+  @override
+  String get tutVatListingHint =>
+      'Die Warnung stimmt: Dieses Jahr ist noch nicht vorbei. Sie reichen die Liste bis zum 31. März des nächsten Jahres ein.';
+
+  @override
+  String get tutVatDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutVatDoneBody =>
+      'Sie haben dafür keinen einzigen MwSt.-Betrag eingetippt: Das haben die Rechnungen getan. Von Mayas erster E-Mail bis zur MwSt.-Erklärung: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

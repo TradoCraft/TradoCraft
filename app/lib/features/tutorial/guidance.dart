@@ -56,7 +56,8 @@ String? tutorialMenuPath(
     ('paying', 'alone') => l.finSettings,
     ('paying', 'prepare' || 'approve' || 'file') => l.payRuns,
     ('paying', 'state') => l.finSupplierInvoices,
-    ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
+    ('figures', 'profit' || 'balance' || 'cash') ||
+    ('vat', 'open' || 'clients') => l.accReports,
     ('figures', 'aged') || ('credit', 'owed') => l.accAged,
     ('scanning', 'count' || 'scan') => l.stockCounts,
     ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,

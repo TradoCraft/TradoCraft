@@ -13107,11 +13107,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutAssetsInvoiceBody =>
-      'Ironbridge Frames ha entregado una máquina de montaje. En Finanzas, cree una factura de proveedor para Ironbridge, número TUT-INV-003, deje el pedido vacío y añada una línea: descripción Máquina de montaje, cantidad 1, precio unitario 12000. Después guarde.';
+      'Ironbridge Frames ha entregado una máquina de montaje. En Finanzas, cree una factura de proveedor para Ironbridge, número TUT-INV-003, deje el pedido vacío y añada una línea: descripción Máquina de montaje, cantidad 1, precio unitario 12000, y Bienes de inversión como Tipo de compra. Después guarde.';
 
   @override
   String get tutAssetsInvoiceHint =>
-      '¿Por qué sin pedido de compra? Lo que se pide entra en el almacén, y esta máquina no está a la venta.';
+      '¿Por qué sin pedido de compra? Lo que se pide entra en el almacén, y esta máquina no está a la venta. El tipo de compra pone la máquina en el lugar correcto de la declaración de IVA.';
 
   @override
   String get tutAssetsApproveTitle => 'Apruébela con un motivo';
@@ -13719,11 +13719,109 @@ class AppLocalizationsEs extends AppLocalizations {
       'Con la próxima factura, elija Partidas abiertas y case la factura con la nota de crédito. Hasta entonces, el importe se queda en esta lista y nadie lo olvida.';
 
   @override
-  String get tutCreditDoneTitle => 'El final de la historia';
+  String get tutCreditDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutCreditDoneBody =>
-      'La factura sigue igual, la nota de crédito dice por qué, y las cuentas cuadran. Desde el primer correo de Maya hasta un cliente que vuelve: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'La factura sigue igual, la nota de crédito dice por qué, y las cuentas cuadran. A continuación: la declaración de IVA.';
+
+  @override
+  String get tutVatTitle => '¿Qué le debemos a Hacienda?';
+
+  @override
+  String get tutVatSummary =>
+      'Sombrero: finanzas. Todo lo que ha comprado y vendido, en una página para la administración del IVA.';
+
+  @override
+  String get tutVatNeedsTitle => 'Solo para Bélgica';
+
+  @override
+  String get tutVatNeedsBody =>
+      'Este informe existe para empresas en Bélgica con facturas contabilizadas. Termine antes el capítulo 16. ¿Su empresa está en otro país? Entonces omita este capítulo.';
+
+  @override
+  String get tutVatOpenTitle => 'Abrir la declaración de IVA';
+
+  @override
+  String get tutVatOpenBody =>
+      'En Contabilidad, elija Informes financieros y después Declaración de IVA (Bélgica).';
+
+  @override
+  String get tutVatOpenHint =>
+      'No ha escrito nada para este informe. TradoCraft guardó el IVA de cada factura que contabilizó.';
+
+  @override
+  String get tutVatMonthTitle => 'Elegir el mes';
+
+  @override
+  String get tutVatMonthBody =>
+      'Hay un aviso arriba: una declaración es de un mes o de un trimestre. Elija el mes de sus facturas, primero en Desde el período y después en Hasta el período.';
+
+  @override
+  String get tutVatMonthHint =>
+      '¿Su historia duró dos meses? Entonces elija el trimestre: su primer mes y su último mes.';
+
+  @override
+  String get tutVatSalesTitle => 'Lo que ha vendido';
+
+  @override
+  String get tutVatSalesBody =>
+      'La casilla 45 es la factura de Brightwheel: 14.500 euros. La casilla 49 es su nota de crédito. Mírelas y pulse Siguiente.';
+
+  @override
+  String get tutVatSalesHint =>
+      'No llevan IVA. Usted trabajó para una empresa en Bélgica, y entonces el cliente declara el IVA. Esto se llama inversión del sujeto pasivo.';
+
+  @override
+  String get tutVatBehindTitle => '¿Qué hay detrás?';
+
+  @override
+  String get tutVatBehindBody =>
+      'La casilla 59 es el IVA que puede deducir. Haga clic en esa fila para ver de dónde viene.';
+
+  @override
+  String get tutVatBehindHint =>
+      'Verá las facturas de Voltaic Drives y de Ironbridge Frames. Haga clic en una para abrir su asiento.';
+
+  @override
+  String get tutVatResultTitle => 'El resultado';
+
+  @override
+  String get tutVatResultBody =>
+      'Cierre la ventana. La última fila es la casilla 72: este IVA se lo devuelven. ¡Hacienda le debe dinero a usted! Pulse Siguiente.';
+
+  @override
+  String get tutVatResultHint =>
+      '¿Es la casilla 71? Entonces tiene que pagar. TradoCraft no envía la declaración: usted copia los importes en Intervat. Pida a su contable que revise la primera.';
+
+  @override
+  String get tutVatClientsTitle => 'El listado de clientes';
+
+  @override
+  String get tutVatClientsBody =>
+      'Una vez al año, la administración del IVA también quiere conocer a sus clientes en Bélgica. Elija Listado de clientes (Bélgica).';
+
+  @override
+  String get tutVatClientsHint =>
+      'Un cliente aparece con más de 250 euros en un año.';
+
+  @override
+  String get tutVatListingTitle => 'Brightwheel aparece';
+
+  @override
+  String get tutVatListingBody =>
+      'Hay una línea: Brightwheel, con 14.300 euros. Es la factura de 14.500 menos la nota de crédito de 200. Pulse Siguiente.';
+
+  @override
+  String get tutVatListingHint =>
+      'El aviso es correcto: este año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente.';
+
+  @override
+  String get tutVatDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutVatDoneBody =>
+      'No ha escrito ni un importe de IVA para esto: lo hicieron las facturas. Desde el primer correo de Maya hasta la declaración de IVA: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

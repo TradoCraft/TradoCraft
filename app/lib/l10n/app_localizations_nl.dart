@@ -13108,11 +13108,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutAssetsInvoiceBody =>
-      'Ironbridge Frames heeft een montagemachine geleverd. Maak in Financiën een inkoopfactuur voor Ironbridge, nummer TUT-INV-003, laat de order leeg en voeg één regel toe: omschrijving Montagemachine, aantal 1, eenheidsprijs 12000. Sla dan op.';
+      'Ironbridge Frames heeft een montagemachine geleverd. Maak in Financiën een inkoopfactuur voor Ironbridge, nummer TUT-INV-003, laat de order leeg en voeg één regel toe: omschrijving Montagemachine, aantal 1, eenheidsprijs 12000, en Bedrijfsmiddelen als Soort aankoop. Sla dan op.';
 
   @override
   String get tutAssetsInvoiceHint =>
-      'Waarom geen inkooporder? Wat je bestelt, gaat naar de voorraad, en deze machine is niet te koop.';
+      'Waarom geen inkooporder? Wat je bestelt, gaat naar de voorraad, en deze machine is niet te koop. De soort aankoop zet de machine op de juiste plaats in de btw-aangifte.';
 
   @override
   String get tutAssetsApproveTitle => 'Goedkeuren met een reden';
@@ -13720,11 +13720,109 @@ class AppLocalizationsNl extends AppLocalizations {
       'Kies bij de volgende factuur Openstaande posten en koppel de factuur aan de creditnota. Tot dan blijft het bedrag in deze lijst staan, zodat niemand het vergeet.';
 
   @override
-  String get tutCreditDoneTitle => 'Het einde van het verhaal';
+  String get tutCreditDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutCreditDoneBody =>
-      'De factuur is nog altijd dezelfde, de creditnota zegt waarom, en de boekhouding klopt. Van Maya\'s eerste e-mail tot een klant die terugkomt: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'De factuur is nog altijd dezelfde, de creditnota zegt waarom, en de boekhouding klopt. Hierna: de btw-aangifte.';
+
+  @override
+  String get tutVatTitle => 'Wat krijgt de fiscus van ons?';
+
+  @override
+  String get tutVatSummary =>
+      'Hoed: boekhouding. Alles wat je gekocht en verkocht hebt, op één pagina voor de btw-administratie.';
+
+  @override
+  String get tutVatNeedsTitle => 'Alleen voor België';
+
+  @override
+  String get tutVatNeedsBody =>
+      'Dit rapport is er voor bedrijven in België met geboekte facturen in de boeken. Rond eerst hoofdstuk 16 af. Zit je bedrijf in een ander land? Sla dit hoofdstuk dan over.';
+
+  @override
+  String get tutVatOpenTitle => 'Open de btw-aangifte';
+
+  @override
+  String get tutVatOpenBody =>
+      'Kies in Boekhouding Financiële rapporten, en dan Btw-aangifte (België).';
+
+  @override
+  String get tutVatOpenHint =>
+      'Je hebt niets ingetypt voor dit rapport. TradoCraft heeft de btw bewaard van elke factuur die je geboekt hebt.';
+
+  @override
+  String get tutVatMonthTitle => 'Kies de maand';
+
+  @override
+  String get tutVatMonthBody =>
+      'Bovenaan staat een waarschuwing: een aangifte gaat over één maand of één kwartaal. Kies de maand van je facturen, eerst bij Vanaf periode en dan bij Tot en met periode.';
+
+  @override
+  String get tutVatMonthHint =>
+      'Liep je verhaal over twee maanden? Kies dan het kwartaal: de eerste en de laatste maand ervan.';
+
+  @override
+  String get tutVatSalesTitle => 'Wat je verkocht hebt';
+
+  @override
+  String get tutVatSalesBody =>
+      'Rooster 45 is de factuur van Brightwheel: 14.500 euro. Rooster 49 is je creditnota. Bekijk ze, en druk op Volgende.';
+
+  @override
+  String get tutVatSalesHint =>
+      'Er staat geen btw op. Je deed werk bij een bedrijf in België, en dan geeft de klant de btw aan. Dat heet btw verlegd.';
+
+  @override
+  String get tutVatBehindTitle => 'Wat zit erachter?';
+
+  @override
+  String get tutVatBehindBody =>
+      'Rooster 59 is de btw die je mag aftrekken. Klik op die rij om te zien waar ze vandaan komt.';
+
+  @override
+  String get tutVatBehindHint =>
+      'Je ziet de facturen van Voltaic Drives en van Ironbridge Frames. Klik op een ervan om de boeking te openen.';
+
+  @override
+  String get tutVatResultTitle => 'Het resultaat';
+
+  @override
+  String get tutVatResultBody =>
+      'Sluit het venster. De laatste rij is rooster 72: deze btw krijg je terug. De fiscus moet jou betalen! Druk op Volgende.';
+
+  @override
+  String get tutVatResultHint =>
+      'Staat er rooster 71? Dan moet je betalen. TradoCraft verstuurt de aangifte niet: je neemt de bedragen over in Intervat. Laat je boekhouder de eerste nakijken.';
+
+  @override
+  String get tutVatClientsTitle => 'De klantenlisting';
+
+  @override
+  String get tutVatClientsBody =>
+      'Eén keer per jaar wil de btw-administratie ook je klanten in België kennen. Kies Klantenlisting (België).';
+
+  @override
+  String get tutVatClientsHint =>
+      'Een klant staat erop vanaf meer dan 250 euro in een jaar.';
+
+  @override
+  String get tutVatListingTitle => 'Brightwheel staat erop';
+
+  @override
+  String get tutVatListingBody =>
+      'Er is één regel: Brightwheel, voor 14.300 euro. Dat is de factuur van 14.500 min de creditnota van 200. Druk op Volgende.';
+
+  @override
+  String get tutVatListingHint =>
+      'De waarschuwing klopt: dit jaar is nog niet voorbij. Je dient de listing in uiterlijk op 31 maart van het volgende jaar.';
+
+  @override
+  String get tutVatDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutVatDoneBody =>
+      'Je hebt hiervoor geen enkel btw-bedrag ingetypt: dat deden de facturen. Van Maya\'s eerste e-mail tot de btw-aangifte: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

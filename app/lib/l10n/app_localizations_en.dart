@@ -13044,11 +13044,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutAssetsInvoiceBody =>
-      'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000. Then save.';
+      'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000, and Investment goods as the Kind of purchase. Then save.';
 
   @override
   String get tutAssetsInvoiceHint =>
-      'Why no purchase order? What you order goes into stock, and this machine is not for sale.';
+      'Why no purchase order? What you order goes into stock, and this machine is not for sale. The kind of purchase puts the machine in the right place on the VAT return.';
 
   @override
   String get tutAssetsApproveTitle => 'Approve it with a reason';
@@ -13656,11 +13656,109 @@ class AppLocalizationsEn extends AppLocalizations {
       'With the next invoice, choose Open items and match the invoice with the credit note. Until then, the amount stays in this list, so nobody forgets it.';
 
   @override
-  String get tutCreditDoneTitle => 'The end of the story';
+  String get tutCreditDoneTitle => 'What you learned';
 
   @override
   String get tutCreditDoneBody =>
-      'The invoice is still the same, the credit note says why, and the books agree. From Maya\'s first e-mail to a customer who comes back: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'The invoice is still the same, the credit note says why, and the books agree. Next: the VAT return.';
+
+  @override
+  String get tutVatTitle => 'What do we owe the taxman?';
+
+  @override
+  String get tutVatSummary =>
+      'Hat: finance. Everything you bought and sold, on one page for the VAT office.';
+
+  @override
+  String get tutVatNeedsTitle => 'Belgium only';
+
+  @override
+  String get tutVatNeedsBody =>
+      'This report is there for companies in Belgium with posted invoices in the books. Finish chapter 16 first. Is your company in another country? Then skip this chapter.';
+
+  @override
+  String get tutVatOpenTitle => 'Open the VAT return';
+
+  @override
+  String get tutVatOpenBody =>
+      'In Accounting, choose Financial reports, and then VAT return (Belgium).';
+
+  @override
+  String get tutVatOpenHint =>
+      'You typed nothing for this report. TradoCraft kept the VAT of every invoice that you posted.';
+
+  @override
+  String get tutVatMonthTitle => 'Choose the month';
+
+  @override
+  String get tutVatMonthBody =>
+      'There is a warning at the top: a return is for one month or one quarter. Choose the month of your invoices, first under From period and then under To period.';
+
+  @override
+  String get tutVatMonthHint =>
+      'Did your story run over two months? Then choose the quarter: its first month and its last month.';
+
+  @override
+  String get tutVatSalesTitle => 'What you sold';
+
+  @override
+  String get tutVatSalesBody =>
+      'Grid 45 is the invoice of Brightwheel: 14,500 euros. Grid 49 is your credit note. Look at them, and press Next.';
+
+  @override
+  String get tutVatSalesHint =>
+      'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge.';
+
+  @override
+  String get tutVatBehindTitle => 'What is behind it?';
+
+  @override
+  String get tutVatBehindBody =>
+      'Grid 59 is the VAT that you may deduct. Click that row to see where it comes from.';
+
+  @override
+  String get tutVatBehindHint =>
+      'You see the invoices of Voltaic Drives and of Ironbridge Frames. Click one to open its entry.';
+
+  @override
+  String get tutVatResultTitle => 'The result';
+
+  @override
+  String get tutVatResultBody =>
+      'Close the window. The last row is grid 72: you get this VAT back. The taxman owes you! Press Next.';
+
+  @override
+  String get tutVatResultHint =>
+      'Is it grid 71? Then you have to pay. TradoCraft does not send the return: you copy the amounts to Intervat. Let your accountant check the first one.';
+
+  @override
+  String get tutVatClientsTitle => 'The client listing';
+
+  @override
+  String get tutVatClientsBody =>
+      'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium).';
+
+  @override
+  String get tutVatClientsHint =>
+      'A customer is on it with more than 250 euros in a year.';
+
+  @override
+  String get tutVatListingTitle => 'Brightwheel is on it';
+
+  @override
+  String get tutVatListingBody =>
+      'There is one line: Brightwheel, for 14,300 euros. That is the invoice of 14,500 minus the credit note of 200. Press Next.';
+
+  @override
+  String get tutVatListingHint =>
+      'The warning is right: this year is not over yet. You file the listing by 31 March of the next year.';
+
+  @override
+  String get tutVatDoneTitle => 'The end of the story';
+
+  @override
+  String get tutVatDoneBody =>
+      'You did not type one VAT amount for this: the invoices did it. From Maya\'s first e-mail to the VAT return: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';
