@@ -48,7 +48,7 @@ This report is there for companies in Belgium.
 1. Choose **VAT return (Belgium)**. Set **From** and **To** to the month or quarter of the return.
 2. Correct what is listed at the top, such as draft entries.
 3. Click a grid to see its entries, and an entry to open it.
-4. Copy the amounts to the return at Intervat, or download them as PDF, Excel or CSV. TradoCraft does not send the return.
+4. Press **File for Intervat** and upload the file at Intervat, or copy the amounts there. TradoCraft does not send the return.
 
 The amounts come from posted invoices and credit notes. Purchases go to grid 81, 82 or 83 by the **Kind of purchase** on the line of the supplier invoice.
 
@@ -62,7 +62,7 @@ Have your accountant check the first return.
 
 1. Choose **Client listing (Belgium)** and the **Calendar year**.
 2. Correct what is listed at the top. A business without a VAT number is not on the listing: fill in the number at the customer.
-3. Copy the listing to Intervat, or download it as PDF, Excel or CSV. It is due by 31 March.
+3. Press **File for Intervat** and upload the file at Intervat. It is due by 31 March.
 
 A customer is on it with a Belgian VAT number and more than 250 euro of turnover without VAT in that year, after credit notes. When the credit notes are larger, it is on it below -250 euro. Customers with the same VAT number are one line.
 
@@ -72,11 +72,25 @@ Take out customers to whom you made only sales that are exempt under article 44 
 
 1. Choose **Intra-EU listing (Belgium)** and the same month or quarter as your VAT return.
 2. Correct what is listed at the top. A customer without a VAT number of another EU country is left out.
-3. Copy the listing to Intervat, or download it.
+3. Press **File for Intervat** and upload the file at Intervat.
 
 The code is **L** for goods and **S** for services. **Corrects** shows the earlier month or quarter when a credit note is for an invoice of that time. Triangular trade (code T) is not told apart: change the code yourself.
 
 The total is grid 44 plus 46 minus 48 of the VAT return. If it is not, look at the list at the top.
+
+## How do I use the file for Intervat?
+
+1. Check the report and the list at the top.
+2. Press **File for Intervat**. At the VAT return you can ask to pay out VAT that comes back, and say that there are no customers for the yearly client listing.
+3. Press **Make the file**, and upload it at Intervat. Intervat checks it and shows the figures. Sign there.
+
+To correct what you filed before, fill in the reference on the receipt of Intervat. The new file then replaces that filing.
+
+No file is made when Intervat would refuse it, for example with a grid below zero or a wrong VAT number. The message says what to correct.
+
+Intervat can ask to explain figures it finds unlikely. Fill in the December prepayment (grid 91) at Intervat too.
+
+The first time, compare the figures that Intervat shows with the report before you sign.
 
 ## How do I check the VAT?
 

@@ -18,6 +18,8 @@ pub mod budgets;
 pub mod depreciation;
 pub mod disposals;
 pub mod entries;
+/// Files for Intervat, the Belgian VAT portal.
+pub mod intervat;
 pub mod journals;
 pub mod layouts;
 pub mod mappings;
@@ -89,6 +91,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(vat_report::vat_report_lines))
         .routes(routes!(belgian_vat::belgian_vat_return))
         .routes(routes!(belgian_vat::belgian_vat_return_lines))
+        .routes(routes!(intervat::belgian_vat_return_intervat))
         .routes(routes!(report_export::export_financial_report))
         .routes(routes!(
             layouts::list_report_layouts,

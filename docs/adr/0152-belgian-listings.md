@@ -40,6 +40,6 @@ quarter the sales to customers with a VAT number of another EU country.
 
 ## Not covered
 
-* Filing at Intervat (XML).
+* Filing at Intervat (XML): see [ADR 0153](0153-intervat-files.md).
 * Triangular trade (code `T`): such a sale is listed as `L`.
 * Whether a quarterly filer must file the intra-EU listing monthly.

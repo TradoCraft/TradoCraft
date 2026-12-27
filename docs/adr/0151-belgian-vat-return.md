@@ -57,7 +57,7 @@ invoiced, one mapping cannot tell goods from services, and somebody has to type 
 
 ## Not covered
 
-* Filing at Intervat (XML): next. The client listing and the intra-EU listing are in [ADR 0152](0152-belgian-listings.md).
+* Filing at Intervat (XML): see [ADR 0153](0153-intervat-files.md). The client listing and the intra-EU listing are in [ADR 0152](0152-belgian-listings.md).
 * Partial deduction, and prepayments.
 * Services under a special scheme, such as triangular trade.
 * The Rust web screens do not show the kind of purchase. An edit there keeps it.

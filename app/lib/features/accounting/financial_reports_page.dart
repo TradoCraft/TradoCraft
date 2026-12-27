@@ -304,6 +304,43 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// The file for the Belgian VAT portal, after what the user wants to say in it.
+  Future<void> _intervat() async {
+    final q = _query;
+    final options = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _IntervatDialog(vatReturn: !_listing),
+    );
+    if (options == null || !mounted) return;
+    setState(() => _busy = true);
+    await runAction(context, () async {
+      final report = q.report.replaceAll('_', '-');
+      final bytes = await downloadBytes(
+        ref.read(dioProvider),
+        '/api/v1/accounting/${_listing ? '' : 'reports/'}$report/intervat',
+        queryParameters: {
+          'language': q.language,
+          if (_clients)
+            'year': _calendarYear
+          else ...{
+            'fiscal_year_id': ?q.year,
+            'from_period': ?q.from,
+            'to_period': ?q.to,
+          },
+          ...options,
+        },
+      );
+      if (!mounted) return;
+      await saveExport(
+        context,
+        ref,
+        'intervat-$report.xml',
+        Uint8List.fromList(bytes),
+      );
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
   Widget _choice<T>(
     String key,
     String label,
@@ -607,6 +644,13 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
                 icon: const Icon(Icons.download, size: 18),
                 label: Text(name),
                 onPressed: _busy ? null : () => _download(format),
+              ),
+            if (_listing || _report == 'belgian_vat_return')
+              OutlinedButton.icon(
+                key: const ValueKey('acc-report-intervat'),
+                icon: const Icon(Icons.download, size: 18),
+                label: Text(l.accReportIntervat),
+                onPressed: _busy ? null : _intervat,
               ),
           ],
         ),
@@ -1078,6 +1122,90 @@ class _VatTable extends StatelessWidget {
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Asks what goes in the file for Intervat besides the figures.
+class _IntervatDialog extends StatefulWidget {
+  const _IntervatDialog({required this.vatReturn});
+
+  /// The VAT return has more to say than the listings.
+  final bool vatReturn;
+
+  @override
+  State<_IntervatDialog> createState() => _IntervatDialogState();
+}
+
+class _IntervatDialogState extends State<_IntervatDialog> {
+  final _replaces = TextEditingController();
+  bool _refund = false;
+  bool _noListing = false;
+
+  @override
+  void dispose() {
+    _replaces.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.accReportIntervat),
+      scrollable: true,
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.accIntervatHint),
+            if (widget.vatReturn) ...[
+              CheckboxListTile(
+                key: const ValueKey('acc-intervat-refund'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.accIntervatRefund),
+                value: _refund,
+                onChanged: (v) => setState(() => _refund = v ?? false),
+              ),
+              CheckboxListTile(
+                key: const ValueKey('acc-intervat-no-listing'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.accIntervatNoListing),
+                value: _noListing,
+                onChanged: (v) => setState(() => _noListing = v ?? false),
+              ),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('acc-intervat-replaces'),
+              controller: _replaces,
+              decoration: InputDecoration(
+                labelText: l.accIntervatReplaces,
+                helperText: l.accIntervatReplacesHint,
+                helperMaxLines: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('acc-intervat-make'),
+          onPressed: () => Navigator.pop(context, <String, dynamic>{
+            if (_refund) 'refund': true,
+            if (_noListing) 'no_client_listing': true,
+            if (_replaces.text.trim().isNotEmpty)
+              'replaces': _replaces.text.trim(),
+          }),
+          child: Text(l.accIntervatMake),
+        ),
       ],
     );
   }

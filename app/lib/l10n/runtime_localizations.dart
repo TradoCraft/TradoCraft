@@ -15672,6 +15672,27 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accReportCorrects => _m('accReportCorrects', const {}) ?? this.base.accReportCorrects;
 
   @override
+  String get accReportIntervat => _m('accReportIntervat', const {}) ?? this.base.accReportIntervat;
+
+  @override
+  String get accIntervatHint => _m('accIntervatHint', const {}) ?? this.base.accIntervatHint;
+
+  @override
+  String get accIntervatRefund => _m('accIntervatRefund', const {}) ?? this.base.accIntervatRefund;
+
+  @override
+  String get accIntervatNoListing => _m('accIntervatNoListing', const {}) ?? this.base.accIntervatNoListing;
+
+  @override
+  String get accIntervatReplaces => _m('accIntervatReplaces', const {}) ?? this.base.accIntervatReplaces;
+
+  @override
+  String get accIntervatReplacesHint => _m('accIntervatReplacesHint', const {}) ?? this.base.accIntervatReplacesHint;
+
+  @override
+  String get accIntervatMake => _m('accIntervatMake', const {}) ?? this.base.accIntervatMake;
+
+  @override
   String get finNature => _m('finNature', const {}) ?? this.base.finNature;
 
   @override
@@ -21580,6 +21601,13 @@ const runtimeMessageKeys = <String>[
   'accReportVatAmount',
   'accReportListingCode',
   'accReportCorrects',
+  'accReportIntervat',
+  'accIntervatHint',
+  'accIntervatRefund',
+  'accIntervatNoListing',
+  'accIntervatReplaces',
+  'accIntervatReplacesHint',
+  'accIntervatMake',
   'finNature',
   'finNatureAutomatic',
   'finNatureGoods',
