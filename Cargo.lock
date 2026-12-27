@@ -401,7 +401,7 @@ dependencies = [
  "encoding_rs",
  "fast-float2",
  "log",
- "quick-xml",
+ "quick-xml 0.42.0",
  "serde",
  "zip",
 ]
@@ -2847,6 +2847,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "quinn"
 version = "0.11.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4661,7 +4670,7 @@ name = "tradocraft-bankfiles"
 version = "0.8.0"
 dependencies = [
  "chrono",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rust_decimal",
  "rust_decimal_macros",
  "thiserror 2.0.24",
@@ -4746,7 +4755,7 @@ dependencies = [
  "futures-core",
  "jsonwebtoken",
  "png",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rand 0.10.5",
  "reqwest",
  "rust_decimal",
@@ -4834,7 +4843,7 @@ name = "tradocraft-einvoice"
 version = "0.8.0"
 dependencies = [
  "chrono",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rust_decimal",
  "rust_decimal_macros",
  "thiserror 2.0.24",
