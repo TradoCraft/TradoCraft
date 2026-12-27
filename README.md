@@ -140,7 +140,7 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-three: buying at the right price](docs/media/tutorial-part-23-offers.jpg)](docs/media/tradocraft-tutorial-part-twenty-three-buying-at-the-right-price.mp4)
 
-**Tutorial, part twenty-four: a machine of your own** (1:21): make a fixed asset of a machine you bought, and spread its price over the months.
+**Tutorial, part twenty-four: a machine of your own** (1:23): make a fixed asset of a machine you bought, and spread its price over the months.
 
 [![TradoCraft tutorial part twenty-four: a machine of your own](docs/media/tutorial-part-24-machine.jpg)](docs/media/tradocraft-tutorial-part-twenty-four-a-machine-of-your-own.mp4)
 
@@ -160,9 +160,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part twenty-eight: Tom goes to Brightwheel](docs/media/tutorial-part-28-service.jpg)](docs/media/tradocraft-tutorial-part-twenty-eight-tom-goes-to-brightwheel.mp4)
 
-**Tutorial, part twenty-nine: saying sorry with a credit note** (0:58): open a paid invoice, give 200 euros back with a credit note, and see that you now owe the customer.
+**Tutorial, part twenty-nine: saying sorry with a credit note** (0:55): open a paid invoice, give 200 euros back with a credit note, and see that you now owe the customer.
 
 [![TradoCraft tutorial part twenty-nine: saying sorry with a credit note](docs/media/tutorial-part-29-credit.jpg)](docs/media/tradocraft-tutorial-part-twenty-nine-saying-sorry-with-a-credit-note.mp4)
+
+**Tutorial, part thirty: what do we owe the taxman?** (1:11): choose the month, see the Belgian VAT return that your invoices filled in, and open the client listing.
+
+[![TradoCraft tutorial part thirty: what do we owe the taxman?](docs/media/tutorial-part-30-vat.jpg)](docs/media/tradocraft-tutorial-part-thirty-what-do-we-owe-the-taxman.mp4)
 
 ## Repository layout
 

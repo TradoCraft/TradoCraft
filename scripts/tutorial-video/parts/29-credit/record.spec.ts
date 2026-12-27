@@ -50,5 +50,5 @@ test('chapter 29: saying sorry with a credit note', async () => {
     await button('Next').click();
     await expectStep(page, 'credit', 'done');
   }, 10000);
-  await r.cut({ last: true });
+  await r.cut();
 });

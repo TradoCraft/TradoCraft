@@ -41,6 +41,7 @@ test('chapter 24: a machine of your own', async () => {
     await typeInto(field(page, 'Description'), 'Assembly machine');
     await typeInto(field(page, 'Quantity'), '1');
     await typeInto(field(page, 'Unit price'), '12000');
+    await choose(page, 'Follows the product', 'Investment goods');
     await page.waitForTimeout(1200);
     await press('Save');
     await expectStep(page, 'assets', 'approve');

@@ -12366,6 +12366,87 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutCreditDoneBody => _m('tutCreditDoneBody', const {}) ?? this.base.tutCreditDoneBody;
 
   @override
+  String get tutVatTitle => _m('tutVatTitle', const {}) ?? this.base.tutVatTitle;
+
+  @override
+  String get tutVatSummary => _m('tutVatSummary', const {}) ?? this.base.tutVatSummary;
+
+  @override
+  String get tutVatNeedsTitle => _m('tutVatNeedsTitle', const {}) ?? this.base.tutVatNeedsTitle;
+
+  @override
+  String get tutVatNeedsBody => _m('tutVatNeedsBody', const {}) ?? this.base.tutVatNeedsBody;
+
+  @override
+  String get tutVatOpenTitle => _m('tutVatOpenTitle', const {}) ?? this.base.tutVatOpenTitle;
+
+  @override
+  String get tutVatOpenBody => _m('tutVatOpenBody', const {}) ?? this.base.tutVatOpenBody;
+
+  @override
+  String get tutVatOpenHint => _m('tutVatOpenHint', const {}) ?? this.base.tutVatOpenHint;
+
+  @override
+  String get tutVatMonthTitle => _m('tutVatMonthTitle', const {}) ?? this.base.tutVatMonthTitle;
+
+  @override
+  String get tutVatMonthBody => _m('tutVatMonthBody', const {}) ?? this.base.tutVatMonthBody;
+
+  @override
+  String get tutVatMonthHint => _m('tutVatMonthHint', const {}) ?? this.base.tutVatMonthHint;
+
+  @override
+  String get tutVatSalesTitle => _m('tutVatSalesTitle', const {}) ?? this.base.tutVatSalesTitle;
+
+  @override
+  String get tutVatSalesBody => _m('tutVatSalesBody', const {}) ?? this.base.tutVatSalesBody;
+
+  @override
+  String get tutVatSalesHint => _m('tutVatSalesHint', const {}) ?? this.base.tutVatSalesHint;
+
+  @override
+  String get tutVatBehindTitle => _m('tutVatBehindTitle', const {}) ?? this.base.tutVatBehindTitle;
+
+  @override
+  String get tutVatBehindBody => _m('tutVatBehindBody', const {}) ?? this.base.tutVatBehindBody;
+
+  @override
+  String get tutVatBehindHint => _m('tutVatBehindHint', const {}) ?? this.base.tutVatBehindHint;
+
+  @override
+  String get tutVatResultTitle => _m('tutVatResultTitle', const {}) ?? this.base.tutVatResultTitle;
+
+  @override
+  String get tutVatResultBody => _m('tutVatResultBody', const {}) ?? this.base.tutVatResultBody;
+
+  @override
+  String get tutVatResultHint => _m('tutVatResultHint', const {}) ?? this.base.tutVatResultHint;
+
+  @override
+  String get tutVatClientsTitle => _m('tutVatClientsTitle', const {}) ?? this.base.tutVatClientsTitle;
+
+  @override
+  String get tutVatClientsBody => _m('tutVatClientsBody', const {}) ?? this.base.tutVatClientsBody;
+
+  @override
+  String get tutVatClientsHint => _m('tutVatClientsHint', const {}) ?? this.base.tutVatClientsHint;
+
+  @override
+  String get tutVatListingTitle => _m('tutVatListingTitle', const {}) ?? this.base.tutVatListingTitle;
+
+  @override
+  String get tutVatListingBody => _m('tutVatListingBody', const {}) ?? this.base.tutVatListingBody;
+
+  @override
+  String get tutVatListingHint => _m('tutVatListingHint', const {}) ?? this.base.tutVatListingHint;
+
+  @override
+  String get tutVatDoneTitle => _m('tutVatDoneTitle', const {}) ?? this.base.tutVatDoneTitle;
+
+  @override
+  String get tutVatDoneBody => _m('tutVatDoneBody', const {}) ?? this.base.tutVatDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -20549,6 +20630,33 @@ const runtimeMessageKeys = <String>[
   'tutCreditSettleHint',
   'tutCreditDoneTitle',
   'tutCreditDoneBody',
+  'tutVatTitle',
+  'tutVatSummary',
+  'tutVatNeedsTitle',
+  'tutVatNeedsBody',
+  'tutVatOpenTitle',
+  'tutVatOpenBody',
+  'tutVatOpenHint',
+  'tutVatMonthTitle',
+  'tutVatMonthBody',
+  'tutVatMonthHint',
+  'tutVatSalesTitle',
+  'tutVatSalesBody',
+  'tutVatSalesHint',
+  'tutVatBehindTitle',
+  'tutVatBehindBody',
+  'tutVatBehindHint',
+  'tutVatResultTitle',
+  'tutVatResultBody',
+  'tutVatResultHint',
+  'tutVatClientsTitle',
+  'tutVatClientsBody',
+  'tutVatClientsHint',
+  'tutVatListingTitle',
+  'tutVatListingBody',
+  'tutVatListingHint',
+  'tutVatDoneTitle',
+  'tutVatDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

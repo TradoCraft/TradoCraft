@@ -22887,13 +22887,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutAssetsInvoiceBody.
   ///
   /// In en, this message translates to:
-  /// **'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000. Then save.'**
+  /// **'Ironbridge Frames delivered an assembly machine. In Finance, create a supplier invoice for Ironbridge, number TUT-INV-003, leave the order empty and add one line: description Assembly machine, quantity 1, unit price 12000, and Investment goods as the Kind of purchase. Then save.'**
   String get tutAssetsInvoiceBody;
 
   /// No description provided for @tutAssetsInvoiceHint.
   ///
   /// In en, this message translates to:
-  /// **'Why no purchase order? What you order goes into stock, and this machine is not for sale.'**
+  /// **'Why no purchase order? What you order goes into stock, and this machine is not for sale. The kind of purchase puts the machine in the right place on the VAT return.'**
   String get tutAssetsInvoiceHint;
 
   /// No description provided for @tutAssetsApproveTitle.
@@ -23901,14 +23901,176 @@ abstract class AppLocalizations {
   /// No description provided for @tutCreditDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutCreditDoneTitle;
 
   /// No description provided for @tutCreditDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The invoice is still the same, the credit note says why, and the books agree. From Maya\'s first e-mail to a customer who comes back: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'The invoice is still the same, the credit note says why, and the books agree. Next: the VAT return.'**
   String get tutCreditDoneBody;
+
+  /// No description provided for @tutVatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do we owe the taxman?'**
+  String get tutVatTitle;
+
+  /// No description provided for @tutVatSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: finance. Everything you bought and sold, on one page for the VAT office.'**
+  String get tutVatSummary;
+
+  /// No description provided for @tutVatNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Belgium only'**
+  String get tutVatNeedsTitle;
+
+  /// No description provided for @tutVatNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is there for companies in Belgium with posted invoices in the books. Finish chapter 16 first. Is your company in another country? Then skip this chapter.'**
+  String get tutVatNeedsBody;
+
+  /// No description provided for @tutVatOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the VAT return'**
+  String get tutVatOpenTitle;
+
+  /// No description provided for @tutVatOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In Accounting, choose Financial reports, and then VAT return (Belgium).'**
+  String get tutVatOpenBody;
+
+  /// No description provided for @tutVatOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You typed nothing for this report. TradoCraft kept the VAT of every invoice that you posted.'**
+  String get tutVatOpenHint;
+
+  /// No description provided for @tutVatMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the month'**
+  String get tutVatMonthTitle;
+
+  /// No description provided for @tutVatMonthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a warning at the top: a return is for one month or one quarter. Choose the month of your invoices, first under From period and then under To period.'**
+  String get tutVatMonthBody;
+
+  /// No description provided for @tutVatMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did your story run over two months? Then choose the quarter: its first month and its last month.'**
+  String get tutVatMonthHint;
+
+  /// No description provided for @tutVatSalesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you sold'**
+  String get tutVatSalesTitle;
+
+  /// No description provided for @tutVatSalesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid 45 is the invoice of Brightwheel: 14,500 euros. Grid 49 is your credit note. Look at them, and press Next.'**
+  String get tutVatSalesBody;
+
+  /// No description provided for @tutVatSalesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge.'**
+  String get tutVatSalesHint;
+
+  /// No description provided for @tutVatBehindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is behind it?'**
+  String get tutVatBehindTitle;
+
+  /// No description provided for @tutVatBehindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid 59 is the VAT that you may deduct. Click that row to see where it comes from.'**
+  String get tutVatBehindBody;
+
+  /// No description provided for @tutVatBehindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You see the invoices of Voltaic Drives and of Ironbridge Frames. Click one to open its entry.'**
+  String get tutVatBehindHint;
+
+  /// No description provided for @tutVatResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The result'**
+  String get tutVatResultTitle;
+
+  /// No description provided for @tutVatResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window. The last row is grid 72: you get this VAT back. The taxman owes you! Press Next.'**
+  String get tutVatResultBody;
+
+  /// No description provided for @tutVatResultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it grid 71? Then you have to pay. TradoCraft does not send the return: you copy the amounts to Intervat. Let your accountant check the first one.'**
+  String get tutVatResultHint;
+
+  /// No description provided for @tutVatClientsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The client listing'**
+  String get tutVatClientsTitle;
+
+  /// No description provided for @tutVatClientsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of your invoices under Calendar year.'**
+  String get tutVatClientsBody;
+
+  /// No description provided for @tutVatClientsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It opens on last year, because that is the year you normally file. A customer is on it with more than 250 euros in a year.'**
+  String get tutVatClientsHint;
+
+  /// No description provided for @tutVatListingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel is on it'**
+  String get tutVatListingTitle;
+
+  /// No description provided for @tutVatListingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is one line: Brightwheel, for 14,300 euros. That is the invoice of 14,500 minus the credit note of 200. Press Next.'**
+  String get tutVatListingBody;
+
+  /// No description provided for @tutVatListingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year.'**
+  String get tutVatListingHint;
+
+  /// No description provided for @tutVatDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutVatDoneTitle;
+
+  /// No description provided for @tutVatDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not type one VAT amount for this: the invoices did it. From Maya\'s first e-mail to the VAT return: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutVatDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

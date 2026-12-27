@@ -1069,6 +1069,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await typeInto(field(page, 'Description'), 'Assembly machine');
     await typeInto(field(page, 'Quantity'), '1');
     await typeInto(field(page, 'Unit price'), '12000');
+    await choose(page, 'Follows the product', 'Investment goods');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expectStep(page, 'assets', 'approve');
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
@@ -1363,7 +1364,50 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'credit', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Saying sorry with a credit note complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 30: the VAT return', async () => {
+    // The company is in Belgium and has posted invoices, so `needs` is skipped automatically.
+    await expectStep(page, 'vat', 'open');
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Financial reports');
+    await reportChip(page, 'VAT return (Belgium)');
+    await expectStep(page, 'vat', 'month');
+    await seen(page, 'one calendar month or one calendar quarter');
+    const vatReturn = async (query = '') => {
+      const res = await request.get(`${api}/accounting/reports/belgian-vat-return${query}`, { headers });
+      await expect(res).toBeOK();
+      return res.json();
+    };
+    // The month of the invoice, as the learner reads it in the drop-down.
+    const month = Number((await invoice()).document_date.slice(5, 7));
+    await choose(page, /^From period/, new RegExp(`^${month} \\(`));
+    await choose(page, /^To period/, new RegExp(`^${month} \\(`));
+    await expectStep(page, 'vat', 'sales');
+    const { grids, problems } = await vatReturn(`?from_period=${month}&to_period=${month}`);
+    expect(problems).toEqual([]);
+    expect(Object.fromEntries(grids.map((g: { grid: string; amount: string }) => [g.grid, Number(g.amount)]))).toMatchObject({
+      45: 14500, 49: 200, 83: 12000, 59: 3748.5, 72: 3748.5,
+    });
+    await next(page);
+    await expectStep(page, 'vat', 'behind');
+    await page.getByRole('cell', { name: '59', exact: true }).click();
+    await expectStep(page, 'vat', 'result');
+    await seen(page, 'TUT-INV-003');
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await next(page);
+    await expectStep(page, 'vat', 'clients');
+    await reportChip(page, 'Client listing (Belgium)');
+    // It opens on last year, the one that is normally filed.
+    await choose(page, /^Calendar year/, (await invoice()).document_date.slice(0, 4));
+    await expectStep(page, 'vat', 'listing');
+    await seen(page, 'BE0123456749');
+    await next(page);
+    await expectStep(page, 'vat', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter What do we owe the taxman? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

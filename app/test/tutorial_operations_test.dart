@@ -900,4 +900,73 @@ void main() {
       expect(step(c), 'owed');
     },
   );
+
+  test('chapter 30: a return is for one period, and has entries', () async {
+    const grids = [
+      {'grid': '72', 'amount': '3748.50'},
+    ];
+    // Without a period the return covers the whole year, which is what the app asks for first.
+    var report = <String, Object?>{
+      'grids': grids,
+      'problems': [
+        {'code': 'period'},
+      ],
+    };
+    var lines = <Object>[];
+    var customers = <Object>[];
+    const returnPath = '/accounting/reports/belgian-vat-return';
+    final http = FakeHttp({
+      'GET /api/v1$returnPath': (_) => report,
+      'GET /api/v1$returnPath/lines': (_) => {'lines': lines},
+      'GET /api/v1/accounting/belgian-client-listing': (_) => {
+        'lines': customers,
+      },
+    });
+    final c = _boot(http, active: 'vat');
+    await start(c);
+    expect(step(c), 'open');
+    await send(c, 'GET', returnPath, null);
+    expect(step(c), 'month');
+    // Still not one period.
+    await send(c, 'GET', returnPath, null);
+    expect(step(c), 'month');
+    // A month without invoices has no warning, and no amounts either.
+    report = {'grids': <Object>[], 'problems': <Object>[]};
+    await send(c, 'GET', returnPath, null);
+    expect(step(c), 'month');
+    // Other warnings, such as a draft, do not stop the story.
+    report = {
+      'grids': grids,
+      'problems': [
+        {'code': 'drafts'},
+      ],
+    };
+    await send(c, 'GET', returnPath, null);
+    expect(step(c), 'sales');
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'behind');
+    await send(c, 'GET', '$returnPath/lines', null);
+    expect(step(c), 'behind');
+    lines = [
+      {'entry_id': 'e1'},
+    ];
+    await send(c, 'GET', '$returnPath/lines', null);
+    expect(step(c), 'result');
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'clients');
+    // It opens on last year, in which the story sold nothing.
+    await send(c, 'GET', '/accounting/belgian-client-listing', null);
+    expect(step(c), 'clients');
+    customers = [
+      {'name': 'Brightwheel Logistics BV'},
+    ];
+    await send(c, 'GET', '/accounting/belgian-client-listing', null);
+    expect(step(c), 'listing');
+  });
+
+  test('chapter 30 says it is for Belgium when there is no return', () async {
+    final c = _boot(FakeHttp({}), active: 'vat');
+    await start(c);
+    expect(step(c), 'needs');
+  });
 }

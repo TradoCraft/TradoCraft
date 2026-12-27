@@ -36,6 +36,7 @@ saved-progress keys.
 | 27 · `repairs` | `TUT-CUST` (chapter 10), `CONV-BELT-1M` (chapter 1) and the workshop departments of the demo data. Its first button announces the repair `TUT-REPAIR` through the API | A parcel matched with the repair, and a repair with findings that was sent back |
 | 28 · `service` | `TUT-CUST` (chapter 10) and the technician Tom of the demo data | A completed job with its time, parts and signature |
 | 29 · `credit` | The posted and paid invoice of Brightwheel (chapters 15 and 17) and automatic posting (chapter 16) | A posted credit note of 200 euros that Brightwheel still has to get |
+| 30 · `vat` | A company in Belgium, and the posted invoices of chapters 7, 15, 24 and 29 with automatic posting (chapter 16) | Nothing: it only reads the VAT return and the client listing |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path
