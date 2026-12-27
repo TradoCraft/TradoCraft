@@ -442,9 +442,12 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
               posted &&
               summary['kind'] == 'invoice' &&
               can(ref, 'billing.write'))
-            FilledButton(
-              onPressed: _busy ? null : _credit,
-              child: Text(l.cbNewCredit),
+            TutorialTarget(
+              id: 'billing-credit',
+              child: FilledButton(
+                onPressed: _busy ? null : _credit,
+                child: Text(l.cbNewCredit),
+              ),
             ),
         ],
       ),

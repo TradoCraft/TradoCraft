@@ -13651,11 +13651,80 @@ class AppLocalizationsNl extends AppLocalizations {
       'Werkbon per e-mail versturen stuurt hem naar de klant. Daarna kan niemand de handtekening nog veranderen.';
 
   @override
-  String get tutServiceDoneTitle => 'Het einde van het verhaal';
+  String get tutServiceDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutServiceDoneBody =>
-      'Eén opdracht bevat alles: wie er ging, wat er gedaan is, hoe lang het duurde, en wie ervoor tekende. Van Maya\'s eerste e-mail tot een transportband die weer draait: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Eén opdracht bevat alles: wie er ging, wat er gedaan is, hoe lang het duurde, en wie ervoor tekende. Hierna: 200 euro terug voor een verloren dag.';
+
+  @override
+  String get tutCreditTitle => 'Sorry zeggen met een creditnota';
+
+  @override
+  String get tutCreditSummary =>
+      'Hoed: boekhouding. Brightwheel verloor een dag door de kapotte transportband. Geef 200 euro terug, met de juiste papieren.';
+
+  @override
+  String get tutCreditOpenTitle => 'Zoek de factuur';
+
+  @override
+  String get tutCreditOpenBody =>
+      'Brightwheel kon een dag niet werken, en je wilt 200 euro teruggeven. Wissel naar Backoffice, open Financiën en kies Klantfacturen. Open de betaalde factuur van Brightwheel.';
+
+  @override
+  String get tutCreditOpenHint =>
+      'Een geboekte factuur kun je niet wijzigen of verwijderen, ook jij niet. Daarom bestaat de creditnota: een tweede document dat een deel terugneemt.';
+
+  @override
+  String get tutCreditDraftTitle => 'Maak de creditnota';
+
+  @override
+  String get tutCreditDraftBody =>
+      'Druk op Nieuwe creditnota. Typ een reden: een dag zonder transportband. Verander het aantal van 10 in 1, en typ 200 bij Exclusief btw. Druk dan op Concept opslaan.';
+
+  @override
+  String get tutCreditDraftHint =>
+      'Laat je Exclusief btw leeg? Dan crediteer je de volle prijs van dat aantal. Je kunt nooit meer crediteren dan er op de factuur stond.';
+
+  @override
+  String get tutCreditPostTitle => 'Boek ze';
+
+  @override
+  String get tutCreditPostBody =>
+      'Sluit de factuur. Het concept staat bovenaan in de lijst. Open het, controleer het, en druk op Document boeken.';
+
+  @override
+  String get tutCreditPostHint =>
+      'Pas nu krijgt ze een nummer, en een boeking in het grootboek. Klopt er iets niet? Druk dan op Concept verwijderen en maak een nieuw.';
+
+  @override
+  String get tutCreditOwedTitle => 'Wie moet wie betalen?';
+
+  @override
+  String get tutCreditOwedBody =>
+      'Open Boekhouding en kies Ouderdomsanalyse, en dan Klanten. Brightwheel staat op min 200 euro: deze keer moet jij de klant betalen.';
+
+  @override
+  String get tutCreditOwedHint =>
+      'Een min in de lijst van klanten is geld dat de klant nog moet krijgen. Klik op de klant om de documenten erachter te zien.';
+
+  @override
+  String get tutCreditSettleTitle => 'Reken het af';
+
+  @override
+  String get tutCreditSettleBody =>
+      'Er zijn twee manieren. Brightwheel betaalt 200 euro minder op de volgende factuur, of je betaalt het geld terug via je bank. Bekijk de lijst, en druk op Volgende.';
+
+  @override
+  String get tutCreditSettleHint =>
+      'Kies bij de volgende factuur Openstaande posten en koppel de factuur aan de creditnota. Tot dan blijft het bedrag in deze lijst staan, zodat niemand het vergeet.';
+
+  @override
+  String get tutCreditDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutCreditDoneBody =>
+      'De factuur is nog altijd dezelfde, de creditnota zegt waarom, en de boekhouding klopt. Van Maya\'s eerste e-mail tot een klant die terugkomt: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

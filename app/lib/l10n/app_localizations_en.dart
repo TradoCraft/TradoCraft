@@ -13587,11 +13587,80 @@ class AppLocalizationsEn extends AppLocalizations {
       'Send report by e-mail sends it to the customer. After that, nobody can change the signature.';
 
   @override
-  String get tutServiceDoneTitle => 'The end of the story';
+  String get tutServiceDoneTitle => 'What you learned';
 
   @override
   String get tutServiceDoneBody =>
-      'One job holds everything: who went there, what was done, how long it took, and who signed for it. From Maya\'s first e-mail to a conveyor that runs again: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'One job holds everything: who went there, what was done, how long it took, and who signed for it. Next: 200 euros back for a lost day.';
+
+  @override
+  String get tutCreditTitle => 'Saying sorry with a credit note';
+
+  @override
+  String get tutCreditSummary =>
+      'Hat: finance. Brightwheel lost a day because of the broken conveyor. Give 200 euros back, on paper that is right.';
+
+  @override
+  String get tutCreditOpenTitle => 'Find the invoice';
+
+  @override
+  String get tutCreditOpenBody =>
+      'Brightwheel could not work for a day, and you want to give 200 euros back. Switch to Back office, open Finance and choose Customer invoices. Open the paid invoice of Brightwheel.';
+
+  @override
+  String get tutCreditOpenHint =>
+      'A posted invoice cannot be changed or deleted, not even by you. That is why there is a credit note: a second document that takes a part back.';
+
+  @override
+  String get tutCreditDraftTitle => 'Make the credit note';
+
+  @override
+  String get tutCreditDraftBody =>
+      'Press New credit note. Type a reason: one day without the conveyor. Change the quantity from 10 to 1, and type 200 under Excluding VAT. Then press Save draft.';
+
+  @override
+  String get tutCreditDraftHint =>
+      'Do you leave Excluding VAT empty? Then you credit the full price of that quantity. You can never credit more than was on the invoice.';
+
+  @override
+  String get tutCreditPostTitle => 'Post it';
+
+  @override
+  String get tutCreditPostBody =>
+      'Close the invoice. The draft is at the top of the list. Open it, check it, and press Post document.';
+
+  @override
+  String get tutCreditPostHint =>
+      'Only now does it get a number, and an entry in the ledger. Is something wrong? Press Discard draft and make a new one.';
+
+  @override
+  String get tutCreditOwedTitle => 'Who owes whom?';
+
+  @override
+  String get tutCreditOwedBody =>
+      'Open Accounting and choose Aged balances, and then Customers. Brightwheel has minus 200 euros: this time you owe the customer.';
+
+  @override
+  String get tutCreditOwedHint =>
+      'A minus in the list of customers is money the customer still has to get. You can click the customer to see the documents behind it.';
+
+  @override
+  String get tutCreditSettleTitle => 'Settle it';
+
+  @override
+  String get tutCreditSettleBody =>
+      'You have two ways. Brightwheel pays 200 euros less on the next invoice, or you pay the money back from your bank. Look at the list, and press Next.';
+
+  @override
+  String get tutCreditSettleHint =>
+      'With the next invoice, choose Open items and match the invoice with the credit note. Until then, the amount stays in this list, so nobody forgets it.';
+
+  @override
+  String get tutCreditDoneTitle => 'The end of the story';
+
+  @override
+  String get tutCreditDoneBody =>
+      'The invoice is still the same, the credit note says why, and the books agree. From Maya\'s first e-mail to a customer who comes back: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

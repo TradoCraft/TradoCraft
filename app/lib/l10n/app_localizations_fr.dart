@@ -13675,11 +13675,80 @@ class AppLocalizationsFr extends AppLocalizations {
       'Envoyer le rapport par e-mail l\'envoie au client. Ensuite, personne ne peut plus changer la signature.';
 
   @override
-  String get tutServiceDoneTitle => 'La fin de l\'histoire';
+  String get tutServiceDoneTitle => 'Ce que vous avez appris';
 
   @override
   String get tutServiceDoneBody =>
-      'Une intervention contient tout : qui y est allé, ce qui a été fait, combien de temps cela a pris et qui a signé. Du premier e-mail de Maya à un convoyeur qui tourne de nouveau : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Une intervention contient tout : qui y est allé, ce qui a été fait, combien de temps cela a pris et qui a signé. Ensuite : 200 euros rendus pour un jour perdu.';
+
+  @override
+  String get tutCreditTitle => 'S\'excuser avec une note de crédit';
+
+  @override
+  String get tutCreditSummary =>
+      'Casquette : finance. Brightwheel a perdu un jour à cause du convoyeur en panne. Rendez 200 euros, avec les bons papiers.';
+
+  @override
+  String get tutCreditOpenTitle => 'Trouver la facture';
+
+  @override
+  String get tutCreditOpenBody =>
+      'Brightwheel n\'a pas pu travailler pendant un jour, et vous voulez rendre 200 euros. Passez à Back-office, ouvrez Finance et choisissez Factures clients. Ouvrez la facture payée de Brightwheel.';
+
+  @override
+  String get tutCreditOpenHint =>
+      'Une facture comptabilisée ne peut être ni modifiée ni supprimée, même par vous. C\'est pourquoi la note de crédit existe : un deuxième document qui en reprend une partie.';
+
+  @override
+  String get tutCreditDraftTitle => 'Créer la note de crédit';
+
+  @override
+  String get tutCreditDraftBody =>
+      'Appuyez sur Nouvelle note de crédit. Tapez un motif : un jour sans convoyeur. Changez la quantité de 10 en 1 et tapez 200 sous Hors TVA. Appuyez ensuite sur Enregistrer le brouillon.';
+
+  @override
+  String get tutCreditDraftHint =>
+      'Vous laissez Hors TVA vide ? Vous créditez alors le prix complet de cette quantité. Vous ne pouvez jamais créditer plus que le montant de la facture.';
+
+  @override
+  String get tutCreditPostTitle => 'La comptabiliser';
+
+  @override
+  String get tutCreditPostBody =>
+      'Fermez la facture. Le brouillon est en haut de la liste. Ouvrez-le, vérifiez-le et appuyez sur Comptabiliser le document.';
+
+  @override
+  String get tutCreditPostHint =>
+      'Ce n\'est que maintenant qu\'elle reçoit un numéro et une écriture dans le grand livre. Une erreur ? Appuyez sur Supprimer le brouillon et faites-en un nouveau.';
+
+  @override
+  String get tutCreditOwedTitle => 'Qui doit payer qui ?';
+
+  @override
+  String get tutCreditOwedBody =>
+      'Ouvrez Comptabilité et choisissez Balance âgée, puis Clients. Brightwheel est à moins 200 euros : cette fois, c\'est vous qui devez de l\'argent au client.';
+
+  @override
+  String get tutCreditOwedHint =>
+      'Un moins dans la liste des clients est de l\'argent que le client doit encore recevoir. Cliquez sur le client pour voir les documents correspondants.';
+
+  @override
+  String get tutCreditSettleTitle => 'Régler le montant';
+
+  @override
+  String get tutCreditSettleBody =>
+      'Il y a deux façons. Brightwheel paie 200 euros de moins sur la prochaine facture, ou vous remboursez l\'argent par la banque. Regardez la liste et appuyez sur Suivant.';
+
+  @override
+  String get tutCreditSettleHint =>
+      'Avec la prochaine facture, choisissez Pièces ouvertes et associez la facture à la note de crédit. D\'ici là, le montant reste dans cette liste et personne ne l\'oublie.';
+
+  @override
+  String get tutCreditDoneTitle => 'La fin de l\'histoire';
+
+  @override
+  String get tutCreditDoneBody =>
+      'La facture est toujours la même, la note de crédit dit pourquoi, et les comptes sont justes. Du premier e-mail de Maya à un client qui revient : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

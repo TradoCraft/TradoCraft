@@ -7,4 +7,4 @@ part | Tom used four floor bolts. Press Add part, and write them down. This list
 sign | Maya signs for the work. Press Capture signature, type the name, and draw the signature. If a customer does not want to sign, you can write down why.
 complete | Then press Complete job, and write what was done.
 report | View report gives you a PDF with the tasks, the time, the parts, and the signature.
-close | One job holds everything. Who went there, what was done, and who signed for it. You have now seen the whole company at work. Enjoy TradoCraft.
+close | One job holds everything. Who went there, what was done, and who signed for it. Next, Brightwheel gets 200 euros back for a lost day.

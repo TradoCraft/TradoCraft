@@ -47,7 +47,8 @@ String? tutorialMenuPath(
       l.adminAttributes,
     ('attributes', 'suitabilityTab' || 'fillProperties') => l.suitabilityTab,
     ('delivering', 'draft' || 'post') ||
-    ('bank', 'paid') => l.cbCustomerInvoices,
+    ('bank', 'paid') ||
+    ('credit', 'open' || 'draft' || 'post') => l.cbCustomerInvoices,
     ('books', 'setup' || 'automatic' || 'earlier') => l.accPosting,
     ('books', 'entry') => l.accEntries,
     ('bank', 'account' || 'statement' || 'confirm') => l.accBank,
@@ -56,7 +57,7 @@ String? tutorialMenuPath(
     ('paying', 'prepare' || 'approve' || 'file') => l.payRuns,
     ('paying', 'state') => l.finSupplierInvoices,
     ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
-    ('figures', 'aged') => l.accAged,
+    ('figures', 'aged') || ('credit', 'owed') => l.accAged,
     ('scanning', 'count' || 'scan') => l.stockCounts,
     ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,
     ('offers', 'order') => l.purchOrders,

@@ -53,6 +53,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   In all five languages.
 - Tutorial: the chapter **Tom goes to Brightwheel**: a job at the customer, its time and parts, the signature and the
   report. In all five languages.
+- Tutorial: the chapter **Saying sorry with a credit note**: credit a part of a paid invoice, and see what the customer
+  still has to get. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
   warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
