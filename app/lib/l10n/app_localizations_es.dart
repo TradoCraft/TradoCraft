@@ -13760,11 +13760,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatMonthBody =>
-      'Hay un aviso arriba: una declaración es de un mes o de un trimestre. Elija el mes de sus facturas, primero en Desde el período y después en Hasta el período.';
+      'Hay un aviso arriba: una declaración es de un mes o de un trimestre. Elija el mes de la factura a Brightwheel, primero en Desde el período y después en Hasta el período.';
 
   @override
   String get tutVatMonthHint =>
-      '¿Su historia duró dos meses? Entonces elija el trimestre: su primer mes y su último mes.';
+      '¿Sus facturas están en dos meses del mismo trimestre? Entonces elija su primer mes y su último mes. ¿La factura es del año pasado? Entonces elija antes ese Ejercicio.';
 
   @override
   String get tutVatSalesTitle => 'Lo que ha vendido';
@@ -13775,7 +13775,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatSalesHint =>
-      'No llevan IVA. Usted trabajó para una empresa en Bélgica, y entonces el cliente declara el IVA. Esto se llama inversión del sujeto pasivo.';
+      'No llevan IVA. Usted trabajó para una empresa en Bélgica, y entonces el cliente declara el IVA. Esto se llama inversión del sujeto pasivo. ¿No hay casilla 49? Entonces hizo la nota de crédito en otro mes.';
 
   @override
   String get tutVatBehindTitle => '¿Qué hay detrás?';
@@ -13786,7 +13786,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatBehindHint =>
-      'Verá las facturas de Voltaic Drives y de Ironbridge Frames. Haga clic en una para abrir su asiento.';
+      'Verá las facturas de Voltaic Drives y de Ironbridge Frames. ¿No hay casilla 59, o solo una factura? Entonces las otras compras están en otro mes.';
 
   @override
   String get tutVatResultTitle => 'El resultado';
@@ -13797,14 +13797,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatResultHint =>
-      '¿Es la casilla 71? Entonces tiene que pagar. TradoCraft no envía la declaración: usted copia los importes en Intervat. Pida a su contable que revise la primera.';
+      '¿Es la casilla 71? Entonces tiene que pagar. TradoCraft no envía la declaración: «Archivo para Intervat» crea el fichero que usted sube allí. Pida a su contable que revise la primera.';
 
   @override
   String get tutVatClientsTitle => 'El listado de clientes';
 
   @override
   String get tutVatClientsBody =>
-      'Una vez al año, la administración del IVA también quiere conocer a sus clientes en Bélgica. Elija Listado de clientes (Bélgica) y, en Año natural, el año de sus facturas.';
+      'Una vez al año, la administración del IVA también quiere conocer a sus clientes en Bélgica. Elija Listado de clientes (Bélgica) y, en Año natural, el año de la factura a Brightwheel.';
 
   @override
   String get tutVatClientsHint =>
@@ -13819,7 +13819,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      '¿Hay un aviso arriba? Entonces el año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente.';
+      '¿Hay un aviso arriba? Entonces el año aún no ha terminado. El listado se presenta a más tardar el 31 de marzo del año siguiente. ¿Aparecen 14.500? Entonces hizo la nota de crédito en el año siguiente.';
 
   @override
   String get tutVatDoneTitle => 'El final de la historia';

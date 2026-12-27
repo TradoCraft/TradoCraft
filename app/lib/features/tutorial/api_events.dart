@@ -25,7 +25,14 @@ String tutorialSessionId(Session s) {
 /// A finished API call, as seen by the tutorial.
 class ApiEvent {
   /// Creates an event.
-  const ApiEvent(this.method, this.path, this.status, this.json, {this.scope});
+  const ApiEvent(
+    this.method,
+    this.path,
+    this.status,
+    this.json, {
+    this.scope,
+    this.query = const {},
+  });
 
   /// The HTTP method, upper case.
   final String method;
@@ -38,6 +45,9 @@ class ApiEvent {
 
   /// The parsed JSON answer (null for an empty or non-JSON answer).
   final Object? json;
+
+  /// The query parameters of the request.
+  final Map<String, dynamic> query;
 
   /// The [tutorialSessionId] the request was sent with (null when not stamped).
   final String? scope;
@@ -103,6 +113,7 @@ class ApiEventInterceptor extends Interceptor {
         r.statusCode ?? 0,
         data is Map || data is List ? data : null,
         scope: r.requestOptions.extra[tutorialScopeExtra] as String?,
+        query: r.requestOptions.queryParameters,
       ),
     );
   }

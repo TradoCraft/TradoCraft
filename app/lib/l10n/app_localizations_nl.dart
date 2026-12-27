@@ -13761,11 +13761,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatMonthBody =>
-      'Bovenaan staat een waarschuwing: een aangifte gaat over één maand of één kwartaal. Kies de maand van je facturen, eerst bij Vanaf periode en dan bij Tot en met periode.';
+      'Bovenaan staat een waarschuwing: een aangifte gaat over één maand of één kwartaal. Kies de maand van de factuur aan Brightwheel, eerst bij Vanaf periode en dan bij Tot en met periode.';
 
   @override
   String get tutVatMonthHint =>
-      'Liep je verhaal over twee maanden? Kies dan het kwartaal: de eerste en de laatste maand ervan.';
+      'Staan je facturen in twee maanden van hetzelfde kwartaal? Kies dan de eerste en de laatste maand ervan. Is de factuur van vorig jaar? Kies dan eerst dat Boekjaar.';
 
   @override
   String get tutVatSalesTitle => 'Wat je verkocht hebt';
@@ -13776,7 +13776,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatSalesHint =>
-      'Er staat geen btw op. Je deed werk bij een bedrijf in België, en dan geeft de klant de btw aan. Dat heet btw verlegd.';
+      'Er staat geen btw op. Je deed werk bij een bedrijf in België, en dan geeft de klant de btw aan. Dat heet btw verlegd. Geen rooster 49? Dan heb je de creditnota in een andere maand gemaakt.';
 
   @override
   String get tutVatBehindTitle => 'Wat zit erachter?';
@@ -13787,7 +13787,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatBehindHint =>
-      'Je ziet de facturen van Voltaic Drives en van Ironbridge Frames. Klik op een ervan om de boeking te openen.';
+      'Je ziet de facturen van Voltaic Drives en van Ironbridge Frames. Geen rooster 59, of maar één factuur? Dan staan de andere aankopen in een andere maand.';
 
   @override
   String get tutVatResultTitle => 'Het resultaat';
@@ -13798,14 +13798,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatResultHint =>
-      'Staat er rooster 71? Dan moet je betalen. TradoCraft verstuurt de aangifte niet: je neemt de bedragen over in Intervat. Laat je boekhouder de eerste nakijken.';
+      'Staat er rooster 71? Dan moet je betalen. TradoCraft verstuurt de aangifte niet: Bestand voor Intervat maakt het bestand dat je daar oplaadt. Laat je boekhouder de eerste nakijken.';
 
   @override
   String get tutVatClientsTitle => 'De klantenlisting';
 
   @override
   String get tutVatClientsBody =>
-      'Eén keer per jaar wil de btw-administratie ook je klanten in België kennen. Kies Klantenlisting (België), en bij Kalenderjaar het jaar van je facturen.';
+      'Eén keer per jaar wil de btw-administratie ook je klanten in België kennen. Kies Klantenlisting (België), en bij Kalenderjaar het jaar van de factuur aan Brightwheel.';
 
   @override
   String get tutVatClientsHint =>
@@ -13820,7 +13820,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'Staat er een waarschuwing bovenaan? Dan is het jaar nog niet voorbij. Je dient de listing uiterlijk op 31 maart van het volgende jaar in.';
+      'Staat er een waarschuwing bovenaan? Dan is het jaar nog niet voorbij. Je dient de listing uiterlijk op 31 maart van het volgende jaar in. Staat er 14.500? Dan heb je de creditnota in het volgende jaar gemaakt.';
 
   @override
   String get tutVatDoneTitle => 'Het einde van het verhaal';

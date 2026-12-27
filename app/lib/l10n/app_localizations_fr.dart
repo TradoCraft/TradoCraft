@@ -13785,11 +13785,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatMonthBody =>
-      'Il y a un avertissement en haut : une déclaration porte sur un mois ou un trimestre. Choisissez le mois de vos factures, d\'abord sous De la période, puis sous À la période.';
+      'Il y a un avertissement en haut : une déclaration porte sur un mois ou un trimestre. Choisissez le mois de la facture à Brightwheel, d\'abord sous De la période, puis sous À la période.';
 
   @override
   String get tutVatMonthHint =>
-      'Votre histoire s\'étend sur deux mois ? Choisissez alors le trimestre : son premier et son dernier mois.';
+      'Vos factures sont dans deux mois du même trimestre ? Choisissez alors son premier et son dernier mois. La facture date de l\'année passée ? Choisissez alors d\'abord cet Exercice.';
 
   @override
   String get tutVatSalesTitle => 'Ce que vous avez vendu';
@@ -13800,7 +13800,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatSalesHint =>
-      'Il n\'y a pas de TVA dessus. Vous avez travaillé chez une entreprise en Belgique, et c\'est alors le client qui déclare la TVA. Cela s\'appelle l\'autoliquidation.';
+      'Il n\'y a pas de TVA dessus. Vous avez travaillé chez une entreprise en Belgique, et c\'est alors le client qui déclare la TVA. Cela s\'appelle l\'autoliquidation. Pas de grille 49 ? Alors vous avez fait la note de crédit dans un autre mois.';
 
   @override
   String get tutVatBehindTitle => 'Qu\'y a-t-il derrière ?';
@@ -13811,7 +13811,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatBehindHint =>
-      'Vous voyez les factures de Voltaic Drives et d\'Ironbridge Frames. Cliquez sur l\'une d\'elles pour ouvrir son écriture.';
+      'Vous voyez les factures de Voltaic Drives et d\'Ironbridge Frames. Pas de grille 59, ou une seule facture ? Alors les autres achats sont dans un autre mois.';
 
   @override
   String get tutVatResultTitle => 'Le résultat';
@@ -13822,14 +13822,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatResultHint =>
-      'C\'est la grille 71 ? Alors vous devez payer. TradoCraft n\'envoie pas la déclaration : vous recopiez les montants dans Intervat. Faites vérifier la première par votre comptable.';
+      'C\'est la grille 71 ? Alors vous devez payer. TradoCraft n\'envoie pas la déclaration : « Fichier pour Intervat » crée le fichier que vous y chargez. Faites vérifier la première par votre comptable.';
 
   @override
   String get tutVatClientsTitle => 'Le listing clients';
 
   @override
   String get tutVatClientsBody =>
-      'Une fois par an, l\'administration de la TVA veut aussi connaître vos clients en Belgique. Choisissez Listing clients (Belgique), et sous Année civile l\'année de vos factures.';
+      'Une fois par an, l\'administration de la TVA veut aussi connaître vos clients en Belgique. Choisissez Listing clients (Belgique), et sous Année civile l\'année de la facture à Brightwheel.';
 
   @override
   String get tutVatClientsHint =>
@@ -13844,7 +13844,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'Un avertissement en haut ? Alors l\'année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante.';
+      'Un avertissement en haut ? Alors l\'année n\'est pas encore finie. Vous déposez le listing au plus tard le 31 mars de l\'année suivante. Vous voyez 14 500 ? Alors vous avez fait la note de crédit l\'année suivante.';
 
   @override
   String get tutVatDoneTitle => 'La fin de l\'histoire';
