@@ -1,0 +1,90 @@
+import 'model.dart';
+
+/// The number the story gives the transport invoice of chapter 32.
+const tutorialTransportInvoice = 'TUT-INV-004';
+
+const _invoice = '/supplier-invoices/{transportInvoiceId}';
+
+Iterable<Map> _maps(Object? json) {
+  final items = json is Map ? json['items'] : json;
+  return items is List ? items.whereType<Map>() : const [];
+}
+
+bool _isTransportInvoice(Object? json) =>
+    json is Map && json['invoice_number'] == tutorialTransportInvoice;
+
+Map<String, String> _id(Iterable<Map> found) => {
+  for (final x in found.take(1)) 'transportInvoiceId': '${x['id']}',
+};
+
+/// Whether the transport is spread over receipts, and not taken back.
+final _isSpread = Probe(
+  '/api/v1$_invoice/landed-costs',
+  done: (json, _) => _maps(json).any((c) => c['cancelled_at'] == null),
+);
+
+/// Chapter 32: the bill for the transport of the goods of chapter 6 becomes a part of what those
+/// goods cost.
+final landedMission = Mission(
+  id: 'landed',
+  steps: [
+    MissionStep(
+      id: 'needs',
+      probe: Probe(
+        '/api/v1/landed-costs/receipt-lines',
+        done: (json, _) => _maps(json).isNotEmpty,
+      ),
+    ),
+    MissionStep(
+      id: 'invoice',
+      hasHint: true,
+      route: '/finance',
+      targets: const ['inv-form-save', 'finance-segment-invoices'],
+      completion: OnApi(
+        'POST',
+        '/supplier-invoices',
+        predicate: (json, _) => _isTransportInvoice(json),
+      ),
+      capture: (json) => _id([if (json is Map) json]),
+      probe: Probe(
+        '/api/v1/supplier-invoices',
+        query: const {'q': tutorialTransportInvoice},
+        done: (json, _) => _maps(json).any(_isTransportInvoice),
+        capture: (json, _) => _id(_maps(json).where(_isTransportInvoice)),
+      ),
+    ),
+    MissionStep(
+      id: 'approve',
+      route: _invoice,
+      targets: const ['inv-approve'],
+      completion: const OnApi('POST', '$_invoice/approve'),
+      probe: Probe(
+        '/api/v1$_invoice',
+        done: (json, _) => json is Map && json['status'] == 'approved',
+      ),
+    ),
+    // No target in the dialog: a highlight of its button would dim the deliveries to tick.
+    MissionStep(
+      id: 'choose',
+      hasHint: true,
+      route: _invoice,
+      targets: const ['inv-line-spread'],
+      completion: OnApi(
+        'POST',
+        '$_invoice/lines/[^/]+/landed-cost/preview',
+        // The story counts in euros per piece.
+        predicate: (json, _) => json is Map && json['basis'] == 'quantity',
+      ),
+      probe: _isSpread,
+    ),
+    MissionStep(
+      id: 'book',
+      hasHint: true,
+      route: _invoice,
+      completion: const OnApi('POST', '$_invoice/lines/[^/]+/landed-cost'),
+      probe: _isSpread,
+    ),
+    const MissionStep(id: 'result', hasHint: true, route: _invoice),
+    const MissionStep(id: 'done'),
+  ],
+);

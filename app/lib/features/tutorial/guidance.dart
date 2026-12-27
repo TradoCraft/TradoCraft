@@ -64,7 +64,7 @@ String? tutorialMenuPath(
     ('offers', 'product' || 'breaks' || 'later') => l.purchSuppliers,
     ('offers', 'order') => l.purchOrders,
     ('assets', 'category' || 'month') => l.accAssets,
-    ('assets', 'invoice') => l.finSupplierInvoices,
+    ('assets' || 'landed', 'invoice') => l.finSupplierInvoices,
     ('assets', 'profit') || ('budgets', 'compare') => l.accReports,
     ('budgets', 'centre') => l.accCostCentres,
     ('budgets', 'budget') => l.accBudgets,

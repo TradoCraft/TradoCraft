@@ -1096,4 +1096,83 @@ void main() {
     await start(c);
     expect(step(c), 'needs');
   });
+
+  test('chapter 32: the transport is spread over the goods', () async {
+    final invoice = {
+      'id': 't1',
+      'invoice_number': 'TUT-INV-004',
+      'status': 'draft',
+    };
+    var landed = <Map<String, Object?>>[];
+    const line = '/supplier-invoices/t1/lines/l1/landed-cost';
+    final http = FakeHttp({
+      'GET /api/v1/landed-costs/receipt-lines': (_) => [
+        {'id': 'r1'},
+      ],
+      'GET /api/v1/supplier-invoices': (_) => {'items': <Object>[]},
+      'POST /api/v1/supplier-invoices': (b) => {
+        ...invoice,
+        'invoice_number': (b! as Map)['invoice_number'],
+      },
+      'GET /api/v1/supplier-invoices/t1': (_) => invoice,
+      'POST /api/v1/supplier-invoices/t1/approve': (_) => {
+        ...invoice,
+        'status': 'approved',
+      },
+      'GET /api/v1/supplier-invoices/t1/landed-costs': (_) => landed,
+      'POST /api/v1$line/preview': (b) => {'basis': (b! as Map)['basis']},
+      'POST /api/v1$line': (_) {
+        landed = [
+          {'id': 'c1', 'cancelled_at': null},
+        ];
+        return landed.first;
+      },
+    });
+    final c = _boot(http, active: 'landed');
+    await start(c);
+    expect(step(c), 'invoice');
+    await send(c, 'POST', '/supplier-invoices', {'invoice_number': 'OTHER'});
+    expect(step(c), 'invoice');
+    await send(c, 'POST', '/supplier-invoices', {
+      'invoice_number': 'TUT-INV-004',
+    });
+    expect(step(c), 'approve');
+    await send(c, 'POST', '/supplier-invoices/t1/approve', <String, Object>{});
+    expect(step(c), 'choose');
+    await send(c, 'POST', '$line/preview', {'basis': 'value'});
+    expect(step(c), 'choose', reason: 'the story counts per piece');
+    await send(c, 'POST', '$line/preview', {'basis': 'quantity'});
+    expect(step(c), 'book');
+    await send(c, 'POST', line, {'basis': 'quantity'});
+    expect(step(c), 'result');
+  });
+
+  test('chapter 32 goes on where the transport was left', () async {
+    FakeHttp http(Object? cancelledAt) => FakeHttp({
+      'GET /api/v1/landed-costs/receipt-lines': (_) => [
+        {'id': 'r1'},
+      ],
+      'GET /api/v1/supplier-invoices': (_) => {
+        'items': [
+          {'id': 't1', 'invoice_number': 'TUT-INV-004'},
+        ],
+      },
+      'GET /api/v1/supplier-invoices/t1': (_) => {'status': 'approved'},
+      'GET /api/v1/supplier-invoices/t1/landed-costs': (_) => [
+        {'id': 'c1', 'cancelled_at': cancelledAt},
+      ],
+    });
+    final spread = _boot(http(null), active: 'landed');
+    await start(spread);
+    expect(step(spread), 'result');
+    final takenBack = _boot(http('2026-12-27T10:00:00Z'), active: 'landed');
+    await start(takenBack);
+    expect(step(takenBack), 'choose');
+  });
+
+  test('chapter 32 needs received goods', () async {
+    final c = _boot(FakeHttp({}), active: 'landed');
+    await start(c);
+    expect(step(c), 'needs');
+  });
 }

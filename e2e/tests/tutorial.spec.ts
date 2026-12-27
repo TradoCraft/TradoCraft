@@ -1441,7 +1441,49 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'yearEnd', 'done');
     await next(page);
-    await expect(page.getByText('Chapter How did the year go? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 32: what the goods really cost', async () => {
+    const dialog = page.getByRole('alertdialog');
+    // The goods of chapter 6 are there, so `needs` is skipped automatically.
+    await expectStep(page, 'landed', 'invoice');
+    await railTo(page, 'Finance');
+    await overviewTab(page);
+    await segment(page, 'Supplier invoices');
+    await page.getByRole('button', { name: 'New supplier invoice', exact: true }).click();
+    await searchPick(page, 'Supplier', 'TUT-SUP-A', /Voltaic/);
+    await typeInto(field(page, 'Invoice number'), 'TUT-INV-004');
+    await typeInto(field(page, 'Description'), 'Transport');
+    await typeInto(field(page, 'Quantity'), '1');
+    await typeInto(field(page, 'Unit price'), '180');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'landed', 'approve');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await typeInto(dialog.getByRole('textbox').first(), 'transport of our order');
+    await dialog.getByRole('button', { name: 'Approve despite mismatch', exact: true }).click();
+    await expectStep(page, 'landed', 'choose');
+    await page.getByRole('button', { name: 'Spread over receipts', exact: true }).click();
+    for (const receipt of await dialog.getByRole('checkbox', { name: /^GR/ }).all()) await receipt.click();
+    await dialog.getByRole('checkbox', { name: 'Quantity', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Show the shares', exact: true }).click();
+    await expectStep(page, 'landed', 'book');
+    await dialog.getByRole('button', { name: 'Spread over receipts', exact: true }).click();
+    await expectStep(page, 'landed', 'result');
+    const res = await request.get(`${api}/supplier-invoices?q=TUT-INV-004`, { headers });
+    await expect(res).toBeOK();
+    const { items } = await res.json();
+    const costsRes = await request.get(`${api}/supplier-invoices/${items[0].id}/landed-costs`, { headers });
+    await expect(costsRes).toBeOK();
+    const [cost] = await costsRes.json();
+    // 180 euros over 90 pieces; what already left the stock is a price difference.
+    expect(cost.lines.map((l: { amount: string; quantity: string }) => Number(l.amount) / Number(l.quantity))).toEqual([2, 2, 2, 2, 2, 2]);
+    const sum = (key: string) => cost.lines.reduce((t: number, l: Record<string, string>) => t + Number(l[key]), 0);
+    expect([sum('in_stock'), sum('price_difference')]).toEqual([120, 60]);
+    await next(page);
+    await expectStep(page, 'landed', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter What did it really cost? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });
