@@ -3911,9 +3911,18 @@ async fn stock_in_quarantine_is_neither_promised_nor_used(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{report}");
+    let rows: Vec<_> = report["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r[0].as_str().unwrap(), r[1].as_f64(), r[2].as_f64()))
+        .collect();
     assert_eq!(
-        report["rows"],
-        json!([["WH1/HOLD", 5.0, 0.0], ["WH1/MAIN", 2.0, 2.0]])
+        rows,
+        [
+            ("WH1/HOLD", Some(5.0), Some(0.0)),
+            ("WH1/MAIN", Some(2.0), Some(2.0))
+        ]
     );
     let mut conn = e.db.acquire().await.unwrap();
     let free = tradocraft_inventory::reservations::free_to_reserve(

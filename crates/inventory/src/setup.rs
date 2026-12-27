@@ -737,7 +737,7 @@ async fn update_location(
              max_weight_kg = CASE WHEN $10::numeric IS NULL THEN max_weight_kg ELSE NULLIF($10, 0) END,
              max_volume_m3 = CASE WHEN $11::numeric IS NULL THEN max_volume_m3 ELSE NULLIF($11, 0) END,
              mixed_products = COALESCE($12, mixed_products), mixed_lots = COALESCE($13, mixed_lots)
-         WHERE id = $1",
+         WHERE id = $1 AND company_id = $14",
     )
         .bind(id)
         .bind(input.code.trim())
@@ -752,6 +752,7 @@ async fn update_location(
     .bind(input.max_volume_m3)
     .bind(input.mixed_products)
     .bind(input.mixed_lots)
+    .bind(user.company_id)
     .execute(&mut *tx)
         .await?;
     audit::record(
