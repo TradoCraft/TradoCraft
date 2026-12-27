@@ -813,13 +813,23 @@ void main() {
         String id,
         String kind, {
         String status = 'posted',
+        String customer = 'Brightwheel Logistics BV',
       }) => {
-        'document': {'id': id, 'kind': kind, 'status': status},
+        'document': {
+          'id': id,
+          'kind': kind,
+          'status': status,
+          'customer_name': customer,
+        },
       };
+      // The company also has a credit note for somebody else: that one never counts.
+      final notes = <Object?>[
+        document('o1', 'credit_note', customer: 'Other NV')['document'],
+      ];
       final http = FakeHttp({
-        'GET /api/v1/customer-invoices': (_) => <Object>[],
-        'GET /api/v1/customer-invoices/n1': (_) =>
-            document('n1', 'credit_note', status: 'draft'),
+        'GET /api/v1/customer-invoices': (_) => notes,
+        'GET /api/v1/customer-invoices/o2': (_) =>
+            document('o2', 'invoice', customer: 'Other NV'),
         'GET /api/v1/customer-invoices/i1': (_) => document('i1', 'invoice'),
         'GET /api/v1/customer-invoices/i2': (_) =>
             document('i2', 'invoice', status: 'draft'),
@@ -834,6 +844,8 @@ void main() {
       });
       final c = _boot(http, active: 'credit');
       await start(c);
+      expect(step(c), 'open');
+      await send(c, 'GET', '/customer-invoices/o2', null);
       expect(step(c), 'open');
       // A draft cannot be credited.
       await send(c, 'GET', '/customer-invoices/i2', null);
@@ -864,6 +876,28 @@ void main() {
       expect(step(c), 'owed');
       await send(c, 'GET', '/accounting/aged-balances', null);
       expect(step(c), 'settle');
+    },
+  );
+
+  test(
+    'chapter 29: a credit note that replaces a discarded draft counts',
+    () async {
+      Map<String, String> note(String id, String status) => {
+        'id': id,
+        'kind': 'credit_note',
+        'status': status,
+        'customer_name': 'Brightwheel Logistics BV',
+      };
+      var notes = [note('n1', 'draft')];
+      final http = FakeHttp({'GET /api/v1/customer-invoices': (_) => notes});
+      final c = _boot(http, active: 'credit');
+      await start(c);
+      expect(step(c), 'post');
+      // While the tutorial is paused, the draft is discarded and a new one is posted.
+      c.read(tutorialProvider.notifier).pause();
+      notes = [note('n2', 'posted')];
+      await start(c);
+      expect(step(c), 'owed');
     },
   );
 }

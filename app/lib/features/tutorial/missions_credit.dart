@@ -4,17 +4,18 @@ import 'simulated_orders.dart';
 Map? _document(Object? json) =>
     json is Map && json['document'] is Map ? json['document'] as Map : null;
 
-Map<String, String> _creditId(Map? note) =>
-    note == null ? const {} : {'creditNoteId': '${note['id']}'};
+/// Whether document [d] is for the customer of the story: a company can have other customers too.
+bool _forBrightwheel(Map? d) =>
+    '${d?['customer_name']}'.toLowerCase().contains('brightwheel');
 
-Map? _creditNote(Object? json) => tutorialRecords(json).firstOrNull;
-
-/// The credit note of an earlier attempt; the newest comes first.
-Probe _noteExists() => Probe(
+/// Asks for the newest credit note of the story, also when it replaces a draft that was discarded.
+Probe _creditNote(bool Function(Map note) done) => Probe(
   '/api/v1/customer-invoices',
   query: const {'kind': 'credit_note', 'limit': 50},
-  done: (json, _) => _creditNote(json) != null,
-  capture: (json, _) => _creditId(_creditNote(json)),
+  done: (json, _) {
+    final note = tutorialRecords(json).where(_forBrightwheel).firstOrNull;
+    return note != null && done(note);
+  },
 );
 
 /// Chapter 29: a paid invoice is corrected with a credit note, and the customer has money to come.
@@ -31,10 +32,12 @@ final creditMission = Mission(
         '/customer-invoices/[^/]+',
         predicate: (json, _) {
           final d = _document(json);
-          return d?['kind'] == 'invoice' && d?['status'] == 'posted';
+          return d?['kind'] == 'invoice' &&
+              d?['status'] == 'posted' &&
+              _forBrightwheel(d);
         },
       ),
-      probe: _noteExists(),
+      probe: _creditNote((_) => true),
     ),
     MissionStep(
       id: 'draft',
@@ -45,9 +48,12 @@ final creditMission = Mission(
         'billing-credit',
         'finance-segment-customer-invoices',
       ],
-      completion: const OnApi('POST', '/customer-invoices/credits'),
-      capture: (json) => _creditId(_document(json)),
-      probe: _noteExists(),
+      completion: OnApi(
+        'POST',
+        '/customer-invoices/credits',
+        predicate: (json, _) => _forBrightwheel(_document(json)),
+      ),
+      probe: _creditNote((_) => true),
     ),
     MissionStep(
       id: 'post',
@@ -58,13 +64,12 @@ final creditMission = Mission(
       completion: OnApi(
         'POST',
         '/customer-invoices/[^/]+/post',
-        predicate: (json, _) => _document(json)?['kind'] == 'credit_note',
+        predicate: (json, _) {
+          final d = _document(json);
+          return d?['kind'] == 'credit_note' && _forBrightwheel(d);
+        },
       ),
-      capture: (json) => _creditId(_document(json)),
-      probe: Probe(
-        '/api/v1/customer-invoices/{creditNoteId}',
-        done: (json, _) => _document(json)?['status'] == 'posted',
-      ),
+      probe: _creditNote((note) => note['status'] == 'posted'),
     ),
     MissionStep(
       id: 'owed',
