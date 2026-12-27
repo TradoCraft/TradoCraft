@@ -4583,7 +4583,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
- "quick-xml",
+ "quick-xml 0.43.0",
  "rust_decimal",
  "rust_decimal_macros",
  "serde",
