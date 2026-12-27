@@ -1022,14 +1022,20 @@ void main() {
       const path = '/accounting/fiscal-years';
       final http = FakeHttp({
         'GET /api/v1$path': (_) => years,
-        'POST /api/v1$path': (_) {
-          years.insert(0, {'id': 'y2', 'closed_at': null});
-          return years.first;
+        'POST /api/v1$path': (b) {
+          final earlier = '${(b! as Map)['start_date']}'.startsWith('2025');
+          final year = {'id': earlier ? 'y0' : 'y2', 'closed_at': null};
+          years.add(year);
+          return year;
+        },
+        'GET /api/v1$path/y0/close-preview': (_) => {
+          'income': '-0',
+          'warnings': <Object>[],
         },
         'GET /api/v1$path/y1/close-preview': (_) => {
           'income': '14300.00',
           'warnings': [
-            if (years.length == 1) {'code': 'no_next_year'},
+            if (!years.any((y) => y['id'] == 'y2')) {'code': 'no_next_year'},
           ],
         },
         'GET /api/v1$path/y2/close-preview': (_) => {
@@ -1048,6 +1054,8 @@ void main() {
       expect(step(c), 'open');
       await send(c, 'GET', path, null);
       expect(step(c), 'next', reason: 'the story has no next year yet');
+      await send(c, 'POST', path, {'start_date': '2025-01-01'});
+      expect(step(c), 'next', reason: 'an earlier year is not the next one');
       await send(c, 'POST', path, {'start_date': '2027-01-01'});
       expect(step(c), 'official');
       await send(c, 'PUT', '/accounting/settings', {'mode': 'export'});
