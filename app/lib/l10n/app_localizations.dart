@@ -23961,13 +23961,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatMonthBody.
   ///
   /// In en, this message translates to:
-  /// **'There is a warning at the top: a return is for one month or one quarter. Choose the month of your invoices, first under From period and then under To period.'**
+  /// **'There is a warning at the top: a return is for one month or one quarter. Choose the month of the invoice to Brightwheel, first under From period and then under To period.'**
   String get tutVatMonthBody;
 
   /// No description provided for @tutVatMonthHint.
   ///
   /// In en, this message translates to:
-  /// **'Did your story run over two months? Then choose the quarter: its first month and its last month.'**
+  /// **'Are your invoices in two months of the same quarter? Then choose its first and its last month. Is the invoice from last year? Then first choose that Fiscal year.'**
   String get tutVatMonthHint;
 
   /// No description provided for @tutVatSalesTitle.
@@ -23985,7 +23985,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatSalesHint.
   ///
   /// In en, this message translates to:
-  /// **'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge.'**
+  /// **'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge. No grid 49? Then you made the credit note in another month.'**
   String get tutVatSalesHint;
 
   /// No description provided for @tutVatBehindTitle.
@@ -24003,7 +24003,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatBehindHint.
   ///
   /// In en, this message translates to:
-  /// **'You see the invoices of Voltaic Drives and of Ironbridge Frames. Click one to open its entry.'**
+  /// **'You see the invoices of Voltaic Drives and of Ironbridge Frames. No grid 59, or only one invoice? Then the other purchases are in another month.'**
   String get tutVatBehindHint;
 
   /// No description provided for @tutVatResultTitle.
@@ -24021,7 +24021,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatResultHint.
   ///
   /// In en, this message translates to:
-  /// **'Is it grid 71? Then you have to pay. TradoCraft does not send the return: you copy the amounts to Intervat. Let your accountant check the first one.'**
+  /// **'Is it grid 71? Then you have to pay. TradoCraft does not send the return: File for Intervat makes the file that you upload there. Let your accountant check the first one.'**
   String get tutVatResultHint;
 
   /// No description provided for @tutVatClientsTitle.
@@ -24033,7 +24033,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatClientsBody.
   ///
   /// In en, this message translates to:
-  /// **'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of your invoices under Calendar year.'**
+  /// **'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of the invoice to Brightwheel under Calendar year.'**
   String get tutVatClientsBody;
 
   /// No description provided for @tutVatClientsHint.
@@ -24057,7 +24057,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutVatListingHint.
   ///
   /// In en, this message translates to:
-  /// **'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year.'**
+  /// **'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year. Is it 14,500? Then you made the credit note in the next year.'**
   String get tutVatListingHint;
 
   /// No description provided for @tutVatDoneTitle.

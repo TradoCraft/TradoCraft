@@ -13692,11 +13692,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatMonthBody =>
-      'There is a warning at the top: a return is for one month or one quarter. Choose the month of your invoices, first under From period and then under To period.';
+      'There is a warning at the top: a return is for one month or one quarter. Choose the month of the invoice to Brightwheel, first under From period and then under To period.';
 
   @override
   String get tutVatMonthHint =>
-      'Did your story run over two months? Then choose the quarter: its first month and its last month.';
+      'Are your invoices in two months of the same quarter? Then choose its first and its last month. Is the invoice from last year? Then first choose that Fiscal year.';
 
   @override
   String get tutVatSalesTitle => 'What you sold';
@@ -13707,7 +13707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatSalesHint =>
-      'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge.';
+      'There is no VAT on them. You did work at a company in Belgium, and then the customer declares the VAT. This is called reverse charge. No grid 49? Then you made the credit note in another month.';
 
   @override
   String get tutVatBehindTitle => 'What is behind it?';
@@ -13718,7 +13718,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatBehindHint =>
-      'You see the invoices of Voltaic Drives and of Ironbridge Frames. Click one to open its entry.';
+      'You see the invoices of Voltaic Drives and of Ironbridge Frames. No grid 59, or only one invoice? Then the other purchases are in another month.';
 
   @override
   String get tutVatResultTitle => 'The result';
@@ -13729,14 +13729,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatResultHint =>
-      'Is it grid 71? Then you have to pay. TradoCraft does not send the return: you copy the amounts to Intervat. Let your accountant check the first one.';
+      'Is it grid 71? Then you have to pay. TradoCraft does not send the return: File for Intervat makes the file that you upload there. Let your accountant check the first one.';
 
   @override
   String get tutVatClientsTitle => 'The client listing';
 
   @override
   String get tutVatClientsBody =>
-      'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of your invoices under Calendar year.';
+      'Once a year, the VAT office wants to know your customers in Belgium too. Choose Client listing (Belgium), and the year of the invoice to Brightwheel under Calendar year.';
 
   @override
   String get tutVatClientsHint =>
@@ -13751,7 +13751,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutVatListingHint =>
-      'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year.';
+      'A warning at the top? Then the year is not over yet. You file the listing by 31 March of the next year. Is it 14,500? Then you made the credit note in the next year.';
 
   @override
   String get tutVatDoneTitle => 'The end of the story';

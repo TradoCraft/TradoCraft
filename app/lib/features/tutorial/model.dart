@@ -50,7 +50,13 @@ sealed class Completion {
 /// [status] (any 2xx when null) and [predicate] (when given) accepts the JSON answer.
 class OnApi extends Completion {
   /// Creates the rule.
-  const OnApi(this.method, this.pathPattern, {this.status, this.predicate});
+  const OnApi(
+    this.method,
+    this.pathPattern, {
+    this.status,
+    this.query = const {},
+    this.predicate,
+  });
 
   /// The HTTP method, upper case.
   final String method;
@@ -60,6 +66,9 @@ class OnApi extends Completion {
 
   /// The exact status wanted, or null for any 2xx.
   final int? status;
+
+  /// Query parameters the request must have, with these values.
+  final Map<String, String> query;
 
   /// Extra check on the parsed JSON answer and the context.
   final bool Function(Object? json, MissionContext ctx)? predicate;
@@ -75,6 +84,7 @@ class OnApi extends Completion {
     if (pattern == null || !RegExp('^$pattern\$').hasMatch(e.path)) {
       return false;
     }
+    if (query.entries.any((q) => '${e.query[q.key]}' != q.value)) return false;
     return predicate?.call(e.json, ctx) ?? true;
   }
 }
