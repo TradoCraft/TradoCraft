@@ -19011,4 +19011,78 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'Le serveur n\'a pas répondu : la dernière étape est peut-être déjà enregistrée. Réessayez d\'abord ; rien n\'est enregistré deux fois.';
+
+  @override
+  String get stockValueTitle => 'Valeur du stock';
+
+  @override
+  String stockValueOn(String date) {
+    return 'Au $date';
+  }
+
+  @override
+  String get stockValueTotal => 'Valeur totale';
+
+  @override
+  String get stockAverageCost => 'Coût moyen';
+
+  @override
+  String get stockValueHint =>
+      'Ce que les marchandises en stock ont coûté, y compris celles en route entre entrepôts.';
+
+  @override
+  String stockValueNoCost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count produits en stock n’ont pas de coût : le total peut être trop bas.',
+      one: '1 produit en stock n’a pas de coût : le total peut être trop bas.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockValueNone => 'Aucun stock ce jour-là';
+
+  @override
+  String get stockNoCost => 'Pas de coût';
+
+  @override
+  String get stockCostTitle => 'Prix de revient';
+
+  @override
+  String get stockCostNoChanges => 'Rien n’a encore changé le prix de revient';
+
+  @override
+  String stockCostChanged(String before, String after) {
+    return 'Coût moyen $before → $after';
+  }
+
+  @override
+  String stockCostSame(String cost) {
+    return 'Le coût moyen reste $cost';
+  }
+
+  @override
+  String stockCostFirst(String cost) {
+    return 'Coût moyen $cost';
+  }
+
+  @override
+  String get stockCostNothingLeft => 'Plus rien en stock';
+
+  @override
+  String stockCostDifference(String amount) {
+    return '$amount pour des marchandises déjà sorties';
+  }
+
+  @override
+  String get stockCostReasonInvoice => 'Prix sur la facture fournisseur';
+
+  @override
+  String get stockCostReasonLanded => 'Frais supplémentaires';
+
+  @override
+  String get stockCostReasonOpening => 'Valeur d’ouverture';
 }

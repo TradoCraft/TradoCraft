@@ -1,18 +1,19 @@
 //! Reading stock: balances per location and lot, totals per product, and the integrity check.
 
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::Json;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
-use tradocraft_core::{audit, new_id, AppResult, AppState, CurrentUser, Permission};
+use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::costing::{
-    check_costs, company_currency, rebuild_costs, valuation_at, CostDifference, ValuationLine,
+    check_costs, company_currency, cost_changes, rebuild_costs, valuation_at, CostChange,
+    CostDifference, ValuationLine,
 };
 use crate::ledger::{check_balances, rebuild_balances, BalanceDifference};
 
@@ -342,6 +343,7 @@ async fn rebuild(State(state): State<AppState>, user: CurrentUser) -> AppResult<
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ValuationParams {
     /// The value at the end of this day (UTC); default: now.
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub date: Option<chrono::NaiveDate>,
 }
 
@@ -384,6 +386,95 @@ async fn valuation(
     }))
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct CostChangeParams {
+    /// Default 50, at most 200.
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+/// What a product is worth in the stock now, and what made it so.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ProductCost {
+    /// The company currency.
+    pub currency: String,
+    /// What is in stock, goods on their way between warehouses included.
+    #[schema(value_type = String)]
+    pub quantity: Decimal,
+    #[schema(value_type = String)]
+    pub value: Decimal,
+    /// value / quantity; empty without stock.
+    #[schema(value_type = Option<String>)]
+    pub average_cost: Option<Decimal>,
+    /// Newest first.
+    pub items: Vec<CostChange>,
+    pub total: i64,
+}
+
+/// The average cost and stock value of a product now, with what changed them: goods that came in,
+/// reversals, invoice prices and landed costs.
+#[utoipa::path(get, path = "/inventory/products/{id}/cost", tag = "inventory",
+    params(("id" = Uuid, Path), CostChangeParams),
+    responses((status = 200, body = ProductCost), (status = 403, body = tradocraft_core::error::ErrorBody),
+              (status = 404, body = tradocraft_core::error::ErrorBody)))]
+async fn product_cost(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Query(p): Query<CostChangeParams>,
+) -> AppResult<Json<ProductCost>> {
+    user.require(Permission::InventoryRead)?;
+    user.require(Permission::InventoryCost)?;
+    // The value, the changes and their number are of the same moment.
+    let mut tx = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    let known: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM products.products WHERE id = $1)")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if !known {
+        return Err(AppError::NotFound("product"));
+    }
+    let (quantity, value): (Decimal, Decimal) = sqlx::query_as(
+        "SELECT quantity, value FROM inventory.product_costs WHERE company_id = $1 AND product_id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .unwrap_or_default();
+    let (mut items, total) = cost_changes(
+        &mut tx,
+        user.company_id,
+        id,
+        p.limit.unwrap_or(50).clamp(1, 200),
+        p.offset.unwrap_or(0).max(0),
+    )
+    .await?;
+    for i in &mut items {
+        let may_see = match i.document_type.as_deref() {
+            Some("purchase_order") => user.can(Permission::PurchasingRead),
+            _ => user.can(Permission::FinanceRead),
+        };
+        if !may_see {
+            i.document_type = None;
+            i.document_id = None;
+            i.document_number = None;
+        }
+    }
+    Ok(Json(ProductCost {
+        currency: company_currency(&mut tx, user.company_id).await?,
+        quantity,
+        value: value.round_dp(4),
+        average_cost: (quantity > Decimal::ZERO).then(|| (value / quantity).round_dp(4)),
+        items,
+        total,
+    }))
+}
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_stock))
@@ -391,4 +482,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(integrity))
         .routes(routes!(rebuild))
         .routes(routes!(valuation))
+        .routes(routes!(product_cost))
 }

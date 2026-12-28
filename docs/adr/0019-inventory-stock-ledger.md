@@ -288,6 +288,11 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
   (the average from value / quantity, the last average kept where there is no stock).
 * **Valuation.** `GET /inventory/valuation?date=` gives quantity, value and average per product at
   the end of a day (UTC) or now, from the ledger, with `inventory.cost`.
+* **What changed the cost.** `GET /inventory/products/{id}/cost` gives the value and average of a product now and, page by page, the
+  entries behind it with the average before and after: goods that came in, reversals, and value booked later (`invoice_price`,
+  `landed_cost`, `opening`). The adjustments of a move are part of that move, and what one booking of an invoice added for several
+  receipts is one entry. Goods that leave at the average are not listed. The number of the receipt or invoice is only given to who
+  may read purchasing or finance.
 
 ### Products and cost
 `products.products` gains `standard_cost` (`numeric(18,4)`), `reorder_min`, `reorder_max`,

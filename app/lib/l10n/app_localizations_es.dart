@@ -18985,4 +18985,79 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'El servidor no ha respondido, así que el último paso puede estar registrado o no. Inténtelo de nuevo primero; nada se registra dos veces.';
+
+  @override
+  String get stockValueTitle => 'Valor del stock';
+
+  @override
+  String stockValueOn(String date) {
+    return 'El $date';
+  }
+
+  @override
+  String get stockValueTotal => 'Valor total';
+
+  @override
+  String get stockAverageCost => 'Coste medio';
+
+  @override
+  String get stockValueHint =>
+      'Lo que han costado los artículos en stock, incluidos los que van de un almacén a otro.';
+
+  @override
+  String stockValueNoCost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count productos en stock no tienen precio de coste, por lo que el total puede ser demasiado bajo.',
+      one: '1 producto en stock no tiene precio de coste, por lo que el total puede ser demasiado bajo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockValueNone => 'No hay stock en este día';
+
+  @override
+  String get stockNoCost => 'Sin precio de coste';
+
+  @override
+  String get stockCostTitle => 'Precio de coste';
+
+  @override
+  String get stockCostNoChanges =>
+      'Nada ha cambiado todavía el precio de coste';
+
+  @override
+  String stockCostChanged(String before, String after) {
+    return 'Coste medio $before → $after';
+  }
+
+  @override
+  String stockCostSame(String cost) {
+    return 'El coste medio sigue en $cost';
+  }
+
+  @override
+  String stockCostFirst(String cost) {
+    return 'Coste medio $cost';
+  }
+
+  @override
+  String get stockCostNothingLeft => 'No queda nada en stock';
+
+  @override
+  String stockCostDifference(String amount) {
+    return '$amount por artículos que ya habían salido';
+  }
+
+  @override
+  String get stockCostReasonInvoice => 'Precio en la factura del proveedor';
+
+  @override
+  String get stockCostReasonLanded => 'Costes adicionales';
+
+  @override
+  String get stockCostReasonOpening => 'Valor inicial';
 }

@@ -252,6 +252,14 @@ extension CodeLabels on AppLocalizations {
     _ => s,
   };
 
+  /// What changed the cost price of a product: a stock move, or a booking on its value alone.
+  String stockCostReason(String s) => switch (s) {
+    'invoice_price' => stockCostReasonInvoice,
+    'landed_cost' => stockCostReasonLanded,
+    'opening' => stockCostReasonOpening,
+    _ => stockReason(s),
+  };
+
   /// The status of a transfer between warehouses (ADR 0155).
   String transferStatus(String s) => switch (s) {
     'draft' => statusDraft,
