@@ -13882,7 +13882,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutLandedChooseHint =>
-      'Value gives the most to expensive goods, and Weight to heavy goods. For Weight, every product needs a weight.';
+      'Value gives the most to expensive goods, and Weight to heavy goods. For Weight, every product needs a weight. Already spread in another way? Press Take back on the invoice first.';
 
   @override
   String get tutLandedBookTitle => 'Two euros each';
@@ -13893,7 +13893,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutLandedBookHint =>
-      'Not 2 euros each? Press Back and tick both deliveries. The shares are of what you received, so it does not matter that half of the motors have already left.';
+      'Not 2 euros each? Press Back, tick both deliveries and choose Quantity. Already booked? Press Take back on the invoice, and spread it again.';
 
   @override
   String get tutLandedResultTitle => 'What it really cost';

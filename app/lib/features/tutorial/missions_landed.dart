@@ -17,10 +17,14 @@ Map<String, String> _id(Iterable<Map> found) => {
   for (final x in found.take(1)) 'transportInvoiceId': '${x['id']}',
 };
 
-/// Whether the transport is spread over receipts, and not taken back.
+/// The story counts in euros per piece, so only a cost that is spread by quantity finishes a step.
+bool _byQuantity(Object? json) => json is Map && json['basis'] == 'quantity';
+
+/// Whether the transport is spread over receipts as in the story, and not taken back.
 final _isSpread = Probe(
   '/api/v1$_invoice/landed-costs',
-  done: (json, _) => _maps(json).any((c) => c['cancelled_at'] == null),
+  done: (json, _) =>
+      _maps(json).any((c) => _byQuantity(c) && c['cancelled_at'] == null),
 );
 
 /// Chapter 32: the bill for the transport of the goods of chapter 6 becomes a part of what those
@@ -72,8 +76,7 @@ final landedMission = Mission(
       completion: OnApi(
         'POST',
         '$_invoice/lines/[^/]+/landed-cost/preview',
-        // The story counts in euros per piece.
-        predicate: (json, _) => json is Map && json['basis'] == 'quantity',
+        predicate: (json, _) => _byQuantity(json),
       ),
       probe: _isSpread,
     ),
@@ -81,7 +84,12 @@ final landedMission = Mission(
       id: 'book',
       hasHint: true,
       route: _invoice,
-      completion: const OnApi('POST', '$_invoice/lines/[^/]+/landed-cost'),
+      // The basis can still be changed after the preview.
+      completion: OnApi(
+        'POST',
+        '$_invoice/lines/[^/]+/landed-cost',
+        predicate: (json, _) => _byQuantity(json),
+      ),
       probe: _isSpread,
     ),
     const MissionStep(id: 'result', hasHint: true, route: _invoice),

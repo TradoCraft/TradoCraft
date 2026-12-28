@@ -24273,7 +24273,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedChooseHint.
   ///
   /// In en, this message translates to:
-  /// **'Value gives the most to expensive goods, and Weight to heavy goods. For Weight, every product needs a weight.'**
+  /// **'Value gives the most to expensive goods, and Weight to heavy goods. For Weight, every product needs a weight. Already spread in another way? Press Take back on the invoice first.'**
   String get tutLandedChooseHint;
 
   /// No description provided for @tutLandedBookTitle.
@@ -24291,7 +24291,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedBookHint.
   ///
   /// In en, this message translates to:
-  /// **'Not 2 euros each? Press Back and tick both deliveries. The shares are of what you received, so it does not matter that half of the motors have already left.'**
+  /// **'Not 2 euros each? Press Back, tick both deliveries and choose Quantity. Already booked? Press Take back on the invoice, and spread it again.'**
   String get tutLandedBookHint;
 
   /// No description provided for @tutLandedResultTitle.

@@ -1121,9 +1121,9 @@ void main() {
       },
       'GET /api/v1/supplier-invoices/t1/landed-costs': (_) => landed,
       'POST /api/v1$line/preview': (b) => {'basis': (b! as Map)['basis']},
-      'POST /api/v1$line': (_) {
+      'POST /api/v1$line': (b) {
         landed = [
-          {'id': 'c1', 'cancelled_at': null},
+          {'id': 'c1', 'basis': (b! as Map)['basis'], 'cancelled_at': null},
         ];
         return landed.first;
       },
@@ -1143,12 +1143,15 @@ void main() {
     expect(step(c), 'choose', reason: 'the story counts per piece');
     await send(c, 'POST', '$line/preview', {'basis': 'quantity'});
     expect(step(c), 'book');
+    // Back in the dialog, the basis can still be changed before booking.
+    await send(c, 'POST', line, {'basis': 'value'});
+    expect(step(c), 'book', reason: 'booked by value: to take back');
     await send(c, 'POST', line, {'basis': 'quantity'});
     expect(step(c), 'result');
   });
 
   test('chapter 32 goes on where the transport was left', () async {
-    FakeHttp http(Object? cancelledAt) => FakeHttp({
+    FakeHttp http(String basis, [Object? cancelledAt]) => FakeHttp({
       'GET /api/v1/landed-costs/receipt-lines': (_) => [
         {'id': 'r1'},
       ],
@@ -1159,19 +1162,28 @@ void main() {
       },
       'GET /api/v1/supplier-invoices/t1': (_) => {'status': 'approved'},
       'GET /api/v1/supplier-invoices/t1/landed-costs': (_) => [
-        {'id': 'c1', 'cancelled_at': cancelledAt},
+        {'id': 'c1', 'basis': basis, 'cancelled_at': cancelledAt},
       ],
     });
-    final spread = _boot(http(null), active: 'landed');
+    final spread = _boot(http('quantity'), active: 'landed');
     await start(spread);
     expect(step(spread), 'result');
-    final takenBack = _boot(http('2026-12-27T10:00:00Z'), active: 'landed');
+    final byValue = _boot(http('value'), active: 'landed');
+    await start(byValue);
+    expect(step(byValue), 'choose');
+    final takenBack = _boot(
+      http('quantity', '2026-12-27T10:00:00Z'),
+      active: 'landed',
+    );
     await start(takenBack);
     expect(step(takenBack), 'choose');
   });
 
   test('chapter 32 needs received goods', () async {
-    final c = _boot(FakeHttp({}), active: 'landed');
+    final c = _boot(
+      FakeHttp({'GET /api/v1/landed-costs/receipt-lines': (_) => <Object>[]}),
+      active: 'landed',
+    );
     await start(c);
     expect(step(c), 'needs');
   });

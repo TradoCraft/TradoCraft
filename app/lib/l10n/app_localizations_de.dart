@@ -13978,7 +13978,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutLandedChooseHint =>
-      'Wert gibt teurer Ware am meisten, und Gewicht schwerer Ware. Für Gewicht braucht jedes Produkt ein Gewicht.';
+      'Wert gibt teurer Ware am meisten, und Gewicht schwerer Ware. Für Gewicht braucht jedes Produkt ein Gewicht. Schon anders verteilt? Drücken Sie zuerst Zurücknehmen in der Rechnung.';
 
   @override
   String get tutLandedBookTitle => 'Zwei Euro pro Stück';
@@ -13989,7 +13989,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutLandedBookHint =>
-      'Nicht 2 Euro pro Stück? Drücken Sie Zurück und haken Sie beide Lieferungen an. Es zählt, was Sie empfangen haben. Dass die Hälfte der Motoren schon weg ist, spielt keine Rolle.';
+      'Nicht 2 Euro pro Stück? Drücken Sie Zurück, haken Sie beide Lieferungen an und wählen Sie Menge. Schon gebucht? Drücken Sie Zurücknehmen in der Rechnung und verteilen Sie neu.';
 
   @override
   String get tutLandedResultTitle => 'Was es wirklich gekostet hat';

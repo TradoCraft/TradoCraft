@@ -1,5 +1,5 @@
 hook | You ordered motors for one hundred and twenty euros each. But did they really cost that? In part thirty-two, you add the transport.
-invoice | Voltaic Drives sends a separate bill: one hundred and eighty euros for the transport of your order. Enter it as a supplier invoice, without an order.
+invoice | Voltaic Drives sends a separate bill: one hundred and eighty euros for the transport of your order. Enter it as a supplier invoice without an order, just as you did for the machine.
 approve | There is no order to compare it with, so approve it with a reason.
 choose | Now press Spread over receipts. Tick both deliveries, because the transport was for all of these goods. Choose Quantity, and show the shares.
 shares | One hundred and eighty euros for ninety pieces. Every piece carries two euros. Is that right? Then press Spread over receipts.

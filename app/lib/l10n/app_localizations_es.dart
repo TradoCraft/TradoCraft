@@ -13945,7 +13945,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutLandedChooseHint =>
-      'Valor da más a la mercancía cara, y Peso a la mercancía pesada. Para Peso, cada producto necesita un peso.';
+      'Valor da más a la mercancía cara, y Peso a la mercancía pesada. Para Peso, cada producto necesita un peso. ¿Ya lo repartió de otra manera? Pulse primero Deshacer en la factura.';
 
   @override
   String get tutLandedBookTitle => 'Dos euros por pieza';
@@ -13956,7 +13956,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutLandedBookHint =>
-      '¿No son 2 euros por pieza? Pulse Atrás y marque las dos entregas. Cuenta lo que recibió, así que no importa que la mitad de los motores ya haya salido.';
+      '¿No son 2 euros por pieza? Pulse Atrás, marque las dos entregas y elija Cantidad. ¿Ya está contabilizado? Pulse Deshacer en la factura y repártalo de nuevo.';
 
   @override
   String get tutLandedResultTitle => 'Lo que costó de verdad';

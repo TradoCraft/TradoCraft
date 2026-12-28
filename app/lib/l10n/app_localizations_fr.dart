@@ -13970,7 +13970,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutLandedChooseHint =>
-      'Valeur donne le plus à la marchandise chère, et Poids à la marchandise lourde. Pour Poids, chaque produit doit avoir un poids.';
+      'Valeur donne le plus à la marchandise chère, et Poids à la marchandise lourde. Pour Poids, chaque produit doit avoir un poids. Déjà réparti autrement ? Appuyez d\'abord sur Reprendre dans la facture.';
 
   @override
   String get tutLandedBookTitle => 'Deux euros par pièce';
@@ -13981,7 +13981,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutLandedBookHint =>
-      'Pas 2 euros par pièce ? Appuyez sur Retour et cochez les deux livraisons. C\'est ce que vous avez reçu qui compte : peu importe que la moitié des moteurs soit déjà partie.';
+      'Pas 2 euros par pièce ? Appuyez sur Retour, cochez les deux livraisons et choisissez Quantité. Déjà comptabilisé ? Appuyez sur Reprendre dans la facture, et répartissez à nouveau.';
 
   @override
   String get tutLandedResultTitle => 'Ce que cela a vraiment coûté';

@@ -13946,7 +13946,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutLandedChooseHint =>
-      'Waarde geeft het meeste aan dure goederen, en Gewicht aan zware goederen. Voor Gewicht heeft elk product een gewicht nodig.';
+      'Waarde geeft het meeste aan dure goederen, en Gewicht aan zware goederen. Voor Gewicht heeft elk product een gewicht nodig. Al anders verdeeld? Druk dan eerst op Terugnemen bij de factuur.';
 
   @override
   String get tutLandedBookTitle => 'Twee euro per stuk';
@@ -13957,7 +13957,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutLandedBookHint =>
-      'Geen 2 euro per stuk? Druk op Terug en vink beide leveringen aan. Het gaat om wat je ontving, dus het maakt niet uit dat de helft van de motoren al weg is.';
+      'Geen 2 euro per stuk? Druk op Terug, vink beide leveringen aan en kies Aantal. Al geboekt? Druk bij de factuur op Terugnemen, en verdeel opnieuw.';
 
   @override
   String get tutLandedResultTitle => 'Wat het echt kostte';
