@@ -9143,7 +9143,7 @@
   "transferReturn": "Send back",
   "transferReturnAsk": "The quantities you entered go back into stock at the location they were taken from.",
   "transferWriteOff": "Write off as lost",
-  "transferWriteOffHelp": "The quantities you entered leave the stock for good, and their value is booked as a cost.",
+  "transferWriteOffHelp": "The quantities you entered leave the stock for good. With automatic posting on, their value is booked as a cost.",
   "transferLossNote": "What happened?",
   "stockReasonTransferSent": "Sent to another warehouse",
   "stockReasonTransferReceived": "Received from another warehouse",

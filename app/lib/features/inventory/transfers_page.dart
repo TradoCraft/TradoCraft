@@ -30,6 +30,19 @@ bool transferIsLate(WarehouseTransfer t, {DateTime? now}) {
   ).isBefore(DateTime(today.year, today.month, today.day));
 }
 
+/// Counts the changes made on the screens of transfers. In the workspace those are tabs of their
+/// own, so the list cannot wait for them to close.
+class TransferChanges extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+final transferChangesProvider = NotifierProvider<TransferChanges, int>(
+  TransferChanges.new,
+);
+
 /// Transfers between warehouses (ADR 0155), first those on their way.
 class WarehouseTransfersPage extends ConsumerStatefulWidget {
   const WarehouseTransfersPage({super.key});
@@ -50,6 +63,7 @@ class _WarehouseTransfersPageState
     final l = context.l10n;
     final api = ref.watch(apiProvider);
     final warehouses = ref.watch(warehousesProvider).value ?? const [];
+    ref.listen(transferChangesProvider, (_, _) => _list.currentState?.reload());
     return EntityList<WarehouseTransfer>(
       key: _list,
       title: l.transferTitle,
@@ -400,8 +414,20 @@ class _WarehouseTransferScreenState
           ? into.single.id
           : null;
     }
-    for (final line in d.lines) {
-      _arrived.putIfAbsent(line.id, DecimalInputController.new);
+    // Only what is still on its way can be counted; for the rest nothing stays behind.
+    final open = {
+      if (d.transfer.status == 'in_transit')
+        for (final x in d.lines)
+          if (Decimal.parse(x.openQuantity) > Decimal.zero) x.id,
+    };
+    for (final id in open) {
+      _arrived.putIfAbsent(id, DecimalInputController.new);
+    }
+    for (final id in _arrived.keys.toList()) {
+      if (open.contains(id)) continue;
+      final gone = _arrived.remove(id)!;
+      // Its field is still on the screen until the next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
     }
   }
 
@@ -443,6 +469,7 @@ class _WarehouseTransferScreenState
     Future<WarehouseTransferDetail> Function() action,
     void Function(Object)? failed,
   ) async {
+    final changes = ref.read(transferChangesProvider.notifier);
     setState(() {
       _busy = true;
       _error = null;
@@ -450,6 +477,7 @@ class _WarehouseTransferScreenState
     try {
       final d = await action();
       _changed = true;
+      changes.add();
       if (mounted) setState(() => _show(d));
       return true;
     } catch (e) {
@@ -457,7 +485,8 @@ class _WarehouseTransferScreenState
       if (mounted) setState(() => _error = errorMessage(e));
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _busy = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -590,8 +619,8 @@ class _WarehouseTransferScreenState
     final l = context.l10n;
     final entered = <(WarehouseTransferLine, Decimal)>[];
     for (final x in _d!.lines) {
-      final c = _arrived[x.id]!;
-      if (c.text.trim().isEmpty) continue;
+      final c = _arrived[x.id];
+      if (c == null || c.text.trim().isEmpty) continue;
       final quantity = Decimal.tryParse(c.decimal ?? '');
       if (quantity == null || quantity < Decimal.zero) {
         _fail('${x.productCode}: ${l.cfgInvalidNumber}');
@@ -637,7 +666,8 @@ class _WarehouseTransferScreenState
       _message = null;
       // What was counted in the meantime stays.
       for (final (x, quantity) in moves.entered) {
-        final c = _arrived[x.id]!;
+        final c = _arrived[x.id];
+        if (c == null) continue;
         final now = Decimal.tryParse(c.decimal ?? '');
         if (now == null) continue;
         c.text = now > quantity ? editableDecimal('${now - quantity}') : '';
@@ -711,15 +741,15 @@ class _WarehouseTransferScreenState
 
   void _fillAll() => setState(() {
     for (final x in _d!.lines) {
-      _arrived[x.id]!.text = Decimal.parse(x.openQuantity) > Decimal.zero
-          ? editableDecimal(x.openQuantity)
-          : '';
+      _arrived[x.id]?.text = editableDecimal(x.openQuantity);
     }
   });
 
   // ---- scanning ----
 
   void _onScan(ScanEvent event) {
+    // At once: by its turn the dialog can be closed.
+    if (_asking) return _fail(context.l10n.transferScanAgain);
     final status = _d?.transfer.status;
     // One that goes wrong does not stop the next.
     _scans = _scans.then((_) => _handleScan(event, status)).catchError((
@@ -732,7 +762,7 @@ class _WarehouseTransferScreenState
   /// Whether a scan can be handled, once a change that is under way is done. Heard when it cannot:
   /// a dialog is open, or the transfer was sent or finished since the scan.
   Future<bool> _ready(String? status) async {
-    while (_busy) {
+    while (mounted && _busy) {
       await _running;
     }
     if (!mounted) return false;
@@ -850,7 +880,7 @@ class _WarehouseTransferScreenState
     }
     final quantity = Decimal.parse(match.quantity ?? '1');
     Decimal counted(WarehouseTransferLine x) =>
-        Decimal.tryParse(_arrived[x.id]!.decimal ?? '') ?? Decimal.zero;
+        Decimal.tryParse(_arrived[x.id]?.decimal ?? '') ?? Decimal.zero;
     // The same goods can be on several lines, taken from different places.
     final room = fits
         .where(

@@ -401,6 +401,11 @@ async fn goods_that_do_not_arrive_go_back_or_are_written_off(db: PgPool) {
         assert_eq!(dec(&d["lines"][0]["lost_quantity"]), q("4"));
         assert_eq!(d["transfer"]["status"], "done");
     }
+    // The same loss for another reason is not a retry.
+    let mut other = loss.clone();
+    other["note"] = json!("found damaged");
+    let (status, _) = e.step(ADMIN, &transfer, "write-off", other).await;
+    assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(e.totals(FRAME).await, (q("6"), q("0")));
     assert_eq!(e.valued(FRAME).await, (q("6"), q("60")));
     e.integrity_ok().await;

@@ -511,6 +511,58 @@ void main() {
     },
   );
 
+  testWidgets('a line that somebody else finished does not block the others', (
+    tester,
+  ) async {
+    transfer = _transfer('in_transit');
+    lines = [_line('l1', open: '3'), _line('l2', product: 'p2', open: '4')];
+    await pump(tester);
+    for (final id in ['l1', 'l2']) {
+      await tester.enterText(
+        find.byKey(ValueKey('transfer-quantity-$id')),
+        '2',
+      );
+    }
+    lines = [_line('l1'), _line('l2', product: 'p2', open: '4')];
+    await tester.tap(find.byTooltip('Reload'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'transfer-receive');
+    expect((entries(sent.single.$2).single! as Map)['line_id'], 'l2');
+  });
+
+  testWidgets('leaving while goods are booked ends the scans that wait', (
+    tester,
+  ) async {
+    transfer = _transfer('in_transit');
+    lines = [_line('l1', open: '5')];
+    await pump(tester);
+    await scan(tester, _goods('p1'));
+    final answer = hold = Completer<void>();
+    await tester.tap(find.byKey(const ValueKey('transfer-receive')));
+    await tester.pump(const Duration(milliseconds: 50));
+    container.read(scanServiceProvider).add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpWidget(const SizedBox());
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(1));
+  });
+
+  testWidgets('the list follows changes made in another tab', (tester) async {
+    final http = await pump(
+      tester,
+      home: const WarehouseTransfersPage(),
+      size: const Size(1400, 900),
+    );
+    int loads() => http.requests
+        .where((r) => r == 'GET /api/v1/inventory/warehouse-transfers')
+        .length;
+    final before = loads();
+    container.read(transferChangesProvider.notifier).add();
+    await tester.pumpAndSettle();
+    expect(loads(), before + 1);
+  });
+
   testWidgets('a draft that somebody else changed is shown again', (
     tester,
   ) async {

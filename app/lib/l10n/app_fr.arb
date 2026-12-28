@@ -6014,7 +6014,7 @@
   "transferReturn": "Renvoyer",
   "transferReturnAsk": "Les quantités saisies retournent en stock à l'emplacement d'où elles venaient.",
   "transferWriteOff": "Déclarer perdu",
-  "transferWriteOffHelp": "Les quantités saisies quittent définitivement le stock et leur valeur est comptabilisée en charge.",
+  "transferWriteOffHelp": "Les quantités saisies quittent définitivement le stock. Si la comptabilisation automatique est activée, leur valeur est passée en charge.",
   "transferLossNote": "Que s'est-il passé ?",
   "stockReasonTransferSent": "Envoyé vers un autre entrepôt",
   "stockReasonTransferReceived": "Reçu d'un autre entrepôt",

@@ -6014,7 +6014,7 @@
   "transferReturn": "Zurückschicken",
   "transferReturnAsk": "Die eingegebenen Mengen gehen zurück in den Bestand an dem Lagerplatz, von dem sie kamen.",
   "transferWriteOff": "Als verloren ausbuchen",
-  "transferWriteOffHelp": "Die eingegebenen Mengen verlassen den Bestand endgültig, und ihr Wert wird als Aufwand gebucht.",
+  "transferWriteOffHelp": "Die eingegebenen Mengen verlassen den Bestand endgültig. Wenn die automatische Buchung eingeschaltet ist, wird ihr Wert als Aufwand gebucht.",
   "transferLossNote": "Was ist passiert?",
   "stockReasonTransferSent": "An ein anderes Lager versendet",
   "stockReasonTransferReceived": "Aus einem anderen Lager empfangen",

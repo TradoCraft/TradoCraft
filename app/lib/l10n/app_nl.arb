@@ -6014,7 +6014,7 @@
   "transferReturn": "Terugsturen",
   "transferReturnAsk": "De aantallen die je invulde gaan terug in voorraad op de locatie waar ze vandaan kwamen.",
   "transferWriteOff": "Afschrijven als verloren",
-  "transferWriteOffHelp": "De aantallen die je invulde verdwijnen definitief uit de voorraad en hun waarde wordt als kost geboekt.",
+  "transferWriteOffHelp": "De aantallen die je invulde verdwijnen definitief uit de voorraad. Als automatisch boeken aan staat, wordt hun waarde als kost geboekt.",
   "transferLossNote": "Wat is er gebeurd?",
   "stockReasonTransferSent": "Verzonden naar een ander magazijn",
   "stockReasonTransferReceived": "Ontvangen uit een ander magazijn",

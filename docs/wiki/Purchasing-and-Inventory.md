@@ -256,7 +256,7 @@ Stock bought on a purchase order is booked through **Receive goods**, not here.
 3. Click **Send**. All goods leave the stock, or none if something is missing or reserved for orders. The transfer is now **on its way**.
 4. In the other warehouse, open the transfer and scan what arrives, or click **Everything arrived**. Check the location under **Received in** and click **Receive**. What did not come yet stays on its way.
 
-If something does not arrive, enter its quantity and click **Send back** to put it back in the location it came from. Someone with the stock administration right can also **Write off as lost** and say what happened; the value is then booked as a cost.
+If something does not arrive, enter its quantity and click **Send back** to put it back in the location it came from. Someone with the stock administration right can also **Write off as lost** and say what happened. The value is then booked as a cost if automatic posting is on; if you switch it on later, the posting of earlier movements includes it.
 
 The list opens with what is **on its way**. A date in red means the goods should have arrived already. On the stock list, **On its way** shows these goods apart: they still belong to your stock value, but cannot be sold or used. The planning does count them, unless they go to a van.
 

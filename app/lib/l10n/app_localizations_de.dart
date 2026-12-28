@@ -18919,7 +18919,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get transferWriteOffHelp =>
-      'Die eingegebenen Mengen verlassen den Bestand endgültig, und ihr Wert wird als Aufwand gebucht.';
+      'Die eingegebenen Mengen verlassen den Bestand endgültig. Wenn die automatische Buchung eingeschaltet ist, wird ihr Wert als Aufwand gebucht.';
 
   @override
   String get transferLossNote => 'Was ist passiert?';

@@ -6014,7 +6014,7 @@
   "transferReturn": "Devolver",
   "transferReturnAsk": "Las cantidades introducidas vuelven al stock en la ubicación de la que salieron.",
   "transferWriteOff": "Dar por perdido",
-  "transferWriteOffHelp": "Las cantidades introducidas salen definitivamente del stock y su valor se contabiliza como gasto.",
+  "transferWriteOffHelp": "Las cantidades introducidas salen definitivamente del stock. Con la contabilización automática activada, su valor se registra como gasto.",
   "transferLossNote": "¿Qué ha pasado?",
   "stockReasonTransferSent": "Enviado a otro almacén",
   "stockReasonTransferReceived": "Recibido de otro almacén",

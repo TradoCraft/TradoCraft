@@ -888,7 +888,7 @@ async fn settle(
     let lines = lines_by_product(&mut tx, company, id).await?;
     let transit = virtual_location(&mut tx, company, "transit").await?;
     // In the order of the lines, so that the products are locked in one order.
-    let mut booked = Vec::with_capacity(entries.len());
+    let mut booked = Vec::new();
     for e in entries {
         let line = lines
             .iter()
@@ -897,12 +897,17 @@ async fn settle(
         booked.push((line, e));
     }
     booked.sort_by_key(|(line, _)| *line);
+    let move_note = if note.is_empty() {
+        t.number.clone()
+    } else {
+        format!("{}: {note}", t.number)
+    };
     let mut count = 0;
     let mut losses = Vec::new();
     for (line, e) in &booked {
         let l = &lines[*line];
-        let earlier: Option<(Uuid, String, Decimal, Uuid)> = sqlx::query_as(
-            "SELECT tm.transfer_line_id, tm.step, m.quantity, m.to_location_id
+        let earlier: Option<(Uuid, String, Decimal, Uuid, String)> = sqlx::query_as(
+            "SELECT tm.transfer_line_id, tm.step, m.quantity, m.to_location_id, m.note
                FROM inventory.transfer_moves tm
                JOIN inventory.stock_moves m ON m.id = tm.move_id
               WHERE tm.company_id = $1 AND tm.move_id = $2",
@@ -911,11 +916,12 @@ async fn settle(
         .bind(e.id)
         .fetch_optional(&mut *tx)
         .await?;
-        if let Some((line_id, kind, quantity, location)) = earlier {
+        if let Some((line_id, kind, quantity, location, noted)) = earlier {
             if line_id == l.id
                 && kind == step.name()
                 && quantity == e.quantity
                 && location == e.location_id
+                && noted == move_note
             {
                 continue;
             }
@@ -999,11 +1005,7 @@ async fn settle(
         m.lot_id = l.lot_id;
         m.serial_unit_id = l.serial_unit_id;
         m.reference = Some((WAREHOUSE_TRANSFER.into(), id));
-        m.note = if note.is_empty() {
-            t.number.clone()
-        } else {
-            format!("{}: {note}", t.number)
-        };
+        m.note = move_note.clone();
         let posted = post_move(&mut tx, &m).await?.into_move();
         record_move(&mut tx, company, posted.id, l.id, step.name()).await?;
         if step == Step::WriteOff {

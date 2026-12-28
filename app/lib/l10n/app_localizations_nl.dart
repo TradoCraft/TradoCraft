@@ -18882,7 +18882,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get transferWriteOffHelp =>
-      'De aantallen die je invulde verdwijnen definitief uit de voorraad en hun waarde wordt als kost geboekt.';
+      'De aantallen die je invulde verdwijnen definitief uit de voorraad. Als automatisch boeken aan staat, wordt hun waarde als kost geboekt.';
 
   @override
   String get transferLossNote => 'Wat is er gebeurd?';

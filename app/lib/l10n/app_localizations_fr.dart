@@ -18915,7 +18915,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get transferWriteOffHelp =>
-      'Les quantités saisies quittent définitivement le stock et leur valeur est comptabilisée en charge.';
+      'Les quantités saisies quittent définitivement le stock. Si la comptabilisation automatique est activée, leur valeur est passée en charge.';
 
   @override
   String get transferLossNote => 'Que s\'est-il passé ?';

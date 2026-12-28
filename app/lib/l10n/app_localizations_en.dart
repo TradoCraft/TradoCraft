@@ -18789,7 +18789,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferWriteOffHelp =>
-      'The quantities you entered leave the stock for good, and their value is booked as a cost.';
+      'The quantities you entered leave the stock for good. With automatic posting on, their value is booked as a cost.';
 
   @override
   String get transferLossNote => 'What happened?';

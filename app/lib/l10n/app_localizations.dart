@@ -32667,7 +32667,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferWriteOffHelp.
   ///
   /// In en, this message translates to:
-  /// **'The quantities you entered leave the stock for good, and their value is booked as a cost.'**
+  /// **'The quantities you entered leave the stock for good. With automatic posting on, their value is booked as a cost.'**
   String get transferWriteOffHelp;
 
   /// No description provided for @transferLossNote.

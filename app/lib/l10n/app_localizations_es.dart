@@ -18889,7 +18889,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get transferWriteOffHelp =>
-      'Las cantidades introducidas salen definitivamente del stock y su valor se contabiliza como gasto.';
+      'Las cantidades introducidas salen definitivamente del stock. Con la contabilización automática activada, su valor se registra como gasto.';
 
   @override
   String get transferLossNote => '¿Qué ha pasado?';
