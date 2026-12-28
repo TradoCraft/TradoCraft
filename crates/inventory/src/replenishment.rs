@@ -117,6 +117,11 @@ fn fill(
     size: Size,
     wanted: Decimal,
 ) -> (Vec<(usize, Decimal)>, bool) {
+    // Whole pieces stay whole; what is wanted or lies there in parts can be divided.
+    let whole = wanted.fract().is_zero()
+        && sources
+            .iter()
+            .all(|s| s.product_id != product_id || s.free.fract().is_zero());
     let mut left = wanted;
     let mut no_room = false;
     let mut out = Vec::new();
@@ -134,8 +139,7 @@ fn fill(
         };
         if take < ask {
             no_room = true;
-            // Whole pieces stay whole.
-            if ask.fract().is_zero() {
+            if whole {
                 take = take.trunc();
             }
         }
@@ -197,7 +201,7 @@ async fn replenishment_list(
     .bind(p.warehouse_id)
     .fetch_one(&mut *tx)
     .await?;
-    // Empty locations first, then in walking order.
+    // Where the product has run out first, then in walking order.
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT v.id AS level_id, v.product_id, p.code AS product_code, p.name AS product_name, p.unit,
                 p.tracking, p.weight_g, p.length_mm, p.width_mm, p.height_mm, l.id AS location_id,
@@ -388,6 +392,15 @@ async fn check_replenishment(
     company_id: Uuid,
     input: &ReplenishmentInput,
 ) -> AppResult<()> {
+    // Held until the move is posted, so that neither gets another purpose meanwhile.
+    sqlx::query(
+        "SELECT id FROM inventory.locations
+          WHERE company_id = $1 AND id = ANY($2) ORDER BY id FOR SHARE",
+    )
+    .bind(company_id)
+    .bind([input.from_location_id, input.to_location_id])
+    .fetch_all(&mut *conn)
+    .await?;
     let from: Option<(Uuid, String, String)> = sqlx::query_as(
         "SELECT l.warehouse_id, l.purpose, w.code || '/' || l.code
            FROM inventory.locations l JOIN inventory.warehouses w ON w.id = l.warehouse_id
@@ -745,6 +758,13 @@ mod tests {
         let out = fill(&mut p, &mut sources, BOLT, size, dec!(9));
         assert_eq!(out, (vec![(0, dec!(6))], true));
         assert_eq!(sources[0].free, dec!(14));
+
+        // What can be divided fills the room there is, also when a part happens to be whole.
+        let mut p = place();
+        p.max_quantity = Some(dec!(1.25));
+        let mut sources = [source(BOLT, None, dec!(0.5)), source(BOLT, None, dec!(10))];
+        let out = fill(&mut p, &mut sources, BOLT, Size::default(), dec!(1.5));
+        assert_eq!(out, (vec![(0, dec!(0.5)), (1, dec!(0.75))], true));
 
         // One lot at a time: the second lot does not go with the first.
         let mut p = place();

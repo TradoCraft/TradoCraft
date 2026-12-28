@@ -16,7 +16,8 @@ happened with it.
 2. **Below the minimum it is filled up to the maximum.** What counts is what lies there, also when it is reserved: the proposal is about
    space on the shelf. At the minimum nothing is proposed, so a location is filled in one go and not piece by piece.
 
-3. **The list is computed, not kept**, like that of put-away. Empty locations come first, then the pick order.
+3. **The list is computed, not kept**, like that of put-away. Locations where the product has run out
+   come first, then the pick order.
 
 4. **Goods come from storage locations of the same warehouse**, without what is reserved there. Lots that expire first go first and expired lots
    stay where they are; then the pick order. Stock that is proposed for one location is not proposed for the next. Receiving is left out:

@@ -22,13 +22,9 @@ typedef _Task = ({ReplenishmentLine line, ReplenishmentProposal from});
 /// A move that was sent without a clear answer yet, and what it says when it is done.
 typedef _Unanswered = ({ReplenishmentInput body, String done});
 
-/// Who sent it, and for which company.
-typedef _Sender = ({
-  String server,
-  String? user,
-  String? credential,
-  String? company,
-});
+/// Who sent it, and for which company. The person as the server knows them: signing in again with
+/// another token does not lose the move.
+typedef _Sender = ({String server, String? user, String? company});
 
 /// The moves without a clear answer. They outlive the page: leaving it and coming back does not
 /// make a new move of one that may be booked already.
@@ -78,16 +74,20 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
   /// Counts the loads: only the last one is shown.
   int _loads = 0;
 
+  /// Counts the starts, for the same reason.
+  int _starts = 0;
+
   /// Counts the moves that were sent.
   int _sends = 0;
 
+  /// Without a user while the server has not said yet who that is.
   _Sender get _sender {
-    final s = ref.read(sessionProvider);
+    final me = ref.read(meProvider);
+    final known = me.isLoading ? null : me.value;
     return (
-      server: s.serverUrl,
-      user: s.devUser,
-      credential: s.credentialKey,
-      company: s.companyId,
+      server: ref.read(sessionProvider).serverUrl,
+      user: known?.userId,
+      company: known?.company.id,
     );
   }
 
@@ -100,6 +100,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
       !_stale &&
       _error == null &&
       _list != null &&
+      _sender.user != null &&
       _unanswered == null;
 
   /// Scans are handled one after the other, in the order they came in.
@@ -130,11 +131,27 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     super.dispose();
   }
 
+  /// Another server, person or company: nothing of the one before is left.
+  void _restart() {
+    _loads++;
+    setState(() {
+      _warehouses = const [];
+      _warehouse = null;
+      _list = null;
+      _message = null;
+      _select(null);
+    });
+    _start();
+  }
+
   Future<void> _start() async {
+    final start = ++_starts;
     setState(() => _error = null);
     try {
+      await ref.read(meProvider.future);
+      if (!mounted || start != _starts) return;
       final all = await ref.read(apiProvider).inventory.listWarehouses();
-      if (!mounted) return;
+      if (!mounted || start != _starts) return;
       _warehouses = [
         for (final w in all)
           if (w.active) w,
@@ -151,7 +168,9 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
               ?.id;
       await _load();
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (mounted && start == _starts) {
+        setState(() => _error = errorMessage(e));
+      }
     }
   }
 
@@ -222,7 +241,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     ));
   }
 
-  Future<void> _send(_Unanswered move) async {
+  Future<void> _send(_Unanswered move, {bool again = false}) async {
     final moves = ref.read(_unansweredProvider.notifier);
     final sender = _sender;
     _sends++;
@@ -239,8 +258,11 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
       await _load();
     } catch (e) {
       final status = e is DioException ? e.response?.statusCode ?? 500 : 500;
-      // These say nothing about whether an earlier try was booked.
-      final refused = status < 500 && !const {401, 408, 429}.contains(status);
+      // These say nothing about whether an earlier try was booked: the server did not look.
+      final refused =
+          status < 500 &&
+          !const {401, 408, 429}.contains(status) &&
+          !(again && status == 403);
       if (refused) moves.answered(sender, move);
       if (mounted) _fail(errorMessage(e));
     } finally {
@@ -476,10 +498,21 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     final canWrite = hasPermission(ref, 'inventory.write');
     final list = _list;
     final task = canWrite ? _task : null;
-    ref.watch(sessionProvider);
+    ref.watch(meProvider);
+    ref.listen(
+      sessionProvider.select(
+        (s) => (s.serverUrl, s.devUser, s.credentialKey, s.companyId),
+      ),
+      (before, now) {
+        // At first the server chooses the company; naming it changes nothing.
+        if (before != (now.$1, now.$2, now.$3, null)) _restart();
+      },
+    );
     ref.listen(_unansweredProvider, (before, now) {
-      // The answer to a move that was sent before this page was opened.
-      if (!_busy && before?[_sender] != null && now[_sender] == null) _load();
+      // The answer to a move that was sent before this page was opened: the list is from before it.
+      if (_busy || before?[_sender] == null || now[_sender] != null) return;
+      setState(() => _stale = true);
+      _load();
     });
     // While it is under way there is nothing to do about it.
     final unanswered = _busy ? null : ref.watch(_unansweredProvider)[_sender];
@@ -565,7 +598,9 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                   key: const ValueKey('replenish-retry'),
                   icon: const Icon(AppIcons.refresh),
                   label: Text(l.retry),
-                  onPressed: _busy ? null : () => _send(unanswered),
+                  onPressed: _busy
+                      ? null
+                      : () => _send(unanswered, again: true),
                 ),
               ),
               const SizedBox(height: 12),

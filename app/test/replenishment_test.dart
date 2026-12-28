@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/session.dart';
+import 'package:tradocraft_app/features/field/offline/kv_store.dart';
 import 'package:tradocraft_app/features/inventory/replenishment_levels_page.dart';
 import 'package:tradocraft_app/features/inventory/replenishment_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -140,6 +142,7 @@ void main() {
   late Json match;
   late List<Json> lines;
   late List<Map<Object?, Object?>> sent;
+  late Json me;
   late Object? Function() answer;
   late FutureOr<Object?> Function() list;
   late ProviderContainer container;
@@ -161,27 +164,30 @@ void main() {
       'inventory.admin',
     ],
     bool hasLevels = true,
-  }) => FakeHttp({
-    'GET /api/v1/me': (_) => meJson(rights),
-    'GET /api/v1/inventory/warehouses': (_) => [_warehouse],
-    'GET /api/v1/inventory/scan': (_) => match,
-    'GET /api/v1/inventory/replenishment': (_) => hasLevels
-        ? list()
-        : {'warehouse_id': 'w1', 'has_levels': false, 'lines': lines},
-    'POST /api/v1/inventory/replenishment': (b) {
-      sent.add(b! as Map<Object?, Object?>);
-      return answer();
-    },
-    'GET /api/v1/inventory/replenishment/levels': (_) => [_level],
-    'PUT /api/v1/inventory/replenishment/levels/v1': (b) {
-      sent.add(b! as Map<Object?, Object?>);
-      return _level;
-    },
-    'DELETE /api/v1/inventory/replenishment/levels/v1': (_) {
-      sent.add({'deleted': 'v1'});
-      return null;
-    },
-  });
+  }) {
+    me = meJson(rights);
+    return FakeHttp({
+      'GET /api/v1/me': (_) => me,
+      'GET /api/v1/inventory/warehouses': (_) => [_warehouse],
+      'GET /api/v1/inventory/scan': (_) => match,
+      'GET /api/v1/inventory/replenishment': (_) => hasLevels
+          ? list()
+          : {'warehouse_id': 'w1', 'has_levels': false, 'lines': lines},
+      'POST /api/v1/inventory/replenishment': (b) {
+        sent.add(b! as Map<Object?, Object?>);
+        return answer();
+      },
+      'GET /api/v1/inventory/replenishment/levels': (_) => [_level],
+      'PUT /api/v1/inventory/replenishment/levels/v1': (b) {
+        sent.add(b! as Map<Object?, Object?>);
+        return _level;
+      },
+      'DELETE /api/v1/inventory/replenishment/levels/v1': (_) {
+        sent.add({'deleted': 'v1'});
+        return null;
+      },
+    });
+  }
 
   Future<void> pump(WidgetTester tester, FakeHttp http, Widget home) async {
     tester.view.physicalSize = const Size(420, 1800);
@@ -189,7 +195,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+        overrides: [
+          dioProvider.overrideWithValue(fakeDio(http)),
+          kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        ],
         child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -352,11 +361,65 @@ void main() {
     await tap(tester, 'replenish-retry');
     expect(sent, hasLength(2));
     expect(sent.last, sent.first);
-    lines = [];
+    // The list on the screen is from before the move: nothing is booked with it.
+    final good = list;
+    final fresh = Completer<Object?>();
+    list = () => fresh.future;
     hold.complete(_move);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const ValueKey('replenish-retry')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('replenish-v1|s1|')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('replenish-current')), findsNothing);
+    lines = [];
+    fresh.complete(await good());
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('replenish-empty')), findsOneWidget);
+  });
+
+  testWidgets('signing in again keeps the move, another company does not', (
+    tester,
+  ) async {
+    await pump(tester, server(), const ReplenishmentPage());
+    final session = container.read(sessionProvider.notifier);
+    Future<void> signIn(String token, String company) async {
+      await session.signIn(
+        Session(
+          serverUrl: 'http://localhost:8080',
+          accessToken: token,
+          companyId: company,
+        ),
+      );
+      // As the app does through its client, which the test replaces.
+      container.invalidate(meProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await signIn('one', 'co');
+    await scan(tester, _goods('f'));
+    answer = () => const FakeStatus(502, 'no answer');
+    await scan(tester, _place('p1'));
+    final retry = find.byKey(const ValueKey('replenish-retry'));
+    // Neither a login that ended nor a right that was withdrawn says whether it was booked.
+    for (final status in [401, 403]) {
+      answer = () =>
+          FakeStatus(status, const {'error': 'no', 'message': 'No.'});
+      await tap(tester, 'replenish-retry');
+      expect(retry, findsOneWidget);
+    }
+    await signIn('two', 'co');
+    expect(retry, findsOneWidget);
+    // The goods that were chosen are not, any more.
+    expect(find.byKey(const ValueKey('replenish-current')), findsNothing);
+    me = {
+      ...me,
+      'company': {
+        ...(me['company']! as Map).cast<String, Object?>(),
+        'id': 'co2',
+      },
+    };
+    await signIn('two', 'co2');
+    expect(retry, findsNothing);
   });
 
   testWidgets('a second scan during a scanned move books nothing', (

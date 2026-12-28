@@ -252,7 +252,7 @@ Stock bought on a purchase order is booked through **Receive goods**, not here.
 This is in the Flutter app, not in the web app yet. It works for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
 
 1. Open **Inventory**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
-2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Empty locations come first.
+2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Locations where the product has run out come first.
 3. Scan the goods, or click them in the list. If you stand at a storage location, scan its code to see what to take there. For a product with serial numbers, scan or choose the serial number too.
 4. Change the **Quantity** if you take more or less. More than the maximum is fine, more than fits in the location is refused.
 5. Scan the picking location. That books the move. By hand, click **Move**.
