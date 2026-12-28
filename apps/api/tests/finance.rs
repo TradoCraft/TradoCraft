@@ -992,6 +992,76 @@ async fn an_invoice_price_revalues_the_stock_still_on_hand(db: PgPool) {
     );
 }
 
+/// The documents of the changes of the cost of the frame by invoices, newest first.
+async fn invoice_changes(e: &Env) -> Vec<(Value, Value)> {
+    let (status, cost) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/products/{FRAME}/cost?limit=200"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{cost}");
+    let items = cost["items"].as_array().unwrap();
+    items
+        .iter()
+        .filter(|i| i["reason"] == "invoice_price")
+        .map(|i| (i["document_id"].clone(), i["document_number"].clone()))
+        .collect()
+}
+
+/// Editing a reopened invoice replaces its lines; what it booked before still names it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_of_the_cost_keeps_its_invoice_when_the_lines_are_replaced(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let inv = e.invoice(&po, "INV-P", &[(0, "10", "13.50")]).await;
+    let id = &inv["id"];
+    let agreed = json!({ "override_reason": "agreed surcharge" });
+    let (status, a) = e.act(FIN, id, "approve", agreed.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    let (status, d) = e
+        .act(FIN, id, "dispute", json!({ "reason": "wrong price" }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let (status, r) = e.act(FIN, id, "reopen", json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, u) = put(
+        &e.app,
+        FIN,
+        &format!("/supplier-invoices/{}", id.as_str().unwrap()),
+        json!({ "lines": [{ "purchase_order_line_id": po["lines"][0]["id"],
+                            "quantity": "10", "unit_price": "13" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    assert_ne!(u["lines"][0]["id"], inv["lines"][0]["id"]);
+    let (status, a) = e.act(FIN, id, "approve", agreed).await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    // Approved, disputed, approved again.
+    let expected = vec![(id.clone(), json!("INV-P")); 3];
+    assert_eq!(invoice_changes(&e).await, expected);
+
+    // The migration finds the invoice of older adjustments, of replaced lines in the audit log.
+    sqlx::query("ALTER TABLE inventory.cost_adjustments DROP COLUMN invoice_id")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/20270508000001_cost_adjustment_invoice.sql"
+    ))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(invoice_changes(&e).await, expected);
+    // The adjustments cannot be changed afterwards.
+    sqlx::query("UPDATE inventory.cost_adjustments SET invoice_id = NULL")
+        .execute(&e.db)
+        .await
+        .unwrap_err();
+}
+
 /// Invoice price bookings, in order: (amount into stock, price difference).
 async fn invoice_price_rows(db: &PgPool) -> Vec<(Decimal, Decimal)> {
     sqlx::query_as(

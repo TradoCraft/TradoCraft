@@ -523,6 +523,7 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
                 price_difference: Decimal::ZERO,
                 reason,
                 reference: None,
+                invoice_id: None,
                 user_id: Some(m.user_id),
             },
         )

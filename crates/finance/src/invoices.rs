@@ -1819,6 +1819,7 @@ async fn revalue_stock(
             difference,
             "invoice_price",
             (costing::INVOICE_LINE, l.id),
+            inv.id,
         )
         .await?;
     }
