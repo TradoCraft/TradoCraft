@@ -17,12 +17,16 @@ class ProductCostSection extends ConsumerStatefulWidget {
     super.key,
     required this.product,
     required this.version,
+    this.onReturn,
   });
 
   final String product;
 
   /// Another number reads everything again.
   final int version;
+
+  /// Called when the user is back from the document of a change, which may be another one now.
+  final VoidCallback? onReturn;
 
   @override
   ConsumerState<ProductCostSection> createState() => _ProductCostSectionState();
@@ -37,7 +41,7 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
   static const _most = 200;
 
   ProductCost? _cost;
-  final List<CostChange> _changes = [];
+  List<CostChange> _changes = [];
   bool _busy = false;
   String? _error;
 
@@ -56,7 +60,39 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
   @override
   void didUpdateWidget(ProductCostSection old) {
     super.didUpdateWidget(old);
+    if (old.product != widget.product) {
+      _cost = null;
+      _changes = [];
+    }
     if (old.version != widget.version || old.product != widget.product) _load();
+  }
+
+  Future<ProductCost> _page(int offset, int limit) => ref
+      .read(apiProvider)
+      .inventory
+      .productCost(
+        id: widget.product,
+        limit: math.min(limit, _most),
+        offset: offset,
+      );
+
+  /// The newest [count] changes, as they are at one moment.
+  Future<(ProductCost, List<CostChange>)> _newest(int count) async {
+    while (true) {
+      final cost = await _page(0, count);
+      final changes = [...cost.items];
+      var same = true;
+      for (
+        var at = _most;
+        same && at < math.min(count, cost.total);
+        at += _most
+      ) {
+        final next = await _page(at, count - at);
+        same = next.total == cost.total;
+        changes.addAll(next.items);
+      }
+      if (same) return (cost, changes);
+    }
   }
 
   Future<void> _load({bool more = false}) async {
@@ -67,28 +103,24 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
       _error = null;
     });
     try {
-      final api = ref.read(apiProvider).inventory;
-      var cost = await api.productCost(
-        id: widget.product,
-        limit: more ? _more : _first,
-        offset: more ? _changes.length : 0,
-      );
-      if (!mounted || read != _read) return;
-      if (more && cost.total != _cost?.total) {
-        // Something was booked in the meantime, which moves the pages: read from the newest again.
-        more = false;
-        cost = await api.productCost(
-          id: widget.product,
-          limit: math.min(_changes.length + _more, _most),
-          offset: 0,
+      final shown = _changes.length;
+      var cost = more ? await _page(shown, _more) : null;
+      final known = {for (final c in _changes) c.seq};
+      var changes = [
+        ..._changes,
+        ...?cost?.items.where((c) => !known.contains(c.seq)),
+      ];
+      // Something booked in the meantime moves the pages: read from the newest again, as far as
+      // was shown.
+      if (cost == null || cost.total != _cost?.total) {
+        (cost, changes) = await _newest(
+          math.max(_first, shown) + (more ? _more : 0),
         );
-        if (!mounted || read != _read) return;
       }
+      if (!mounted || read != _read) return;
       setState(() {
         _cost = cost;
-        if (!more) _changes.clear();
-        final known = {for (final c in _changes) c.seq};
-        _changes.addAll(cost.items.where((c) => !known.contains(c.seq)));
+        _changes = changes;
       });
     } catch (e) {
       if (mounted && read == _read) setState(() => _error = errorMessage(e));
@@ -173,7 +205,10 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
               '${money(c.amount, currency: currency)}',
             ),
             onTap: switch (_document(c)) {
-              final at? => () => context.push(at),
+              final at? => () async {
+                await context.push(at);
+                if (mounted) widget.onReturn?.call();
+              },
               null => null,
             },
           ),

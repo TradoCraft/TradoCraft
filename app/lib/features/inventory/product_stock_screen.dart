@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/api.dart';
+import '../../app/workspace.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/scan/label_printing.dart';
@@ -48,6 +49,21 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  bool _wasActive = true;
+
+  /// An invoice or a receipt in another tab may have changed the stock or its cost.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = TabScope.activeOf(context);
+    if (active && !_wasActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
+    _wasActive = active;
   }
 
   Future<void> _load() async {
@@ -328,6 +344,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
               key: const ValueKey('product-cost'),
               product: widget.id,
               version: _loads,
+              onReturn: _load,
             ),
           SectionTitle(l.stockLocations),
           if (_rows.isEmpty && !_loading) Text(l.stockNothingInStock),

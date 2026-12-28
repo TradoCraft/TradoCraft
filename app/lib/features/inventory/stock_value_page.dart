@@ -14,9 +14,12 @@ import '../../shared/format.dart';
 
 Decimal _d(String? v) => Decimal.tryParse(v ?? '') ?? Decimal.zero;
 
-/// In stock without a cost: its value is missing in the total.
+/// In stock without a cost: its value is missing in the total. A small value can round to nothing
+/// while the average does not.
 bool _noCost(ValuationLine l) =>
-    _d(l.quantity) > Decimal.zero && _d(l.value) == Decimal.zero;
+    _d(l.quantity) > Decimal.zero &&
+    _d(l.value) == Decimal.zero &&
+    _d(l.averageCost) == Decimal.zero;
 
 /// What the goods in stock cost, per product and in total, now or at the end of a day. Needs
 /// `inventory.cost`.

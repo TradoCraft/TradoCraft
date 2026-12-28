@@ -119,6 +119,14 @@ Future<ProviderContainer> _pump(
   return container;
 }
 
+/// Waits for requests that follow each other, of which nothing on the screen tells.
+Future<void> _answers(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  await tester.pumpAndSettle();
+}
+
 int _reads(FakeHttp http, String path) =>
     http.requests.where((r) => r == path).length;
 
@@ -166,6 +174,21 @@ void main() {
     await tester.tap(find.text('MOTOR'));
     await tester.pumpAndSettle();
     expect(find.text('AT /stock/products/MOTOR'), findsOneWidget);
+  });
+
+  testWidgets('a value that rounds to nothing still has a cost', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _path: (_) => {
+        ..._valuation('0'),
+        'lines': [_line('DUST', 'Dust', '0.0001', '0.0000', '0.0001')],
+      },
+    });
+    await _pump(tester, http, const StockValuePage());
+    expect(find.text(unitCost('0.0001')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stock-value-no-cost')), findsNothing);
   });
 
   testWidgets('another day asks for the value at the end of that day', (
@@ -362,11 +385,76 @@ void main() {
     expect(find.text('Manual receipt · +1'), findsNothing);
     newest = 7;
     await tester.tap(find.text('Load more'));
-    await tester.pumpAndSettle();
+    await _answers(tester);
     for (var i = 1; i <= 7; i++) {
       expect(find.text('Manual receipt · +$i'), findsOneWidget);
     }
     expect(find.text('Load more'), findsNothing);
+  });
+
+  testWidgets('a long list stays as long when it is read again', (
+    tester,
+  ) async {
+    var newest = 400;
+    late final FakeHttp http;
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _costPath: (_) {
+        final q = http.queries.last;
+        // The server gives at most 200 at once.
+        final limit = (q['limit'] as int).clamp(1, 200);
+        return _cost(
+          [
+            for (var i = newest - (q['offset'] as int); i > 0; i--)
+              _change(i, 'manual_receipt', quantity: '$i', amount: '$i'),
+          ].take(limit).toList(),
+          newest,
+        );
+      },
+    });
+    final version = ValueNotifier(1);
+    addTearDown(version.dispose);
+    await _pump(
+      tester,
+      http,
+      SingleChildScrollView(
+        child: ValueListenableBuilder(
+          valueListenable: version,
+          builder: (_, v, _) => ProductCostSection(product: 'p1', version: v),
+        ),
+      ),
+    );
+    Future<void> more() async {
+      final button = find.text('Load more');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await _answers(tester);
+    }
+
+    int shown() => tester.widgetList(find.byType(ListTile)).length;
+    for (var i = 0; i < 5; i++) {
+      await more();
+    }
+    expect(shown(), 255);
+    // Dio reads a long answer outside the clock of the test.
+    Future<void> until(String text) async {
+      for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await _answers(tester);
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
+    newest = 401;
+    await more();
+    await until('Manual receipt · +401');
+    expect(shown(), 305);
+    newest = 402;
+    version.value = 2;
+    await until('Manual receipt · +402');
+    expect(shown(), 305);
   });
 
   testWidgets('trying again after a failed refresh reads the newest changes', (
@@ -393,9 +481,7 @@ void main() {
     http.routes[_costPath] = (_) =>
         const FakeStatus(500, {'error': 'internal', 'message': 'No luck'});
     version.value = 2;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 10));
-    await tester.pumpAndSettle();
+    await _answers(tester);
     expect(find.textContaining('No luck'), findsOneWidget);
     http.routes[_costPath] = (_) => _cost([
       _change(2, 'manual_receipt', quantity: '2'),
@@ -464,5 +550,64 @@ void main() {
     await _pump(tester, not, const ProductStockScreen(id: 'p1'));
     expect(find.text('Cost price'), findsNothing);
     expect(_reads(not, _costPath), 0);
+  });
+
+  testWidgets('back from an invoice, the product is read again', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      'GET /api/v1/inventory/stock/products': (_) => {'items': [], 'total': 0},
+      'GET /api/v1/inventory/stock': (_) => {'items': [], 'total': 0},
+      'GET /api/v1/inventory/reservations': (_) => <Object?>[],
+      'GET /api/v1/inventory/moves': (_) => {'items': [], 'total': 0},
+      _costPath: (_) => _cost([
+        _change(
+          1,
+          'invoice_price',
+          document: 'supplier_invoice',
+          number: 'INV-1',
+        ),
+      ], 1),
+    });
+    final active = ValueNotifier(true);
+    final dirty = ValueNotifier(false);
+    addTearDown(active.dispose);
+    addTearDown(dirty.dispose);
+    await _pump(
+      tester,
+      http,
+      ValueListenableBuilder(
+        valueListenable: active,
+        child: const ProductStockScreen(id: 'p1'),
+        builder: (_, v, child) => TabScope(
+          id: 1,
+          active: v,
+          dirty: dirty,
+          setTitle: (_) {},
+          child: child!,
+        ),
+      ),
+    );
+    expect(_reads(http, _costPath), 1);
+    await tester.tap(find.textContaining('INV-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('AT /supplier-invoices/d1'), findsOneWidget);
+    expect(_reads(http, _costPath), 1);
+    GoRouter.of(tester.element(find.text('AT /supplier-invoices/d1'))).pop();
+    await tester.pumpAndSettle();
+    expect(_reads(http, _costPath), 2);
+
+    // The same when another tab was in front.
+    Future<void> focus(bool v) async {
+      active.value = v;
+      await _answers(tester);
+    }
+
+    await focus(false);
+    expect(_reads(http, _costPath), 2);
+    await focus(true);
+    expect(_reads(http, _costPath), 3);
+    expect(_reads(http, 'GET /api/v1/inventory/moves'), 3);
   });
 }
