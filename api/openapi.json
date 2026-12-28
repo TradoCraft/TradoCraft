@@ -27878,7 +27878,7 @@
         "tags": [
           "inventory"
         ],
-        "summary": "The products of a warehouse with their class, those with the highest value first.",
+        "summary": "The products of a warehouse with their class: by class, then those with the highest value first.",
         "operationId": "list_count_classes",
         "parameters": [
           {

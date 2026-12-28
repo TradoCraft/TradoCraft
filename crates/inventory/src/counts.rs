@@ -249,11 +249,12 @@ pub(crate) struct NewCount<'a> {
     pub places: Option<&'a [(Uuid, Uuid)]>,
 }
 
-/// Makes a count with a snapshot of what the system expects. Returns its id and number.
+/// Makes a count with a snapshot of what the system expects. Returns its id and number, and how many
+/// lines it has.
 pub(crate) async fn insert_count(
     conn: &mut PgConnection,
     c: &NewCount<'_>,
-) -> AppResult<(Uuid, String)> {
+) -> AppResult<(Uuid, String, u64)> {
     let id = new_id();
     let year = tradocraft_core::today().year();
     let n = next_number(&mut *conn, c.company_id, "CNT", year).await?;
@@ -275,7 +276,7 @@ pub(crate) async fn insert_count(
     .await?;
     let places: Option<(Vec<Uuid>, Vec<Uuid>)> = c.places.map(|p| p.iter().copied().unzip());
     let (products, locations) = places.unzip();
-    sqlx::query(
+    let lines = sqlx::query(
         "INSERT INTO inventory.count_lines (id, company_id, count_id, product_id, location_id, lot_id, expected_quantity)
          SELECT gen_random_uuid(), $1, $2, b.product_id, b.location_id, b.lot_id, b.quantity
          FROM inventory.stock_balances b
@@ -294,8 +295,9 @@ pub(crate) async fn insert_count(
     .bind(products)
     .bind(locations)
     .execute(&mut *conn)
-    .await?;
-    Ok((id, number))
+    .await?
+    .rows_affected();
+    Ok((id, number, lines))
 }
 
 /// Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system
@@ -342,7 +344,7 @@ async fn create_count(
             ));
         }
     }
-    let (id, number) = insert_count(
+    let (id, number, _) = insert_count(
         &mut tx,
         &NewCount {
             company_id: user.company_id,

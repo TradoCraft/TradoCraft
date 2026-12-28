@@ -27,7 +27,7 @@ every day avoids both, but then somebody has to decide what, and how often. What
 
 5. **What is counted is a product at a location**, all lots together, in storage, picking and quarantine. In receiving, packing and
    shipping goods only pass. It is due when it was never counted there, or its last posted count is at least the days of its class ago. A line that
-   was left empty was not counted, so it stays due.
+   was left empty was not counted, so it stays due; when one lot was left empty, so does the whole place.
 
 6. **Each class gets its own share of the day**: as many places as it takes to get round in its days, with five working days a week. Those
    never counted go first, then the longest ago. So the first round is spread by itself, and the many C products do not hold up the

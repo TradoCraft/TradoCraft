@@ -309,7 +309,7 @@ The count list shows the status (**Counting**, **Posted**, **cancelled**), progr
 
 Instead of one large count a year, TradoCraft can make a small count every working day. Products that matter most are counted most often.
 
-1. Open **Operations > Stock > Stock counts** and click **Planned counts**. Choose the warehouse.
+1. In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Planned counts** (the web pages do not have it). Choose the warehouse.
 2. Click **Settings** (needs the right to manage inventory). Fill in how often each class is counted, for example every 30, 90 and 365 days, and **Save**.
 3. Every working day a new count appears in the list, marked **Planned**. Count it like any other and post it, best on the same day. Until it is posted or cancelled no other planned count is made.
 
@@ -317,7 +317,7 @@ Instead of one large count a year, TradoCraft can make a small count every worki
 
 - **Make a count now** makes the next planned count at once, also in the weekend.
 - "… product(s) were used without a known cost" means their class may be too low. Filter on **Without a known cost** and set their class by hand.
-- Lines you leave empty stay due and come back in a later count.
+- Lines you leave empty stay due and come back in a later count. If one lot of a product at a location is left empty, all its lots there come back.
 - Products with serial numbers are not counted yet. Goods in receiving, packing and shipping are not planned.
 
 ### Lots and serial numbers

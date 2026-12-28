@@ -33063,7 +33063,7 @@ abstract class AppLocalizations {
   /// No description provided for @countPlanHelp.
   ///
   /// In en, this message translates to:
-  /// **'Products are divided into three classes by the value of what was used of them. Each class is counted once in its number of days, and every working day a count is made with a part of what is due.'**
+  /// **'Products are divided into three classes by the value of what was used of them. Each class is counted once in its number of days, and every working day a count is made with a part of what is due. Products with serial numbers are not planned; count them separately.'**
   String get countPlanHelp;
 
   /// No description provided for @countPlanNone.
@@ -33117,7 +33117,7 @@ abstract class AppLocalizations {
   /// No description provided for @countPlanInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Fill in whole months (1 to 36) and days (1 to 1095), and percentages up to 100 where class A is lower than class B.'**
+  /// **'Fill in whole months (1 to 36) and days (1 to 1095), and percentages above 0 and up to 100 where class A is lower than class B.'**
   String get countPlanInvalid;
 
   /// No description provided for @countPlanNow.

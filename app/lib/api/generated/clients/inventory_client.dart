@@ -122,7 +122,7 @@ abstract class InventoryClient {
     @Path('warehouse_id') required String warehouseId,
   });
 
-  /// The products of a warehouse with their class, those with the highest value first.
+  /// The products of a warehouse with their class: by class, then those with the highest value first.
   ///
   /// [class] - A | B | C.
   ///

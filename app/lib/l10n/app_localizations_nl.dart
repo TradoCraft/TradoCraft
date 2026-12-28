@@ -19128,7 +19128,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get countPlanHelp =>
-      'Producten krijgen een klasse volgens de waarde van wat ervan verbruikt is. Elke klasse wordt één keer in haar aantal dagen geteld, en elke werkdag wordt een telling gemaakt met een deel van wat aan de beurt is.';
+      'Producten krijgen een klasse volgens de waarde van wat ervan verbruikt is. Elke klasse wordt één keer in haar aantal dagen geteld, en elke werkdag wordt een telling gemaakt met een deel van wat aan de beurt is. Producten met serienummers worden niet gepland; tel die apart.';
 
   @override
   String get countPlanNone =>
@@ -19159,7 +19159,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get countPlanInvalid =>
-      'Vul hele maanden (1 tot 36) en dagen (1 tot 1095) in, en percentages tot 100 waarbij klasse A lager is dan klasse B.';
+      'Vul hele maanden (1 tot 36) en dagen (1 tot 1095) in, en percentages boven 0 en tot 100 waarbij klasse A lager is dan klasse B.';
 
   @override
   String get countPlanNow => 'Nu een telling maken';

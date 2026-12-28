@@ -19168,7 +19168,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get countPlanHelp =>
-      'Produkte erhalten eine Klasse nach dem Wert dessen, was davon verbraucht wurde. Jede Klasse wird einmal in ihrer Anzahl Tage gezählt, und an jedem Arbeitstag wird eine Zählung mit einem Teil des Fälligen angelegt.';
+      'Produkte erhalten eine Klasse nach dem Wert dessen, was davon verbraucht wurde. Jede Klasse wird einmal in ihrer Anzahl Tage gezählt, und an jedem Arbeitstag wird eine Zählung mit einem Teil des Fälligen angelegt. Produkte mit Seriennummern werden nicht eingeplant; zählen Sie diese getrennt.';
 
   @override
   String get countPlanNone =>
@@ -19200,7 +19200,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get countPlanInvalid =>
-      'Geben Sie ganze Monate (1 bis 36) und Tage (1 bis 1095) ein, und Prozentsätze bis 100, wobei Klasse A niedriger ist als Klasse B.';
+      'Geben Sie ganze Monate (1 bis 36) und Tage (1 bis 1095) ein, und Prozentsätze über 0 bis 100, wobei Klasse A niedriger ist als Klasse B.';
 
   @override
   String get countPlanNow => 'Jetzt eine Zählung anlegen';

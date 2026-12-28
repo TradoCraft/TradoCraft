@@ -140,8 +140,8 @@ class _CountPlanPageState extends ConsumerState<CountPlanPage> {
         ),
         const SizedBox(height: 8),
         _Products(
-          // Saving the plan works the classes out again.
-          key: ValueKey('${w.id}-${plan.updatedAt}'),
+          // Saving the plan works the classes out again, and so does a new month.
+          key: ValueKey('${w.id}-${plan.updatedAt}-${plan.classifiedOn}'),
           warehouse: w.id,
           onChanged: () => ref.invalidate(_planProvider(w.id)),
         ),
@@ -240,6 +240,10 @@ class _ProductsState extends ConsumerState<_Products> {
   int _total = 0;
   String? _error;
   bool _saving = false;
+  bool _loading = false;
+
+  /// The search the shown products are the answer to.
+  String _query = '';
 
   /// Counts the loads: only the last one is shown.
   int _loads = 0;
@@ -259,7 +263,8 @@ class _ProductsState extends ConsumerState<_Products> {
   Future<void> _load({bool more = false}) async {
     final load = ++_loads;
     final have = more ? _items ?? const <CountClass>[] : const <CountClass>[];
-    final q = _search.text.trim();
+    final q = more ? _query : _search.text.trim();
+    setState(() => _loading = true);
     try {
       final page = await ref
           .read(apiProvider)
@@ -275,11 +280,19 @@ class _ProductsState extends ConsumerState<_Products> {
       if (!mounted || load != _loads) return;
       setState(() {
         _error = null;
+        _loading = false;
+        _query = q;
         _items = [...have, ...page.items];
         _total = page.total;
       });
     } catch (e) {
-      if (mounted && load == _loads) setState(() => _error = errorMessage(e));
+      if (!mounted || load != _loads) return;
+      setState(() {
+        _error = errorMessage(e);
+        _loading = false;
+        // The products of the search or class before must not stand under the new one.
+        if (!more) _items = null;
+      });
     }
   }
 
@@ -386,7 +399,7 @@ class _ProductsState extends ConsumerState<_Products> {
           ),
         if (items != null && items.length < _total)
           TextButton(
-            onPressed: () => _load(more: true),
+            onPressed: _loading ? null : () => _load(more: true),
             child: Text(l.loadMore),
           ),
       ],

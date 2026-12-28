@@ -8,7 +8,7 @@ use axum::Json;
 use chrono::{DateTime, Datelike, Days, NaiveDate, Utc, Weekday};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, PgConnection, PgPool};
+use sqlx::{Connection, FromRow, PgConnection, PgPool};
 use tradocraft_core::{audit, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_products::get_product;
 use utoipa::{IntoParams, ToSchema};
@@ -480,7 +480,7 @@ pub struct CountClassPage {
     pub total: i64,
 }
 
-/// The products of a warehouse with their class, those with the highest value first.
+/// The products of a warehouse with their class: by class, then those with the highest value first.
 #[utoipa::path(get, path = "/inventory/count-plans/{warehouse_id}/products", tag = "inventory",
     params(("warehouse_id" = Uuid, Path), CountClassParams),
     responses((status = 200, body = CountClassPage), (status = 404, body = ErrorBody)))]
@@ -613,7 +613,11 @@ async fn places(conn: &mut PgConnection, plan: &Plan) -> AppResult<Vec<CountPlac
         "SELECT b.product_id, b.location_id, COALESCE(k.fixed_class, k.computed_class, 'C') AS class,
                 (SELECT max(c.closed_at)::date FROM inventory.count_lines x JOIN inventory.counts c ON c.id = x.count_id
                  WHERE x.company_id = $1 AND x.product_id = b.product_id AND x.location_id = b.location_id
-                   AND x.counted_quantity IS NOT NULL AND c.status = 'posted') AS last_counted,
+                   AND x.counted_quantity IS NOT NULL AND c.status = 'posted'
+                   -- a place is counted when every lot of it in that count was
+                   AND NOT EXISTS (SELECT 1 FROM inventory.count_lines y
+                                   WHERE y.company_id = $1 AND y.count_id = x.count_id AND y.product_id = x.product_id
+                                     AND y.location_id = x.location_id AND y.counted_quantity IS NULL)) AS last_counted,
                 EXISTS (SELECT 1 FROM inventory.count_lines x JOIN inventory.counts c ON c.id = x.count_id
                         WHERE x.company_id = $1 AND x.product_id = b.product_id AND x.location_id = b.location_id
                           AND c.status = 'counting') AS open
@@ -726,9 +730,15 @@ async fn plan_count(
         note: "",
         places: Some(&chosen),
     };
-    let (id, number) = insert_count(&mut *conn, &count).await?;
+    let mut tx = conn.begin().await?;
+    let (id, number, lines) = insert_count(&mut tx, &count).await?;
+    if lines == 0 {
+        // The stock left the chosen places meanwhile. An empty count would only hold up the next.
+        tx.rollback().await?;
+        return Ok(None);
+    }
     audit::record_system(
-        &mut *conn,
+        &mut tx,
         plan.company_id,
         "stock_count",
         id,
@@ -736,6 +746,7 @@ async fn plan_count(
         serde_json::json!({ "number": number, "places": chosen.len() }),
     )
     .await?;
+    tx.commit().await?;
     Ok(Some(id))
 }
 

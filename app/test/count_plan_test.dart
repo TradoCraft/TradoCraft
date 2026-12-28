@@ -13,12 +13,16 @@ void main() {
   late int due;
   String? open;
   String? fixed;
+  late int total;
+  late int answers;
 
   setUp(() {
     configured = true;
     due = 3;
     open = null;
     fixed = null;
+    total = 1;
+    answers = 0;
   });
 
   Map<String, Object?> plan() => {
@@ -82,7 +86,8 @@ void main() {
     'GET /api/v1/inventory/count-plans/w1/products': (_) => {
       'items': [
         {
-          'product_id': 'p1',
+          // Every page holds another product when there are more.
+          'product_id': total == 1 ? 'p1' : 'p${++answers}',
           'product_code': 'FRAME',
           'product_name': 'Frame',
           'unit': 'pcs',
@@ -94,7 +99,7 @@ void main() {
           'unknown_quantity': '3.0000',
         },
       ],
-      'total': 1,
+      'total': total,
     },
     'PUT /api/v1/inventory/count-plans/w1/products/p1': (b) {
       fixed = (b! as Map)['class'] as String?;
@@ -212,5 +217,28 @@ void main() {
     expect(button.onPressed, isNull);
     expect(find.byKey(const ValueKey('plan-settings')), findsNothing);
     expect(find.byKey(const ValueKey('plan-class-of-p1')), findsNothing);
+  });
+
+  testWidgets('more products are those of the search that is shown', (
+    tester,
+  ) async {
+    total = 3;
+    final http = server();
+    await pump(tester, http);
+    // Typed, not searched for yet.
+    await tester.enterText(find.byKey(const ValueKey('plan-search')), 'bolt');
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(http.queries.last['q'], isNull);
+    expect(http.queries.last['offset'], 1);
+    await tester.showKeyboard(find.byKey(const ValueKey('plan-search')));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(http.queries.last['q'], 'bolt');
+    expect(http.queries.last['offset'], 0);
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(http.queries.last['q'], 'bolt');
+    expect(http.queries.last['offset'], 1);
   });
 }

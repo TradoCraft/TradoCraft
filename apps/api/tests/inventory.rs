@@ -4681,3 +4681,82 @@ async fn each_working_day_a_part_of_what_is_due_is_planned(db: PgPool) {
     assert_eq!(status, StatusCode::FORBIDDEN);
     e.integrity_ok().await;
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_place_is_due_until_every_lot_there_was_counted(db: PgPool) {
+    let e = env(db).await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for lot in ["L1", "L2"] {
+        let body = json!({ "id": uid(), "product_id": BOLT, "location_id": e.main, "quantity": "5", "lot_number": lot });
+        let (status, m) = post(&e.app, STORES, "/inventory/receipts", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+    }
+    e.set_plan(false).await;
+    // The first time one lot is left empty, the second time both are counted.
+    for (lots, due) in [(1, 1), (2, 0)] {
+        let (status, d) = post(
+            &e.app,
+            STORES,
+            &format!("{}/counts", e.plan_uri()),
+            json!({}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{d}");
+        let lines = d["lines"].as_array().unwrap();
+        assert_eq!(lines.len(), 2);
+        let entries: Vec<Value> = lines[..lots]
+            .iter()
+            .map(|l| json!({ "line_id": l["id"], "counted_quantity": "5" }))
+            .collect();
+        let uri = format!("/inventory/counts/{}", d["count"]["id"].as_str().unwrap());
+        let body = json!({ "entries": entries });
+        let (status, r) = api(
+            &e.app,
+            STORES,
+            Method::PUT,
+            &format!("{uri}/lines"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        let (status, r) = post(&e.app, ADMIN, &format!("{uri}/post"), json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+        assert_eq!(p["classes"][2]["due"], due, "{lots} lot(s) counted: {p}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_planned_count_without_stock_left_is_not_made(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "5").await;
+    e.set_plan(false).await;
+    // There is a number sequence to hold.
+    let start = json!({ "warehouse_id": e.wh });
+    let (_, c) = post(&e.app, STORES, "/inventory/counts", start).await;
+    let uri = format!(
+        "/inventory/counts/{}/cancel",
+        c["count"]["id"].as_str().unwrap()
+    );
+    post(&e.app, STORES, &uri, json!({})).await;
+
+    // The planning has chosen the place and waits for its number; meanwhile the goods leave.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM core.number_sequences WHERE code = 'CNT' FOR UPDATE")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let (app, uri) = (e.app.clone(), format!("{}/counts", e.plan_uri()));
+    let planning = tokio::spawn(async move { post(&app, STORES, &uri, json!({})).await });
+    wait_for_blocked(&e.db, 1).await;
+    e.issue(FRAME, &e.main, "5").await;
+    tx.commit().await.unwrap();
+    let (status, r) = planning.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    assert!(p["open_count_id"].is_null(), "{p}");
+}

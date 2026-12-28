@@ -19137,7 +19137,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get countPlanHelp =>
-      'Los productos reciben una clase según el valor de lo consumido. Cada clase se cuenta una vez en su número de días, y cada día laborable se crea un recuento con una parte de lo pendiente.';
+      'Los productos reciben una clase según el valor de lo consumido. Cada clase se cuenta una vez en su número de días, y cada día laborable se crea un recuento con una parte de lo pendiente. Los productos con número de serie no se planifican; cuéntelos por separado.';
 
   @override
   String get countPlanNone =>
@@ -19168,7 +19168,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get countPlanInvalid =>
-      'Indique meses (1 a 36) y días (1 a 1095) enteros, y porcentajes hasta 100, con la clase A inferior a la clase B.';
+      'Indique meses (1 a 36) y días (1 a 1095) enteros, y porcentajes mayores que 0 y hasta 100, con la clase A inferior a la clase B.';
 
   @override
   String get countPlanNow => 'Crear un recuento ahora';
