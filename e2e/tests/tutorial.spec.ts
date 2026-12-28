@@ -976,6 +976,8 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expectStep(page, 'calendar', 'plan');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    // The way to the ticket closes a window that is still open.
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
     await takeMeThere(page);
     await page.getByRole('button', { name: 'Plan meeting', exact: true }).click();
     await typeInto(field(page, 'Title'), 'Installation at Brightwheel');

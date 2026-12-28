@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
+import '../../app/workspace.dart';
 import '../../core/theme/tokens.dart';
 import '../../framework/views/calendar/calendar_views.dart';
 import '../../l10n/l10n.dart';
@@ -130,19 +132,44 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
 
   CalendarZone get _shownZone => _zone ?? CalendarZone.device;
 
+  Future<Agenda> _load(CalendarZone zone) {
+    final days = _days;
+    return ref
+        .read(calendarRepositoryProvider)
+        .agenda(
+          zone.instant(days.first),
+          zone.instant(addDays(days.last, 1)),
+          users: _users,
+          teams: _teams,
+        );
+  }
+
   void _reload() {
     final zone = _zone;
     if (zone == null) return;
-    final days = _days;
     setState(() {
-      _agenda = ref
-          .read(calendarRepositoryProvider)
-          .agenda(
-            zone.instant(days.first),
-            zone.instant(addDays(days.last, 1)),
-            users: _users,
-            teams: _teams,
-          );
+      _agenda = _load(zone);
+    });
+  }
+
+  /// Loads again what is on the screen, which stays there until the answer is in (and with it
+  /// how far it was scrolled).
+  Future<void> _refresh() async {
+    final zone = _zone;
+    final shown = _agenda;
+    if (zone == null || shown == null) return;
+    Future<Agenda> next;
+    try {
+      next = SynchronousFuture(await _load(zone));
+    } catch (_) {
+      // What is shown may be out of date: load it the usual way, which offers to try again.
+      if (mounted && identical(shown, _agenda)) _reload();
+      return;
+    }
+    // Something else was loaded in the meantime, which is newer.
+    if (!mounted || !identical(shown, _agenda)) return;
+    setState(() {
+      _agenda = next;
     });
   }
 
@@ -284,6 +311,10 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    // A ticket opens in a tab of its own, and a meeting can be planned there.
+    ref.listen(workspaceProvider.select((w) => w.active), (_, active) {
+      if (active == null) _refresh();
+    });
     final l = context.l10n;
     final theme = Theme.of(context);
     final phone = MediaQuery.sizeOf(context).width < _phoneWidth;
