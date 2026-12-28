@@ -13931,11 +13931,83 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ist das Jahr noch nicht zu Ende? Dann können Sie es jetzt nicht abschließen, und das ist richtig so. Drücken Sie nach dem letzten Tag denselben Knopf: Ihre Monate werden geschlossen, und niemand ändert sie mehr aus Versehen.';
 
   @override
-  String get tutYearEndDoneTitle => 'Das Ende der Geschichte';
+  String get tutYearEndDoneTitle => 'Was Sie gelernt haben';
 
   @override
   String get tutYearEndDoneBody =>
-      'Ein Knopf, und das Jahr ist bereit für Ihre Buchhaltung. Von Mayas erster E-Mail bis zum Gewinn des Jahres: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Ein Knopf, und das Jahr ist bereit für Ihre Buchhaltung. Als Nächstes: was Ihre Ware wirklich kostet.';
+
+  @override
+  String get tutLandedTitle => 'Was hat es wirklich gekostet?';
+
+  @override
+  String get tutLandedSummary =>
+      'Hut: Einkäufer. Machen Sie die Rechnung für den Transport zu einem Teil der Kosten Ihrer Ware.';
+
+  @override
+  String get tutLandedNeedsTitle => 'Zuerst Kapitel 6';
+
+  @override
+  String get tutLandedNeedsBody =>
+      'Dieses Kapitel braucht die Ware aus Kapitel 6 in Ihrem Lager, und die ist (noch) nicht da. Schließen Sie zuerst Kapitel 6 ab.';
+
+  @override
+  String get tutLandedInvoiceTitle => 'Eine Rechnung für den Transport';
+
+  @override
+  String get tutLandedInvoiceBody =>
+      'Voltaic Drives schickt eine Rechnung für den Transport Ihrer Bestellung. Legen Sie in Finanzen eine Eingangsrechnung für Voltaic an, Nummer TUT-INV-004, lassen Sie die Bestellung leer und fügen Sie eine Position hinzu: Beschreibung Transport, Menge 1, Einzelpreis 180. Speichern Sie dann.';
+
+  @override
+  String get tutLandedInvoiceHint =>
+      'Schickt Ihnen die Spedition eine Rechnung, oder der Zoll? Das geht genauso: Die Rechnung kann von jedem Lieferanten kommen.';
+
+  @override
+  String get tutLandedApproveTitle => 'Mit einem Grund freigeben';
+
+  @override
+  String get tutLandedApproveBody =>
+      'Auch hier gibt es keine Bestellung zum Vergleichen. Drücken Sie Freigeben und geben Sie einen Grund an, zum Beispiel Transport unserer Bestellung.';
+
+  @override
+  String get tutLandedChooseTitle => 'Welche Ware kam damit?';
+
+  @override
+  String get tutLandedChooseBody =>
+      'Drücken Sie in der Position der Rechnung auf Auf Wareneingänge verteilen. Haken Sie beide Lieferungen an, wählen Sie Menge und drücken Sie Verteilung anzeigen.';
+
+  @override
+  String get tutLandedChooseHint =>
+      'Wert gibt teurer Ware am meisten, und Gewicht schwerer Ware. Für Gewicht braucht jedes Produkt ein Gewicht. Schon anders verteilt? Drücken Sie zuerst Zurücknehmen in der Rechnung.';
+
+  @override
+  String get tutLandedBookTitle => 'Zwei Euro pro Stück';
+
+  @override
+  String get tutLandedBookBody =>
+      '180 Euro für 90 Stück: Jedes Stück trägt 2 Euro. Sehen Sie sich die Spalten an und drücken Sie Auf Wareneingänge verteilen.';
+
+  @override
+  String get tutLandedBookHint =>
+      'Nicht 2 Euro pro Stück? Drücken Sie Zurück, haken Sie beide Lieferungen an und wählen Sie Menge. Schon gebucht? Drücken Sie Zurücknehmen in der Rechnung und verteilen Sie neu.';
+
+  @override
+  String get tutLandedResultTitle => 'Was es wirklich gekostet hat';
+
+  @override
+  String get tutLandedResultBody =>
+      'Ein Motor in Ihrem Lager kostet jetzt 122 Euro, nicht 120. Für die Ware, die schon weg ist, ist der Betrag eine Preisdifferenz: ein Aufwand, denn ihr Bestand ist weg. Drücken Sie Weiter.';
+
+  @override
+  String get tutLandedResultHint =>
+      'Falsche Lieferungen? Drücken Sie Zurücknehmen. Der Betrag ist dann wieder ein Aufwand, und Sie können ihn anders verteilen.';
+
+  @override
+  String get tutLandedDoneTitle => 'Das Ende der Geschichte';
+
+  @override
+  String get tutLandedDoneBody =>
+      'Der Preis in der Bestellung ist nicht der ganze Preis, und jetzt kennen Sie auch den Rest. Von Mayas erster E-Mail bis zum letzten Euro für den Transport: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

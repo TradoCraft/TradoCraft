@@ -12514,6 +12514,66 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutYearEndDoneBody => _m('tutYearEndDoneBody', const {}) ?? this.base.tutYearEndDoneBody;
 
   @override
+  String get tutLandedTitle => _m('tutLandedTitle', const {}) ?? this.base.tutLandedTitle;
+
+  @override
+  String get tutLandedSummary => _m('tutLandedSummary', const {}) ?? this.base.tutLandedSummary;
+
+  @override
+  String get tutLandedNeedsTitle => _m('tutLandedNeedsTitle', const {}) ?? this.base.tutLandedNeedsTitle;
+
+  @override
+  String get tutLandedNeedsBody => _m('tutLandedNeedsBody', const {}) ?? this.base.tutLandedNeedsBody;
+
+  @override
+  String get tutLandedInvoiceTitle => _m('tutLandedInvoiceTitle', const {}) ?? this.base.tutLandedInvoiceTitle;
+
+  @override
+  String get tutLandedInvoiceBody => _m('tutLandedInvoiceBody', const {}) ?? this.base.tutLandedInvoiceBody;
+
+  @override
+  String get tutLandedInvoiceHint => _m('tutLandedInvoiceHint', const {}) ?? this.base.tutLandedInvoiceHint;
+
+  @override
+  String get tutLandedApproveTitle => _m('tutLandedApproveTitle', const {}) ?? this.base.tutLandedApproveTitle;
+
+  @override
+  String get tutLandedApproveBody => _m('tutLandedApproveBody', const {}) ?? this.base.tutLandedApproveBody;
+
+  @override
+  String get tutLandedChooseTitle => _m('tutLandedChooseTitle', const {}) ?? this.base.tutLandedChooseTitle;
+
+  @override
+  String get tutLandedChooseBody => _m('tutLandedChooseBody', const {}) ?? this.base.tutLandedChooseBody;
+
+  @override
+  String get tutLandedChooseHint => _m('tutLandedChooseHint', const {}) ?? this.base.tutLandedChooseHint;
+
+  @override
+  String get tutLandedBookTitle => _m('tutLandedBookTitle', const {}) ?? this.base.tutLandedBookTitle;
+
+  @override
+  String get tutLandedBookBody => _m('tutLandedBookBody', const {}) ?? this.base.tutLandedBookBody;
+
+  @override
+  String get tutLandedBookHint => _m('tutLandedBookHint', const {}) ?? this.base.tutLandedBookHint;
+
+  @override
+  String get tutLandedResultTitle => _m('tutLandedResultTitle', const {}) ?? this.base.tutLandedResultTitle;
+
+  @override
+  String get tutLandedResultBody => _m('tutLandedResultBody', const {}) ?? this.base.tutLandedResultBody;
+
+  @override
+  String get tutLandedResultHint => _m('tutLandedResultHint', const {}) ?? this.base.tutLandedResultHint;
+
+  @override
+  String get tutLandedDoneTitle => _m('tutLandedDoneTitle', const {}) ?? this.base.tutLandedDoneTitle;
+
+  @override
+  String get tutLandedDoneBody => _m('tutLandedDoneBody', const {}) ?? this.base.tutLandedDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -21055,6 +21115,26 @@ const runtimeMessageKeys = <String>[
   'tutYearEndResultHint',
   'tutYearEndDoneTitle',
   'tutYearEndDoneBody',
+  'tutLandedTitle',
+  'tutLandedSummary',
+  'tutLandedNeedsTitle',
+  'tutLandedNeedsBody',
+  'tutLandedInvoiceTitle',
+  'tutLandedInvoiceBody',
+  'tutLandedInvoiceHint',
+  'tutLandedApproveTitle',
+  'tutLandedApproveBody',
+  'tutLandedChooseTitle',
+  'tutLandedChooseBody',
+  'tutLandedChooseHint',
+  'tutLandedBookTitle',
+  'tutLandedBookBody',
+  'tutLandedBookHint',
+  'tutLandedResultTitle',
+  'tutLandedResultBody',
+  'tutLandedResultHint',
+  'tutLandedDoneTitle',
+  'tutLandedDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

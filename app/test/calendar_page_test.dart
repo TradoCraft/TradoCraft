@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart';
 import 'package:tradocraft_app/features/calendar/calendar_page.dart';
+import 'package:tradocraft_app/framework/views/calendar/calendar_views.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
@@ -185,6 +187,69 @@ void main() {
       http.requests.where((r) => r == 'GET /api/v1/calendar/agenda').length,
       2,
     );
+  });
+
+  testWidgets('back from a tab, the calendar shows what was planned there', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var planned = false;
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'calendar.write']),
+      'GET /api/v1/calendar/agenda': (_) => {
+        'from': '2027-03-01T00:00:00Z',
+        'to': '2027-03-08T00:00:00Z',
+        'truncated': false,
+        'users': <Object?>[],
+        'items': [
+          if (planned)
+            {
+              'key': 'k1',
+              'kind': 'meeting',
+              'user_id': 'u1',
+              'title': 'Kick-off',
+              'starts_at': _local(9),
+              'ends_at': _local(10),
+              'all_day': false,
+              'event_id': 'e1',
+              'response': 'accepted',
+            },
+        ],
+      },
+    });
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+    );
+    addTearDown(container.dispose);
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MeetingCalendarPage(initialDay: DateTime(2027, 3, 3)),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cal-entry-k1')), findsNothing);
+    final grid = t.state(find.byType(CalendarTimeGrid));
+
+    final tabs = container.read(workspaceProvider.notifier);
+    tabs.open('/helpdesk/t1');
+    await t.pumpAndSettle();
+    planned = true;
+    tabs.focusHome();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cal-entry-k1')), findsOneWidget);
+    // The same grid, so it is still scrolled to where it was.
+    expect(t.state(find.byType(CalendarTimeGrid)), same(grid));
   });
 
   testWidgets(

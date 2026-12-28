@@ -69,6 +69,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   still has to get. In all five languages.
 - Tutorial: the chapter **How did the year go?**: add the next fiscal year, make TradoCraft the official ledger and see what closing
   the year will do. In all five languages.
+- Tutorial: the chapter **What did it really cost?**: spread the bill for the transport over the goods it brought. In all five
+  languages.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
@@ -313,6 +315,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Fixed
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
   move that got no answer: that move is sent again first.
+- Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.
 - Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - Price zones: storing the prices proposed from supplier prices no longer fails with that error either.
 - App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks
