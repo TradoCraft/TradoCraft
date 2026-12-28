@@ -311,6 +311,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
+  move that got no answer: that move is sent again first.
 - Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - Price zones: storing the prices proposed from supplier prices no longer fails with that error either.
 - App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks

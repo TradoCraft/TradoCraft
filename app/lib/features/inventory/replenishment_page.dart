@@ -1,50 +1,21 @@
 import 'package:decimal/decimal.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
-import '../../app/session.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
 import '../../shared/photos.dart' show newClientId;
-import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
+import 'guided_moves.dart';
 import 'inventory_common.dart';
 
 /// Goods to bring from one storage location to one picking location.
 typedef _Task = ({ReplenishmentLine line, ReplenishmentProposal from});
-
-/// A move that was sent without a clear answer yet, and what it says when it is done.
-typedef _Unanswered = ({ReplenishmentInput body, String done});
-
-/// Who sent it, and for which company. The person as the server knows them: signing in again with
-/// another token does not lose the move.
-typedef _Sender = ({String server, String? user, String? company});
-
-/// The moves without a clear answer. They outlive the page: leaving it and coming back does not
-/// make a new move of one that may be booked already.
-class _UnansweredMoves extends Notifier<Map<_Sender, _Unanswered>> {
-  @override
-  Map<_Sender, _Unanswered> build() => const {};
-
-  void add(_Sender sender, _Unanswered move) =>
-      state = {...state, sender: move};
-
-  void answered(_Sender sender, _Unanswered move) {
-    if (state[sender]?.body.id != move.body.id) return;
-    state = {...state}..remove(sender);
-  }
-}
-
-final _unansweredProvider =
-    NotifierProvider<_UnansweredMoves, Map<_Sender, _Unanswered>>(
-      _UnansweredMoves.new,
-    );
 
 /// Fills the picking locations that are below their minimum (ADR 0156): scan the goods in storage,
 /// then the picking location. Everything can be done by hand too.
@@ -55,62 +26,34 @@ class ReplenishmentPage extends ConsumerStatefulWidget {
   ConsumerState<ReplenishmentPage> createState() => _ReplenishmentPageState();
 }
 
-class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
-  List<Warehouse> _warehouses = const [];
-  String? _warehouse;
-  ReplenishmentList? _list;
-  String? _error;
-  ScanMessage? _message;
-  bool _busy = false;
+class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage>
+    with GuidedMoves<ReplenishmentPage, ReplenishmentList> {
+  @override
+  String get movesPage => 'replenishment';
+
+  @override
+  String get homePurpose => 'picking';
+
+  @override
+  Future<ReplenishmentList> fetchList(String warehouse) =>
+      ref.read(apiProvider).inventory.replenishmentList(warehouseId: warehouse);
+
+  @override
+  void reselect() => _select(_task);
+
+  @override
+  void clearSelection() => _select(null);
 
   /// The goods that are being brought, by [_key].
   String? _selected;
   String? _unit;
   final _quantity = DecimalInputController();
 
-  /// The list is from before the last move, so nothing is booked with it.
-  bool _stale = false;
-
-  /// Counts the loads: only the last one is shown.
-  int _loads = 0;
-
-  /// Counts the starts, for the same reason.
-  int _starts = 0;
-
-  /// Counts the moves that were sent.
-  int _sends = 0;
-
-  /// Without a user while the server has not said yet who that is.
-  _Sender get _sender {
-    final me = ref.read(meProvider);
-    final known = me.isLoading ? null : me.value;
-    return (
-      server: ref.read(sessionProvider).serverUrl,
-      user: known?.userId,
-      company: known?.company.id,
-    );
-  }
-
-  /// Perhaps booked, perhaps not: it is sent again as it was before anything else is.
-  _Unanswered? get _unanswered => ref.read(_unansweredProvider)[_sender];
-
-  /// Whether goods can be chosen and booked now.
-  bool get _ready =>
-      !_busy &&
-      !_stale &&
-      _error == null &&
-      _list != null &&
-      _sender.user != null &&
-      _unanswered == null;
-
-  /// Scans are handled one after the other, in the order they came in.
-  Future<void> _scans = Future.value();
-
   static String _key(_Task t) =>
       '${t.line.levelId}|${t.from.locationId}|${t.from.lotId ?? ''}';
 
   List<_Task> get _tasks => [
-    for (final line in _list?.lines ?? const <ReplenishmentLine>[])
+    for (final line in list?.lines ?? const <ReplenishmentLine>[])
       for (final from in line.proposals) (line: line, from: from),
   ];
 
@@ -120,85 +63,9 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
       '${number('$quantity')} ${l.unit}';
 
   @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  @override
   void dispose() {
     _quantity.dispose();
     super.dispose();
-  }
-
-  /// Another server, person or company: nothing of the one before is left.
-  void _restart() {
-    _loads++;
-    setState(() {
-      _warehouses = const [];
-      _warehouse = null;
-      _list = null;
-      _message = null;
-      _select(null);
-    });
-    _start();
-  }
-
-  Future<void> _start() async {
-    final start = ++_starts;
-    setState(() => _error = null);
-    try {
-      await ref.read(meProvider.future);
-      if (!mounted || start != _starts) return;
-      final all = await ref.read(apiProvider).inventory.listWarehouses();
-      if (!mounted || start != _starts) return;
-      _warehouses = [
-        for (final w in all)
-          if (w.active) w,
-      ];
-      _warehouse ??=
-          (_warehouses
-                      .where(
-                        (w) => w.locations.any(
-                          (l) => l.active && l.purpose == 'picking',
-                        ),
-                      )
-                      .firstOrNull ??
-                  _warehouses.firstOrNull)
-              ?.id;
-      await _load();
-    } catch (e) {
-      if (mounted && start == _starts) {
-        setState(() => _error = errorMessage(e));
-      }
-    }
-  }
-
-  Future<void> _load() async {
-    final warehouse = _warehouse;
-    final load = ++_loads;
-    if (warehouse == null) {
-      setState(() {});
-      return;
-    }
-    try {
-      final list = await ref
-          .read(apiProvider)
-          .inventory
-          .replenishmentList(warehouseId: warehouse);
-      // Another warehouse may have been chosen meanwhile, or a later load started.
-      if (!mounted || load != _loads) return;
-      setState(() {
-        _error = null;
-        _stale = false;
-        _list = list;
-        _select(_task);
-      });
-    } catch (e) {
-      if (mounted && load == _loads) {
-        setState(() => _error = errorMessage(e));
-      }
-    }
   }
 
   void _select(_Task? task) {
@@ -211,29 +78,28 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
         : editableDecimal(task.from.quantity);
   }
 
-  void _fail(String text) =>
-      setState(() => _message = ScanMessage.error(text).play());
-
   Future<void> _move(_Task t) async {
-    if (!_ready) return;
+    if (!ready) return;
     final l = context.l10n;
     final quantity = Decimal.tryParse(_quantity.decimal ?? '');
     if (quantity == null || quantity <= Decimal.zero) {
-      return _fail(l.cfgInvalidNumber);
+      return fail(l.cfgInvalidNumber);
     }
     if (t.line.tracking == 'serial' && _unit == null) {
-      return _fail(l.whScanSerial);
+      return fail(l.whScanSerial);
     }
-    await _send((
-      body: ReplenishmentInput(
-        id: newClientId(),
-        productId: t.line.productId,
-        fromLocationId: t.from.locationId,
-        toLocationId: t.line.locationId,
-        quantity: '$quantity',
-        lotId: t.from.lotId,
-        serialUnitId: _unit,
-      ),
+    final body = ReplenishmentInput(
+      id: newClientId(),
+      productId: t.line.productId,
+      fromLocationId: t.from.locationId,
+      toLocationId: t.line.locationId,
+      quantity: '$quantity',
+      lotId: t.from.lotId,
+      serialUnitId: _unit,
+    );
+    await send((
+      id: body.id,
+      send: (api) => api.inventory.replenish(body: body),
       done: l.replenishDone(
         '${_amount(t.line, quantity)} ${t.line.productCode}',
         t.line.location,
@@ -241,63 +107,11 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     ));
   }
 
-  Future<void> _send(_Unanswered move, {bool again = false}) async {
-    final moves = ref.read(_unansweredProvider.notifier);
-    final sender = _sender;
-    _sends++;
-    setState(() => _busy = true);
-    moves.add(sender, move);
-    try {
-      await ref.read(apiProvider).inventory.replenish(body: move.body);
-      moves.answered(sender, move);
-      if (!mounted) return;
-      setState(() {
-        _stale = true;
-        _message = ScanMessage.ok(move.done).play();
-      });
-      await _load();
-    } catch (e) {
-      final status = e is DioException ? e.response?.statusCode ?? 500 : 500;
-      // These say nothing about whether an earlier try was booked: the server did not look.
-      final refused =
-          status < 500 &&
-          !const {401, 408, 429}.contains(status) &&
-          !(again && status == 403);
-      if (refused) moves.answered(sender, move);
-      if (mounted) _fail(errorMessage(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   // ---- scanning ----
 
-  void _onScan(ScanEvent event) {
-    // At once: by its turn the move is booked, and it would book another one.
-    if (_busy || _unanswered != null) {
-      return _fail(context.l10n.transferScanAgain);
-    }
-    final sends = _sends;
-    // One that goes wrong does not stop the next.
-    _scans = _scans.then((_) => _handleScan(event, sends)).catchError((
-      Object e,
-    ) {
-      if (mounted) _fail(errorMessage(e));
-    });
-  }
-
-  /// `sends` is what [_sends] was when the scan came in.
-  Future<void> _handleScan(ScanEvent event, int sends) async {
-    if (!mounted) return;
+  @override
+  Future<void> handleMatches(ScanEvent event, ScanResult r) async {
     final l = context.l10n;
-    // A move is under way or its answer got lost, the scan was meant for the one before, or
-    // there is no list that can be trusted.
-    if (!_ready || sends != _sends) return _fail(l.transferScanAgain);
-    final warehouse = _warehouse;
-    final r = await ref.read(scanRepositoryProvider).resolve(event.code);
-    // Another warehouse may have been chosen meanwhile.
-    if (!mounted || warehouse != _warehouse) return;
-    if (!_ready || sends != _sends) return _fail(l.transferScanAgain);
     const goods = {'product', 'lot', 'serial_unit'};
     final location = r.matches
         .where((m) => m.kind == 'location')
@@ -306,7 +120,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     if (location != null) {
       // A place books the move, so it has to be a place and nothing else.
       return r.matches.any((m) => goods.contains(m.kind))
-          ? _fail(l.scanAmbiguous(event.code))
+          ? fail(l.scanAmbiguous(event.code))
           : _scannedPlace(event.code, location);
     }
     final fits = [
@@ -320,7 +134,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
             (t, m.serialUnitId),
     ];
     if (fits.isEmpty) {
-      return _fail(
+      return fail(
         r.matches.isNotEmpty
             ? l.replenishNotHere(event.code)
             : (r.problem ?? l.scanNothingFound(event.code)),
@@ -330,12 +144,12 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     final (task, unit) =
         fits.where((x) => _key(x.$1) == _selected).firstOrNull ?? fits.first;
     if (fits.any((x) => x.$1.line.productId != task.line.productId)) {
-      return _fail(l.scanAmbiguous(event.code));
+      return fail(l.scanAmbiguous(event.code));
     }
     setState(() {
       if (_key(task) != _selected) _select(task);
       if (unit != null) _unit = unit;
-      _message = ScanMessage.ok(
+      message = ScanMessage.ok(
         l.replenishTake(
           task.line.productCode,
           task.from.location,
@@ -363,7 +177,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
         if (t.from.locationId == id) t,
     ];
     if (here.isEmpty) {
-      return _fail(
+      return fail(
         task == null && _tasks.any((t) => t.line.locationId == id)
             ? l.putAwayGoodsFirst
             : l.replenishNotHere(code),
@@ -372,7 +186,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     if (here.any((t) => _key(t) == _selected)) return;
     setState(() {
       _select(here.first);
-      _message = ScanMessage.ok(
+      message = ScanMessage.ok(
         l.replenishTake(
           here.first.line.productCode,
           here.first.from.location,
@@ -401,10 +215,10 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
           '${t.from.location} → ${t.line.location}',
         ].join(' · '),
       ),
-      onTap: !_ready || !canWrite
+      onTap: !ready || !canWrite
           ? null
           : () => setState(() {
-              _message = null;
+              message = null;
               _select(t);
             }),
     );
@@ -465,7 +279,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                   for (final u in t.from.serialUnits)
                     DropdownMenuItem(value: u.id, child: Text(u.serialNumber)),
                 ],
-                onChanged: _busy ? null : (v) => setState(() => _unit = v),
+                onChanged: busy ? null : (v) => setState(() => _unit = v),
               )
             else
               DecimalField(
@@ -483,7 +297,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                 minimumSize: const Size.fromHeight(64),
                 textStyle: theme.textTheme.titleLarge,
               ),
-              onPressed: _ready ? () => _move(t) : null,
+              onPressed: ready ? () => _move(t) : null,
               child: Text(l.replenishConfirm),
             ),
           ],
@@ -496,26 +310,9 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final canWrite = hasPermission(ref, 'inventory.write');
-    final list = _list;
+    final list = this.list;
     final task = canWrite ? _task : null;
-    ref.watch(meProvider);
-    ref.listen(
-      sessionProvider.select(
-        (s) => (s.serverUrl, s.devUser, s.credentialKey, s.companyId),
-      ),
-      (before, now) {
-        // At first the server chooses the company; naming it changes nothing.
-        if (before != (now.$1, now.$2, now.$3, null)) _restart();
-      },
-    );
-    ref.listen(_unansweredProvider, (before, now) {
-      // The answer to a move that was sent before this page was opened: the list is from before it.
-      if (_busy || before?[_sender] == null || now[_sender] != null) return;
-      setState(() => _stale = true);
-      _load();
-    });
-    // While it is under way there is nothing to do about it.
-    final unanswered = _busy ? null : ref.watch(_unansweredProvider)[_sender];
+    final unanswered = watchMoves();
     final short = [
       for (final x in list?.lines ?? const <ReplenishmentLine>[])
         if (x.proposals.fold(
@@ -526,7 +323,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
           x,
     ];
     return ScanListener(
-      onScan: canWrite ? _onScan : (_) {},
+      onScan: canWrite ? onScan : (_) {},
       child: Scaffold(
         body: ListView(
           padding: const EdgeInsets.all(16),
@@ -546,33 +343,25 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                   l.replenishTitle,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                if (_warehouses.length > 1)
+                if (warehouses.length > 1)
                   DropdownButton<String>(
                     key: const ValueKey('replenish-warehouse'),
-                    value: _warehouse,
+                    value: warehouse,
                     items: [
-                      for (final w in _warehouses)
+                      for (final w in warehouses)
                         DropdownMenuItem(
                           value: w.id,
                           child: Text('${w.code} · ${w.name}'),
                         ),
                     ],
-                    onChanged: _busy || unanswered != null
+                    onChanged: busy || unanswered != null
                         ? null
-                        : (v) {
-                            setState(() {
-                              _warehouse = v;
-                              _list = null;
-                              _message = null;
-                              _select(null);
-                            });
-                            _load();
-                          },
+                        : chooseWarehouse,
                   ),
                 IconButton(
                   tooltip: l.offlineReload,
                   icon: const Icon(AppIcons.refresh),
-                  onPressed: _busy ? null : _start,
+                  onPressed: busy ? null : start,
                 ),
                 OutlinedButton.icon(
                   key: const ValueKey('replenish-levels'),
@@ -581,37 +370,26 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                   onPressed: () async {
                     await context.push(
                       '/stock/replenishment/levels'
-                      '${_warehouse == null ? '' : '?warehouse=$_warehouse'}',
+                      '${warehouse == null ? '' : '?warehouse=$warehouse'}',
                     );
-                    if (mounted) await _load();
+                    if (mounted) await load();
                   },
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            if (unanswered != null) ...[
-              Text(l.transferUnanswered),
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.icon(
-                  key: const ValueKey('replenish-retry'),
-                  icon: const Icon(AppIcons.refresh),
-                  label: Text(l.retry),
-                  onPressed: _busy
-                      ? null
-                      : () => _send(unanswered, again: true),
-                ),
+            if (unanswered != null)
+              ...unansweredNotice(
+                unanswered,
+                retryKey: const ValueKey('replenish-retry'),
               ),
-              const SizedBox(height: 12),
-            ],
-            if (_error != null)
+            if (error != null)
               Text(
-                _error!,
+                error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               )
             else if (list == null)
-              _warehouse == null && _warehouses.isEmpty
+              warehouse == null && warehouses.isEmpty
                   ? Text(l.stockNoWarehouses)
                   : const Center(child: CircularProgressIndicator())
             else ...[
@@ -622,12 +400,12 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                       : task.line.tracking == 'serial' && _unit == null
                       ? l.whScanSerial
                       : l.whScanLocation(task.line.location),
-                  message: _message?.error == false ? _message!.text : null,
-                  error: _message?.error == true ? _message!.text : null,
+                  message: message?.error == false ? message!.text : null,
+                  error: message?.error == true ? message!.text : null,
                 ),
                 const SizedBox(height: 12),
-              ] else if (_message != null)
-                Text(_message!.text),
+              ] else if (message != null)
+                Text(message!.text),
               if (list.lines.isEmpty)
                 Text(
                   list.hasLevels ? l.replenishNothing : l.replenishNoLevels,

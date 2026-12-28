@@ -242,71 +242,78 @@ class _LevelDialogState extends ConsumerState<_LevelDialog> {
         ),
         content: SizedBox(
           width: 440,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_productName != null) Text(_productName!),
-                SearchPicker<Product>(
-                  label: l.product,
-                  display: (p) => '${p.code} · ${p.name}',
-                  search: (q) async =>
-                      (await ref
-                              .read(apiProvider)
-                              .products
-                              .listProducts(q: q, limit: 20, active: true))
-                          .items
-                          .where((p) => p.productType != 'service')
-                          .toList(),
-                  onSelected: (p) => setState(() {
-                    _product = p.id;
-                    _productName = '${p.code} · ${p.name}';
-                    _unit = p.unit;
-                  }),
-                ),
-                gap,
-                DropdownButtonFormField<String>(
-                  key: const ValueKey('level-location'),
-                  initialValue: _location,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l.replenishPickingLocation,
-                  ),
-                  items: [
-                    for (final x in places)
-                      DropdownMenuItem(value: x.id, child: Text(x.code)),
-                  ],
-                  onChanged: (v) => setState(() => _location = v),
-                ),
-                gap,
-                DecimalField(
-                  fieldKey: const ValueKey('level-min'),
-                  controller: _min,
-                  decoration: InputDecoration(
-                    labelText: l.replenishMin,
-                    suffixText: _unit,
-                  ),
-                ),
-                gap,
-                DecimalField(
-                  fieldKey: const ValueKey('level-max'),
-                  controller: _max,
-                  decoration: InputDecoration(
-                    labelText: l.replenishMax,
-                    suffixText: _unit,
-                  ),
-                ),
-                if (_error != null) ...[
-                  gap,
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+          // What is changed while it saves would be lost.
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: ExcludeFocus(
+              excluding: _saving,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_productName != null) Text(_productName!),
+                    SearchPicker<Product>(
+                      label: l.product,
+                      display: (p) => '${p.code} · ${p.name}',
+                      search: (q) async =>
+                          (await ref
+                                  .read(apiProvider)
+                                  .products
+                                  .listProducts(q: q, limit: 20, active: true))
+                              .items
+                              .where((p) => p.productType != 'service')
+                              .toList(),
+                      onSelected: (p) => setState(() {
+                        _product = p.id;
+                        _productName = '${p.code} · ${p.name}';
+                        _unit = p.unit;
+                      }),
                     ),
-                  ),
-                ],
-              ],
+                    gap,
+                    DropdownButtonFormField<String>(
+                      key: const ValueKey('level-location'),
+                      initialValue: _location,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l.replenishPickingLocation,
+                      ),
+                      items: [
+                        for (final x in places)
+                          DropdownMenuItem(value: x.id, child: Text(x.code)),
+                      ],
+                      onChanged: (v) => setState(() => _location = v),
+                    ),
+                    gap,
+                    DecimalField(
+                      fieldKey: const ValueKey('level-min'),
+                      controller: _min,
+                      decoration: InputDecoration(
+                        labelText: l.replenishMin,
+                        suffixText: _unit,
+                      ),
+                    ),
+                    gap,
+                    DecimalField(
+                      fieldKey: const ValueKey('level-max'),
+                      controller: _max,
+                      decoration: InputDecoration(
+                        labelText: l.replenishMax,
+                        suffixText: _unit,
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      gap,
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

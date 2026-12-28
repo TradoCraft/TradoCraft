@@ -890,7 +890,9 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
   await test.step('chapter 21: picking, packing and shipping', async () => {
     await expectStep(page, 'picking', 'orders');
     await page.getByRole('button', { name: 'Prepare two orders' }).click();
-    await expectStep(page, 'picking', 'plan');
+    // The button makes a warehouse, products, stock and two orders, one call after the other: that
+    // alone takes most of the usual 20 seconds.
+    await expectStep(page, 'picking', 'plan', 60_000);
     await railTo(page, 'Deliveries');
     await page.getByRole('button', { name: 'Pick lists', exact: true }).click();
     await page.getByRole('button', { name: 'Plan picking', exact: true }).click();
