@@ -12568,6 +12568,30 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutLandedResultHint => _m('tutLandedResultHint', const {}) ?? this.base.tutLandedResultHint;
 
   @override
+  String get tutLandedValueTitle => _m('tutLandedValueTitle', const {}) ?? this.base.tutLandedValueTitle;
+
+  @override
+  String get tutLandedValueBody => _m('tutLandedValueBody', const {}) ?? this.base.tutLandedValueBody;
+
+  @override
+  String get tutLandedValueHint => _m('tutLandedValueHint', const {}) ?? this.base.tutLandedValueHint;
+
+  @override
+  String get tutLandedMotorTitle => _m('tutLandedMotorTitle', const {}) ?? this.base.tutLandedMotorTitle;
+
+  @override
+  String get tutLandedMotorBody => _m('tutLandedMotorBody', const {}) ?? this.base.tutLandedMotorBody;
+
+  @override
+  String get tutLandedMotorHint => _m('tutLandedMotorHint', const {}) ?? this.base.tutLandedMotorHint;
+
+  @override
+  String get tutLandedWhyTitle => _m('tutLandedWhyTitle', const {}) ?? this.base.tutLandedWhyTitle;
+
+  @override
+  String get tutLandedWhyBody => _m('tutLandedWhyBody', const {}) ?? this.base.tutLandedWhyBody;
+
+  @override
   String get tutLandedDoneTitle => _m('tutLandedDoneTitle', const {}) ?? this.base.tutLandedDoneTitle;
 
   @override
@@ -21466,6 +21490,14 @@ const runtimeMessageKeys = <String>[
   'tutLandedResultTitle',
   'tutLandedResultBody',
   'tutLandedResultHint',
+  'tutLandedValueTitle',
+  'tutLandedValueBody',
+  'tutLandedValueHint',
+  'tutLandedMotorTitle',
+  'tutLandedMotorBody',
+  'tutLandedMotorHint',
+  'tutLandedWhyTitle',
+  'tutLandedWhyBody',
   'tutLandedDoneTitle',
   'tutLandedDoneBody',
   'cbAddLine',

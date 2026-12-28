@@ -13846,7 +13846,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutLandedSummary =>
-      'Hat: purchasing. Make the bill for the transport a part of what your goods cost.';
+      'Hat: purchasing. Make the bill for the transport a part of what your goods cost, and see what your stock is worth.';
 
   @override
   String get tutLandedNeedsTitle => 'Chapter 6 first';
@@ -13896,22 +13896,51 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not 2 euros each? Press Back, tick both deliveries and choose Quantity. Already booked? Press Take back on the invoice, and spread it again.';
 
   @override
-  String get tutLandedResultTitle => 'What it really cost';
+  String get tutLandedResultTitle => 'In stock, or already gone?';
 
   @override
   String get tutLandedResultBody =>
-      'A motor in your warehouse now costs 122 euros, not 120. For the goods that already left, the amount is a price difference: a cost, because their stock is gone. Press Next.';
+      'The goods that are still in your warehouse are now worth more. For the goods that already left, the amount is a price difference: a cost, because their stock is gone. Press Next.';
 
   @override
   String get tutLandedResultHint =>
       'Wrong deliveries? Press Take back. The amount is an expense again, and you can spread it in another way.';
 
   @override
+  String get tutLandedValueTitle => 'What is your stock worth?';
+
+  @override
+  String get tutLandedValueBody =>
+      'Go to Stock and press Stock value. This page shows what the goods in your warehouse cost, per product and in total.';
+
+  @override
+  String get tutLandedValueHint =>
+      'No such button? Then you are not allowed to see cost prices. An administrator can change that.';
+
+  @override
+  String get tutLandedMotorTitle => 'A motor costs 122 euros';
+
+  @override
+  String get tutLandedMotorBody =>
+      'At the top is the total value of your stock. Look for the 3-Phase AC Motor below it: its average cost is now 122 euros, not the 120 of the order. Press it to see why.';
+
+  @override
+  String get tutLandedMotorHint =>
+      'Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of last year. Then choose today again: the motor was not there yet.';
+
+  @override
+  String get tutLandedWhyTitle => 'What changed the cost?';
+
+  @override
+  String get tutLandedWhyBody =>
+      'Under Cost price you see everything that changed it, the newest first. Extra costs, from your invoice TUT-INV-004, took the average cost from 120 to 122 euros. Press Next.';
+
+  @override
   String get tutLandedDoneTitle => 'The end of the story';
 
   @override
   String get tutLandedDoneBody =>
-      'The price on the order is not the whole price, and now you know the rest too. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'The price on the order is not the whole price, and now you know where to see the rest. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

@@ -13910,7 +13910,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutLandedSummary =>
-      'Hoed: inkoper. Maak de rekening van het transport een deel van wat je goederen kosten.';
+      'Hoed: inkoper. Maak de rekening van het transport een deel van wat je goederen kosten, en bekijk wat je voorraad waard is.';
 
   @override
   String get tutLandedNeedsTitle => 'Eerst hoofdstuk 6';
@@ -13960,22 +13960,51 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen 2 euro per stuk? Druk op Terug, vink beide leveringen aan en kies Aantal. Al geboekt? Druk bij de factuur op Terugnemen, en verdeel opnieuw.';
 
   @override
-  String get tutLandedResultTitle => 'Wat het echt kostte';
+  String get tutLandedResultTitle => 'Nog in voorraad, of al weg?';
 
   @override
   String get tutLandedResultBody =>
-      'Een motor in je magazijn kost nu 122 euro, geen 120. Voor de goederen die al weg zijn, is het bedrag een prijsverschil: een kost, want hun voorraad is weg. Druk op Volgende.';
+      'De goederen die nog in je magazijn liggen, zijn nu meer waard. Voor de goederen die al weg zijn, is het bedrag een prijsverschil: een kost, want hun voorraad is weg. Druk op Volgende.';
 
   @override
   String get tutLandedResultHint =>
       'Verkeerde leveringen? Druk op Terugnemen. Het bedrag is dan weer een kost, en je kunt het anders verdelen.';
 
   @override
+  String get tutLandedValueTitle => 'Wat is je voorraad waard?';
+
+  @override
+  String get tutLandedValueBody =>
+      'Ga naar Voorraad en druk op Voorraadwaarde. Deze pagina toont wat de goederen in je magazijn gekost hebben, per product en in totaal.';
+
+  @override
+  String get tutLandedValueHint =>
+      'Zie je die knop niet? Dan mag je geen kostprijzen zien. Een beheerder kan dat aanpassen.';
+
+  @override
+  String get tutLandedMotorTitle => 'Een motor kost 122 euro';
+
+  @override
+  String get tutLandedMotorBody =>
+      'Bovenaan staat de totale waarde van je voorraad. Zoek daaronder de 3-Phase AC Motor: de gemiddelde kostprijs is nu 122 euro, niet de 120 van de order. Druk erop om te zien waarom.';
+
+  @override
+  String get tutLandedMotorHint =>
+      'Vraagt je boekhouder de voorraadwaarde op het einde van het jaar? Druk bovenaan op de datum en kies de laatste dag van vorig jaar. Kies daarna weer vandaag: de motor was er toen nog niet.';
+
+  @override
+  String get tutLandedWhyTitle => 'Wat veranderde de kostprijs?';
+
+  @override
+  String get tutLandedWhyBody =>
+      'Onder Kostprijs zie je alles wat de kostprijs veranderd heeft, het nieuwste eerst. Bijkomende kosten, van je factuur TUT-INV-004, brachten de gemiddelde kostprijs van 120 naar 122 euro. Druk op Volgende.';
+
+  @override
   String get tutLandedDoneTitle => 'Het einde van het verhaal';
 
   @override
   String get tutLandedDoneBody =>
-      'De prijs op de order is niet de hele prijs, en nu ken je de rest ook. Van Maya\'s eerste e-mail tot de laatste euro transport: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'De prijs op de order is niet de hele prijs, en nu weet je waar je de rest ziet. Van Maya\'s eerste e-mail tot de laatste euro transport: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

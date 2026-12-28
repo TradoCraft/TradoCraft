@@ -57,7 +57,24 @@ test('chapter 32: what the goods really cost', async () => {
     await seen(page, 'Landed costs');
   }, 1200);
   await r.beat('result', async () => {
-    await page.waitForTimeout(12000);
+    await page.waitForTimeout(9000);
+    await press('Next');
+    await expectStep(page, 'landed', 'value');
+  }, 1200);
+  await r.beat('value', async () => {
+    await railTo(page, 'Stock');
+    await page.waitForTimeout(1500);
+    await press('Stock value');
+    await expectStep(page, 'landed', 'motor');
+    await seen(page, 'Total value');
+  }, 5000);
+  await r.beat('motor', async () => {
+    await page.waitForTimeout(5000);
+    await page.getByRole('button', { name: /^MOT-3P-055/ }).click();
+    await expectStep(page, 'landed', 'why');
+  }, 1200);
+  await r.beat('why', async () => {
+    await page.waitForTimeout(9000);
     await press('Next');
     await expectStep(page, 'landed', 'done');
   }, 6000);
