@@ -168,9 +168,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty: what do we owe the taxman?](docs/media/tutorial-part-30-vat.jpg)](docs/media/tradocraft-tutorial-part-thirty-what-do-we-owe-the-taxman.mp4)
 
-**Tutorial, part thirty-one: how did the year go?** (0:57): add the next fiscal year, make TradoCraft the official ledger, and see the profit before you close the year.
+**Tutorial, part thirty-one: how did the year go?** (0:53): add the next fiscal year, make TradoCraft the official ledger, and see the profit before you close the year.
 
 [![TradoCraft tutorial part thirty-one: how did the year go?](docs/media/tutorial-part-31-year-end.jpg)](docs/media/tradocraft-tutorial-part-thirty-one-how-did-the-year-go.mp4)
+
+**Tutorial, part thirty-two: what did it really cost?** (1:04): spread the bill for the transport over the goods it brought, and see what a motor really costs.
+
+[![TradoCraft tutorial part thirty-two: what did it really cost?](docs/media/tutorial-part-32-landed.jpg)](docs/media/tradocraft-tutorial-part-thirty-two-what-did-it-really-cost.mp4)
 
 ## Repository layout
 
