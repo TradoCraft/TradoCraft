@@ -172,7 +172,7 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-one: how did the year go?](docs/media/tutorial-part-31-year-end.jpg)](docs/media/tradocraft-tutorial-part-thirty-one-how-did-the-year-go.mp4)
 
-**Tutorial, part thirty-two: what did it really cost?** (1:05): spread the bill for the transport over the goods it brought, and see what a motor really costs.
+**Tutorial, part thirty-two: what did it really cost?** (1:28): spread the bill for the transport over the goods it brought, and see in the stock value what a motor really costs.
 
 [![TradoCraft tutorial part thirty-two: what did it really cost?](docs/media/tutorial-part-32-landed.jpg)](docs/media/tradocraft-tutorial-part-thirty-two-what-did-it-really-cost.mp4)
 

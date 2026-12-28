@@ -1,1 +1,1 @@
-start=hook,invoice=invoice,approve=approve,choose=choose,shares=shares,result=result
+start=hook,invoice=invoice,approve=approve,choose=choose,shares=shares,result=result,value=value,motor=motor,why=why

@@ -25,6 +25,8 @@ String? tutorialMenuPath(
     (_, _) when route.startsWith('/supplier-invoices/') =>
       l.finSupplierInvoices,
     (_, _) when route == '/stock/warehouses' => l.stockWarehouses,
+    (_, _) when route == '/stock/value' => l.stockValueTitle,
+    ('landed', 'value') => l.stockValueTitle,
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,
     (_, _) when route == '/mrp' => l.mrpTitle,

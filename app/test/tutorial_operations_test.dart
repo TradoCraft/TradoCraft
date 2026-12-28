@@ -1127,6 +1127,14 @@ void main() {
         ];
         return landed.first;
       },
+      'GET /api/v1/inventory/valuation': (_) => {
+        'lines': [
+          {'product_id': 'v1', 'product_code': 'VFD-3P-055'},
+          {'product_id': 'm1', 'product_code': 'MOT-3P-055'},
+        ],
+      },
+      'GET /api/v1/inventory/products/v1/cost': (_) => <String, Object>{},
+      'GET /api/v1/inventory/products/m1/cost': (_) => <String, Object>{},
     });
     final c = _boot(http, active: 'landed');
     await start(c);
@@ -1148,6 +1156,18 @@ void main() {
     expect(step(c), 'book', reason: 'booked by value: to take back');
     await send(c, 'POST', line, {'basis': 'quantity'});
     expect(step(c), 'result');
+    // Then the stock value, and the motor in it.
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'value');
+    await send(c, 'GET', '/inventory/valuation', null);
+    expect(step(c), 'motor');
+    expect(c.read(tutorialProvider).values['motorId'], 'm1');
+    await send(c, 'GET', '/inventory/products/v1/cost', null);
+    expect(step(c), 'motor', reason: 'another product');
+    await send(c, 'GET', '/inventory/products/m1/cost', null);
+    expect(step(c), 'why');
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'done');
   });
 
   test('chapter 32 goes on where the transport was left', () async {
