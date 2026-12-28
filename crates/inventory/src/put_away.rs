@@ -32,13 +32,13 @@ pub const PUT_AWAY: &str = "put_away";
 
 /// One stock unit of a product; `None` where the size or weight is not known.
 #[derive(Debug, Clone, Copy, Default)]
-struct Size {
-    weight_kg: Option<Decimal>,
-    volume_m3: Option<Decimal>,
+pub(crate) struct Size {
+    pub(crate) weight_kg: Option<Decimal>,
+    pub(crate) volume_m3: Option<Decimal>,
 }
 
 impl Size {
-    fn new(
+    pub(crate) fn new(
         weight_g: Option<i32>,
         length_mm: Option<i32>,
         width_mm: Option<i32>,
@@ -59,31 +59,31 @@ impl Size {
 
 /// Goods at a location.
 #[derive(Debug, Clone)]
-struct Content {
-    product_id: Uuid,
-    lot_id: Option<Uuid>,
-    quantity: Decimal,
-    size: Size,
+pub(crate) struct Content {
+    pub(crate) product_id: Uuid,
+    pub(crate) lot_id: Option<Uuid>,
+    pub(crate) quantity: Decimal,
+    pub(crate) size: Size,
 }
 
 /// A location goods can be put away in, with what is in it.
 #[derive(Debug, Clone)]
-struct Place {
-    id: Uuid,
-    label: String,
-    zone: String,
-    pick_sequence: i32,
-    max_quantity: Option<Decimal>,
-    max_weight_kg: Option<Decimal>,
-    max_volume_m3: Option<Decimal>,
-    mixed_products: bool,
-    mixed_lots: bool,
-    contents: Vec<Content>,
+pub(crate) struct Place {
+    pub(crate) id: Uuid,
+    pub(crate) label: String,
+    pub(crate) zone: String,
+    pub(crate) pick_sequence: i32,
+    pub(crate) max_quantity: Option<Decimal>,
+    pub(crate) max_weight_kg: Option<Decimal>,
+    pub(crate) max_volume_m3: Option<Decimal>,
+    pub(crate) mixed_products: bool,
+    pub(crate) mixed_lots: bool,
+    pub(crate) contents: Vec<Content>,
 }
 
 /// Why goods do not go in a location.
 #[derive(Debug, PartialEq, Eq)]
-enum NoRoom {
+pub(crate) enum NoRoom {
     OtherProduct,
     OtherLot,
     Full,
@@ -96,7 +96,7 @@ impl Place {
 
     /// How much more of a product fits, `None` without a limit. A weight or size that is not known
     /// does not count.
-    fn room(
+    pub(crate) fn room(
         &self,
         product_id: Uuid,
         lot_id: Option<Uuid>,
@@ -243,7 +243,7 @@ fn propose(places: &mut [Place], rules: &[Rule], goods: &Goods) -> Vec<(usize, D
 
 /// The active locations goods can be put away in, of a warehouse or only the one asked for.
 /// `purposes` says which.
-async fn places(
+pub(crate) async fn places(
     conn: &mut PgConnection,
     company_id: Uuid,
     warehouse_id: Uuid,
@@ -382,7 +382,7 @@ pub struct PutAwayList {
     pub lines: Vec<PutAwayLine>,
 }
 
-async fn require_warehouse(
+pub(crate) async fn require_warehouse(
     conn: &mut PgConnection,
     company_id: Uuid,
     warehouse_id: Uuid,
@@ -573,12 +573,7 @@ async fn put_away(
 ) -> AppResult<(StatusCode, Json<StockMove>)> {
     user.require(Permission::InventoryWrite)?;
     let mut tx = state.db.begin().await?;
-    // Two people filling the same location take turns, so that both see what is in it. Only
-    // put-away takes this lock, and before any other one.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('put_away:' || $1::text, 0))")
-        .bind(input.to_location_id)
-        .execute(&mut *tx)
-        .await?;
+    lock_target(&mut tx, input.to_location_id).await?;
     let known: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM inventory.stock_moves WHERE id = $1 AND company_id = $2)",
     )
@@ -609,6 +604,16 @@ async fn put_away(
     };
     tx.commit().await?;
     Ok((status, Json(posted.for_user(&user))))
+}
+
+/// Two people filling the same location take turns, so that both see what is in it. Only put-away
+/// and replenishment take this lock, and before any other one.
+pub(crate) async fn lock_target(conn: &mut PgConnection, location_id: Uuid) -> AppResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('put_away:' || $1::text, 0))")
+        .bind(location_id)
+        .execute(conn)
+        .await?;
+    Ok(())
 }
 
 async fn check_put_away(
@@ -646,7 +651,18 @@ async fn check_put_away(
                 .into(),
         )
     })?;
-    let product = get_product(&mut *conn, input.product_id).await?;
+    check_room(conn, &place, input.product_id, input.lot_id, input.quantity).await
+}
+
+/// Refuses goods that do not fit in a location.
+pub(crate) async fn check_room(
+    conn: &mut PgConnection,
+    place: &Place,
+    product_id: Uuid,
+    lot_id: Option<Uuid>,
+    quantity: Decimal,
+) -> AppResult<()> {
+    let product = get_product(conn, product_id).await?;
     let size = Size::new(
         product.weight_g,
         product.length_mm,
@@ -654,9 +670,9 @@ async fn check_put_away(
         product.height_mm,
     );
     let at = &place.label;
-    let why = match place.room(product.id, input.lot_id, size) {
+    let why = match place.room(product.id, lot_id, size) {
         Ok(None) => return Ok(()),
-        Ok(Some(room)) if input.quantity <= room => return Ok(()),
+        Ok(Some(room)) if quantity <= room => return Ok(()),
         Ok(Some(room)) => format!(
             "only {} {} of {} still fits in {at}",
             room.normalize(),

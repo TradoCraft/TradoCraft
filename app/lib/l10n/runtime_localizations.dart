@@ -16974,6 +16974,67 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get transferUnanswered => _m('transferUnanswered', const {}) ?? this.base.transferUnanswered;
+
+  @override
+  String get replenishTitle => _m('replenishTitle', const {}) ?? this.base.replenishTitle;
+
+  @override
+  String get replenishConfirm => _m('replenishConfirm', const {}) ?? this.base.replenishConfirm;
+
+  @override
+  String replenishDone(String goods, String place) =>
+      _m('replenishDone', {'goods': goods, 'place': place}) ?? this.base.replenishDone(goods, place);
+
+  @override
+  String replenishTake(String product, String from, String to) =>
+      _m('replenishTake', {'product': product, 'from': from, 'to': to}) ?? this.base.replenishTake(product, from, to);
+
+  @override
+  String replenishNotHere(String code) =>
+      _m('replenishNotHere', {'code': code}) ?? this.base.replenishNotHere(code);
+
+  @override
+  String replenishHolds(String quantity, String min) =>
+      _m('replenishHolds', {'quantity': quantity, 'min': min}) ?? this.base.replenishHolds(quantity, min);
+
+  @override
+  String get replenishNoRoom => _m('replenishNoRoom', const {}) ?? this.base.replenishNoRoom;
+
+  @override
+  String get replenishNoStock => _m('replenishNoStock', const {}) ?? this.base.replenishNoStock;
+
+  @override
+  String get replenishNothing => _m('replenishNothing', const {}) ?? this.base.replenishNothing;
+
+  @override
+  String get replenishLevels => _m('replenishLevels', const {}) ?? this.base.replenishLevels;
+
+  @override
+  String get replenishLevelsHelp => _m('replenishLevelsHelp', const {}) ?? this.base.replenishLevelsHelp;
+
+  @override
+  String get replenishNoLevels => _m('replenishNoLevels', const {}) ?? this.base.replenishNoLevels;
+
+  @override
+  String get replenishNoPicking => _m('replenishNoPicking', const {}) ?? this.base.replenishNoPicking;
+
+  @override
+  String get replenishNewLevel => _m('replenishNewLevel', const {}) ?? this.base.replenishNewLevel;
+
+  @override
+  String get replenishPickingLocation => _m('replenishPickingLocation', const {}) ?? this.base.replenishPickingLocation;
+
+  @override
+  String get replenishMin => _m('replenishMin', const {}) ?? this.base.replenishMin;
+
+  @override
+  String get replenishMax => _m('replenishMax', const {}) ?? this.base.replenishMax;
+
+  @override
+  String get replenishLevelIncomplete => _m('replenishLevelIncomplete', const {}) ?? this.base.replenishLevelIncomplete;
+
+  @override
+  String get replenishMinMax => _m('replenishMinMax', const {}) ?? this.base.replenishMinMax;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -22411,4 +22472,23 @@ const runtimeMessageKeys = <String>[
   'stockReasonTransitLoss',
   'transferScanAgain',
   'transferUnanswered',
+  'replenishTitle',
+  'replenishConfirm',
+  'replenishDone',
+  'replenishTake',
+  'replenishNotHere',
+  'replenishHolds',
+  'replenishNoRoom',
+  'replenishNoStock',
+  'replenishNothing',
+  'replenishLevels',
+  'replenishLevelsHelp',
+  'replenishNoLevels',
+  'replenishNoPicking',
+  'replenishNewLevel',
+  'replenishPickingLocation',
+  'replenishMin',
+  'replenishMax',
+  'replenishLevelIncomplete',
+  'replenishMinMax',
 ];

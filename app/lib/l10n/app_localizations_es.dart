@@ -18913,4 +18913,75 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'El servidor no ha respondido, así que el último paso puede estar registrado o no. Inténtelo de nuevo primero; nada se registra dos veces.';
+
+  @override
+  String get replenishTitle => 'Reponer ubicaciones de picking';
+
+  @override
+  String get replenishConfirm => 'Mover';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods movido a $place';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product: de $from a $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code no está en esta lista.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'contiene $quantity, mínimo $min';
+  }
+
+  @override
+  String get replenishNoRoom => 'hay stock en almacenaje, pero no cabe aquí';
+
+  @override
+  String get replenishNoStock => 'no hay nada libre en almacenaje';
+
+  @override
+  String get replenishNothing =>
+      'Todas las ubicaciones de picking tienen suficiente.';
+
+  @override
+  String get replenishLevels => 'Mínimo y máximo';
+
+  @override
+  String get replenishLevelsHelp =>
+      'Cuando una ubicación de picking contiene menos del mínimo de un producto, se rellena hasta el máximo desde el almacenaje.';
+
+  @override
+  String get replenishNoLevels =>
+      'Todavía no hay ningún mínimo ni máximo definido.';
+
+  @override
+  String get replenishNoPicking =>
+      'Este almacén no tiene ubicaciones de picking. Ponga el tipo de una ubicación en Picking, en Almacenes.';
+
+  @override
+  String get replenishNewLevel => 'Añadir producto';
+
+  @override
+  String get replenishPickingLocation => 'Ubicación de picking';
+
+  @override
+  String get replenishMin => 'Mínimo';
+
+  @override
+  String get replenishMax => 'Máximo';
+
+  @override
+  String get replenishLevelIncomplete =>
+      'Elija un producto y una ubicación de picking.';
+
+  @override
+  String get replenishMinMax =>
+      'Introduzca un mínimo superior a 0 y un máximo que no sea inferior.';
 }

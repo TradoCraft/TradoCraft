@@ -198,6 +198,8 @@ void main() {
         '/jobs/equipment/c1',
         '/stock/warehouses',
         '/stock/transfers',
+        '/stock/replenishment',
+        '/stock/replenishment/levels',
         '/orders',
       ]) {
         expect(isDetailLocation(l), isFalse, reason: l);

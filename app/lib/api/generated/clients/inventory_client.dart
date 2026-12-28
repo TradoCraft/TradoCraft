@@ -33,6 +33,10 @@ import '../models/put_away_rule.dart';
 import '../models/put_away_rule_input.dart';
 import '../models/rebuilt.dart';
 import '../models/receipt_input.dart';
+import '../models/replenishment_input.dart';
+import '../models/replenishment_level.dart';
+import '../models/replenishment_level_input.dart';
+import '../models/replenishment_list.dart';
 import '../models/reservation_row.dart';
 import '../models/reserve_input.dart';
 import '../models/reverse_input.dart';
@@ -280,6 +284,40 @@ abstract class InventoryClient {
   @POST('/api/v1/inventory/receipts')
   Future<StockMove> receive({
     @Body() required ReceiptInput body,
+  });
+
+  /// The picking locations of a warehouse that are below their minimum, and what fills them.
+  @GET('/api/v1/inventory/replenishment')
+  Future<ReplenishmentList> replenishmentList({
+    @Query('warehouse_id') required String warehouseId,
+  });
+
+  /// Brings goods from storage to a picking location.
+  @POST('/api/v1/inventory/replenishment')
+  Future<StockMove> replenish({
+    @Body() required ReplenishmentInput body,
+  });
+
+  /// The levels of the picking locations of a warehouse, in walking order.
+  @GET('/api/v1/inventory/replenishment/levels')
+  Future<List<ReplenishmentLevel>> listReplenishmentLevels({
+    @Query('warehouse_id') required String warehouseId,
+  });
+
+  @POST('/api/v1/inventory/replenishment/levels')
+  Future<ReplenishmentLevel> createReplenishmentLevel({
+    @Body() required ReplenishmentLevelInput body,
+  });
+
+  @PUT('/api/v1/inventory/replenishment/levels/{id}')
+  Future<ReplenishmentLevel> updateReplenishmentLevel({
+    @Path('id') required String id,
+    @Body() required ReplenishmentLevelInput body,
+  });
+
+  @DELETE('/api/v1/inventory/replenishment/levels/{id}')
+  Future<void> deleteReplenishmentLevel({
+    @Path('id') required String id,
   });
 
   /// Active reservations, for example to see which orders hold a product. Paged with `limit` and.

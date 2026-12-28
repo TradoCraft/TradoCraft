@@ -18813,4 +18813,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'The server gave no answer, so the last step may or may not be booked. Try it again first; nothing is booked twice.';
+
+  @override
+  String get replenishTitle => 'Fill picking locations';
+
+  @override
+  String get replenishConfirm => 'Move';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods moved to $place';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product: take it from $from to $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code is not on this list.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'holds $quantity, minimum $min';
+  }
+
+  @override
+  String get replenishNoRoom =>
+      'there is stock in storage, but it does not fit here';
+
+  @override
+  String get replenishNoStock => 'storage has none free';
+
+  @override
+  String get replenishNothing => 'All picking locations hold enough.';
+
+  @override
+  String get replenishLevels => 'Minimum and maximum';
+
+  @override
+  String get replenishLevelsHelp =>
+      'When a picking location holds less than the minimum of a product, it is filled up to the maximum from storage.';
+
+  @override
+  String get replenishNoLevels => 'No minimum or maximum is set yet.';
+
+  @override
+  String get replenishNoPicking =>
+      'This warehouse has no picking location. Set the type of a location to Picking under Warehouses.';
+
+  @override
+  String get replenishNewLevel => 'Add product';
+
+  @override
+  String get replenishPickingLocation => 'Picking location';
+
+  @override
+  String get replenishMin => 'Minimum';
+
+  @override
+  String get replenishMax => 'Maximum';
+
+  @override
+  String get replenishLevelIncomplete =>
+      'Choose a product and a picking location.';
+
+  @override
+  String get replenishMinMax =>
+      'Enter a minimum above 0 and a maximum that is not lower.';
 }

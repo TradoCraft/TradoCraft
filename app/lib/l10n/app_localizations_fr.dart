@@ -18939,4 +18939,77 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'Le serveur n\'a pas répondu : la dernière étape est peut-être déjà enregistrée. Réessayez d\'abord ; rien n\'est enregistré deux fois.';
+
+  @override
+  String get replenishTitle =>
+      'Réapprovisionner les emplacements de prélèvement';
+
+  @override
+  String get replenishConfirm => 'Déplacer';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods déplacé vers $place';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product : de $from à $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code n\'est pas dans cette liste.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'contient $quantity, minimum $min';
+  }
+
+  @override
+  String get replenishNoRoom =>
+      'il y a du stock en réserve, mais il ne rentre pas ici';
+
+  @override
+  String get replenishNoStock => 'rien de disponible en réserve';
+
+  @override
+  String get replenishNothing =>
+      'Tous les emplacements de prélèvement sont suffisamment remplis.';
+
+  @override
+  String get replenishLevels => 'Minimum et maximum';
+
+  @override
+  String get replenishLevelsHelp =>
+      'Quand un emplacement de prélèvement contient moins que le minimum d\'un produit, il est rempli jusqu\'au maximum depuis la réserve.';
+
+  @override
+  String get replenishNoLevels =>
+      'Aucun minimum ni maximum n\'est encore défini.';
+
+  @override
+  String get replenishNoPicking =>
+      'Cet entrepôt n\'a pas d\'emplacement de prélèvement. Choisissez le type Prélèvement pour un emplacement, sous Entrepôts.';
+
+  @override
+  String get replenishNewLevel => 'Ajouter un produit';
+
+  @override
+  String get replenishPickingLocation => 'Emplacement de prélèvement';
+
+  @override
+  String get replenishMin => 'Minimum';
+
+  @override
+  String get replenishMax => 'Maximum';
+
+  @override
+  String get replenishLevelIncomplete =>
+      'Choisissez un produit et un emplacement de prélèvement.';
+
+  @override
+  String get replenishMinMax =>
+      'Saisissez un minimum supérieur à 0 et un maximum qui n\'est pas inférieur.';
 }

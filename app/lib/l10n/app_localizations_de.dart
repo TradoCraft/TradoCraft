@@ -18943,4 +18943,76 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get transferUnanswered =>
       'Der Server hat nicht geantwortet. Der letzte Schritt ist vielleicht schon gebucht. Versuchen Sie ihn zuerst erneut; nichts wird doppelt gebucht.';
+
+  @override
+  String get replenishTitle => 'Kommissionierplätze auffüllen';
+
+  @override
+  String get replenishConfirm => 'Umlagern';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods nach $place umgelagert';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product: von $from nach $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code steht nicht auf dieser Liste.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'enthält $quantity, Minimum $min';
+  }
+
+  @override
+  String get replenishNoRoom =>
+      'im Lagerbereich ist Bestand, aber er passt hier nicht hinein';
+
+  @override
+  String get replenishNoStock => 'im Lagerbereich ist nichts frei';
+
+  @override
+  String get replenishNothing =>
+      'Alle Kommissionierplätze sind ausreichend gefüllt.';
+
+  @override
+  String get replenishLevels => 'Minimum und Maximum';
+
+  @override
+  String get replenishLevelsHelp =>
+      'Enthält ein Kommissionierplatz weniger als das Minimum eines Produkts, wird er aus dem Lagerbereich bis zum Maximum aufgefüllt.';
+
+  @override
+  String get replenishNoLevels =>
+      'Es ist noch kein Minimum oder Maximum festgelegt.';
+
+  @override
+  String get replenishNoPicking =>
+      'Dieses Lager hat keinen Kommissionierplatz. Stellen Sie den Typ eines Lagerplatzes unter Lager auf Kommissionierung.';
+
+  @override
+  String get replenishNewLevel => 'Produkt hinzufügen';
+
+  @override
+  String get replenishPickingLocation => 'Kommissionierplatz';
+
+  @override
+  String get replenishMin => 'Minimum';
+
+  @override
+  String get replenishMax => 'Maximum';
+
+  @override
+  String get replenishLevelIncomplete =>
+      'Wählen Sie ein Produkt und einen Kommissionierplatz.';
+
+  @override
+  String get replenishMinMax =>
+      'Geben Sie ein Minimum über 0 und ein Maximum ein, das nicht niedriger ist.';
 }

@@ -599,7 +599,7 @@ async fn allocate(
     pin: &ReservePin,
 ) -> AppResult<()> {
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.code
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.purpose <> 'picking', l.code
          FOR UPDATE OF b FOR SHARE OF l"
     )))
     .bind(user.company_id)
@@ -698,7 +698,8 @@ pub async fn reallocate(
 ) -> AppResult<Vec<Found>> {
     lock_product_balances(conn, user.company_id, t.product_id).await?;
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', NULLIF(l.pick_sequence, 0) NULLS LAST, l.code
+        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', l.purpose <> 'picking',
+                  NULLIF(l.pick_sequence, 0) NULLS LAST, l.code
          FOR SHARE OF l"
     )))
     .bind(user.company_id)
