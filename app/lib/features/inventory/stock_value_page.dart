@@ -37,9 +37,11 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
   Future<StockValuation>? _data;
   StockValuation? _shown;
 
-  void _reload({bool clear = false}) {
+  /// Another day is being read.
+  bool _busy = false;
+
+  void _reload() {
     _data = null;
-    if (clear) setState(() => _shown = null);
     _list.currentState?.reload();
   }
 
@@ -100,8 +102,20 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
       lastDate: last,
     );
     if (picked == null || !mounted) return;
-    _day = picked == last ? null : picked;
-    _reload(clear: true);
+    final day = picked == last ? null : picked;
+    // The day, the total and the products change together, or not at all when reading fails.
+    setState(() => _busy = true);
+    await runAction(context, () async {
+      final v = await ref.read(apiProvider).inventory.valuation(date: day);
+      if (!mounted) return;
+      setState(() {
+        _day = day;
+        _shown = v;
+      });
+      _data = Future.value(v);
+      await _list.currentState?.reload();
+    });
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -143,7 +157,7 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
                       label: Text(
                         l.stockValueOn(date(_day ?? businessToday())),
                       ),
-                      onPressed: _pickDay,
+                      onPressed: _busy ? null : _pickDay,
                     ),
                     InfoItem(
                       l.stockValueTotal,

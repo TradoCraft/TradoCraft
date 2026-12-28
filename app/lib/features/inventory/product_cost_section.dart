@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +33,16 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
   static const _first = 5;
   static const _more = 50;
 
+  /// The most the server gives at once.
+  static const _most = 200;
+
   ProductCost? _cost;
   final List<CostChange> _changes = [];
   bool _busy = false;
   String? _error;
+
+  /// Whether the last read was for older changes; trying again repeats that read.
+  bool _older = false;
 
   /// Counts the reads, so that an answer to an earlier one is dropped.
   int _read = 0;
@@ -53,24 +61,32 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
 
   Future<void> _load({bool more = false}) async {
     final read = ++_read;
+    _older = more;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final cost = await ref
-          .read(apiProvider)
-          .inventory
-          .productCost(
-            id: widget.product,
-            limit: more ? _more : _first,
-            offset: more ? _changes.length : 0,
-          );
+      final api = ref.read(apiProvider).inventory;
+      var cost = await api.productCost(
+        id: widget.product,
+        limit: more ? _more : _first,
+        offset: more ? _changes.length : 0,
+      );
       if (!mounted || read != _read) return;
+      if (more && cost.total != _cost?.total) {
+        // Something was booked in the meantime, which moves the pages: read from the newest again.
+        more = false;
+        cost = await api.productCost(
+          id: widget.product,
+          limit: math.min(_changes.length + _more, _most),
+          offset: 0,
+        );
+        if (!mounted || read != _read) return;
+      }
       setState(() {
         _cost = cost;
         if (!more) _changes.clear();
-        // Something booked in the meantime moves the pages up: a change is listed once.
         final known = {for (final c in _changes) c.seq};
         _changes.addAll(cost.items.where((c) => !known.contains(c.seq)));
       });
@@ -169,7 +185,9 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
         if (_error != null || (cost != null && _changes.length < cost.total))
           TextButton(
             key: const ValueKey('cost-changes-more'),
-            onPressed: _busy ? null : () => _load(more: cost != null),
+            onPressed: _busy
+                ? null
+                : () => _load(more: _error == null || _older),
             child: Text(_error == null ? l.loadMore : l.retry),
           ),
       ],

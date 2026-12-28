@@ -194,6 +194,37 @@ void main() {
     expect(find.text('On ${date(day)}'), findsOneWidget);
   });
 
+  testWidgets('a day that cannot be read leaves the day that is shown', (
+    tester,
+  ) async {
+    var fails = false;
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _path: (_) => fails
+          ? const FakeStatus(500, {'error': 'internal', 'message': 'No luck'})
+          : {..._valuation('1842.5000'), 'currency': 'USD'},
+    });
+    await _pump(tester, http, const StockValuePage());
+    final today = find.text('On ${date(businessToday())}');
+    final total = money('1842.5000', currency: 'USD');
+    final motor = money('1830.0000', currency: 'USD');
+    expect(find.text(total), findsOneWidget);
+    fails = true;
+    await tester.tap(find.byKey(const ValueKey('stock-value-day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(_reads(http, _path), 2);
+    expect(find.textContaining('No luck'), findsOneWidget);
+    // The day, the total, the products and their currency still belong together.
+    expect(today, findsOneWidget);
+    expect(find.text(total), findsOneWidget);
+    expect(find.text(motor), findsOneWidget);
+  });
+
   testWidgets('back from the tab of a product, the value is read again', (
     tester,
   ) async {
@@ -303,6 +334,77 @@ void main() {
     await tester.tap(find.text('Extra costs · TUT-INV-004'));
     await tester.pumpAndSettle();
     expect(find.text('AT /supplier-invoices/d1'), findsOneWidget);
+  });
+
+  testWidgets('a change booked between two pages is not missed', (
+    tester,
+  ) async {
+    Map<String, Object?> receipt(int seq) =>
+        _change(seq, 'manual_receipt', quantity: '$seq', amount: '$seq');
+    var newest = 6;
+    late final FakeHttp http;
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _costPath: (_) {
+        final q = http.queries.last;
+        final all = [for (var i = newest; i > 0; i--) receipt(i)];
+        return _cost(
+          all.skip(q['offset'] as int).take(q['limit'] as int).toList(),
+          newest,
+        );
+      },
+    });
+    await _pump(
+      tester,
+      http,
+      ListView(children: const [ProductCostSection(product: 'p1', version: 1)]),
+    );
+    expect(find.text('Manual receipt · +1'), findsNothing);
+    newest = 7;
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    for (var i = 1; i <= 7; i++) {
+      expect(find.text('Manual receipt · +$i'), findsOneWidget);
+    }
+    expect(find.text('Load more'), findsNothing);
+  });
+
+  testWidgets('trying again after a failed refresh reads the newest changes', (
+    tester,
+  ) async {
+    final version = ValueNotifier(1);
+    addTearDown(version.dispose);
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _costPath: (_) => _cost([_change(1, 'manual_receipt', quantity: '1')], 1),
+    });
+    await _pump(
+      tester,
+      http,
+      ListView(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: version,
+            builder: (_, v, _) => ProductCostSection(product: 'p1', version: v),
+          ),
+        ],
+      ),
+    );
+    http.routes[_costPath] = (_) =>
+        const FakeStatus(500, {'error': 'internal', 'message': 'No luck'});
+    version.value = 2;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No luck'), findsOneWidget);
+    http.routes[_costPath] = (_) => _cost([
+      _change(2, 'manual_receipt', quantity: '2'),
+      _change(1, 'manual_receipt', quantity: '1'),
+    ], 2);
+    await tester.tap(find.byKey(const ValueKey('cost-changes-more')));
+    await tester.pumpAndSettle();
+    expect(http.queries.last['offset'], 0);
+    expect(find.text('Manual receipt · +2'), findsOneWidget);
   });
 
   testWidgets('the stock page of a product reads its cost once', (

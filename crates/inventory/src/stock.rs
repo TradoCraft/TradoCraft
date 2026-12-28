@@ -2,7 +2,7 @@
 
 use axum::extract::{Path, Query, State};
 use axum::Json;
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
@@ -465,11 +465,13 @@ async fn product_cost(
             i.document_number = None;
         }
     }
+    // As the database rounds the averages of the changes.
+    let round = |v: Decimal| v.round_dp_with_strategy(4, RoundingStrategy::MidpointAwayFromZero);
     Ok(Json(ProductCost {
         currency: company_currency(&mut tx, user.company_id).await?,
         quantity,
-        value: value.round_dp(4),
-        average_cost: (quantity > Decimal::ZERO).then(|| (value / quantity).round_dp(4)),
+        value: round(value),
+        average_cost: (quantity > Decimal::ZERO).then(|| round(value / quantity)),
         items,
         total,
     }))

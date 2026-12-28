@@ -487,6 +487,15 @@ async fn the_cost_of_a_product_says_what_changed_it(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // Halves are rounded the same way in the average, the list of changes and the valuation.
+    clear_frame(&e).await;
+    e.receive_at("1", "12.5").await;
+    e.receive_at("1", "12.5001").await;
+    let (_, c) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(dec(&c["value"]), q("25.0001"), "{c}");
+    assert_eq!(dec(&c["average_cost"]), q("12.5001"), "{c}");
+    assert_eq!(c["average_cost"], c["items"][0]["average_after"]);
 }
 
 /// A value the ledger cannot hold is refused with a 422 instead of failing in the database.
