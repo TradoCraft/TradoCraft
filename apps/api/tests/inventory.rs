@@ -5028,3 +5028,251 @@ async fn a_screen_from_an_earlier_round_is_refused(db: PgPool) {
         assert_eq!(status, StatusCode::OK, "{d}");
     }
 }
+
+const SERIAL_COUNTS: &str = "/inventory/serial-counts";
+
+impl Env {
+    /// Receives a new PUMP and returns its unit.
+    async fn pump(&self, location: &str, serial: &str) -> String {
+        let body = json!({ "id": uid(), "product_id": PUMP, "location_id": location, "quantity": "1",
+                           "serial_number": serial });
+        let (status, m) = post(&self.app, STORES, "/inventory/receipts", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        m["serial_unit_id"].as_str().unwrap().into()
+    }
+
+    async fn issue_pump(&self, location: &str, unit: &str, reason: &str) -> Value {
+        let body = json!({ "id": uid(), "product_id": PUMP, "location_id": location, "quantity": "1",
+                           "serial_unit_id": unit, "reason": reason });
+        let (status, m) = post(&self.app, STORES, "/inventory/issues", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        m
+    }
+
+    async fn move_pump(&self, from: &str, to: &str, unit: &str) {
+        let body = json!({ "id": uid(), "product_id": PUMP, "from_location_id": from, "to_location_id": to,
+                           "quantity": "1", "serial_unit_id": unit });
+        let (status, m) = post(&self.app, STORES, "/inventory/transfers", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+    }
+
+    async fn serial_count(&self, location: &str) -> String {
+        let body = json!({ "location_id": location, "product_id": PUMP });
+        let (status, d) = post(&self.app, STORES, SERIAL_COUNTS, body).await;
+        assert_eq!(status, StatusCode::CREATED, "{d}");
+        format!("{SERIAL_COUNTS}/{}", d["count"]["id"].as_str().unwrap())
+    }
+
+    async fn scan_unit(&self, count: &str, unit: &str) -> Value {
+        let uri = format!("{count}/units");
+        let (status, u) = post(&self.app, STORES, &uri, json!({ "serial_unit_id": unit })).await;
+        assert_eq!(status, StatusCode::OK, "{u}");
+        u
+    }
+
+    async fn post_serials(&self, count: &str, missing: Value, found: Value) -> (StatusCode, Value) {
+        let body = json!({ "missing": missing, "found": found });
+        post(&self.app, ADMIN, &format!("{count}/post"), body).await
+    }
+
+    /// Where a unit is, and its status.
+    async fn unit_at(&self, unit: &str) -> (Option<String>, String) {
+        sqlx::query_as(
+            "SELECT l.code, s.status FROM engineering.serial_units s
+             LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
+             LEFT JOIN inventory.locations l ON l.id = ss.location_id WHERE s.id = $1::uuid",
+        )
+        .bind(unit)
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+    }
+}
+
+/// The result of a unit in the detail of a serial count.
+fn result_of<'a>(d: &'a Value, unit: &str) -> &'a str {
+    d["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["serial_unit_id"] == unit)
+        .map_or("-", |u| u["result"].as_str().unwrap())
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn scanned_units_are_compared_with_the_stock_and_corrected_after_approval(db: PgPool) {
+    let e = env(db).await;
+    let shelf = e.location("SHELF").await;
+    let mut units = Vec::new();
+    for i in 1..=5 {
+        units.push(e.pump(&e.main, &format!("CNT-{i}")).await);
+    }
+    let [here, lost, astray, kept, _] = &units[..] else {
+        unreachable!()
+    };
+    let elsewhere = e.pump(&shelf, "CNT-6").await;
+    let scrapped = e.pump(&shelf, "CNT-7").await;
+    e.issue_pump(&shelf, &scrapped, "scrap").await;
+    // Used up: in stock without a location.
+    let unlocated = e.pump(&e.main, "CNT-8").await;
+    e.issue_pump(&e.main, &unlocated, "consumption").await;
+
+    let count = e.serial_count(&e.main).await;
+    for unit in [here, &units[4], &unlocated] {
+        e.scan_unit(&count, unit).await;
+    }
+    assert_eq!(e.scan_unit(&count, here).await["result"], "here");
+    let u = e.scan_unit(&count, &elsewhere).await;
+    assert_eq!(
+        (&u["result"], &u["location"]),
+        (&json!("elsewhere"), &json!("WH1/SHELF"))
+    );
+    assert_eq!(e.scan_unit(&count, &scrapped).await["result"], "scrapped");
+
+    // Who counts does not see what is missing, nor how many units there should be.
+    let (_, blind) = get(&e.app, STORES, &count).await;
+    assert_eq!(blind["blind"], true);
+    assert!(blind["count"]["expected_count"].is_null(), "{blind}");
+    assert_eq!(result_of(&blind, lost), "-");
+    assert_eq!(blind["count"]["found_count"], 5);
+    let (_, list) = get(&e.app, STORES, SERIAL_COUNTS).await;
+    assert!(list["items"][0]["expected_count"].is_null(), "{list}");
+    let (_, d) = get(&e.app, ADMIN, &count).await;
+    assert_eq!(d["count"]["expected_count"], 5);
+    for unit in [lost, astray, kept] {
+        assert_eq!(result_of(&d, unit), "missing");
+    }
+    assert_eq!(result_of(&d, &unlocated), "unlocated");
+
+    let missing = json!([
+        { "serial_unit_id": lost, "action": "scrap" },
+        { "serial_unit_id": astray, "action": "move", "location_id": shelf },
+        { "serial_unit_id": kept, "action": "keep" },
+    ]);
+    let found = json!([elsewhere, scrapped, unlocated]);
+    // Only an administrator, and only what they saw.
+    let body = json!({ "missing": missing, "found": found });
+    let (status, _) = post(&e.app, STORES, &format!("{count}/post"), body).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    for (m, f) in [
+        (json!([missing[0], missing[1]]), found.clone()),
+        (missing.clone(), json!([elsewhere, scrapped])),
+    ] {
+        let (status, r) = e.post_serials(&count, m, f).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    }
+    assert_eq!(
+        e.unit_at(lost).await,
+        (Some("MAIN".into()), "in_stock".into())
+    );
+
+    let (status, d) = e.post_serials(&count, missing, found).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["count"]["status"], "posted");
+    assert_eq!(e.unit_at(lost).await, (None, "scrapped".into()));
+    assert_eq!(e.unit_at(astray).await.0.as_deref(), Some("SHELF"));
+    for unit in [here, kept, &elsewhere, &scrapped, &unlocated] {
+        let at = e.unit_at(unit).await;
+        assert_eq!(at, (Some("MAIN".into()), "in_stock".into()));
+    }
+    // What was found stays readable, also for who counted.
+    let (_, after) = get(&e.app, STORES, &count).await;
+    assert_eq!(result_of(&after, lost), "missing");
+    assert_eq!(result_of(&after, &scrapped), "scrapped");
+    let of = |unit: &str| {
+        let units = after["units"].as_array().unwrap();
+        units
+            .iter()
+            .find(|u| u["serial_unit_id"] == unit)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(of(astray)["moved_to"], "WH1/SHELF");
+    assert_eq!(of(kept)["action"], "keep");
+    assert_eq!(of(&elsewhere)["location"], "WH1/SHELF");
+    let (status, _) = e.post_serials(&count, json!([]), json!([])).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    e.integrity_ok().await;
+
+    // The written off unit turns up in a later count, where it was.
+    let count = e.serial_count(&e.main).await;
+    assert_eq!(e.scan_unit(&count, lost).await["result"], "scrapped");
+    let (status, d) = post(&e.app, STORES, &format!("{count}/cancel"), json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(result_of(&d, here), "missing");
+    assert_eq!(e.unit_at(lost).await.1, "scrapped");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn units_that_move_during_a_serial_count_are_left_alone(db: PgPool) {
+    let e = env(db).await;
+    let shelf = e.location("SHELF").await;
+    let (left, back) = (e.pump(&e.main, "MV-1").await, e.pump(&e.main, "MV-2").await);
+    let (scanned, gone) = (e.pump(&e.main, "MV-3").await, e.pump(&shelf, "MV-4").await);
+    let count = e.serial_count(&e.main).await;
+    e.scan_unit(&count, &scanned).await;
+    e.scan_unit(&count, &gone).await;
+    // Left before it was scanned; left and came back; arrived new; moved after it was scanned.
+    e.move_pump(&e.main, &shelf, &left).await;
+    e.move_pump(&e.main, &shelf, &back).await;
+    e.move_pump(&shelf, &e.main, &back).await;
+    let new = e.pump(&e.main, "MV-5").await;
+    e.move_pump(&e.main, &shelf, &scanned).await;
+    e.issue_pump(&shelf, &gone, "consumption").await;
+    let (_, d) = get(&e.app, ADMIN, &count).await;
+    assert_eq!(result_of(&d, &left), "left");
+    assert_eq!(result_of(&d, &back), "left");
+    assert_eq!(result_of(&d, &new), "-");
+    assert_eq!(result_of(&d, &scanned), "moved");
+    assert_eq!(result_of(&d, &gone), "moved");
+
+    // Scanned again: it is there after all. And a scan can be taken back.
+    assert_eq!(e.scan_unit(&count, &scanned).await["result"], "elsewhere");
+    for unit in [&scanned, &gone] {
+        let uri = format!("{count}/units/{unit}");
+        let (status, d) = api(&e.app, STORES, Method::DELETE, &uri, None).await;
+        assert_eq!(status, StatusCode::OK, "{d}");
+        assert_eq!(result_of(&d, unit), "-");
+    }
+    let (_, d) = get(&e.app, ADMIN, &count).await;
+    assert_eq!(result_of(&d, &scanned), "left");
+    let (status, d) = e.post_serials(&count, json!([]), json!([])).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(e.unit_at(&left).await.0.as_deref(), Some("SHELF"));
+    assert_eq!(e.unit_at(&back).await.0.as_deref(), Some("MAIN"));
+
+    // Delivered units are only reported, and a count of one product refuses others.
+    let sold = e.pump(&e.main, "MV-6").await;
+    let customer: Uuid = sqlx::query_scalar("SELECT id FROM crm.customers LIMIT 1")
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    let ship = json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1",
+                       "serial_unit_id": sold, "reason": "shipment", "customer_id": customer });
+    let (status, m) = post(&e.app, STORES, "/inventory/issues", ship).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let count = e.serial_count(&shelf).await;
+    let u = e.scan_unit(&count, &sold).await;
+    assert_eq!(
+        (&u["result"], &u["unit_status"]),
+        (&json!("unavailable"), &json!("delivered"))
+    );
+    let other = json!({ "id": uid(), "product_id": CTRL, "location_id": shelf, "quantity": "1", "serial_number": "C-9" });
+    let (_, m) = post(&e.app, STORES, "/inventory/receipts", other).await;
+    let body = json!({ "serial_unit_id": m["serial_unit_id"] });
+    let (status, _) = post(&e.app, STORES, &format!("{count}/units"), body).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    // A place in use only, and a product with serial numbers.
+    let body = json!({ "location_id": shelf, "product_id": FRAME });
+    let (status, _) = post(&e.app, STORES, SERIAL_COUNTS, body).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = post(
+        &e.app,
+        STORES,
+        SERIAL_COUNTS,
+        json!({ "location_id": uid() }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    e.integrity_ok().await;
+}

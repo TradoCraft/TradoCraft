@@ -17,13 +17,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **counting serial numbers** (ADR 0159). **Stock counts > Serial numbers**: scan the units at a location and see which are missing
+  and which belong somewhere else. After approval missing units are written off or moved, and units that were found are booked at the location.
 - Inventory: **blind counts, recounts and stock accuracy** (ADR 0158). Who counts no longer sees what is expected; only inventory administrators
   do. A difference above the tolerance of the warehouse has to be counted again before the count can be posted. **Stock counts > Stock
   accuracy** shows how often the stock was right, by class, month and product. Goods that move after a line was counted are no longer
   overwritten when the count is posted.
 - Inventory: **planned stock counts** (ADR 0157). **Stock counts > Planned counts** divides the products of a warehouse into classes A, B and C
   by the value of what was used, and sets how often each class is counted. Every working day the worker makes a count with a part of what is
-  due; you can also make one at once, and set the class of a product by hand. Products with serial numbers are not planned yet.
+  due; you can also make one at once, and set the class of a product by hand. Products with serial numbers are not planned.
 - Inventory: **stock value**. **Inventory > Stock value** gives what the goods in stock cost, per product and in total, now or at the end of
   a day, and marks products without a cost price. The stock page of a product shows its average cost and what changed it: receipts,
   reversals, prices on supplier invoices and extra costs such as freight. For who may see costs (`inventory.cost`).

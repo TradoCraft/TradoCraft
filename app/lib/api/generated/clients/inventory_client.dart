@@ -47,6 +47,12 @@ import '../models/reservation_row.dart';
 import '../models/reserve_input.dart';
 import '../models/reverse_input.dart';
 import '../models/scan_result.dart';
+import '../models/serial_count_detail.dart';
+import '../models/serial_count_input.dart';
+import '../models/serial_count_page.dart';
+import '../models/serial_count_posting.dart';
+import '../models/serial_count_unit.dart';
+import '../models/serial_scan.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
 import '../models/stock_valuation.dart';
@@ -181,7 +187,7 @@ abstract class InventoryClient {
   });
 
   /// Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system.
-  /// expects. Serial-tracked products are not counted.
+  /// expects. Units with a serial number are counted by scanning them (`/inventory/serial-counts`).
   @POST('/api/v1/inventory/counts')
   Future<CountDetail> createCount({
     @Body() required CountInput body,
@@ -427,6 +433,62 @@ abstract class InventoryClient {
   @GET('/api/v1/inventory/scan')
   Future<ScanResult> scan({
     @Query('code') required String code,
+  });
+
+  /// [status] - counting | posted | cancelled.
+  ///
+  /// [q] - Part of the count number, or of the warehouse or location code.
+  ///
+  /// [limit] - Page size (default 50, at most 200).
+  ///
+  /// [offset] - Rows to skip, newest first.
+  @GET('/api/v1/inventory/serial-counts')
+  Future<SerialCountPage> listSerialCounts({
+    @Query('status') String? status,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Starts a count of the units at a location, and keeps which ones the system has there.
+  @POST('/api/v1/inventory/serial-counts')
+  Future<SerialCountDetail> createSerialCount({
+    @Body() required SerialCountInput body,
+  });
+
+  @GET('/api/v1/inventory/serial-counts/{id}')
+  Future<SerialCountDetail> getSerialCount({
+    @Path('id') required String id,
+  });
+
+  /// Closes the count without changing any stock.
+  @POST('/api/v1/inventory/serial-counts/{id}/cancel')
+  Future<SerialCountDetail> cancelSerialCount({
+    @Path('id') required String id,
+  });
+
+  /// Posts the count: missing units are written off, moved to where they are, or left; units that.
+  /// were found are booked at the location. The request names every one of them; when that is not.
+  /// what the count shows now, it is refused.
+  @POST('/api/v1/inventory/serial-counts/{id}/post')
+  Future<SerialCountDetail> postSerialCount({
+    @Path('id') required String id,
+    @Body() required SerialCountPosting body,
+  });
+
+  /// Records that a unit was scanned at the location. Scanning it again is harmless, and says that.
+  /// it is there now.
+  @POST('/api/v1/inventory/serial-counts/{id}/units')
+  Future<SerialCountUnit> scanSerialUnit({
+    @Path('id') required String id,
+    @Body() required SerialScan body,
+  });
+
+  /// Takes back a scan that was a mistake.
+  @DELETE('/api/v1/inventory/serial-counts/{id}/units/{unit_id}')
+  Future<SerialCountDetail> unscanSerialUnit({
+    @Path('id') required String id,
+    @Path('unit_id') required String unitId,
   });
 
   /// [q] - Searches product code, name, barcode and lot number.

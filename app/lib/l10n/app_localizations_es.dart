@@ -19335,4 +19335,118 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accuracyProducts => 'Productos con las mayores diferencias';
+
+  @override
+  String get serialCountTitle => 'Recuentos de números de serie';
+
+  @override
+  String get serialCountNew => 'Nuevo recuento de números de serie';
+
+  @override
+  String get serialCountHelp =>
+      'Escanee cada unidad con número de serie en una ubicación. El recuento muestra después lo que falta y lo que debería estar en otro lugar.';
+
+  @override
+  String get serialCountLocationRequired => 'Elija una ubicación.';
+
+  @override
+  String get serialCountScanned => 'Escaneadas';
+
+  @override
+  String get serialCountBlind =>
+      'Escanee cada unidad que vea. Un administrador de inventario ve lo que falta.';
+
+  @override
+  String serialCountOtherLocation(String scanned, String location) {
+    return 'Esto es $scanned. El recuento es de $location.';
+  }
+
+  @override
+  String serialCountAgain(String serial) {
+    return '$serial ya se había escaneado.';
+  }
+
+  @override
+  String serialCountChooseLocation(String serial) {
+    return 'Elija dónde está $serial.';
+  }
+
+  @override
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept) {
+    return 'Encontradas y registradas en esta ubicación: $found. Faltantes: $scrapped dadas de baja, $moved trasladadas, $kept sin cambios.';
+  }
+
+  @override
+  String get serialGroupMissing => 'Faltantes';
+
+  @override
+  String get serialGroupToBook =>
+      'Encontradas, se registrarán en esta ubicación';
+
+  @override
+  String get serialGroupFound => 'Encontradas, no aquí según el sistema';
+
+  @override
+  String get serialGroupNotBooked => 'Escaneadas, no se registra nada';
+
+  @override
+  String get serialGroupHere => 'En su lugar';
+
+  @override
+  String get serialGroupLeft => 'Salieron durante el recuento';
+
+  @override
+  String get serialAllMissing => 'Todas las unidades faltantes';
+
+  @override
+  String get serialKeep => 'Dejar como está';
+
+  @override
+  String get serialWriteOff => 'Dar de baja';
+
+  @override
+  String get serialMoveElsewhere => 'Está en otra ubicación';
+
+  @override
+  String get serialWrittenOff => 'Dada de baja';
+
+  @override
+  String serialMovedTo(String location) {
+    return 'Trasladada a $location';
+  }
+
+  @override
+  String get serialMissing => 'No escaneada';
+
+  @override
+  String serialElsewhere(String location) {
+    return 'En $location según el sistema';
+  }
+
+  @override
+  String get serialUnlocated => 'En stock, pero sin ubicación';
+
+  @override
+  String get serialScrappedBefore => 'Se había dado de baja';
+
+  @override
+  String serialUnavailable(String status) {
+    return '$status según el sistema: compruebe qué ha pasado';
+  }
+
+  @override
+  String get serialOnItsWay => 'en camino a otro almacén';
+
+  @override
+  String get serialMoved =>
+      'Se movió después de escanearla. Escanéela de nuevo si sigue aquí.';
+
+  @override
+  String get serialLeft => 'Salió de esta ubicación durante el recuento';
+
+  @override
+  String get serialHere => 'En su lugar';
+
+  @override
+  String get serialUnscan => 'Deshacer este escaneo';
 }

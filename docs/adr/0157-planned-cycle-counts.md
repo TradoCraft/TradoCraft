@@ -2,7 +2,7 @@
 
 **Status:** Accepted. First part of phase WH4 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md): classes and planning. Blind counts with
-recounts and an accuracy report are in [ADR 0158](0158-blind-counts-and-accuracy.md); counting serial numbers is still to come. Builds on the counts of
+recounts and an accuracy report are in [ADR 0158](0158-blind-counts-and-accuracy.md); counting serial numbers is in [ADR 0159](0159-serial-counts.md). Builds on the counts of
 [ADR 0019](0019-inventory-stock-ledger.md).
 
 **Context.** Counting everything once a year stops the warehouse for a day and finds mistakes long after they were made. Counting a little

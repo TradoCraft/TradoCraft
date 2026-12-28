@@ -26,7 +26,7 @@ use crate::{audit, new_id, AppError, AppResult, AppState};
 const PROVISION_LOCK: i64 = 0x7472_6164_6f63_7266;
 
 /// Per-year document number sequences created for a new company (`KB` is not per year).
-const SEQUENCES: [&str; 13] = [
+const SEQUENCES: [&str; 14] = [
     "opportunity",
     "quotation",
     "order",
@@ -38,6 +38,7 @@ const SEQUENCES: [&str; 13] = [
     "GR",
     "PO",
     "CNT",
+    "SNC",
     "MO",
     "SC",
 ];

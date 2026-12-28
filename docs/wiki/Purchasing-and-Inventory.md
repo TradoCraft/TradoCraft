@@ -300,7 +300,7 @@ Use a count to check a whole warehouse or one product.
 
 Warnings to remember:
 
-- "Save what you count at a place before goods are moved there. What moves after you saved it is kept."
+- Save what you count at a place before goods are moved there. What moves after you saved it is kept.
 - Did you count a place again and find the same quantity? Clear the line, click **Save**, and enter it again. Otherwise it stays the count of the first time.
 - A count cannot be posted while lines have to be counted again.
 - After posting, you see how many lines had stock movements during the count.
@@ -313,6 +313,20 @@ The count list shows the status (**Counting**, **Posted**, **cancelled**), progr
 ### How accurate is my stock?
 
 In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Stock accuracy**. Choose the warehouse and the period. You see how many counted lines were exactly right, by class, by month, and at most 20 products. With the right to see costs, those are the products with the largest value of differences, and you see the value of what was missing or too much. Without it, they are the products with the most wrong lines.
+
+### How do I count products with serial numbers?
+
+Units with a serial number are counted by scanning them, one location at a time.
+
+1. In the TradoCraft app, open **Operations > Stock > Stock counts**, click **Serial numbers** and then **New serial number count** (the web pages do not have it). Choose the **Location**, and one product if you want to count only that.
+2. Scan every unit at the location, or type its serial number. Scanned the wrong one? Click the cross next to it.
+3. An inventory administrator sees under **Missing** which units were not scanned, and chooses for each one: **Leave as it is**, **Write off**, or **It is at another location**.
+4. Under **Found, will be booked at this location** are units the system has somewhere else, or that were written off before.
+5. Click **Post count** and confirm. Only then does the stock change.
+
+- Units that were delivered, installed or built in according to the system are shown, but nothing is changed for them: find out what happened first.
+- If units are moved during the count, the list follows. **Reload** shows the latest state.
+- **Cancel count** closes the count without changing any stock.
 
 ### How do I have stock counted a little every day?
 
@@ -327,7 +341,7 @@ Instead of one large count a year, TradoCraft can make a small count every worki
 - **Make a count now** makes the next planned count at once, also in the weekend.
 - "… product(s) were used without a known cost" means their class may be too low. Filter on **Without a known cost** and set their class by hand.
 - Lines you leave empty stay due and come back in a later count. If one lot of a product at a location is left empty, all its lots there come back.
-- Products with serial numbers are not counted yet. Goods in receiving, packing and shipping are not planned.
+- Products with serial numbers are not planned: count them yourself, see below. Goods in receiving, packing and shipping are not planned.
 
 ### Lots and serial numbers
 

@@ -17325,6 +17325,109 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accuracyProducts => _m('accuracyProducts', const {}) ?? this.base.accuracyProducts;
+
+  @override
+  String get serialCountTitle => _m('serialCountTitle', const {}) ?? this.base.serialCountTitle;
+
+  @override
+  String get serialCountNew => _m('serialCountNew', const {}) ?? this.base.serialCountNew;
+
+  @override
+  String get serialCountHelp => _m('serialCountHelp', const {}) ?? this.base.serialCountHelp;
+
+  @override
+  String get serialCountLocationRequired => _m('serialCountLocationRequired', const {}) ?? this.base.serialCountLocationRequired;
+
+  @override
+  String get serialCountScanned => _m('serialCountScanned', const {}) ?? this.base.serialCountScanned;
+
+  @override
+  String get serialCountBlind => _m('serialCountBlind', const {}) ?? this.base.serialCountBlind;
+
+  @override
+  String serialCountOtherLocation(String scanned, String location) =>
+      _m('serialCountOtherLocation', {'scanned': scanned, 'location': location}) ?? this.base.serialCountOtherLocation(scanned, location);
+
+  @override
+  String serialCountAgain(String serial) =>
+      _m('serialCountAgain', {'serial': serial}) ?? this.base.serialCountAgain(serial);
+
+  @override
+  String serialCountChooseLocation(String serial) =>
+      _m('serialCountChooseLocation', {'serial': serial}) ?? this.base.serialCountChooseLocation(serial);
+
+  @override
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept) =>
+      _m('serialCountPostConfirm', {'found': found, 'scrapped': scrapped, 'moved': moved, 'kept': kept}) ?? this.base.serialCountPostConfirm(found, scrapped, moved, kept);
+
+  @override
+  String get serialGroupMissing => _m('serialGroupMissing', const {}) ?? this.base.serialGroupMissing;
+
+  @override
+  String get serialGroupToBook => _m('serialGroupToBook', const {}) ?? this.base.serialGroupToBook;
+
+  @override
+  String get serialGroupFound => _m('serialGroupFound', const {}) ?? this.base.serialGroupFound;
+
+  @override
+  String get serialGroupNotBooked => _m('serialGroupNotBooked', const {}) ?? this.base.serialGroupNotBooked;
+
+  @override
+  String get serialGroupHere => _m('serialGroupHere', const {}) ?? this.base.serialGroupHere;
+
+  @override
+  String get serialGroupLeft => _m('serialGroupLeft', const {}) ?? this.base.serialGroupLeft;
+
+  @override
+  String get serialAllMissing => _m('serialAllMissing', const {}) ?? this.base.serialAllMissing;
+
+  @override
+  String get serialKeep => _m('serialKeep', const {}) ?? this.base.serialKeep;
+
+  @override
+  String get serialWriteOff => _m('serialWriteOff', const {}) ?? this.base.serialWriteOff;
+
+  @override
+  String get serialMoveElsewhere => _m('serialMoveElsewhere', const {}) ?? this.base.serialMoveElsewhere;
+
+  @override
+  String get serialWrittenOff => _m('serialWrittenOff', const {}) ?? this.base.serialWrittenOff;
+
+  @override
+  String serialMovedTo(String location) =>
+      _m('serialMovedTo', {'location': location}) ?? this.base.serialMovedTo(location);
+
+  @override
+  String get serialMissing => _m('serialMissing', const {}) ?? this.base.serialMissing;
+
+  @override
+  String serialElsewhere(String location) =>
+      _m('serialElsewhere', {'location': location}) ?? this.base.serialElsewhere(location);
+
+  @override
+  String get serialUnlocated => _m('serialUnlocated', const {}) ?? this.base.serialUnlocated;
+
+  @override
+  String get serialScrappedBefore => _m('serialScrappedBefore', const {}) ?? this.base.serialScrappedBefore;
+
+  @override
+  String serialUnavailable(String status) =>
+      _m('serialUnavailable', {'status': status}) ?? this.base.serialUnavailable(status);
+
+  @override
+  String get serialOnItsWay => _m('serialOnItsWay', const {}) ?? this.base.serialOnItsWay;
+
+  @override
+  String get serialMoved => _m('serialMoved', const {}) ?? this.base.serialMoved;
+
+  @override
+  String get serialLeft => _m('serialLeft', const {}) ?? this.base.serialLeft;
+
+  @override
+  String get serialHere => _m('serialHere', const {}) ?? this.base.serialHere;
+
+  @override
+  String get serialUnscan => _m('serialUnscan', const {}) ?? this.base.serialUnscan;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -22869,4 +22972,36 @@ const runtimeMessageKeys = <String>[
   'accuracyByClass',
   'accuracyByMonth',
   'accuracyProducts',
+  'serialCountTitle',
+  'serialCountNew',
+  'serialCountHelp',
+  'serialCountLocationRequired',
+  'serialCountScanned',
+  'serialCountBlind',
+  'serialCountOtherLocation',
+  'serialCountAgain',
+  'serialCountChooseLocation',
+  'serialCountPostConfirm',
+  'serialGroupMissing',
+  'serialGroupToBook',
+  'serialGroupFound',
+  'serialGroupNotBooked',
+  'serialGroupHere',
+  'serialGroupLeft',
+  'serialAllMissing',
+  'serialKeep',
+  'serialWriteOff',
+  'serialMoveElsewhere',
+  'serialWrittenOff',
+  'serialMovedTo',
+  'serialMissing',
+  'serialElsewhere',
+  'serialUnlocated',
+  'serialScrappedBefore',
+  'serialUnavailable',
+  'serialOnItsWay',
+  'serialMoved',
+  'serialLeft',
+  'serialHere',
+  'serialUnscan',
 ];

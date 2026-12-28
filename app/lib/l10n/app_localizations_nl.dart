@@ -19326,4 +19326,117 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accuracyProducts => 'Producten met de grootste verschillen';
+
+  @override
+  String get serialCountTitle => 'Tellingen van serienummers';
+
+  @override
+  String get serialCountNew => 'Nieuwe telling van serienummers';
+
+  @override
+  String get serialCountHelp =>
+      'Scan elke eenheid met een serienummer op één locatie. De telling toont daarna wat ontbreekt en wat ergens anders hoort.';
+
+  @override
+  String get serialCountLocationRequired => 'Kies een locatie.';
+
+  @override
+  String get serialCountScanned => 'Gescand';
+
+  @override
+  String get serialCountBlind =>
+      'Scan elke eenheid die je ziet. Een voorraadbeheerder ziet wat ontbreekt.';
+
+  @override
+  String serialCountOtherLocation(String scanned, String location) {
+    return 'Dit is $scanned. De telling is voor $location.';
+  }
+
+  @override
+  String serialCountAgain(String serial) {
+    return '$serial was al gescand.';
+  }
+
+  @override
+  String serialCountChooseLocation(String serial) {
+    return 'Kies waar $serial is.';
+  }
+
+  @override
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept) {
+    return 'Gevonden en op deze locatie geboekt: $found. Ontbrekend: $scrapped afgeschreven, $moved verplaatst, $kept ongewijzigd.';
+  }
+
+  @override
+  String get serialGroupMissing => 'Ontbrekend';
+
+  @override
+  String get serialGroupToBook => 'Gevonden, wordt op deze locatie geboekt';
+
+  @override
+  String get serialGroupFound => 'Gevonden, volgens het systeem niet hier';
+
+  @override
+  String get serialGroupNotBooked => 'Gescand, er wordt niets geboekt';
+
+  @override
+  String get serialGroupHere => 'Op hun plaats';
+
+  @override
+  String get serialGroupLeft => 'Vertrokken tijdens de telling';
+
+  @override
+  String get serialAllMissing => 'Alle ontbrekende eenheden';
+
+  @override
+  String get serialKeep => 'Laten zoals het is';
+
+  @override
+  String get serialWriteOff => 'Afschrijven';
+
+  @override
+  String get serialMoveElsewhere => 'Het is op een andere locatie';
+
+  @override
+  String get serialWrittenOff => 'Afgeschreven';
+
+  @override
+  String serialMovedTo(String location) {
+    return 'Verplaatst naar $location';
+  }
+
+  @override
+  String get serialMissing => 'Niet gescand';
+
+  @override
+  String serialElsewhere(String location) {
+    return 'Volgens het systeem op $location';
+  }
+
+  @override
+  String get serialUnlocated => 'In voorraad, maar zonder locatie';
+
+  @override
+  String get serialScrappedBefore => 'Was eerder afgeschreven';
+
+  @override
+  String serialUnavailable(String status) {
+    return '$status volgens het systeem: ga na wat er gebeurd is';
+  }
+
+  @override
+  String get serialOnItsWay => 'onderweg naar een ander magazijn';
+
+  @override
+  String get serialMoved =>
+      'Verplaatst nadat het gescand was. Scan het opnieuw als het nog hier is.';
+
+  @override
+  String get serialLeft => 'Van deze locatie vertrokken tijdens de telling';
+
+  @override
+  String get serialHere => 'Op zijn plaats';
+
+  @override
+  String get serialUnscan => 'Deze scan ongedaan maken';
 }

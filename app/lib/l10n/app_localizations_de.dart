@@ -19367,4 +19367,118 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accuracyProducts => 'Produkte mit den größten Differenzen';
+
+  @override
+  String get serialCountTitle => 'Zählungen von Seriennummern';
+
+  @override
+  String get serialCountNew => 'Neue Zählung von Seriennummern';
+
+  @override
+  String get serialCountHelp =>
+      'Scannen Sie jede Einheit mit Seriennummer an einem Lagerplatz. Die Zählung zeigt dann, was fehlt und was woanders hingehört.';
+
+  @override
+  String get serialCountLocationRequired => 'Wählen Sie einen Lagerplatz.';
+
+  @override
+  String get serialCountScanned => 'Gescannt';
+
+  @override
+  String get serialCountBlind =>
+      'Scannen Sie jede Einheit, die Sie sehen. Ein Bestandsadministrator sieht, was fehlt.';
+
+  @override
+  String serialCountOtherLocation(String scanned, String location) {
+    return 'Das ist $scanned. Die Zählung gilt für $location.';
+  }
+
+  @override
+  String serialCountAgain(String serial) {
+    return '$serial wurde bereits gescannt.';
+  }
+
+  @override
+  String serialCountChooseLocation(String serial) {
+    return 'Wählen Sie, wo sich $serial befindet.';
+  }
+
+  @override
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept) {
+    return 'Gefunden und an diesem Lagerplatz gebucht: $found. Fehlend: $scrapped ausgebucht, $moved umgelagert, $kept unverändert.';
+  }
+
+  @override
+  String get serialGroupMissing => 'Fehlend';
+
+  @override
+  String get serialGroupToBook => 'Gefunden, wird an diesem Lagerplatz gebucht';
+
+  @override
+  String get serialGroupFound => 'Gefunden, laut System nicht hier';
+
+  @override
+  String get serialGroupNotBooked => 'Gescannt, es wird nichts gebucht';
+
+  @override
+  String get serialGroupHere => 'An ihrem Platz';
+
+  @override
+  String get serialGroupLeft => 'Während der Zählung abgegangen';
+
+  @override
+  String get serialAllMissing => 'Alle fehlenden Einheiten';
+
+  @override
+  String get serialKeep => 'Unverändert lassen';
+
+  @override
+  String get serialWriteOff => 'Ausbuchen';
+
+  @override
+  String get serialMoveElsewhere => 'Sie ist an einem anderen Lagerplatz';
+
+  @override
+  String get serialWrittenOff => 'Ausgebucht';
+
+  @override
+  String serialMovedTo(String location) {
+    return 'Umgelagert nach $location';
+  }
+
+  @override
+  String get serialMissing => 'Nicht gescannt';
+
+  @override
+  String serialElsewhere(String location) {
+    return 'Laut System an $location';
+  }
+
+  @override
+  String get serialUnlocated => 'Auf Lager, aber ohne Lagerplatz';
+
+  @override
+  String get serialScrappedBefore => 'War bereits ausgebucht';
+
+  @override
+  String serialUnavailable(String status) {
+    return '$status laut System: prüfen Sie, was passiert ist';
+  }
+
+  @override
+  String get serialOnItsWay => 'unterwegs zu einem anderen Lager';
+
+  @override
+  String get serialMoved =>
+      'Nach dem Scannen bewegt. Scannen Sie sie erneut, wenn sie noch hier ist.';
+
+  @override
+  String get serialLeft =>
+      'Hat diesen Lagerplatz während der Zählung verlassen';
+
+  @override
+  String get serialHere => 'An ihrem Platz';
+
+  @override
+  String get serialUnscan => 'Diesen Scan zurücknehmen';
 }

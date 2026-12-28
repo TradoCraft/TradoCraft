@@ -332,6 +332,7 @@ Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
 
 > Classes and count planning are built: [ADR 0157](../../adr/0157-planned-cycle-counts.md).
 > Blind counts, recounts and the accuracy report are built: [ADR 0158](../../adr/0158-blind-counts-and-accuracy.md).
+> Serial verification counts are built: [ADR 0159](../../adr/0159-serial-counts.md).
 
 * **ABC classification** per warehouse by consumption value over a period: quantity × the
   weighted average cost each issue was booked at (from the stock moves, see L1b), not the standard

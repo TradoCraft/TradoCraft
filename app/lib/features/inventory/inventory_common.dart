@@ -120,8 +120,9 @@ class SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: 16, bottom: 4),
     child: Row(
       children: [
-        Text(text, style: Theme.of(context).textTheme.titleMedium),
-        const Spacer(),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+        ),
         ?trailing,
       ],
     ),

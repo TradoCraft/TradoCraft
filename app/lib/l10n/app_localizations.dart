@@ -33353,6 +33353,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Products with the largest differences'**
   String get accuracyProducts;
+
+  /// No description provided for @serialCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number counts'**
+  String get serialCountTitle;
+
+  /// No description provided for @serialCountNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New serial number count'**
+  String get serialCountNew;
+
+  /// No description provided for @serialCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan every unit with a serial number at one location. The count then shows what is missing and what belongs somewhere else.'**
+  String get serialCountHelp;
+
+  /// No description provided for @serialCountLocationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location.'**
+  String get serialCountLocationRequired;
+
+  /// No description provided for @serialCountScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned'**
+  String get serialCountScanned;
+
+  /// No description provided for @serialCountBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan every unit you see. An inventory administrator sees what is missing.'**
+  String get serialCountBlind;
+
+  /// No description provided for @serialCountOtherLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This is {scanned}. The count is for {location}.'**
+  String serialCountOtherLocation(String scanned, String location);
+
+  /// No description provided for @serialCountAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'{serial} was already scanned.'**
+  String serialCountAgain(String serial);
+
+  /// No description provided for @serialCountChooseLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where {serial} is.'**
+  String serialCountChooseLocation(String serial);
+
+  /// No description provided for @serialCountPostConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Found and booked at this location: {found}. Missing: {scrapped} written off, {moved} moved, {kept} left as they are.'**
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept);
+
+  /// No description provided for @serialGroupMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get serialGroupMissing;
+
+  /// No description provided for @serialGroupToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Found, will be booked at this location'**
+  String get serialGroupToBook;
+
+  /// No description provided for @serialGroupFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found, not here according to the system'**
+  String get serialGroupFound;
+
+  /// No description provided for @serialGroupNotBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned, nothing is booked'**
+  String get serialGroupNotBooked;
+
+  /// No description provided for @serialGroupHere.
+  ///
+  /// In en, this message translates to:
+  /// **'In their place'**
+  String get serialGroupHere;
+
+  /// No description provided for @serialGroupLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left during the count'**
+  String get serialGroupLeft;
+
+  /// No description provided for @serialAllMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'All missing units'**
+  String get serialAllMissing;
+
+  /// No description provided for @serialKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave as it is'**
+  String get serialKeep;
+
+  /// No description provided for @serialWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off'**
+  String get serialWriteOff;
+
+  /// No description provided for @serialMoveElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'It is at another location'**
+  String get serialMoveElsewhere;
+
+  /// No description provided for @serialWrittenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get serialWrittenOff;
+
+  /// No description provided for @serialMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {location}'**
+  String serialMovedTo(String location);
+
+  /// No description provided for @serialMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scanned'**
+  String get serialMissing;
+
+  /// No description provided for @serialElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'At {location} according to the system'**
+  String serialElsewhere(String location);
+
+  /// No description provided for @serialUnlocated.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock, but without a location'**
+  String get serialUnlocated;
+
+  /// No description provided for @serialScrappedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Was written off before'**
+  String get serialScrappedBefore;
+
+  /// No description provided for @serialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{status} according to the system: check what happened'**
+  String serialUnavailable(String status);
+
+  /// No description provided for @serialOnItsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'on its way to another warehouse'**
+  String get serialOnItsWay;
+
+  /// No description provided for @serialMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved after it was scanned. Scan it again if it is still here.'**
+  String get serialMoved;
+
+  /// No description provided for @serialLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left this location during the count'**
+  String get serialLeft;
+
+  /// No description provided for @serialHere.
+  ///
+  /// In en, this message translates to:
+  /// **'In its place'**
+  String get serialHere;
+
+  /// No description provided for @serialUnscan.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back this scan'**
+  String get serialUnscan;
 }
 
 class _AppLocalizationsDelegate
