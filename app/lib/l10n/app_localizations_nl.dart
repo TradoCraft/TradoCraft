@@ -19054,6 +19054,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get stockCostReasonOpening => 'Beginwaarde';
 
   @override
+  String get stockCostKeepsChanging =>
+      'Er worden op dit moment goederen geboekt, dus de lijst kon niet opnieuw worden gelezen. Probeer het opnieuw.';
+
+  @override
   String get replenishTitle => 'Picklocaties aanvullen';
 
   @override

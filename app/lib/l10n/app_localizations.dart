@@ -32940,6 +32940,12 @@ abstract class AppLocalizations {
   /// **'Opening value'**
   String get stockCostReasonOpening;
 
+  /// No description provided for @stockCostKeepsChanging.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods are being booked at this moment, so the list could not be read again. Try again.'**
+  String get stockCostKeepsChanging;
+
   /// No description provided for @replenishTitle.
   ///
   /// In en, this message translates to:

@@ -6066,6 +6066,7 @@
   "stockCostReasonInvoice": "Preis auf der Lieferantenrechnung",
   "stockCostReasonLanded": "Zusätzliche Kosten",
   "stockCostReasonOpening": "Anfangswert",
+  "stockCostKeepsChanging": "Es werden gerade Waren gebucht, daher konnte die Liste nicht neu gelesen werden. Versuchen Sie es erneut.",
   "replenishTitle": "Kommissionierplätze auffüllen",
   "replenishConfirm": "Umlagern",
   "replenishDone": "{goods} nach {place} umgelagert",

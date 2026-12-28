@@ -219,6 +219,8 @@ pub(crate) struct NewAdjustment<'a> {
     pub price_difference: Decimal,
     pub reason: &'static str,
     pub reference: Option<(&'a str, Uuid)>,
+    /// The supplier invoice behind it, which outlives the lines that `reference` may point to.
+    pub invoice_id: Option<Uuid>,
     pub user_id: Option<Uuid>,
 }
 
@@ -229,8 +231,8 @@ pub(crate) async fn add_adjustment(
 ) -> AppResult<()> {
     sqlx::query(
         "INSERT INTO inventory.cost_adjustments
-             (seq, company_id, product_id, move_id, amount, price_difference, reason, reference_type, reference_id, created_by)
-         VALUES (nextval(pg_get_serial_sequence('inventory.stock_moves', 'seq')), $1, $2, $3, $4, $5, $6, $7, $8, $9)",
+             (seq, company_id, product_id, move_id, amount, price_difference, reason, reference_type, reference_id, created_by, invoice_id)
+         VALUES (nextval(pg_get_serial_sequence('inventory.stock_moves', 'seq')), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
     .bind(a.company_id)
     .bind(a.product_id)
@@ -241,6 +243,7 @@ pub(crate) async fn add_adjustment(
     .bind(a.reference.map(|r| r.0))
     .bind(a.reference.map(|r| r.1))
     .bind(a.user_id)
+    .bind(a.invoice_id)
     .execute(conn)
     .await?;
     Ok(())
@@ -311,7 +314,7 @@ pub const LANDED_COST_LINE: &str = "landed_cost_line";
 /// invoice line should now add in total, in the company currency, for the `invoiced` units of
 /// its order line: the price difference while the invoice is approved, zero once that is
 /// withdrawn. What earlier calls booked for this reference is subtracted, so the change is booked
-/// once and a repeated call is a no-op.
+/// once and a repeated call is a no-op. `invoice_id` is the supplier invoice of `reference`.
 ///
 /// The new total is split by what is left of the order line's goods: `receipts` are the receipt
 /// documents `(reference type, id, units)` that brought the `received` units of the line into
@@ -335,6 +338,7 @@ pub async fn revalue_for_invoice(
     difference: Decimal,
     reason: &'static str,
     reference: (&str, Uuid),
+    invoice_id: Uuid,
 ) -> AppResult<()> {
     let state = lock_product_cost(&mut *conn, company_id, product_id).await?;
     let bookings: Vec<(i64, Decimal, Decimal)> = sqlx::query_as(
@@ -426,6 +430,7 @@ pub async fn revalue_for_invoice(
             price_difference: issued,
             reason,
             reference: Some(reference),
+            invoice_id: Some(invoice_id),
             user_id: Some(user_id),
         },
     )
@@ -741,17 +746,11 @@ const COST_CHANGES: &str = "WITH ledger AS (
           AND (tl.kind IN ('internal', 'transit')) <> (fl.kind IN ('internal', 'transit'))
         UNION ALL
         SELECT a.seq,
-               COALESCE('m' || a.move_id, concat_ws('/', a.reason, si.id, a.created_at)),
+               COALESCE('m' || a.move_id, concat_ws('/', a.reason, a.invoice_id, a.created_at)),
                false, a.created_at, a.reason, 0, a.amount, a.price_difference, a.move_id IS NULL,
                NULL, si.id, '', a.created_by
         FROM inventory.cost_adjustments a
-        LEFT JOIN finance.landed_cost_lines ll
-          ON a.reference_type = 'landed_cost_line' AND ll.id = a.reference_id AND ll.company_id = a.company_id
-        LEFT JOIN finance.landed_costs lc ON lc.id = ll.landed_cost_id
-        LEFT JOIN finance.supplier_invoice_lines sl
-          ON a.reference_type = 'supplier_invoice_line' AND sl.id = a.reference_id
-        LEFT JOIN finance.supplier_invoices si
-          ON si.id = COALESCE(lc.invoice_id, sl.invoice_id) AND si.company_id = a.company_id
+        LEFT JOIN finance.supplier_invoices si ON si.id = a.invoice_id AND si.company_id = a.company_id
         WHERE a.company_id = $1 AND a.product_id = $2
      ), entries AS (
         SELECT min(seq) AS seq, bool_or(shown) AS shown,

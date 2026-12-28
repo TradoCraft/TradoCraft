@@ -19087,6 +19087,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stockCostReasonOpening => 'Valeur d’ouverture';
 
   @override
+  String get stockCostKeepsChanging =>
+      'Des mouvements sont en cours d’enregistrement, la liste n’a donc pas pu être relue. Réessayez.';
+
+  @override
   String get replenishTitle =>
       'Réapprovisionner les emplacements de prélèvement';
 

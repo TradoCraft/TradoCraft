@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +71,26 @@ Map<String, Object?> _change(
   'created_by_name': 'Anna',
 };
 
+Map<String, Object?> _move(int i) => {
+  'id': 'm$i',
+  'seq': 1000 - i,
+  'product_id': 'p1',
+  'product_code': 'MOTOR',
+  'product_name': 'Motor',
+  'unit': 'pcs',
+  'quantity': '1.0000',
+  'from_location_id': 'v1',
+  'from_location': 'supplier',
+  'to_location_id': 'l1',
+  'to_location': 'WH1/MAIN',
+  'kind': 'receipt',
+  'reason': 'manual_receipt',
+  'note': '',
+  'occurred_at': '2026-11-06T09:00:00Z',
+  'created_by_name': 'Stores',
+  'created_at': '2026-11-06T09:00:00Z',
+};
+
 Map<String, Object?> _cost(List<Map<String, Object?>> items, int total) => {
   'currency': 'EUR',
   'quantity': '15.0000',
@@ -119,6 +141,21 @@ Future<ProviderContainer> _pump(
   return container;
 }
 
+/// Lets requests go out and come back while something on the screen keeps moving.
+Future<void> _wait(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+}
+
+/// Waits for requests that follow each other, of which nothing on the screen tells.
+Future<void> _answers(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  await tester.pumpAndSettle();
+}
+
 int _reads(FakeHttp http, String path) =>
     http.requests.where((r) => r == path).length;
 
@@ -166,6 +203,21 @@ void main() {
     await tester.tap(find.text('MOTOR'));
     await tester.pumpAndSettle();
     expect(find.text('AT /stock/products/MOTOR'), findsOneWidget);
+  });
+
+  testWidgets('a value that rounds to nothing still has a cost', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _path: (_) => {
+        ..._valuation('0'),
+        'lines': [_line('DUST', 'Dust', '0.0001', '0.0000', '0.0001')],
+      },
+    });
+    await _pump(tester, http, const StockValuePage());
+    expect(find.text(unitCost('0.0001')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stock-value-no-cost')), findsNothing);
   });
 
   testWidgets('another day asks for the value at the end of that day', (
@@ -362,11 +414,76 @@ void main() {
     expect(find.text('Manual receipt · +1'), findsNothing);
     newest = 7;
     await tester.tap(find.text('Load more'));
-    await tester.pumpAndSettle();
+    await _answers(tester);
     for (var i = 1; i <= 7; i++) {
       expect(find.text('Manual receipt · +$i'), findsOneWidget);
     }
     expect(find.text('Load more'), findsNothing);
+  });
+
+  testWidgets('a long list stays as long when it is read again', (
+    tester,
+  ) async {
+    var newest = 400;
+    late final FakeHttp http;
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _costPath: (_) {
+        final q = http.queries.last;
+        // The server gives at most 200 at once.
+        final limit = (q['limit'] as int).clamp(1, 200);
+        return _cost(
+          [
+            for (var i = newest - (q['offset'] as int); i > 0; i--)
+              _change(i, 'manual_receipt', quantity: '$i', amount: '$i'),
+          ].take(limit).toList(),
+          newest,
+        );
+      },
+    });
+    final version = ValueNotifier(1);
+    addTearDown(version.dispose);
+    await _pump(
+      tester,
+      http,
+      SingleChildScrollView(
+        child: ValueListenableBuilder(
+          valueListenable: version,
+          builder: (_, v, _) => ProductCostSection(product: 'p1', version: v),
+        ),
+      ),
+    );
+    Future<void> more() async {
+      final button = find.text('Load more');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await _answers(tester);
+    }
+
+    int shown() => tester.widgetList(find.byType(ListTile)).length;
+    for (var i = 0; i < 5; i++) {
+      await more();
+    }
+    expect(shown(), 255);
+    // Dio reads a long answer outside the clock of the test.
+    Future<void> until(String text) async {
+      for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await _answers(tester);
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
+    newest = 401;
+    await more();
+    await until('Manual receipt · +401');
+    expect(shown(), 305);
+    newest = 402;
+    version.value = 2;
+    await until('Manual receipt · +402');
+    expect(shown(), 305);
   });
 
   testWidgets('trying again after a failed refresh reads the newest changes', (
@@ -393,9 +510,7 @@ void main() {
     http.routes[_costPath] = (_) =>
         const FakeStatus(500, {'error': 'internal', 'message': 'No luck'});
     version.value = 2;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 10));
-    await tester.pumpAndSettle();
+    await _answers(tester);
     expect(find.textContaining('No luck'), findsOneWidget);
     http.routes[_costPath] = (_) => _cost([
       _change(2, 'manual_receipt', quantity: '2'),
@@ -464,5 +579,278 @@ void main() {
     await _pump(tester, not, const ProductStockScreen(id: 'p1'));
     expect(find.text('Cost price'), findsNothing);
     expect(_reads(not, _costPath), 0);
+  });
+
+  testWidgets('back from an invoice, the product is read again', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      'GET /api/v1/inventory/stock/products': (_) => {'items': [], 'total': 0},
+      'GET /api/v1/inventory/stock': (_) => {'items': [], 'total': 0},
+      'GET /api/v1/inventory/reservations': (_) => <Object?>[],
+      'GET /api/v1/inventory/moves': (_) => {'items': [], 'total': 0},
+      _costPath: (_) => _cost([
+        _change(
+          1,
+          'invoice_price',
+          document: 'supplier_invoice',
+          number: 'INV-1',
+        ),
+      ], 1),
+    });
+    final active = ValueNotifier(true);
+    final dirty = ValueNotifier(false);
+    addTearDown(active.dispose);
+    addTearDown(dirty.dispose);
+    await _pump(
+      tester,
+      http,
+      ValueListenableBuilder(
+        valueListenable: active,
+        child: const ProductStockScreen(id: 'p1'),
+        builder: (_, v, child) => TabScope(
+          id: 1,
+          active: v,
+          dirty: dirty,
+          setTitle: (_) {},
+          child: child!,
+        ),
+      ),
+    );
+    expect(_reads(http, _costPath), 1);
+    await tester.tap(find.textContaining('INV-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('AT /supplier-invoices/d1'), findsOneWidget);
+    expect(_reads(http, _costPath), 1);
+    GoRouter.of(tester.element(find.text('AT /supplier-invoices/d1'))).pop();
+    await tester.pumpAndSettle();
+    expect(_reads(http, _costPath), 2);
+
+    // The same when another tab was in front.
+    Future<void> focus(bool v) async {
+      active.value = v;
+      await _answers(tester);
+    }
+
+    await focus(false);
+    expect(_reads(http, _costPath), 2);
+    await focus(true);
+    expect(_reads(http, _costPath), 3);
+    expect(_reads(http, 'GET /api/v1/inventory/moves'), 3);
+  });
+
+  testWidgets('only the last reading of a product is shown', (tester) async {
+    final gates = <Completer<void>>[];
+    var hold = false;
+    var movePages = 0;
+    Completer<void>? moreGate;
+    late final FakeHttp http;
+    Map<String, Object?> product(String onHand) => {
+      'items': [
+        {
+          'product_id': 'p1',
+          'code': 'MOTOR',
+          'name': 'Motor',
+          'unit': 'pcs',
+          'tracking': 'none',
+          'barcodes': <Object?>[],
+          'on_hand': onHand,
+          'in_vans': '0',
+          'in_transit': '0',
+          'reserved': '0',
+          'available': onHand,
+          'below_reorder': false,
+        },
+      ],
+      'total': 1,
+    };
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read']),
+      'GET /api/v1/inventory/stock/products': (_) async {
+        if (!hold) return product('1');
+        final gate = Completer<void>();
+        gates.add(gate);
+        final answer = '${gates.length + 10}';
+        await gate.future;
+        return product(answer);
+      },
+      'GET /api/v1/inventory/stock': (_) => {'items': [], 'total': 0},
+      'GET /api/v1/inventory/reservations': (_) => <Object?>[],
+      'GET /api/v1/inventory/moves': (_) async {
+        final offset = http.queries.last['offset'] as int? ?? 0;
+        if (offset > 0) {
+          movePages++;
+          await moreGate?.future;
+        }
+        return {
+          'items': [
+            for (var i = offset; i < offset + 30 && i < 90; i++) _move(i),
+          ],
+          'total': 90,
+        };
+      },
+    });
+    final active = ValueNotifier(true);
+    final dirty = ValueNotifier(false);
+    addTearDown(active.dispose);
+    addTearDown(dirty.dispose);
+    await _pump(
+      tester,
+      http,
+      ValueListenableBuilder(
+        valueListenable: active,
+        child: const ProductStockScreen(id: 'p1'),
+        builder: (_, v, child) => TabScope(
+          id: 1,
+          active: v,
+          dirty: dirty,
+          setTitle: (_) {},
+          child: child!,
+        ),
+      ),
+    );
+    Future<void> refocus() async {
+      active.value = false;
+      await tester.pump();
+      active.value = true;
+      await _wait(tester);
+    }
+
+    // The newer reading answers first.
+    hold = true;
+    await refocus();
+    await refocus();
+    expect(gates, hasLength(2));
+    gates[1].complete();
+    await _answers(tester);
+    expect(find.text('12 pcs'), findsWidgets);
+    gates[0].complete();
+    await _answers(tester);
+    expect(find.text('12 pcs'), findsWidgets);
+    expect(find.text('11 pcs'), findsNothing);
+
+    // Older moves that were asked for before a reading are not added after it.
+    hold = false;
+    final list = find.byType(Scrollable).first;
+    Future<void> more() async {
+      await tester.scrollUntilVisible(
+        find.text('Load more'),
+        400,
+        scrollable: list,
+      );
+      await tester.tap(find.text('Load more'));
+      await _wait(tester);
+    }
+
+    await more();
+    expect(movePages, 1);
+    moreGate = Completer<void>();
+    await more();
+    expect(movePages, 2);
+    await refocus();
+    moreGate.complete();
+    moreGate = null;
+    await _answers(tester);
+    await more();
+    await _answers(tester);
+    // Asked from the end of what is shown: nothing was added in between.
+    expect(http.queries.last['offset'], 30);
+
+    // While the page is read again, no older moves can be asked for.
+    hold = true;
+    final pages = movePages;
+    await refocus();
+    await more();
+    expect(movePages, pages);
+    gates.last.complete();
+    await _answers(tester);
+    await more();
+    await _answers(tester);
+    expect(movePages, pages + 1);
+
+    // Nor does a failure of older moves belong to a list that was read since.
+    hold = false;
+    moreGate = Completer<void>();
+    await more();
+    expect(movePages, pages + 2);
+    await refocus();
+    moreGate.completeError(StateError('no older moves'));
+    await _answers(tester);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Load more'), findsOneWidget);
+  });
+
+  testWidgets('a list that keeps changing stops reading and can be retried', (
+    tester,
+  ) async {
+    var newest = 400;
+    var changing = false;
+    var asked = 0;
+    late final FakeHttp http;
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _costPath: (_) {
+        final q = http.queries.last;
+        asked++;
+        if (changing) newest++;
+        final limit = (q['limit'] as int).clamp(1, 200);
+        return _cost([
+          for (
+            var i = newest - (q['offset'] as int), n = 0;
+            i > 0 && n < limit;
+            i--, n++
+          )
+            _change(i, 'manual_receipt', quantity: '$i', amount: '$i'),
+        ], newest);
+      },
+    });
+    await _pump(
+      tester,
+      http,
+      const SingleChildScrollView(
+        child: ProductCostSection(product: 'p1', version: 1),
+      ),
+    );
+    Future<void> press() async {
+      final button = find.byKey(const ValueKey('cost-changes-more'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await _answers(tester);
+    }
+
+    for (var i = 0; i < 4; i++) {
+      await press();
+    }
+    int shown() => tester.widgetList(find.byType(ListTile)).length;
+    expect(shown(), 205);
+    // Dio reads a long answer outside the clock of the test.
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await _answers(tester);
+      }
+      expect(done(), isTrue);
+    }
+
+    changing = true;
+    asked = 0;
+    await press();
+    await until(() => find.text('Retry').evaluate().isNotEmpty);
+    expect(asked, lessThan(10));
+    // What was shown stays, with a button to try again.
+    expect(shown(), 205);
+    expect(find.text('Retry'), findsOneWidget);
+    changing = false;
+    await press();
+    await until(() => shown() != 205);
+    expect(find.text('Retry'), findsNothing);
+    // The newest 255 of them, each once.
+    expect(shown(), 255);
+    for (var i = newest; i > newest - 255; i--) {
+      expect(find.text('Manual receipt · +$i'), findsOneWidget);
+    }
   });
 }

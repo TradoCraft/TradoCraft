@@ -9195,6 +9195,7 @@
   "stockCostReasonInvoice": "Price on the supplier invoice",
   "stockCostReasonLanded": "Extra costs",
   "stockCostReasonOpening": "Opening value",
+  "stockCostKeepsChanging": "Goods are being booked at this moment, so the list could not be read again. Try again.",
   "replenishTitle": "Fill picking locations",
   "replenishConfirm": "Move",
   "replenishDone": "{goods} moved to {place}",

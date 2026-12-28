@@ -6066,6 +6066,7 @@
   "stockCostReasonInvoice": "Precio en la factura del proveedor",
   "stockCostReasonLanded": "Costes adicionales",
   "stockCostReasonOpening": "Valor inicial",
+  "stockCostKeepsChanging": "Se están registrando movimientos en este momento, así que no se ha podido volver a leer la lista. Inténtelo de nuevo.",
   "replenishTitle": "Reponer ubicaciones de picking",
   "replenishConfirm": "Mover",
   "replenishDone": "{goods} movido a {place}",
