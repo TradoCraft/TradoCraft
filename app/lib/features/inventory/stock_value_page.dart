@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/entity_list.dart';
+import '../../shared/file_export.dart';
 import '../../shared/format.dart';
 
 Decimal _d(String? v) => Decimal.tryParse(v ?? '') ?? Decimal.zero;
@@ -121,6 +124,30 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Every product on the shown day, whatever is searched for: the total is of all of them.
+  /// Today is asked for by its date too, so that the name of the file and what is in it are of the
+  /// same day when the day ends in between.
+  Future<void> _download(String format) async {
+    final day = (_day ?? businessToday()).toIso8601String().substring(0, 10);
+    final language = Localizations.localeOf(context).languageCode;
+    setState(() => _busy = true);
+    await runAction(context, () async {
+      final bytes = await downloadBytes(
+        ref.read(dioProvider),
+        '/api/v1/inventory/valuation/file',
+        queryParameters: {'format': format, 'language': language, 'date': day},
+      );
+      if (!mounted) return;
+      await saveExport(
+        context,
+        ref,
+        'stock-value-$day.$format',
+        Uint8List.fromList(bytes),
+      );
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     // A product opens in a tab of its own, where its stock can change.
@@ -169,6 +196,19 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
                           : money(shown.totalValue, currency: currency),
                       key: const ValueKey('stock-value-total'),
                     ),
+                    for (final (format, name) in const [
+                      ('pdf', 'PDF'),
+                      ('xlsx', 'Excel'),
+                      ('csv', 'CSV'),
+                    ])
+                      OutlinedButton.icon(
+                        key: ValueKey('stock-value-file-$format'),
+                        icon: const Icon(Icons.download, size: 18),
+                        label: Text(name),
+                        onPressed: _busy || shown == null
+                            ? null
+                            : () => _download(format),
+                      ),
                   ],
                 ),
                 Text(l.stockValueHint),

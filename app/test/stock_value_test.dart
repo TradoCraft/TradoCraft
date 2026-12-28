@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,8 @@ import 'package:tradocraft_app/features/inventory/product_stock_screen.dart';
 import 'package:tradocraft_app/features/inventory/stock_page.dart';
 import 'package:tradocraft_app/features/inventory/stock_value_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
+import 'package:tradocraft_app/shared/csv_transfer.dart';
+import 'package:tradocraft_app/shared/file_export.dart';
 import 'package:tradocraft_app/shared/format.dart';
 
 import 'fake_http.dart';
@@ -103,13 +106,20 @@ Map<String, Object?> _cost(List<Map<String, Object?>> items, int total) => {
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   FakeHttp http,
-  Widget home,
-) async {
+  Widget home, {
+  CsvSaver? saver,
+}) async {
   tester.view.physicalSize = const Size(1400, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
-    overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+    overrides: [
+      dioProvider.overrideWithValue(fakeDio(http)),
+      if (saver != null) ...[
+        downloadsFolderProvider.overrideWithValue(() async => null),
+        csvSaverProvider.overrideWithValue(saver),
+      ],
+    ],
   );
   addTearDown(container.dispose);
   Widget text(BuildContext _, GoRouterState s) => Text('AT ${s.uri}');
@@ -218,6 +228,66 @@ void main() {
     await _pump(tester, http, const StockValuePage());
     expect(find.text(unitCost('0.0001')), findsOneWidget);
     expect(find.byKey(const ValueKey('stock-value-no-cost')), findsNothing);
+  });
+
+  testWidgets('the shown day as a file, every product in it', (tester) async {
+    const path = 'GET /api/v1/inventory/valuation/file';
+    var refuse = false;
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['inventory.read', 'inventory.cost']),
+      _path: (_) => _valuation('1842.5000'),
+      path: (_) => refuse
+          ? const FakeStatus(422, {
+              'error': 'validation',
+              'message': 'choose Excel or CSV',
+            })
+          : Uint8List.fromList([1, 2, 3]),
+    });
+    final saved = <String, Uint8List>{};
+    await _pump(
+      tester,
+      http,
+      const StockValuePage(),
+      saver: (name, bytes) async {
+        saved[name] = bytes;
+        return true;
+      },
+    );
+    String iso(DateTime d) => d.toIso8601String().substring(0, 10);
+    Map<String, dynamic> query() =>
+        http.queries[http.requests.lastIndexOf(path)];
+    // Today is asked for by its date, the one in the name.
+    await tester.tap(find.byKey(const ValueKey('stock-value-file-xlsx')));
+    await tester.pumpAndSettle();
+    final today = businessToday();
+    expect(saved['stock-value-${iso(today)}.xlsx'], [1, 2, 3]);
+    expect(query(), {'format': 'xlsx', 'language': 'en', 'date': iso(today)});
+
+    await tester.tap(find.byKey(const ValueKey('stock-value-day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final day = iso(DateTime.utc(today.year, today.month - 1, 15));
+    for (final format in ['pdf', 'csv']) {
+      await tester.tap(find.byKey(ValueKey('stock-value-file-$format')));
+      await tester.pumpAndSettle();
+      expect(saved.keys, contains('stock-value-$day.$format'));
+      expect(query(), {'format': format, 'language': 'en', 'date': day});
+    }
+
+    // The messages about the saved files would come before the one about the refusal.
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    refuse = true;
+    await tester.tap(find.byKey(const ValueKey('stock-value-file-pdf')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('choose Excel or CSV'), findsOneWidget);
+    expect(saved, hasLength(3));
   });
 
   testWidgets('another day asks for the value at the end of that day', (

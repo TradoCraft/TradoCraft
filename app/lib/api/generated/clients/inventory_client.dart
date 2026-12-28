@@ -2,6 +2,8 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
 
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -18,6 +20,7 @@ import '../models/count_plan_input.dart';
 import '../models/exchange_rate.dart';
 import '../models/exchange_rate_input.dart';
 import '../models/exchange_rate_list.dart';
+import '../models/financial_report_format.dart';
 import '../models/integrity.dart';
 import '../models/issue_input.dart';
 import '../models/label_request.dart';
@@ -483,6 +486,19 @@ abstract class InventoryClient {
   @GET('/api/v1/inventory/valuation')
   Future<StockValuation> valuation({
     @Query('date') DateTime? date,
+  });
+
+  /// The value of the stock per product and in total, at a date or now, as PDF, CSV or Excel file.
+  ///
+  /// [date] - The value at the end of this day (UTC); default: now.
+  ///
+  /// [language] - The language of the headings; default: that of the company.
+  @GET('/api/v1/inventory/valuation/file')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> valuationFile({
+    @Query('format') required FinancialReportFormat format,
+    @Query('date') DateTime? date,
+    @Query('language') String? language,
   });
 
   /// The transfers, newest first: with `status=in_transit` what is on its way.

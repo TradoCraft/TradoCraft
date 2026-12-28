@@ -393,5 +393,14 @@
   "service_report.vat": "MwSt.",
   "service_report.warranty": "Garantie",
   "service_report.work": "Arbeitszeit",
-  "service_report.yes": "ja"
+  "service_report.yes": "ja",
+  "stock_value.average_cost": "Durchschnittskosten",
+  "stock_value.code": "Code",
+  "stock_value.name": "Name",
+  "stock_value.quantity": "Menge",
+  "stock_value.title": "Lagerwert",
+  "stock_value.total": "Gesamt",
+  "stock_value.unit": "Einheit",
+  "stock_value.value": "Wert",
+  "stock_value.without_cost": "Produkte im Lager ohne Einstandspreis, die Summe kann also zu niedrig sein"
 }

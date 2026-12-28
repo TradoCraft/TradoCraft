@@ -5,7 +5,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{call, dec, setup};
+use common::{call, dec, raw, setup, typst_available, Who};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -401,6 +401,108 @@ async fn the_valuation_at_a_date_before_the_moves_is_empty_and_needs_the_cost_pe
     assert_eq!(status, StatusCode::OK, "{v}");
     assert_eq!(v["date"], "2000-01-01");
     let (status, _) = get(&e.app, STORES, "/inventory/valuation").await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+/// The file tells what the page tells: every product, the total, and which products have no cost.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_valuation_as_a_file(db: PgPool) {
+    let e = env(db).await;
+    clear_frame(&e).await;
+    e.receive_at("8", "0.0125").await;
+    let file = async |query: &str| {
+        let uri = format!("/api/v1/inventory/valuation/file?{query}");
+        let (status, headers, bytes) =
+            raw(&e.app, Who::Staff(ADMIN), Method::GET, &uri, None).await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{query}: {}",
+            String::from_utf8_lossy(&bytes)
+        );
+        let name = headers["content-disposition"].to_str().unwrap().to_string();
+        (name, bytes)
+    };
+    let csv = async |query: &str| {
+        let (name, bytes) = file(&format!("format=csv&{query}")).await;
+        (name, String::from_utf8(bytes).unwrap())
+    };
+    let (_, v) = get(&e.app, ADMIN, "/inventory/valuation").await;
+    let lines = v["lines"].as_array().unwrap();
+    let (name, text) = csv("language=en").await;
+    let today = tradocraft_core::today();
+    assert_eq!(
+        name,
+        format!("attachment; filename=\"stock-value-{today}.csv\"")
+    );
+    let rows: Vec<Vec<&str>> = text
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .map(|r| r.split(',').collect())
+        .collect();
+    assert_eq!(
+        rows[0],
+        ["Code", "Name", "Unit", "Quantity", "Average cost", "Value"],
+        "{text}"
+    );
+    let code = lines.iter().find(|l| l["product_id"] == FRAME).unwrap()["product_code"]
+        .as_str()
+        .unwrap();
+    let frame = rows.iter().find(|r| r[0] == code).unwrap();
+    assert_eq!(
+        (q(frame[3]), q(frame[4]), q(frame[5])),
+        (q("8"), q("0.0125"), q("0.1"))
+    );
+    let total = rows.iter().find(|r| r[1] == "Total").unwrap();
+    assert_eq!(q(total[5]), dec(&v["total_value"]));
+    assert_eq!(
+        rows.iter().position(|r| r[1] == "Total"),
+        Some(lines.len() + 1)
+    );
+
+    // Goods that came in without a cost make the total too low, and the file says so.
+    let without = |text: &str| {
+        text.lines()
+            .find_map(|r| r.split("may be too low: ").nth(1))
+            .map_or(0, |n| n.trim_matches('"').parse::<usize>().unwrap())
+    };
+    let before = without(&text);
+    clear_frame(&e).await;
+    e.receive_at("2", "0").await;
+    let (_, text) = csv("language=en").await;
+    assert_eq!(without(&text), before + 1, "{text}");
+    let frame = text.lines().find(|r| r.starts_with(code)).unwrap();
+    assert_eq!(frame.split(',').nth(4), Some(""), "{frame}");
+
+    // A day before the first goods, in the language asked for.
+    let (name, text) = csv("language=nl&date=2000-01-01").await;
+    assert!(name.contains("stock-value-2000-01-01.csv"), "{name}");
+    assert_eq!(text.trim_end().lines().count(), 2, "{text}");
+    assert!(
+        text.contains("Gemiddelde kostprijs") && text.contains("Totaal"),
+        "{text}"
+    );
+
+    let (name, bytes) = file("format=xlsx").await;
+    assert!(
+        name.ends_with(".xlsx\"") && bytes.starts_with(b"PK"),
+        "{name}"
+    );
+    if typst_available() {
+        let (name, bytes) = file("format=pdf&language=de").await;
+        assert!(
+            name.ends_with(".pdf\"") && bytes.starts_with(b"%PDF"),
+            "{name}"
+        );
+        if let Some(path) = std::env::var_os("KEEP_VALUATION_PDF") {
+            std::fs::write(path, bytes).unwrap();
+        }
+    }
+    // Today by its date is what there is now.
+    let (_, now) = csv("language=en").await;
+    let (_, dated) = csv(&format!("language=en&date={today}")).await;
+    assert_eq!(dated, now);
+    let (status, _) = get(&e.app, STORES, "/inventory/valuation/file?format=csv").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 

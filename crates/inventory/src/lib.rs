@@ -23,6 +23,7 @@ pub mod serial_opening_balances;
 pub mod setup;
 pub mod stock;
 pub mod transfers;
+mod valuation_file;
 
 pub use ledger::{
     check_balances, post_move, rebuild_balances, reverse_move, virtual_location, NewMove, Posted,
@@ -40,6 +41,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(replenishment::router())
         .merge(transfers::router())
         .merge(stock::router())
+        .merge(valuation_file::router())
         .merge(reservations::router())
         .merge(counts::router())
         .merge(count_plans::router())

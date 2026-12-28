@@ -393,5 +393,14 @@
   "service_report.vat": "VAT",
   "service_report.warranty": "Warranty",
   "service_report.work": "Work time",
-  "service_report.yes": "yes"
+  "service_report.yes": "yes",
+  "stock_value.average_cost": "Average cost",
+  "stock_value.code": "Code",
+  "stock_value.name": "Name",
+  "stock_value.quantity": "Quantity",
+  "stock_value.title": "Stock value",
+  "stock_value.total": "Total",
+  "stock_value.unit": "Unit",
+  "stock_value.value": "Value",
+  "stock_value.without_cost": "Products in stock without a cost price, so the total may be too low"
 }

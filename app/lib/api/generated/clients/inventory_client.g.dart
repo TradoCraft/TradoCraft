@@ -1672,6 +1672,43 @@ class _InventoryClient implements InventoryClient {
   }
 
   @override
+  Stream<String> valuationFile({
+    required FinancialReportFormat format,
+    DateTime? date,
+    String? language,
+  }) async* {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'format': format.toJson(),
+      r'date': date?.toIso8601String(),
+      r'language': language,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<String>(
+      Options(
+            method: 'GET',
+            headers: _headers,
+            extra: _extra,
+            responseType: ResponseType.stream,
+          )
+          .compose(
+            _dio.options,
+            '/api/v1/inventory/valuation/file',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = _dio.fetch<ResponseBody>(_options);
+    final _value = _result.asStream().asyncExpand(
+      (response) => utf8.decoder.bind(response.data!.stream),
+    );
+    yield* _value;
+  }
+
+  @override
   Future<WarehouseTransferPage> listWarehouseTransfers({
     String? status,
     String? warehouseId,

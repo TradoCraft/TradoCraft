@@ -28,7 +28,7 @@ use crate::vat_report;
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// Rows of a printed report; a longer one belongs in a spreadsheet.
-const MAX_PDF_ROWS: i64 = 5_000;
+pub const MAX_PDF_ROWS: i64 = 5_000;
 /// Rows of a CSV or Excel file.
 const MAX_FILE_ROWS: i64 = 200_000;
 

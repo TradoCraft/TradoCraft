@@ -235,6 +235,18 @@ Open **Operations > Stock**. Each product shows what is on hand, reserved and av
 - **Reserved for orders**: which orders have claimed stock.
 - **Movements**: every movement ever booked.
 
+### What is my stock worth?
+
+You need the right to see cost prices.
+
+1. Open **Operations > Stock** and press **Stock value**. You see the **Total value** at the top, and per product the quantity, the **Average cost** and the value. Goods on their way between warehouses are included.
+2. For another day, press the date and choose one. You see the value at the end of that day, for example the last day of the year. Days start and end in UTC.
+3. Press **PDF**, **Excel** or **CSV** to save it for your accountant. The file has every product of that day, also when you searched for something. The day is in the name of the file.
+
+Press a product to see under **Cost price** what changed its average cost.
+
+If you are told that products have no cost price, the total may be too low: they came in without a price. The file says so too.
+
 ### How do I book stock in or out?
 
 On the product's stock screen (or on the Stock list) use these buttons:

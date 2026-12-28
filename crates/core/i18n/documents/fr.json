@@ -393,5 +393,14 @@
   "service_report.vat": "TVA",
   "service_report.warranty": "Garantie",
   "service_report.work": "Temps de travail",
-  "service_report.yes": "oui"
+  "service_report.yes": "oui",
+  "stock_value.average_cost": "Coût moyen",
+  "stock_value.code": "Code",
+  "stock_value.name": "Nom",
+  "stock_value.quantity": "Quantité",
+  "stock_value.title": "Valeur du stock",
+  "stock_value.total": "Total",
+  "stock_value.unit": "Unité",
+  "stock_value.value": "Valeur",
+  "stock_value.without_cost": "Produits en stock sans prix de revient, le total peut donc être trop bas"
 }

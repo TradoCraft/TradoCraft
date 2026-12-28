@@ -393,5 +393,14 @@
   "service_report.vat": "BTW",
   "service_report.warranty": "Garantie",
   "service_report.work": "Werktijd",
-  "service_report.yes": "ja"
+  "service_report.yes": "ja",
+  "stock_value.average_cost": "Gemiddelde kostprijs",
+  "stock_value.code": "Code",
+  "stock_value.name": "Naam",
+  "stock_value.quantity": "Aantal",
+  "stock_value.title": "Voorraadwaarde",
+  "stock_value.total": "Totaal",
+  "stock_value.unit": "Eenheid",
+  "stock_value.value": "Waarde",
+  "stock_value.without_cost": "Producten in voorraad zonder kostprijs, dus het totaal kan te laag zijn"
 }
