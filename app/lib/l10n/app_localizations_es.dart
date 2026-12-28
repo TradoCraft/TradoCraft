@@ -18941,21 +18941,21 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get replenishNoRoom => 'hay stock en almacenaje, pero no cabe aquí';
+  String get replenishNoRoom => 'hay más en almacenaje, pero no cabe aquí';
 
   @override
-  String get replenishNoStock => 'no hay nada libre en almacenaje';
+  String get replenishNoStock => 'no hay suficiente libre en almacenaje';
 
   @override
   String get replenishNothing =>
-      'Todas las ubicaciones de picking tienen suficiente.';
+      'Ninguna ubicación con un mínimo necesita reposición.';
 
   @override
   String get replenishLevels => 'Mínimo y máximo';
 
   @override
   String get replenishLevelsHelp =>
-      'Cuando una ubicación de picking contiene menos del mínimo de un producto, se rellena hasta el máximo desde el almacenaje.';
+      'Cuando una ubicación de picking contiene menos del mínimo de un producto, se proponen movimientos desde el almacenaje para rellenarla hasta el máximo.';
 
   @override
   String get replenishNoLevels =>

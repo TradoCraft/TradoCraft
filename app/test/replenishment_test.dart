@@ -141,6 +141,7 @@ void main() {
   late List<Json> lines;
   late List<Map<Object?, Object?>> sent;
   late Object? Function() answer;
+  late FutureOr<Object?> Function() list;
   late ProviderContainer container;
 
   setUp(() {
@@ -150,6 +151,7 @@ void main() {
     ];
     sent = [];
     answer = () => _move;
+    list = () => {'warehouse_id': 'w1', 'has_levels': true, 'lines': lines};
   });
 
   FakeHttp server({
@@ -163,11 +165,9 @@ void main() {
     'GET /api/v1/me': (_) => meJson(rights),
     'GET /api/v1/inventory/warehouses': (_) => [_warehouse],
     'GET /api/v1/inventory/scan': (_) => match,
-    'GET /api/v1/inventory/replenishment': (_) => {
-      'warehouse_id': 'w1',
-      'has_levels': hasLevels,
-      'lines': lines,
-    },
+    'GET /api/v1/inventory/replenishment': (_) => hasLevels
+        ? list()
+        : {'warehouse_id': 'w1', 'has_levels': false, 'lines': lines},
     'POST /api/v1/inventory/replenishment': (b) {
       sent.add(b! as Map<Object?, Object?>);
       return answer();
@@ -248,7 +248,10 @@ void main() {
     await scan(tester, _place('p1'));
     expect(sent.last['from_location_id'], 's2');
     expect(sent.last['id'], isNot(sent.first['id']));
-    expect(find.text('All picking locations hold enough.'), findsOneWidget);
+    expect(
+      find.text('No location with a minimum needs filling.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('without an answer the same move is sent again first', (
@@ -319,6 +322,102 @@ void main() {
     expect(sent.single['quantity'], '2');
   });
 
+  testWidgets('leaving the page does not forget a move without an answer', (
+    tester,
+  ) async {
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await pump(
+      tester,
+      server(),
+      ValueListenableBuilder(
+        valueListenable: open,
+        builder: (_, on, _) =>
+            on ? const ReplenishmentPage() : const SizedBox(),
+      ),
+    );
+    await scan(tester, _goods('f'));
+    final hold = Completer<Object?>();
+    answer = () => hold.future;
+    await tester.tap(find.byKey(const ValueKey('replenish-confirm')));
+    await tester.pump(const Duration(milliseconds: 50));
+    open.value = false;
+    await tester.pumpAndSettle();
+    open.value = true;
+    await tester.pumpAndSettle();
+    // Still under way: nothing else is booked, and trying again sends the same move.
+    await scan(tester, _goods('f'));
+    expect(find.byKey(const ValueKey('replenish-current')), findsNothing);
+    answer = () => const FakeStatus(502, 'no answer');
+    await tap(tester, 'replenish-retry');
+    expect(sent, hasLength(2));
+    expect(sent.last, sent.first);
+    lines = [];
+    hold.complete(_move);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('replenish-retry')), findsNothing);
+    expect(find.byKey(const ValueKey('replenish-empty')), findsOneWidget);
+  });
+
+  testWidgets('a second scan during a scanned move books nothing', (
+    tester,
+  ) async {
+    await pump(tester, server(), const ReplenishmentPage());
+    await scan(tester, _goods('f'));
+    match = _place('p1');
+    final scans = container.read(scanServiceProvider);
+    final hold = Completer<Object?>();
+    answer = () => hold.future;
+    // One right behind it, before the first is looked up, and one during the move.
+    scans.add('CODE', ScanSource.intent);
+    scans.add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(sent, hasLength(1));
+    scans.add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 50));
+    hold.complete(_move);
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(1));
+    expect(find.textContaining('That scan was not used'), findsOneWidget);
+  });
+
+  testWidgets('nothing is booked from a list that could not be refreshed', (
+    tester,
+  ) async {
+    await pump(tester, server(), const ReplenishmentPage());
+    await scan(tester, _goods('f'));
+    final good = list;
+    list = () => const FakeStatus(500, 'broken');
+    await scan(tester, _place('p1'));
+    expect(sent, hasLength(1));
+    await scan(tester, _place('p1'));
+    expect(sent, hasLength(1));
+    list = good;
+    await tester.tap(find.byTooltip('Reload'));
+    await tester.pumpAndSettle();
+    await scan(tester, _goods('f'));
+    await scan(tester, _place('p1'));
+    expect(sent, hasLength(2));
+  });
+
+  testWidgets('an old list does not replace a newer one', (tester) async {
+    await pump(tester, server(), const ReplenishmentPage());
+    final good = list;
+    final old = Completer<Object?>();
+    final before = await good();
+    list = () => old.future;
+    await tester.tap(find.byTooltip('Reload'));
+    await tester.pump(const Duration(milliseconds: 50));
+    list = good;
+    lines = [];
+    await tester.tap(find.byTooltip('Reload'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('replenish-empty')), findsOneWidget);
+    old.complete(before);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('replenish-empty')), findsOneWidget);
+  });
+
   testWidgets('a serial product goes unit by unit', (tester) async {
     lines = [
       _line(
@@ -352,13 +451,20 @@ void main() {
   testWidgets('what storage cannot bring is shown, with the reason', (
     tester,
   ) async {
-    lines = [_line('v1'), _line('v2', product: 'p', to: 'p2', noRoom: true)];
+    lines = [
+      // Partly.
+      _line('v1', from: [_from('s1', '5.0000')]),
+      _line('v2', product: 'p', to: 'p2', noRoom: true),
+    ];
     await pump(
       tester,
       server(rights: const ['inventory.read']),
       const ReplenishmentPage(),
     );
-    expect(find.textContaining('storage has none free'), findsOneWidget);
+    expect(
+      find.textContaining('storage does not have enough free'),
+      findsOneWidget,
+    );
     expect(find.textContaining('does not fit here'), findsOneWidget);
     lines = [];
     await tester.pumpWidget(const SizedBox());

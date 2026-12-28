@@ -32751,19 +32751,19 @@ abstract class AppLocalizations {
   /// No description provided for @replenishNoRoom.
   ///
   /// In en, this message translates to:
-  /// **'there is stock in storage, but it does not fit here'**
+  /// **'there is more in storage, but it does not fit here'**
   String get replenishNoRoom;
 
   /// No description provided for @replenishNoStock.
   ///
   /// In en, this message translates to:
-  /// **'storage has none free'**
+  /// **'storage does not have enough free'**
   String get replenishNoStock;
 
   /// No description provided for @replenishNothing.
   ///
   /// In en, this message translates to:
-  /// **'All picking locations hold enough.'**
+  /// **'No location with a minimum needs filling.'**
   String get replenishNothing;
 
   /// No description provided for @replenishLevels.
@@ -32775,7 +32775,7 @@ abstract class AppLocalizations {
   /// No description provided for @replenishLevelsHelp.
   ///
   /// In en, this message translates to:
-  /// **'When a picking location holds less than the minimum of a product, it is filled up to the maximum from storage.'**
+  /// **'When a picking location holds less than the minimum of a product, moves from storage are proposed to fill it up to the maximum.'**
   String get replenishLevelsHelp;
 
   /// No description provided for @replenishNoLevels.

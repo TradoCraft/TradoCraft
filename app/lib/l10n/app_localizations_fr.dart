@@ -18969,21 +18969,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get replenishNoRoom =>
-      'il y a du stock en réserve, mais il ne rentre pas ici';
+      'il y en a encore au stockage, mais cela ne rentre pas ici';
 
   @override
-  String get replenishNoStock => 'rien de disponible en réserve';
+  String get replenishNoStock => 'pas assez de stock libre au stockage';
 
   @override
   String get replenishNothing =>
-      'Tous les emplacements de prélèvement sont suffisamment remplis.';
+      'Aucun emplacement avec un minimum n\'est à réapprovisionner.';
 
   @override
   String get replenishLevels => 'Minimum et maximum';
 
   @override
   String get replenishLevelsHelp =>
-      'Quand un emplacement de prélèvement contient moins que le minimum d\'un produit, il est rempli jusqu\'au maximum depuis la réserve.';
+      'Quand un emplacement de prélèvement contient moins que le minimum d\'un produit, des déplacements depuis le stockage sont proposés pour le remplir jusqu\'au maximum.';
 
   @override
   String get replenishNoLevels =>

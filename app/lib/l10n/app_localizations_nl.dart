@@ -18934,21 +18934,21 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get replenishNoRoom =>
-      'er is voorraad in opslag, maar die past hier niet';
+  String get replenishNoRoom => 'er is meer in opslag, maar dat past hier niet';
 
   @override
-  String get replenishNoStock => 'niets vrij in opslag';
+  String get replenishNoStock => 'niet genoeg vrij in opslag';
 
   @override
-  String get replenishNothing => 'Alle picklocaties bevatten genoeg.';
+  String get replenishNothing =>
+      'Geen enkele locatie met een minimum hoeft aangevuld te worden.';
 
   @override
   String get replenishLevels => 'Minimum en maximum';
 
   @override
   String get replenishLevelsHelp =>
-      'Bevat een picklocatie minder dan het minimum van een product, dan wordt ze vanuit opslag aangevuld tot het maximum.';
+      'Bevat een picklocatie minder dan het minimum van een product, dan worden verplaatsingen vanuit opslag voorgesteld om ze tot het maximum aan te vullen.';
 
   @override
   String get replenishNoLevels =>

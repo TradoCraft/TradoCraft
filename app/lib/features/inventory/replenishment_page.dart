@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
+import '../../app/session.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
@@ -18,8 +19,36 @@ import 'inventory_common.dart';
 /// Goods to bring from one storage location to one picking location.
 typedef _Task = ({ReplenishmentLine line, ReplenishmentProposal from});
 
-/// A move that was sent without a clear answer, and what it says when it is done.
+/// A move that was sent without a clear answer yet, and what it says when it is done.
 typedef _Unanswered = ({ReplenishmentInput body, String done});
+
+/// Who sent it, and for which company.
+typedef _Sender = ({
+  String server,
+  String? user,
+  String? credential,
+  String? company,
+});
+
+/// The moves without a clear answer. They outlive the page: leaving it and coming back does not
+/// make a new move of one that may be booked already.
+class _UnansweredMoves extends Notifier<Map<_Sender, _Unanswered>> {
+  @override
+  Map<_Sender, _Unanswered> build() => const {};
+
+  void add(_Sender sender, _Unanswered move) =>
+      state = {...state, sender: move};
+
+  void answered(_Sender sender, _Unanswered move) {
+    if (state[sender]?.body.id != move.body.id) return;
+    state = {...state}..remove(sender);
+  }
+}
+
+final _unansweredProvider =
+    NotifierProvider<_UnansweredMoves, Map<_Sender, _Unanswered>>(
+      _UnansweredMoves.new,
+    );
 
 /// Fills the picking locations that are below their minimum (ADR 0156): scan the goods in storage,
 /// then the picking location. Everything can be done by hand too.
@@ -43,8 +72,35 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
   String? _unit;
   final _quantity = DecimalInputController();
 
+  /// The list is from before the last move, so nothing is booked with it.
+  bool _stale = false;
+
+  /// Counts the loads: only the last one is shown.
+  int _loads = 0;
+
+  /// Counts the moves that were sent.
+  int _sends = 0;
+
+  _Sender get _sender {
+    final s = ref.read(sessionProvider);
+    return (
+      server: s.serverUrl,
+      user: s.devUser,
+      credential: s.credentialKey,
+      company: s.companyId,
+    );
+  }
+
   /// Perhaps booked, perhaps not: it is sent again as it was before anything else is.
-  _Unanswered? _unanswered;
+  _Unanswered? get _unanswered => ref.read(_unansweredProvider)[_sender];
+
+  /// Whether goods can be chosen and booked now.
+  bool get _ready =>
+      !_busy &&
+      !_stale &&
+      _error == null &&
+      _list != null &&
+      _unanswered == null;
 
   /// Scans are handled one after the other, in the order they came in.
   Future<void> _scans = Future.value();
@@ -101,6 +157,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
 
   Future<void> _load() async {
     final warehouse = _warehouse;
+    final load = ++_loads;
     if (warehouse == null) {
       setState(() {});
       return;
@@ -110,15 +167,16 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
           .read(apiProvider)
           .inventory
           .replenishmentList(warehouseId: warehouse);
-      // Another warehouse may have been chosen meanwhile.
-      if (!mounted || warehouse != _warehouse) return;
+      // Another warehouse may have been chosen meanwhile, or a later load started.
+      if (!mounted || load != _loads) return;
       setState(() {
         _error = null;
+        _stale = false;
         _list = list;
         _select(_task);
       });
     } catch (e) {
-      if (mounted && warehouse == _warehouse) {
+      if (mounted && load == _loads) {
         setState(() => _error = errorMessage(e));
       }
     }
@@ -138,7 +196,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
       setState(() => _message = ScanMessage.error(text).play());
 
   Future<void> _move(_Task t) async {
-    if (_busy || _unanswered != null) return;
+    if (!_ready) return;
     final l = context.l10n;
     final quantity = Decimal.tryParse(_quantity.decimal ?? '');
     if (quantity == null || quantity <= Decimal.zero) {
@@ -165,21 +223,26 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
   }
 
   Future<void> _send(_Unanswered move) async {
+    final moves = ref.read(_unansweredProvider.notifier);
+    final sender = _sender;
+    _sends++;
     setState(() => _busy = true);
+    moves.add(sender, move);
     try {
       await ref.read(apiProvider).inventory.replenish(body: move.body);
+      moves.answered(sender, move);
       if (!mounted) return;
       setState(() {
-        _unanswered = null;
+        _stale = true;
         _message = ScanMessage.ok(move.done).play();
       });
       await _load();
     } catch (e) {
-      if (!mounted) return;
-      final refused =
-          e is DioException && (e.response?.statusCode ?? 500) < 500;
-      _unanswered = refused ? null : move;
-      _fail(errorMessage(e));
+      final status = e is DioException ? e.response?.statusCode ?? 500 : 500;
+      // These say nothing about whether an earlier try was booked.
+      final refused = status < 500 && !const {401, 408, 429}.contains(status);
+      if (refused) moves.answered(sender, move);
+      if (mounted) _fail(errorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -188,22 +251,31 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
   // ---- scanning ----
 
   void _onScan(ScanEvent event) {
+    // At once: by its turn the move is booked, and it would book another one.
+    if (_busy || _unanswered != null) {
+      return _fail(context.l10n.transferScanAgain);
+    }
+    final sends = _sends;
     // One that goes wrong does not stop the next.
-    _scans = _scans.then((_) => _handleScan(event)).catchError((Object e) {
+    _scans = _scans.then((_) => _handleScan(event, sends)).catchError((
+      Object e,
+    ) {
       if (mounted) _fail(errorMessage(e));
     });
   }
 
-  Future<void> _handleScan(ScanEvent event) async {
-    if (!mounted || _list == null) return;
+  /// `sends` is what [_sends] was when the scan came in.
+  Future<void> _handleScan(ScanEvent event, int sends) async {
+    if (!mounted) return;
     final l = context.l10n;
-    // The button that was pressed is still at work, or its answer got lost.
-    if (_busy || _unanswered != null) return _fail(l.transferScanAgain);
+    // A move is under way or its answer got lost, the scan was meant for the one before, or
+    // there is no list that can be trusted.
+    if (!_ready || sends != _sends) return _fail(l.transferScanAgain);
     final warehouse = _warehouse;
     final r = await ref.read(scanRepositoryProvider).resolve(event.code);
     // Another warehouse may have been chosen meanwhile.
-    if (!mounted || warehouse != _warehouse || _list == null) return;
-    if (_busy || _unanswered != null) return _fail(l.transferScanAgain);
+    if (!mounted || warehouse != _warehouse) return;
+    if (!_ready || sends != _sends) return _fail(l.transferScanAgain);
     const goods = {'product', 'lot', 'serial_unit'};
     final location = r.matches
         .where((m) => m.kind == 'location')
@@ -307,7 +379,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
           '${t.from.location} → ${t.line.location}',
         ].join(' · '),
       ),
-      onTap: _busy || _unanswered != null || !canWrite
+      onTap: !_ready || !canWrite
           ? null
           : () => setState(() {
               _message = null;
@@ -316,7 +388,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     );
   }
 
-  /// What a location is short of that storage cannot bring.
+  /// A location that storage cannot fill, or not completely.
   Widget _short(ReplenishmentLine x) {
     final l = context.l10n;
     return ListTile(
@@ -389,7 +461,7 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
                 minimumSize: const Size.fromHeight(64),
                 textStyle: theme.textTheme.titleLarge,
               ),
-              onPressed: _busy || _unanswered != null ? null : () => _move(t),
+              onPressed: _ready ? () => _move(t) : null,
               child: Text(l.replenishConfirm),
             ),
           ],
@@ -404,10 +476,21 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage> {
     final canWrite = hasPermission(ref, 'inventory.write');
     final list = _list;
     final task = canWrite ? _task : null;
-    final unanswered = _unanswered;
+    ref.watch(sessionProvider);
+    ref.listen(_unansweredProvider, (before, now) {
+      // The answer to a move that was sent before this page was opened.
+      if (!_busy && before?[_sender] != null && now[_sender] == null) _load();
+    });
+    // While it is under way there is nothing to do about it.
+    final unanswered = _busy ? null : ref.watch(_unansweredProvider)[_sender];
     final short = [
       for (final x in list?.lines ?? const <ReplenishmentLine>[])
-        if (x.proposals.isEmpty) x,
+        if (x.proposals.fold(
+              Decimal.zero,
+              (sum, p) => sum + Decimal.parse(p.quantity),
+            ) <
+            Decimal.parse(x.quantity))
+          x,
     ];
     return ScanListener(
       onScan: canWrite ? _onScan : (_) {},

@@ -18972,21 +18972,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get replenishNoRoom =>
-      'im Lagerbereich ist Bestand, aber er passt hier nicht hinein';
+      'im Lagerbereich ist mehr vorhanden, aber es passt hier nicht hinein';
 
   @override
-  String get replenishNoStock => 'im Lagerbereich ist nichts frei';
+  String get replenishNoStock => 'im Lagerbereich ist nicht genug frei';
 
   @override
   String get replenishNothing =>
-      'Alle Kommissionierplätze sind ausreichend gefüllt.';
+      'Kein Platz mit einem Minimum muss aufgefüllt werden.';
 
   @override
   String get replenishLevels => 'Minimum und Maximum';
 
   @override
   String get replenishLevelsHelp =>
-      'Enthält ein Kommissionierplatz weniger als das Minimum eines Produkts, wird er aus dem Lagerbereich bis zum Maximum aufgefüllt.';
+      'Enthält ein Kommissionierplatz weniger als das Minimum eines Produkts, werden Umlagerungen aus dem Lagerbereich vorgeschlagen, um ihn bis zum Maximum aufzufüllen.';
 
   @override
   String get replenishNoLevels =>
