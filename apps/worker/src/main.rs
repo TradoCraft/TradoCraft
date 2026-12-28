@@ -16,6 +16,7 @@
 //!   PDF, ADR 0065).
 //! * Posts the monthly depreciation of fixed assets for the companies that switched it on (ADR
 //!   0143).
+//! * Makes the planned stock counts of the day, one per warehouse with a count plan (ADR 0157).
 //! * Queues one digest e-mail per user for to-do items that are due or overdue (once per item).
 //! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0124).
 //! * Writes meetings to the organizers' Microsoft 365 and Google calendars and reads the answers and
@@ -367,6 +368,12 @@ async fn main() -> anyhow::Result<()> {
             Ok(0) => {}
             Ok(n) => tracing::info!(n, "depreciation posted"),
             Err(e) => tracing::error!(error = ?e, "posting depreciation failed"),
+        }
+        // The planned stock counts of the day (ADR 0157), one per warehouse with an active plan.
+        match tradocraft_inventory::count_plans::run_due(&db, tradocraft_core::today()).await {
+            Ok(0) => {}
+            Ok(n) => tracing::info!(n, "stock counts planned"),
+            Err(e) => tracing::error!(error = ?e, "planning stock counts failed"),
         }
         // One digest mail per recipient for to-dos that are due (ADR 0061). Only queues mail: the
         // outbox below applies the outbound policy (files outside a live environment).

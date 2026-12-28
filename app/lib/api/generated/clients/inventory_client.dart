@@ -6,10 +6,14 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/adjustment_input.dart';
+import '../models/count_class_input.dart';
+import '../models/count_class_page.dart';
 import '../models/count_detail.dart';
 import '../models/count_entries.dart';
 import '../models/count_input.dart';
 import '../models/count_page.dart';
+import '../models/count_plan.dart';
+import '../models/count_plan_input.dart';
 import '../models/exchange_rate.dart';
 import '../models/exchange_rate_input.dart';
 import '../models/exchange_rate_list.dart';
@@ -98,6 +102,52 @@ abstract class InventoryClient {
   /// Recomputes balances, serial locations and the cost projection from the ledger.
   @POST('/api/v1/inventory/balances/rebuild')
   Future<Rebuilt> rebuild();
+
+  /// The plan of a warehouse for its cycle counts, with how far each class is.
+  @GET('/api/v1/inventory/count-plans/{warehouse_id}')
+  Future<CountPlan> getCountPlan({
+    @Path('warehouse_id') required String warehouseId,
+  });
+
+  /// Sets the plan of a warehouse and works out the classes of its products.
+  @PUT('/api/v1/inventory/count-plans/{warehouse_id}')
+  Future<CountPlan> setCountPlan({
+    @Path('warehouse_id') required String warehouseId,
+    @Body() required CountPlanInput body,
+  });
+
+  /// Makes the next planned count now, without waiting for the worker.
+  @POST('/api/v1/inventory/count-plans/{warehouse_id}/counts')
+  Future<CountDetail> planCountNow({
+    @Path('warehouse_id') required String warehouseId,
+  });
+
+  /// The products of a warehouse with their class: by class, then those with the highest value first.
+  ///
+  /// [class] - A | B | C.
+  ///
+  /// [unknownCost] - Only products with use that has no known cost, and no class set by hand.
+  ///
+  /// [q] - Part of the product code or name.
+  ///
+  /// [limit] - Page size (default 50, at most 200).
+  @GET('/api/v1/inventory/count-plans/{warehouse_id}/products')
+  Future<CountClassPage> listCountClasses({
+    @Path('warehouse_id') required String warehouseId,
+    @Query('class') String? classValue,
+    @Query('unknown_cost') bool? unknownCost,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Sets the class of a product in a warehouse by hand, or gives it back its computed class.
+  @PUT('/api/v1/inventory/count-plans/{warehouse_id}/products/{product_id}')
+  Future<void> setCountClass({
+    @Path('warehouse_id') required String warehouseId,
+    @Path('product_id') required String productId,
+    @Body() required CountClassInput body,
+  });
 
   /// [status] - counting | posted | cancelled.
   ///

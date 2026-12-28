@@ -27719,6 +27719,324 @@
         }
       }
     },
+    "/api/v1/inventory/count-plans/{warehouse_id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The plan of a warehouse for its cycle counts, with how far each class is.",
+        "operationId": "get_count_plan",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Sets the plan of a warehouse and works out the classes of its products.",
+        "operationId": "set_count_plan",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountPlanInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/count-plans/{warehouse_id}/counts": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Makes the next planned count now, without waiting for the worker.",
+        "operationId": "plan_count_now",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/count-plans/{warehouse_id}/products": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The products of a warehouse with their class: by class, then those with the highest value first.",
+        "operationId": "list_count_classes",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "description": "A | B | C",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "unknown_cost",
+            "in": "query",
+            "description": "Only products with use that has no known cost, and no class set by hand.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the product code or name.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountClassPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/count-plans/{warehouse_id}/products/{product_id}": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Sets the class of a product in a warehouse by hand, or gives it back its computed class.",
+        "operationId": "set_count_class",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountClassInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/counts": {
       "get": {
         "tags": [
@@ -63566,6 +63884,7 @@
           "warehouse_code",
           "status",
           "note",
+          "planned",
           "created_by_name",
           "created_at",
           "line_count",
@@ -63618,6 +63937,10 @@
           "number": {
             "type": "string"
           },
+          "planned": {
+            "type": "boolean",
+            "description": "Made by the count plan of the warehouse."
+          },
           "product_id": {
             "type": [
               "string",
@@ -63635,6 +63958,95 @@
           "warehouse_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CountClass": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "class",
+          "computed_class",
+          "unknown_quantity"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "description": "The class that is used: the one set by hand, else the computed one."
+          },
+          "computed_class": {
+            "type": "string"
+          },
+          "fixed_class": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "older_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The part of `value` from before average costing. Only with `inventory.cost`."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unknown_quantity": {
+            "type": "string",
+            "description": "Used without a known cost; not in `value`."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value of what was used, in the company currency. Only with `inventory.cost`."
+          }
+        }
+      },
+      "CountClassInput": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A | B | C; null goes back to the computed class."
+          }
+        }
+      },
+      "CountClassPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountClass"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -63864,6 +64276,191 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CountPlan": {
+        "type": "object",
+        "required": [
+          "warehouse_id",
+          "configured",
+          "active",
+          "period_months",
+          "a_share",
+          "b_share",
+          "a_days",
+          "b_days",
+          "c_days",
+          "classes",
+          "older_share",
+          "unknown_products"
+        ],
+        "properties": {
+          "a_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "a_share": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "b_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "b_share": {
+            "type": "string"
+          },
+          "c_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountPlanClass"
+            }
+          },
+          "classified_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The classes are worked out again every month and when the plan is saved."
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "False when nothing was set up yet: the settings are then the usual ones."
+          },
+          "older_share": {
+            "type": "string",
+            "description": "Percentage of the value from before average costing, at the standard cost of that time."
+          },
+          "open_count_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The planned count that is open; no other is made until it is posted or cancelled."
+          },
+          "open_count_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period_months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknown_products": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Products with use that has no known cost, and no class set by hand."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CountPlanClass": {
+        "type": "object",
+        "description": "What a class holds and how far its counting is.",
+        "required": [
+          "class",
+          "products",
+          "places",
+          "due",
+          "per_day"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "description": "A | B | C"
+          },
+          "due": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of those, never counted or too long ago, and not in an open count."
+          },
+          "per_day": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many are put in a count each working day."
+          },
+          "places": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Products at a location with stock, as far as they are counted."
+          },
+          "products": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value of what was used, in the company currency. Only with `inventory.cost`."
+          }
+        }
+      },
+      "CountPlanInput": {
+        "type": "object",
+        "required": [
+          "active",
+          "period_months",
+          "a_share",
+          "b_share",
+          "a_days",
+          "b_days",
+          "c_days"
+        ],
+        "properties": {
+          "a_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Class A is counted once in this many days (1 to 1095)."
+          },
+          "a_share": {
+            "type": "string",
+            "description": "The products that together make up this percentage of the value are class A.",
+            "example": "80"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the worker makes counts."
+          },
+          "b_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "b_share": {
+            "type": "string",
+            "description": "The products after those, up to this percentage, are class B; the rest is class C.",
+            "example": "95"
+          },
+          "c_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period_months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many months back the use of the products is looked at (1 to 36)."
           }
         }
       },

@@ -14,6 +14,7 @@ tradocraft-sales.workspace = true
 tradocraft-todo.workspace = true
 tradocraft-chatter.workspace = true
 tradocraft-calendar.workspace = true
+tradocraft-inventory.workspace = true
 tradocraft-imports.workspace = true
 tradocraft-reports.workspace = true
 tradocraft-accounting.workspace = true

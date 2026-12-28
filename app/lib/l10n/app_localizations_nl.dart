@@ -19122,4 +19122,104 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get replenishMinMax =>
       'Vul een minimum boven 0 in en een maximum dat niet lager is.';
+
+  @override
+  String get countPlanTitle => 'Geplande tellingen';
+
+  @override
+  String get countPlanHelp =>
+      'Producten krijgen een klasse volgens de waarde van wat ervan verbruikt is. Elke klasse wordt één keer in haar aantal dagen geteld, en elke werkdag wordt een telling gemaakt met een deel van wat aan de beurt is. Producten met serienummers worden niet gepland; tel die apart.';
+
+  @override
+  String get countPlanNone =>
+      'Voor dit magazijn worden nog geen tellingen gepland.';
+
+  @override
+  String get countPlanPaused => 'Er worden geen tellingen automatisch gemaakt.';
+
+  @override
+  String get countPlanSettings => 'Instellingen';
+
+  @override
+  String get countPlanActive => 'Elke werkdag een telling maken';
+
+  @override
+  String get countPlanMonths => 'Verbruik van de laatste maanden bekijken';
+
+  @override
+  String get countPlanAShare => 'Klasse A tot % van de waarde';
+
+  @override
+  String get countPlanBShare => 'Klasse B tot % van de waarde';
+
+  @override
+  String countPlanDays(String name) {
+    return 'Klasse $name tellen om de (dagen)';
+  }
+
+  @override
+  String get countPlanInvalid =>
+      'Vul hele maanden (1 tot 36) en dagen (1 tot 1095) in, en percentages boven 0 en tot 100 waarbij klasse A lager is dan klasse B.';
+
+  @override
+  String get countPlanNow => 'Nu een telling maken';
+
+  @override
+  String countPlanOpen(String number) {
+    return 'Telling $number openen';
+  }
+
+  @override
+  String countPlanClass(String name) {
+    return 'Klasse $name';
+  }
+
+  @override
+  String countPlanProgress(int due, int places, int perDay, int days) {
+    return '$due van $places plaatsen aan de beurt · $perDay per werkdag · om de $days dagen';
+  }
+
+  @override
+  String countPlanProducts(int count) {
+    return '$count producten';
+  }
+
+  @override
+  String countPlanClassified(String date) {
+    return 'Klassen van $date';
+  }
+
+  @override
+  String countPlanOlder(String share) {
+    return '$share% van de waarde is van vóór de gemiddelde kostprijs en gebruikt de standaardkostprijs van toen.';
+  }
+
+  @override
+  String countPlanUnknown(int count) {
+    return '$count product(en) zijn verbruikt zonder bekende kostprijs. Controleer hun klasse.';
+  }
+
+  @override
+  String countPlanUnknownUse(String quantity) {
+    return 'verbruikt zonder bekende kostprijs: $quantity';
+  }
+
+  @override
+  String countPlanUsed(String value) {
+    return 'verbruikt: $value';
+  }
+
+  @override
+  String countPlanAuto(String name) {
+    return 'Automatisch ($name)';
+  }
+
+  @override
+  String get countPlanAllClasses => 'Alle klassen';
+
+  @override
+  String get countPlanNoCost => 'Zonder bekende kostprijs';
+
+  @override
+  String get countPlanned => 'Gepland';
 }

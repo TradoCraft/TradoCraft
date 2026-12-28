@@ -477,6 +477,9 @@ pub struct Count {
     /// `counting | posted | cancelled`
     pub status: String,
     pub note: String,
+    /// Made by the count plan of the warehouse.
+    #[serde(default)]
+    pub planned: bool,
     pub created_by_name: String,
     pub created_at: DateTime<Utc>,
     #[serde(default)]
