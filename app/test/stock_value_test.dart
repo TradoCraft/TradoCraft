@@ -756,6 +756,18 @@ void main() {
     await _answers(tester);
     // Asked from the end of what is shown: nothing was added in between.
     expect(http.queries.last['offset'], 30);
+
+    // While the page is read again, no older moves can be asked for.
+    hold = true;
+    final pages = movePages;
+    await refocus();
+    await more();
+    expect(movePages, pages);
+    gates.last.complete();
+    await _answers(tester);
+    await more();
+    await _answers(tester);
+    expect(movePages, pages + 1);
   });
 
   testWidgets('a list that keeps changing stops reading and can be retried', (

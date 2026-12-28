@@ -136,9 +136,9 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
 
   Future<void> _moreMoves() async {
     // A second tap while a page is on its way would ask for the same offset and list it twice.
-    if (_loadingMore) return;
+    // Neither would one follow a list that is being read again.
+    if (_loadingMore || _loading) return;
     final load = _loads;
-    final from = _moves.length;
     setState(() {
       _loadingMore = true;
       _moreError = null;
@@ -147,10 +147,10 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
       final page = await _api.inventory.listMoves(
         productId: widget.id,
         limit: _pageSize,
-        offset: from,
+        offset: _moves.length,
       );
       // The list was read again in the meantime: this page does not follow it any more.
-      if (mounted && load == _loads && _moves.length == from) {
+      if (mounted && load == _loads) {
         setState(() => _moves.addAll(page.items));
       }
     } catch (e) {
@@ -442,7 +442,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
           if (_moves.length < _moveTotal)
             Center(
               child: TextButton(
-                onPressed: _loadingMore ? null : _moreMoves,
+                onPressed: _loadingMore || _loading ? null : _moreMoves,
                 child: Text(_moreError == null ? l.loadMore : l.retry),
               ),
             ),
