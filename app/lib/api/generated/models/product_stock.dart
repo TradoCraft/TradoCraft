@@ -29,7 +29,7 @@ class ProductStock {
   
   factory ProductStock.fromJson(Map<String, Object?> json) => _$ProductStockFromJson(json);
   
-  /// On hand minus reserved and minus what is in quarantine.
+  /// On hand minus reserved and minus what is in quarantine or in blocked lots.
   final String available;
 
   /// The barcodes of the product, the main one first.

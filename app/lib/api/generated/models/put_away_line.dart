@@ -26,6 +26,7 @@ class PutAwayLine {
     required this.unit,
     this.lotId,
     this.lotNumber,
+    this.lotStatus,
   });
   
   factory PutAwayLine.fromJson(Map<String, Object?> json) => _$PutAwayLineFromJson(json);
@@ -38,6 +39,10 @@ class PutAwayLine {
   final String? lotId;
   @JsonKey(includeIfNull: false,name: 'lot_number')
   final String? lotNumber;
+
+  /// available | quarantine | blocked; empty without a lot.
+  @JsonKey(includeIfNull: false,name: 'lot_status')
+  final String? lotStatus;
   @JsonKey(name: 'product_code')
   final String productCode;
   @JsonKey(name: 'product_id')

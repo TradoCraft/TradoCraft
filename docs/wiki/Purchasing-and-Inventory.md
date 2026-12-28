@@ -299,6 +299,19 @@ Adjusting is not offered for products tracked by serial number: move or receive 
 
 On the product's **Movements**, click the **Reverse** button of the movement. Reversed movements are marked "reversed". A movement that shipped a delivery note, or that belongs to a transfer between warehouses, cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
 
+### How do I stop a bad lot?
+
+1. In the TradoCraft app, open **Operations > Stock** and click **Lots** (the web pages show the status, but cannot change it). Open the lot. You can also click it on the stock page of the product.
+2. Click **Put in quarantine** when it has to be checked, or **Block** when it is rejected. Give a **Reason**.
+3. An inventory administrator clicks **Release** when the lot is good.
+
+A lot in quarantine or blocked still counts as stock, but it cannot be reserved, shipped or used, wherever it lies. You can move it, count it and scrap it. Under **What was decided** you see who did what, and why.
+
+- Was it reserved for orders? The lot page shows how much. Open those orders and click **Reserve** again: they take other stock, if there is any.
+- Is only a part of the lot bad? Scrap that part, or move it to a quarantine location.
+
+**Check goods when they arrive:** click **Lots > Quarantine on arrival** and add products or suppliers (needs the right to manage inventory). Their new lots then start in quarantine. A lot you already have keeps its status when more of it arrives.
+
 ### Stock counts
 
 Use a count to check a whole warehouse or one product.

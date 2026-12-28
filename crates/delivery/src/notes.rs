@@ -18,8 +18,9 @@ use tradocraft_core::{
     audit, new_id, numbering, AppError, AppResult, AppState, CurrentUser, Permission,
 };
 use tradocraft_crm::closures::{closure_on, next_open_day, Closure};
+use tradocraft_inventory::lots::lot_problem;
 use tradocraft_inventory::reservations::{
-    allocations_for, line_reservation, lot_expired, serial_units_at, shipped_outside_deliveries,
+    allocations_for, line_reservation, serial_units_at, shipped_outside_deliveries,
     SALES_ORDER_LINE,
 };
 use tradocraft_inventory::{post_move, virtual_location, NewMove, SerialEffect};
@@ -561,7 +562,7 @@ async fn propose(
                 break;
             }
             if let Some(lot) = a.lot_id
-                && lot_expired(conn, company_id, lot).await?
+                && lot_problem(conn, company_id, lot).await?.is_some()
             {
                 continue;
             }
@@ -1161,10 +1162,10 @@ async fn ship_note(
         let n = l.position;
         let product = tradocraft_products::get_product(&mut *tx, l.product_id).await?;
         if let Some(lot) = l.lot_id
-            && lot_expired(&mut tx, user.company_id, lot).await?
+            && let Some(problem) = lot_problem(&mut tx, user.company_id, lot).await?
         {
             return Err(AppError::Validation(format!(
-                "line {n}: the lot of {} is past its expiry date",
+                "line {n}: the lot of {} {problem}",
                 product.code
             )));
         }

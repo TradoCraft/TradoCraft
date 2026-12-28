@@ -561,7 +561,8 @@ async fn calculate(
     }
 
     // Stock in the normal warehouses (reserved stock included: what is reserved is a requirement),
-    // and what is on its way to one of them.
+    // and what is on its way to one of them. A lot in quarantine is expected to be released; a blocked
+    // one is not.
     let ids: Vec<Uuid> = infos.iter().map(|(i, _)| i.id).collect();
     let stock: Vec<(Uuid, Decimal)> = sqlx::query_as(
         "SELECT product_id, sum(quantity) FROM (
@@ -569,13 +570,15 @@ async fn calculate(
          FROM inventory.stock_balances b
          JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal' AND l.active
          JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.active AND w.kind = 'warehouse'
-         WHERE b.company_id = $1 AND b.product_id = ANY($2)
+         LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
+         WHERE b.company_id = $1 AND b.product_id = ANY($2) AND lot.status IS DISTINCT FROM 'blocked'
          UNION ALL
          SELECT l.product_id, l.quantity - l.received_quantity - l.returned_quantity - l.lost_quantity
          FROM inventory.transfer_lines l
          JOIN inventory.transfers t ON t.id = l.transfer_id AND t.status = 'in_transit'
          JOIN inventory.warehouses w ON w.id = t.to_warehouse_id AND w.active AND w.kind = 'warehouse'
-         WHERE l.company_id = $1 AND l.product_id = ANY($2)
+         LEFT JOIN inventory.lots lot ON lot.id = l.lot_id
+         WHERE l.company_id = $1 AND l.product_id = ANY($2) AND lot.status IS DISTINCT FROM 'blocked'
          ) s GROUP BY product_id",
     )
     .bind(company)

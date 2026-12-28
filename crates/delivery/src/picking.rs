@@ -22,9 +22,10 @@ use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{
     audit, new_id, numbering, AppError, AppResult, AppState, CurrentUser, Permission,
 };
+use tradocraft_inventory::lots::lot_problem;
 use tradocraft_inventory::reservations::{
-    held_by, line_reservation, lot_expired, reallocate, serial_location, Found, MissingAt,
-    ReserveTarget, SALES_ORDER_LINE,
+    held_by, line_reservation, reallocate, serial_location, Found, MissingAt, ReserveTarget,
+    SALES_ORDER_LINE,
 };
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
@@ -749,9 +750,9 @@ async fn picked_lot(
             product.code
         )));
     }
-    if lot_expired(conn, company_id, lot).await? {
+    if let Some(problem) = lot_problem(conn, company_id, lot).await? {
         return Err(AppError::Validation(format!(
-            "the lot of {} is past its expiry date and cannot be shipped",
+            "the lot of {} {problem} and cannot be shipped",
             product.code
         )));
     }
@@ -869,7 +870,7 @@ async fn find_elsewhere(
             continue;
         }
         if let Some(lot) = a.lot_id
-            && lot_expired(conn, company_id, lot).await?
+            && lot_problem(conn, company_id, lot).await?.is_some()
         {
             continue;
         }

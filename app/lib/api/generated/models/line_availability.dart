@@ -30,7 +30,8 @@ class LineAvailability {
   
   factory LineAvailability.fromJson(Map<String, Object?> json) => _$LineAvailabilityFromJson(json);
   
-  /// Available to promise: on hand minus expired stock minus what is reserved in good lots.
+  /// Available to promise: on hand minus `expired` and `quarantined`, minus what is reserved in.
+  /// good lots.
   final String available;
 
   /// Already shipped from reservations of this line, in the stock unit.
@@ -58,7 +59,8 @@ class LineAvailability {
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
 
-  /// Of `on_hand`, in quarantine: not available either.
+  /// Of `on_hand`, at a quarantine location or in a lot that is in quarantine or blocked: not.
+  /// available either.
   final String quarantined;
 
   /// Reserved for this line, in the stock unit.

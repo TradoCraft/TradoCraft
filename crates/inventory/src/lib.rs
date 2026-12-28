@@ -12,6 +12,7 @@ pub mod counts;
 pub mod exchange_rates;
 pub mod labels;
 pub mod ledger;
+pub mod lots;
 pub mod moves;
 pub mod opening_balances;
 pub mod posting;
@@ -47,6 +48,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(counts::router())
         .merge(count_plans::router())
         .merge(count_accuracy::router())
+        .merge(lots::router())
         .merge(serial_counts::router())
         .merge(exchange_rates::router())
         .merge(scan::router())

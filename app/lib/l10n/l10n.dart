@@ -280,6 +280,13 @@ extension CodeLabels on AppLocalizations {
     _ => s,
   };
 
+  String lotStatus(String s) => switch (s) {
+    'available' => lotStatusAvailable,
+    'quarantine' => lotStatusQuarantine,
+    'blocked' => lotStatusBlocked,
+    _ => s,
+  };
+
   String countStatus(String s) => switch (s) {
     'counting' => countStatusCounting,
     'posted' => countStatusPosted,

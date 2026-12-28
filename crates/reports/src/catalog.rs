@@ -232,11 +232,13 @@ const STOCK_FROM: &str =
     "(SELECT ARRAY[b.product_id, l.id] AS id, p.code AS product_code, p.name AS product_name,
     p.unit, w.code AS warehouse, w.kind AS warehouse_kind, w.code || '/' || l.code AS location,
     sum(b.quantity) AS on_hand, sum(COALESCE(r.quantity, 0)) AS reserved,
-    CASE WHEN l.purpose = 'quarantine' THEN 0 ELSE sum(b.quantity - COALESCE(r.quantity, 0)) END AS available
+    COALESCE(sum(b.quantity - COALESCE(r.quantity, 0)) FILTER (WHERE l.purpose <> 'quarantine'
+        AND COALESCE(lot.status, 'available') = 'available'), 0) AS available
     FROM inventory.stock_balances b
     JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
     JOIN inventory.warehouses w ON w.id = l.warehouse_id
     JOIN products.products p ON p.id = b.product_id
+    LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
     LEFT JOIN LATERAL (
         SELECT sum(r.quantity) AS quantity
         FROM inventory.reservations r

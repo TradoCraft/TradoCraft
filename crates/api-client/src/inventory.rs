@@ -152,11 +152,22 @@ pub struct Lot {
     pub id: Uuid,
     pub product_id: Uuid,
     pub product_code: String,
+    #[serde(default)]
+    pub product_name: String,
+    #[serde(default)]
+    pub unit: String,
     pub lot_number: String,
     #[serde(default)]
     pub expiry_date: Option<NaiveDate>,
     pub notes: String,
     pub on_hand: Decimal,
+    #[serde(default)]
+    pub reserved: Decimal,
+    /// `available` | `quarantine` | `blocked`
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub status_reason: String,
 }
 
 /// Request payload for `PUT /api/v1/inventory/lots/{id}` (OpenAPI schema `LotInput`).
@@ -195,6 +206,9 @@ pub struct StockRow {
     pub lot_number: Option<String>,
     #[serde(default)]
     pub expiry_date: Option<NaiveDate>,
+    /// `available` | `quarantine` | `blocked`; empty without a lot.
+    #[serde(default)]
+    pub lot_status: Option<String>,
     pub on_hand: Decimal,
     pub reserved: Decimal,
     pub available: Decimal,

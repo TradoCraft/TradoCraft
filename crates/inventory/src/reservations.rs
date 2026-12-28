@@ -16,6 +16,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::ledger::to_stock_quantity;
+use crate::lots::{RESTRICTED, USABLE};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -212,23 +213,6 @@ pub async fn shipped_outside_deliveries(
     .bind(order_line_id)
     .fetch_one(conn)
     .await?)
-}
-
-/// Whether a lot is past its expiry date (stock in it cannot be promised or shipped).
-pub async fn lot_expired(
-    conn: &mut PgConnection,
-    company_id: Uuid,
-    lot_id: Uuid,
-) -> AppResult<bool> {
-    Ok(sqlx::query_scalar(
-        "SELECT COALESCE(expiry_date < current_date, false) FROM inventory.lots
-         WHERE id = $1 AND company_id = $2",
-    )
-    .bind(lot_id)
-    .bind(company_id)
-    .fetch_optional(conn)
-    .await?
-    .unwrap_or(false))
 }
 
 /// A serial unit that is in stock.
@@ -506,7 +490,8 @@ async fn lock_product_balances(
 
 /// Sets how much of a product is held for a reference, in the caller's transaction: more
 /// allocates from free stock (all or nothing), less releases the newest allocations first, 0
-/// releases everything. Returns the quantity that was held before. The owning module checks that
+/// releases everything. What is held in lots that cannot be used (any more) is replaced by good
+/// stock as far as there is any. Returns the quantity that was held before. The owning module checks that
 /// the reference exists and may be reserved for; this function checks the type and the stock.
 pub async fn set_reserved(
     conn: &mut PgConnection,
@@ -536,11 +521,11 @@ pub async fn set_reserved(
     }
     lock_product_balances(conn, user.company_id, t.product_id).await?;
     let have = held_by(conn, user.company_id, t).await?;
-    if want > have {
-        allocate(conn, user, t, want - have, pin).await?;
-    } else if want < have {
-        release_newest(conn, user, t, have - want).await?;
-    }
+    let unusable = held_unusable(conn, user.company_id, t).await?;
+    let more = (want - have).max(Decimal::ZERO);
+    let wish = (want - (have - unusable)).max(Decimal::ZERO);
+    let taken = allocate(conn, user, t, more, wish, pin).await?;
+    release(conn, user, t, have + taken - want).await?;
     Ok(have)
 }
 
@@ -552,11 +537,12 @@ struct Candidate {
 }
 
 /// The stock a reservation can draw from: free quantity (on hand minus what is already reserved)
-/// per location and lot, in active warehouses and internal locations, without expired lots and
-/// without what is in quarantine. Reserving also locks the locations: one that is being put in
+/// per location and lot, in active warehouses and internal locations, without lots that are
+/// expired, in quarantine or blocked, and without what is in quarantine. Reserving also locks the locations: one that is being put in
 /// quarantine is waited for and left out, or that change waits and finds the reservation. Bound
 /// to `$1` company, `$2` product and the pin: `$3` warehouse, `$4` location, `$5` lot.
-const CANDIDATES: &str = "SELECT b.location_id, b.lot_id, b.quantity - COALESCE(res.q, 0) AS free
+fn candidates() -> String {
+    format!("SELECT b.location_id, b.lot_id, b.quantity - COALESCE(res.q, 0) AS free
          FROM inventory.stock_balances b
          JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal' AND l.active AND l.purpose <> 'quarantine'
          JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.active
@@ -568,8 +554,9 @@ const CANDIDATES: &str = "SELECT b.location_id, b.lot_id, b.quantity - COALESCE(
          WHERE b.company_id = $1 AND b.product_id = $2
            AND ($3::uuid IS NULL OR w.id = $3) AND ($4::uuid IS NULL OR l.id = $4) AND ($5::uuid IS NULL OR b.lot_id = $5)
            AND (w.kind = 'warehouse' OR $3::uuid IS NOT NULL OR $4::uuid IS NOT NULL)
-           AND (lot.expiry_date IS NULL OR lot.expiry_date >= current_date)
-           AND b.quantity - COALESCE(res.q, 0) > 0";
+           AND {USABLE}
+           AND b.quantity - COALESCE(res.q, 0) > 0")
+}
 
 /// How much of a product [`set_reserved`] could allocate right now without a pin: free stock in
 /// the normal warehouses (what is not reserved, expired lots left out). A read: nothing is locked,
@@ -580,7 +567,8 @@ pub async fn free_to_reserve(
     product_id: Uuid,
 ) -> AppResult<Decimal> {
     Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT COALESCE(sum(c.free), 0) FROM ({CANDIDATES}) c"
+        "SELECT COALESCE(sum(c.free), 0) FROM ({}) c",
+        candidates()
     )))
     .bind(company_id)
     .bind(product_id)
@@ -591,15 +579,42 @@ pub async fn free_to_reserve(
     .await?)
 }
 
+/// The part of [`held_by`] in lots that cannot be used.
+async fn held_unusable(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    t: &ReserveTarget<'_>,
+) -> AppResult<Decimal> {
+    Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT COALESCE(sum(r.quantity), 0) FROM inventory.reservations r
+         LEFT JOIN inventory.lots lot ON lot.id = r.lot_id
+         WHERE r.company_id = $1 AND r.reference_type = $2 AND r.reference_id = $3 AND r.product_id = $4
+           AND r.status = 'active' AND NOT {USABLE}"
+    )))
+    .bind(company_id)
+    .bind(t.reference_type)
+    .bind(t.reference_id)
+    .bind(t.product_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// Reserves `wish` from free stock, or what there is of it, and returns how much. Less than
+/// `needed` is refused, and then nothing is reserved.
 async fn allocate(
     conn: &mut PgConnection,
     user: &CurrentUser,
     t: &ReserveTarget<'_>,
-    mut needed: Decimal,
+    needed: Decimal,
+    wish: Decimal,
     pin: &ReservePin,
-) -> AppResult<()> {
+) -> AppResult<Decimal> {
+    if wish <= Decimal::ZERO {
+        return Ok(Decimal::ZERO);
+    }
+    let sql = candidates();
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.purpose <> 'picking', l.code
+        "{sql} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', w.code, l.purpose <> 'picking', l.code
          FOR UPDATE OF b FOR SHARE OF l"
     )))
     .bind(user.company_id)
@@ -617,15 +632,16 @@ async fn allocate(
             needed.normalize()
         )));
     }
+    let mut rest = wish;
     for c in candidates {
-        if needed <= Decimal::ZERO {
+        if rest <= Decimal::ZERO {
             break;
         }
-        let take = c.free.min(needed);
+        let take = c.free.min(rest);
         hold(conn, user, t, c.location_id, c.lot_id, take).await?;
-        needed -= take;
+        rest -= take;
     }
-    Ok(())
+    Ok(wish - rest)
 }
 
 /// Reserves `quantity` at one place and lot. The caller locked the balance and checked the stock.
@@ -697,8 +713,9 @@ pub async fn reallocate(
     releasable: Decimal,
 ) -> AppResult<Vec<Found>> {
     lock_product_balances(conn, user.company_id, t.product_id).await?;
+    let sql = candidates();
     let candidates: Vec<Candidate> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{CANDIDATES} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', l.purpose <> 'picking',
+        "{sql} ORDER BY lot.expiry_date NULLS LAST, l.purpose = 'receiving', l.purpose <> 'picking',
                   NULLIF(l.pick_sequence, 0) NULLS LAST, l.code
          FOR SHARE OF l"
     )))
@@ -753,17 +770,23 @@ pub async fn reallocate(
     Ok(found)
 }
 
-async fn release_newest(
+/// Gives up part of what is held: first what cannot be used, then the newest.
+async fn release(
     conn: &mut PgConnection,
     user: &CurrentUser,
     t: &ReserveTarget<'_>,
     mut to_release: Decimal,
 ) -> AppResult<()> {
-    let rows: Vec<(Uuid, Decimal)> = sqlx::query_as(
-        "SELECT id, quantity FROM inventory.reservations
-         WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4 AND status = 'active'
-         ORDER BY created_at DESC, id DESC FOR UPDATE",
-    )
+    if to_release <= Decimal::ZERO {
+        return Ok(());
+    }
+    let rows: Vec<(Uuid, Decimal)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT r.id, r.quantity FROM inventory.reservations r
+         LEFT JOIN inventory.lots lot ON lot.id = r.lot_id
+         WHERE r.company_id = $1 AND r.reference_type = $2 AND r.reference_id = $3 AND r.product_id = $4
+           AND r.status = 'active'
+         ORDER BY {USABLE}, r.created_at DESC, r.id DESC FOR UPDATE OF r"
+    )))
     .bind(user.company_id)
     .bind(t.reference_type)
     .bind(t.reference_id)
@@ -943,10 +966,12 @@ pub struct LineAvailability {
     /// Of the on hand quantity: in lots that are past their expiry date (not available).
     #[schema(value_type = String)]
     pub expired: Decimal,
-    /// Of `on_hand`, in quarantine: not available either.
+    /// Of `on_hand`, at a quarantine location or in a lot that is in quarantine or blocked: not
+    /// available either.
     #[schema(value_type = String)]
     pub quarantined: Decimal,
-    /// Available to promise: on hand minus expired stock minus what is reserved in good lots.
+    /// Available to promise: on hand minus `expired` and `quarantined`, minus what is reserved in
+    /// good lots.
     #[schema(value_type = String)]
     pub available: Decimal,
     /// What neither the reservation nor free stock covers.
@@ -1011,17 +1036,17 @@ async fn order_availability(
     // (on hand, of which in quarantine, of which elsewhere in expired lots) per product: such stock
     // stays in the on hand figure but is not available.
     type OnHand = (Decimal, Decimal, Decimal);
-    let on_hand: HashMap<Uuid, OnHand> = sqlx::query_as::<_, (Uuid, Decimal, Decimal, Decimal)>(
+    let on_hand: HashMap<Uuid, OnHand> = sqlx::query_as::<_, (Uuid, Decimal, Decimal, Decimal)>(sqlx::AssertSqlSafe(format!(
         "SELECT b.product_id, sum(b.quantity),
-                    COALESCE(sum(b.quantity) FILTER (WHERE l.purpose = 'quarantine'), 0),
+                    COALESCE(sum(b.quantity) FILTER (WHERE l.purpose = 'quarantine' OR {RESTRICTED}), 0),
                     COALESCE(sum(b.quantity) FILTER (WHERE lot.expiry_date < current_date
-                                                       AND l.purpose <> 'quarantine'), 0)
+                                                       AND l.purpose <> 'quarantine' AND NOT {RESTRICTED}), 0)
              FROM inventory.stock_balances b
              JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
              JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.kind = 'warehouse'
              LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
-             WHERE b.company_id = $1 AND b.product_id = ANY($2) GROUP BY b.product_id",
-    )
+             WHERE b.company_id = $1 AND b.product_id = ANY($2) GROUP BY b.product_id"
+    )))
     .bind(user.company_id)
     .bind(&ids)
     .fetch_all(&mut *conn)
@@ -1029,17 +1054,17 @@ async fn order_availability(
     .into_iter()
     .map(|(p, q, h, e)| (p, (q, h, e)))
     .collect();
-    // (reserved, of which in expired lots) per product.
+    // (reserved, of which in lots that cannot be used) per product.
     let reserved: HashMap<Uuid, (Decimal, Decimal)> =
-        sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(sqlx::AssertSqlSafe(format!(
             "SELECT r.product_id, sum(r.quantity),
-                    COALESCE(sum(r.quantity) FILTER (WHERE lot.expiry_date < current_date), 0)
+                    COALESCE(sum(r.quantity) FILTER (WHERE NOT {USABLE}), 0)
              FROM inventory.reservations r
              JOIN inventory.locations l ON l.id = r.location_id
              JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.kind = 'warehouse'
              LEFT JOIN inventory.lots lot ON lot.id = r.lot_id
-             WHERE r.company_id = $1 AND r.status = 'active' AND r.product_id = ANY($2) GROUP BY r.product_id",
-        )
+             WHERE r.company_id = $1 AND r.status = 'active' AND r.product_id = ANY($2) GROUP BY r.product_id"
+        )))
         .bind(user.company_id)
         .bind(&ids)
         .fetch_all(&mut *conn)
@@ -1047,16 +1072,16 @@ async fn order_availability(
         .into_iter()
         .map(|(p, q, e)| (p, (q, e)))
         .collect();
-    // (reserved, of which in expired lots) per line of this order.
-    let own: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+    // (reserved, of which in lots that cannot be used) per line of this order.
+    let own: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(sqlx::AssertSqlSafe(format!(
         "SELECT r.reference_id, sum(r.quantity),
-                COALESCE(sum(r.quantity) FILTER (WHERE lot.expiry_date < current_date), 0)
+                COALESCE(sum(r.quantity) FILTER (WHERE NOT {USABLE}), 0)
          FROM inventory.reservations r
          JOIN sales.order_lines ol ON ol.id = r.reference_id
          LEFT JOIN inventory.lots lot ON lot.id = r.lot_id
          WHERE r.company_id = $1 AND r.reference_type = 'sales_order_line' AND r.status = 'active' AND ol.order_id = $2
-         GROUP BY r.reference_id",
-    )
+         GROUP BY r.reference_id"
+    )))
     .bind(user.company_id)
     .bind(order_id)
     .fetch_all(&mut *conn)
@@ -1103,18 +1128,18 @@ async fn order_availability(
             item.ordered_stock = ordered_stock;
             item.consumed = consumed;
             let (on, quarantined, expired) = on_hand.get(&pid).copied().unwrap_or_default();
-            let (held, held_expired) = reserved.get(&pid).copied().unwrap_or_default();
+            let (held, held_unusable) = reserved.get(&pid).copied().unwrap_or_default();
             item.on_hand = on;
             item.expired = expired;
             item.quarantined = quarantined;
             item.reserved_total = held;
-            // Expired stock cannot be promised; what was reserved in expired lots no longer
+            // Stock that cannot be used cannot be promised; what was reserved in it no longer
             // reduces the good stock.
-            item.available = on - quarantined - expired - (held - held_expired);
-            let (own_held, own_expired) = own.get(&l.id).copied().unwrap_or_default();
+            item.available = on - quarantined - expired - (held - held_unusable);
+            let (own_held, own_unusable) = own.get(&l.id).copied().unwrap_or_default();
             item.reserved = own_held;
-            // A reservation in an expired lot does not cover the demand.
-            let covered = own_held - own_expired;
+            // A reservation in a lot that cannot be used does not cover the demand.
+            let covered = own_held - own_unusable;
             let open = (needed - covered).max(Decimal::ZERO);
             let taken = claimed.get(&pid).copied().unwrap_or_default();
             let free = (item.available - taken).max(Decimal::ZERO);

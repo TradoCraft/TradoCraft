@@ -362,6 +362,8 @@ pub struct PutAwayLine {
     pub location: String,
     pub lot_id: Option<Uuid>,
     pub lot_number: Option<String>,
+    /// available | quarantine | blocked; empty without a lot.
+    pub lot_status: Option<String>,
     /// The units that stand there, of a product with serial numbers.
     pub serial_units: Vec<PutAwayUnit>,
     /// Reserved for orders: it stays where it is and is picked from there.
@@ -423,6 +425,7 @@ async fn put_away_list(
         location: String,
         lot_id: Option<Uuid>,
         lot_number: Option<String>,
+        lot_status: Option<String>,
         on_hand: Decimal,
         reserved: Decimal,
     }
@@ -443,7 +446,7 @@ async fn put_away_list(
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT b.product_id, p.code AS product_code, p.name AS product_name, p.unit, p.tracking, p.family_id,
                 p.weight_g, p.length_mm, p.width_mm, p.height_mm, b.location_id,
-                w.code || '/' || l.code AS location, b.lot_id, lot.lot_number, b.quantity AS on_hand,
+                w.code || '/' || l.code AS location, b.lot_id, lot.lot_number, lot.status AS lot_status, b.quantity AS on_hand,
                 COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
                            WHERE r.company_id = b.company_id AND r.product_id = b.product_id
                              AND r.location_id = b.location_id AND r.lot_id IS NOT DISTINCT FROM b.lot_id
@@ -528,6 +531,7 @@ async fn put_away_list(
             location: r.location,
             lot_id: r.lot_id,
             lot_number: r.lot_number,
+            lot_status: r.lot_status,
             reserved: r.reserved,
             quantity,
             proposals,

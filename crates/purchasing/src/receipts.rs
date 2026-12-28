@@ -321,12 +321,13 @@ pub async fn receive(
 
         let lot_id = match (tracking.as_str(), item.lot_number.as_deref()) {
             ("lot", Some(num)) => Some(
-                ledger::get_or_create_lot(
+                tradocraft_inventory::lots::receive_lot(
                     &mut *conn,
-                    user.company_id,
+                    user,
                     po_line.product_id,
                     num,
                     None,
+                    Some(po.summary.supplier_id),
                 )
                 .await?,
             ),

@@ -882,6 +882,23 @@ async fn expired_lots_are_neither_proposed_nor_shipped(db: PgPool) {
     let (status, r) = e.ship(&n, json!({})).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
     assert!(r["message"].as_str().unwrap().contains("expiry"), "{r}");
+    // Nor a lot in quarantine, though it was planned.
+    sqlx::query("UPDATE inventory.lots SET expiry_date = NULL, status = 'quarantine'")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, r) = e.ship(&n, json!({})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    assert!(
+        r["message"].as_str().unwrap().contains("in quarantine"),
+        "{r}"
+    );
+    sqlx::query("UPDATE inventory.lots SET status = 'available'")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, r) = e.ship(&n, json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

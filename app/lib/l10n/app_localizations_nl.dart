@@ -2751,7 +2751,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity in quarantaine';
+    return '$quantity in quarantaine of geblokkeerd';
   }
 
   @override
@@ -19468,4 +19468,65 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Deze scan ongedaan maken';
+
+  @override
+  String get lotsTitle => 'Loten';
+
+  @override
+  String get lotStatusAvailable => 'Beschikbaar';
+
+  @override
+  String get lotStatusQuarantine => 'In quarantaine';
+
+  @override
+  String get lotStatusBlocked => 'Geblokkeerd';
+
+  @override
+  String get lotToQuarantine => 'In quarantaine plaatsen';
+
+  @override
+  String get lotBlock => 'Blokkeren';
+
+  @override
+  String get lotRelease => 'Vrijgeven';
+
+  @override
+  String get lotReason => 'Reden';
+
+  @override
+  String get lotReasonRequired => 'Geef een reden op.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Dit lot telt mee als voorraad, maar kan niet gereserveerd, verzonden of gebruikt worden. Verplaatsen, tellen en afschrijven kan wel.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity is in dit lot gereserveerd en dekt niets. Reserveer opnieuw op de orders om andere voorraad te nemen.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Een voorraadbeheerder kan het vrijgeven.';
+
+  @override
+  String get lotHistory => 'Wat er beslist is';
+
+  @override
+  String get lotArrivedInQuarantine => 'In quarantaine binnengekomen';
+
+  @override
+  String get lotRulesTitle => 'Quarantaine bij ontvangst';
+
+  @override
+  String get lotRulesHelp =>
+      'Nieuwe loten van deze producten en van deze leveranciers beginnen in quarantaine. Loten die je al hebt houden hun status.';
+
+  @override
+  String get lotRulesNone => 'Geen enkel lot begint in quarantaine.';
+
+  @override
+  String get lotRuleProduct => 'Product toevoegen';
+
+  @override
+  String get lotRuleSupplier => 'Leverancier toevoegen';
 }

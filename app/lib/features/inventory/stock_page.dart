@@ -138,6 +138,15 @@ class _StockPageState extends ConsumerState<StockPage> {
           },
         ),
         OutlinedButton.icon(
+          key: const ValueKey('stock-lots'),
+          icon: const Icon(AppIcons.qrCodeScanner),
+          label: Text(l.lotsTitle),
+          onPressed: () async {
+            await context.push('/stock/lots');
+            _reload();
+          },
+        ),
+        OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),
           label: Text(l.stockCounts),
           onPressed: () => context.push('/stock/counts'),

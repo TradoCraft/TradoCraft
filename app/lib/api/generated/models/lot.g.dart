@@ -13,6 +13,11 @@ Lot _$LotFromJson(Map<String, dynamic> json) => Lot(
   onHand: json['on_hand'] as String,
   productCode: json['product_code'] as String,
   productId: json['product_id'] as String,
+  productName: json['product_name'] as String,
+  reserved: json['reserved'] as String,
+  status: json['status'] as String,
+  statusReason: json['status_reason'] as String,
+  unit: json['unit'] as String,
   expiryDate: json['expiry_date'] == null
       ? null
       : DateTime.parse(json['expiry_date'] as String),
@@ -26,4 +31,9 @@ Map<String, dynamic> _$LotToJson(Lot instance) => <String, dynamic>{
   'on_hand': instance.onHand,
   'product_code': instance.productCode,
   'product_id': instance.productId,
+  'product_name': instance.productName,
+  'reserved': instance.reserved,
+  'status': instance.status,
+  'status_reason': instance.statusReason,
+  'unit': instance.unit,
 };

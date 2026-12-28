@@ -373,7 +373,8 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
                     lot,
                     change.expiry_date,
                 )
-                .await?,
+                .await?
+                .0,
             );
         }
         // The cost from the file, else the standard cost (else the average cost of the product).

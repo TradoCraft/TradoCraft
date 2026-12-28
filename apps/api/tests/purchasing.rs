@@ -1273,6 +1273,35 @@ async fn lot_and_serial_tracked_products_need_their_identifiers(db: PgPool) {
     assert_eq!(status, StatusCode::CREATED, "{gr}");
     assert_eq!(gr["lines"][0]["lot_number"], "L-1");
     assert_eq!(e.on_hand(BOLT).await, q("50"));
+    // A new lot of a supplier whose goods are checked first starts in quarantine.
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/quarantine-rules",
+        json!({ "supplier_id": s }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(r["supplier_name"], "One");
+    let (status, gr) = e
+        .receive(
+            &po_id,
+            json!([{ "po_line_id": bolt, "quantity": "10", "lot_number": "L-2" }]),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{gr}");
+    let lots: Vec<(String, String)> =
+        sqlx::query_as("SELECT lot_number, status FROM inventory.lots ORDER BY lot_number")
+            .fetch_all(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(
+        lots,
+        [
+            ("L-1".to_string(), "available".to_string()),
+            ("L-2".to_string(), "quarantine".to_string())
+        ]
+    );
 
     // Serial-tracked: the number of serials must match the quantity.
     let (status, err) = e

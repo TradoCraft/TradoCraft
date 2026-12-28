@@ -5123,7 +5123,7 @@ abstract class AppLocalizations {
   /// No description provided for @stockQuarantinedQty.
   ///
   /// In en, this message translates to:
-  /// **'{quantity} in quarantine'**
+  /// **'{quantity} in quarantine or blocked'**
   String stockQuarantinedQty(String quantity);
 
   /// No description provided for @stockExpiredQty.
@@ -33593,6 +33593,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take back this scan'**
   String get serialUnscan;
+
+  /// No description provided for @lotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lots'**
+  String get lotsTitle;
+
+  /// No description provided for @lotStatusAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get lotStatusAvailable;
+
+  /// No description provided for @lotStatusQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'In quarantine'**
+  String get lotStatusQuarantine;
+
+  /// No description provided for @lotStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get lotStatusBlocked;
+
+  /// No description provided for @lotToQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Put in quarantine'**
+  String get lotToQuarantine;
+
+  /// No description provided for @lotBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get lotBlock;
+
+  /// No description provided for @lotRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get lotRelease;
+
+  /// No description provided for @lotReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get lotReason;
+
+  /// No description provided for @lotReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a reason.'**
+  String get lotReasonRequired;
+
+  /// No description provided for @lotRestrictedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This lot counts as stock, but it cannot be reserved, shipped or used. It can be moved, counted and scrapped.'**
+  String get lotRestrictedHelp;
+
+  /// No description provided for @lotReservedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} is reserved in this lot and covers nothing. Reserve again on the orders to take other stock.'**
+  String lotReservedHelp(String quantity);
+
+  /// No description provided for @lotReleaseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An inventory administrator can release it.'**
+  String get lotReleaseHelp;
+
+  /// No description provided for @lotHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'What was decided'**
+  String get lotHistory;
+
+  /// No description provided for @lotArrivedInQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived in quarantine'**
+  String get lotArrivedInQuarantine;
+
+  /// No description provided for @lotRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine on arrival'**
+  String get lotRulesTitle;
+
+  /// No description provided for @lotRulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'New lots of these products and from these suppliers start in quarantine. Lots you already have keep their status.'**
+  String get lotRulesHelp;
+
+  /// No description provided for @lotRulesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lot starts in quarantine.'**
+  String get lotRulesNone;
+
+  /// No description provided for @lotRuleProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product'**
+  String get lotRuleProduct;
+
+  /// No description provided for @lotRuleSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplier'**
+  String get lotRuleSupplier;
 }
 
 class _AppLocalizationsDelegate

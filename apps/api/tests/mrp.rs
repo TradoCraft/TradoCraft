@@ -262,6 +262,32 @@ async fn a_run_proposes_what_the_orders_still_need_and_replaces_the_open_proposa
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_blocked_lot_covers_no_demand_and_one_in_quarantine_does(db: PgPool) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(FRAME)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let body = json!({ "id": Uuid::now_v7().to_string(), "location_id": e.main, "product_id": FRAME,
+                       "quantity": "2", "lot_number": "F-1" });
+    let (status, m) = post(&e.app, STORES, "/inventory/receipts", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    for (lot, frames) in [("available", 0), ("quarantine", 0), ("blocked", 1)] {
+        sqlx::query("UPDATE inventory.lots SET status = $1")
+            .bind(lot)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        let (status, run) = e.run(PLANNER, json!({})).await;
+        assert_eq!(status, StatusCode::CREATED, "{run}");
+        let open = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
+        assert_eq!(open.len(), frames, "{lot}: {open:?}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn planning_parameters_and_the_preferred_supplier_shape_a_proposal(db: PgPool) {
     let e = env(db).await;
     e.order(FRAME, "2").await;
