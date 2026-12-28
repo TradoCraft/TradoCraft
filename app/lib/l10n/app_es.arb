@@ -4626,7 +4626,7 @@
   "tutLandedValueHint": "¿No ve ese botón? Entonces no tiene permiso para ver los precios de coste. Un administrador puede cambiarlo.",
   "tutLandedMotorTitle": "Un motor cuesta 122 euros",
   "tutLandedMotorBody": "Arriba está el valor total de su stock. Busque debajo el 3-Phase AC Motor: su coste medio es ahora de 122 euros, y no los 120 del pedido. Púlselo para ver por qué.",
-  "tutLandedMotorHint": "¿Su contable le pide el valor del stock a final de año? Pulse la fecha de arriba y elija el último día del año.",
+  "tutLandedMotorHint": "¿Su contable le pide el valor del stock a final de año? Pulse la fecha de arriba y elija el último día del año pasado. Después elija hoy otra vez: el motor todavía no estaba.",
   "tutLandedWhyTitle": "¿Qué cambió el coste?",
   "tutLandedWhyBody": "En Precio de coste ve todo lo que lo ha cambiado, lo más reciente primero. Los costes adicionales, de su factura TUT-INV-004, llevaron el coste medio de 120 a 122 euros. Pulse Siguiente.",
   "tutLandedDoneTitle": "El final de la historia",

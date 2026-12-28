@@ -4626,7 +4626,7 @@
   "tutLandedValueHint": "Sehen Sie die Schaltfläche nicht? Dann dürfen Sie keine Einstandspreise sehen. Ein Administrator kann das ändern.",
   "tutLandedMotorTitle": "Ein Motor kostet 122 Euro",
   "tutLandedMotorBody": "Oben steht der Gesamtwert Ihres Lagers. Suchen Sie darunter den 3-Phase AC Motor: Seine Durchschnittskosten sind jetzt 122 Euro, nicht die 120 der Bestellung. Drücken Sie darauf, um zu sehen, warum.",
-  "tutLandedMotorHint": "Ihr Buchhalter fragt nach dem Lagerwert am Ende des Jahres? Drücken Sie oben auf das Datum und wählen Sie den letzten Tag des Jahres.",
+  "tutLandedMotorHint": "Ihr Buchhalter fragt nach dem Lagerwert am Ende des Jahres? Drücken Sie oben auf das Datum und wählen Sie den letzten Tag des letzten Jahres. Wählen Sie danach wieder heute: Der Motor war damals noch nicht da.",
   "tutLandedWhyTitle": "Was hat die Kosten geändert?",
   "tutLandedWhyBody": "Unter Einstandspreis sehen Sie alles, was ihn geändert hat, das Neueste zuerst. Zusätzliche Kosten, von Ihrer Rechnung TUT-INV-004, brachten die Durchschnittskosten von 120 auf 122 Euro. Drücken Sie Weiter.",
   "tutLandedDoneTitle": "Das Ende der Geschichte",

@@ -4626,7 +4626,7 @@
   "tutLandedValueHint": "Zie je die knop niet? Dan mag je geen kostprijzen zien. Een beheerder kan dat aanpassen.",
   "tutLandedMotorTitle": "Een motor kost 122 euro",
   "tutLandedMotorBody": "Bovenaan staat de totale waarde van je voorraad. Zoek daaronder de 3-Phase AC Motor: de gemiddelde kostprijs is nu 122 euro, niet de 120 van de order. Druk erop om te zien waarom.",
-  "tutLandedMotorHint": "Vraagt je boekhouder de voorraadwaarde op het einde van het jaar? Druk bovenaan op de datum en kies de laatste dag van het jaar.",
+  "tutLandedMotorHint": "Vraagt je boekhouder de voorraadwaarde op het einde van het jaar? Druk bovenaan op de datum en kies de laatste dag van vorig jaar. Kies daarna weer vandaag: de motor was er toen nog niet.",
   "tutLandedWhyTitle": "Wat veranderde de kostprijs?",
   "tutLandedWhyBody": "Onder Kostprijs zie je alles wat de kostprijs veranderd heeft, het nieuwste eerst. Bijkomende kosten, van je factuur TUT-INV-004, brachten de gemiddelde kostprijs van 120 naar 122 euro. Druk op Volgende.",
   "tutLandedDoneTitle": "Het einde van het verhaal",

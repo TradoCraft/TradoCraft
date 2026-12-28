@@ -14014,7 +14014,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutLandedMotorHint =>
-      'Votre comptable demande la valeur du stock à la fin de l\'année ? Appuyez sur la date en haut, et choisissez le dernier jour de l\'année.';
+      'Votre comptable demande la valeur du stock à la fin de l\'année ? Appuyez sur la date en haut, et choisissez le dernier jour de l\'année dernière. Choisissez ensuite à nouveau aujourd\'hui : le moteur n\'était pas encore là.';
 
   @override
   String get tutLandedWhyTitle => 'Qu\'est-ce qui a changé le coût ?';

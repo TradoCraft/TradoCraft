@@ -7328,7 +7328,7 @@
   "tutLandedValueHint": "No such button? Then you are not allowed to see cost prices. An administrator can change that.",
   "tutLandedMotorTitle": "A motor costs 122 euros",
   "tutLandedMotorBody": "At the top is the total value of your stock. Look for the 3-Phase AC Motor below it: its average cost is now 122 euros, not the 120 of the order. Press it to see why.",
-  "tutLandedMotorHint": "Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of the year.",
+  "tutLandedMotorHint": "Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of last year. Then choose today again: the motor was not there yet.",
   "tutLandedWhyTitle": "What changed the cost?",
   "tutLandedWhyBody": "Under Cost price you see everything that changed it, the newest first. Extra costs, from your invoice TUT-INV-004, took the average cost from 120 to 122 euros. Press Next.",
   "tutLandedDoneTitle": "The end of the story",

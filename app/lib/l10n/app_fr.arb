@@ -4626,7 +4626,7 @@
   "tutLandedValueHint": "Vous ne voyez pas ce bouton ? Alors vous n'avez pas le droit de voir les prix de revient. Un administrateur peut changer cela.",
   "tutLandedMotorTitle": "Un moteur coûte 122 euros",
   "tutLandedMotorBody": "En haut se trouve la valeur totale de votre stock. Cherchez en dessous le 3-Phase AC Motor : son coût moyen est maintenant de 122 euros, et non les 120 de la commande. Appuyez dessus pour voir pourquoi.",
-  "tutLandedMotorHint": "Votre comptable demande la valeur du stock à la fin de l'année ? Appuyez sur la date en haut, et choisissez le dernier jour de l'année.",
+  "tutLandedMotorHint": "Votre comptable demande la valeur du stock à la fin de l'année ? Appuyez sur la date en haut, et choisissez le dernier jour de l'année dernière. Choisissez ensuite à nouveau aujourd'hui : le moteur n'était pas encore là.",
   "tutLandedWhyTitle": "Qu'est-ce qui a changé le coût ?",
   "tutLandedWhyBody": "Sous Prix de revient, vous voyez tout ce qui l'a changé, le plus récent d'abord. Les frais supplémentaires, de votre facture TUT-INV-004, ont fait passer le coût moyen de 120 à 122 euros. Appuyez sur Suivant.",
   "tutLandedDoneTitle": "La fin de l'histoire",

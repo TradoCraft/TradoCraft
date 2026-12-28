@@ -24345,7 +24345,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedMotorHint.
   ///
   /// In en, this message translates to:
-  /// **'Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of the year.'**
+  /// **'Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of last year. Then choose today again: the motor was not there yet.'**
   String get tutLandedMotorHint;
 
   /// No description provided for @tutLandedWhyTitle.

@@ -13990,7 +13990,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutLandedMotorHint =>
-      'Vraagt je boekhouder de voorraadwaarde op het einde van het jaar? Druk bovenaan op de datum en kies de laatste dag van het jaar.';
+      'Vraagt je boekhouder de voorraadwaarde op het einde van het jaar? Druk bovenaan op de datum en kies de laatste dag van vorig jaar. Kies daarna weer vandaag: de motor was er toen nog niet.';
 
   @override
   String get tutLandedWhyTitle => 'Wat veranderde de kostprijs?';

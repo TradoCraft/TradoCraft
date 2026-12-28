@@ -13989,7 +13989,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutLandedMotorHint =>
-      '¿Su contable le pide el valor del stock a final de año? Pulse la fecha de arriba y elija el último día del año.';
+      '¿Su contable le pide el valor del stock a final de año? Pulse la fecha de arriba y elija el último día del año pasado. Después elija hoy otra vez: el motor todavía no estaba.';
 
   @override
   String get tutLandedWhyTitle => '¿Qué cambió el coste?';

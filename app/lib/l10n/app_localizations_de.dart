@@ -14022,7 +14022,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutLandedMotorHint =>
-      'Ihr Buchhalter fragt nach dem Lagerwert am Ende des Jahres? Drücken Sie oben auf das Datum und wählen Sie den letzten Tag des Jahres.';
+      'Ihr Buchhalter fragt nach dem Lagerwert am Ende des Jahres? Drücken Sie oben auf das Datum und wählen Sie den letzten Tag des letzten Jahres. Wählen Sie danach wieder heute: Der Motor war damals noch nicht da.';
 
   @override
   String get tutLandedWhyTitle => 'Was hat die Kosten geändert?';
