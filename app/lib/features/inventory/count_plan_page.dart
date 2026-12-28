@@ -425,21 +425,32 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
   late final _a = DecimalInputController(
     text: editableDecimal(widget.plan.aShare),
     scale: 2,
+    percentagePoints: true,
   );
   late final _b = DecimalInputController(
     text: editableDecimal(widget.plan.bShare),
     scale: 2,
+    percentagePoints: true,
   );
   late final _days = [
     for (final d in [widget.plan.aDays, widget.plan.bDays, widget.plan.cDays])
       TextEditingController(text: '$d'),
   ];
+  late final _percent = DecimalInputController(
+    text: editableDecimal(widget.plan.tolerancePercent),
+    scale: 2,
+    percentagePoints: true,
+  );
+  late final _value = DecimalInputController(
+    text: editableDecimal(widget.plan.toleranceValue),
+    scale: 2,
+  );
   String? _error;
   bool _saving = false;
 
   @override
   void dispose() {
-    for (final c in [_months, _a, _b, ..._days]) {
+    for (final c in [_months, _a, _b, ..._days, _percent, _value]) {
       c.dispose();
     }
     super.dispose();
@@ -462,6 +473,17 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
       setState(() => _error = context.l10n.countPlanInvalid);
       return;
     }
+    // Empty: not looked at.
+    final percent = Decimal.tryParse(_percent.decimal ?? '');
+    final value = Decimal.tryParse(_value.decimal ?? '');
+    bool wrong(DecimalInputController c, Decimal? d) =>
+        c.text.trim().isNotEmpty && (d == null || d < Decimal.zero);
+    if (wrong(_percent, percent) ||
+        wrong(_value, value) ||
+        (percent != null && percent > Decimal.fromInt(100))) {
+      setState(() => _error = context.l10n.countPlanToleranceInvalid);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -480,6 +502,8 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
               aDays: days[0]!,
               bDays: days[1]!,
               cDays: days[2]!,
+              tolerancePercent: percent?.toString(),
+              toleranceValue: value?.toString(),
             ),
           );
       if (mounted) Navigator.pop(context, true);
@@ -497,6 +521,7 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     const gap = SizedBox(height: 12);
+    final currency = ref.watch(meProvider).value?.company.currency ?? 'EUR';
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
@@ -550,6 +575,23 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
                         ),
                       ),
                     ],
+                    gap,
+                    Text(l.countPlanTolerance),
+                    DecimalField(
+                      fieldKey: const ValueKey('plan-tolerance-percent'),
+                      controller: _percent,
+                      decoration: InputDecoration(
+                        labelText: l.countPlanTolerancePercent,
+                      ),
+                    ),
+                    gap,
+                    DecimalField(
+                      fieldKey: const ValueKey('plan-tolerance-value'),
+                      controller: _value,
+                      decoration: InputDecoration(
+                        labelText: l.countPlanToleranceValue(currency),
+                      ),
+                    ),
                     if (_error != null) ...[
                       gap,
                       Text(

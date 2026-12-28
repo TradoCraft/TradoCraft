@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/adjustment_input.dart';
+import '../models/count_accuracy.dart';
 import '../models/count_class_input.dart';
 import '../models/count_class_page.dart';
 import '../models/count_detail.dart';
@@ -103,6 +104,20 @@ abstract class InventoryClient {
   @POST('/api/v1/inventory/balances/rebuild')
   Future<Rebuilt> rebuild();
 
+  /// How accurate the stock was, by what the counts posted in a period found.
+  ///
+  /// [warehouseId] - One warehouse; without it all of them.
+  ///
+  /// [from] - First day the counts were posted; twelve months back when left out.
+  ///
+  /// [to] - Last day; today when left out.
+  @GET('/api/v1/inventory/count-accuracy')
+  Future<CountAccuracy> countAccuracy({
+    @Query('warehouse_id') String? warehouseId,
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+  });
+
   /// The plan of a warehouse for its cycle counts, with how far each class is.
   @GET('/api/v1/inventory/count-plans/{warehouse_id}')
   Future<CountPlan> getCountPlan({
@@ -182,6 +197,14 @@ abstract class InventoryClient {
     @Path('id') required String id,
   });
 
+  /// Checks what was counted so far. Lines with a difference above the tolerance of the warehouse.
+  /// (`tolerance_percent` or `tolerance_value` of its count plan) lose their quantity and are.
+  /// counted a second time; that second quantity stands.
+  @POST('/api/v1/inventory/counts/{id}/check')
+  Future<CountDetail> checkCount({
+    @Path('id') required String id,
+  });
+
   /// Enters counted quantities, and adds lines for stock that was not expected.
   @PUT('/api/v1/inventory/counts/{id}/lines')
   Future<CountDetail> enterCounts({
@@ -189,8 +212,9 @@ abstract class InventoryClient {
     @Body() required CountEntries body,
   });
 
-  /// Posts the count: one adjustment move for every counted line whose quantity differs from the.
-  /// stock at this moment. Lines without a counted quantity are left alone.
+  /// Posts the count: one adjustment move for every counted line that differs from the stock when.
+  /// it was counted. Lines without a counted quantity are left alone. Refused while lines have to be.
+  /// counted a second time.
   @POST('/api/v1/inventory/counts/{id}/post')
   Future<CountDetail> postCount({
     @Path('id') required String id,

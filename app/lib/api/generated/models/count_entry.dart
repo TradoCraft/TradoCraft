@@ -9,6 +9,7 @@ part 'count_entry.g.dart';
 @JsonSerializable()
 class CountEntry {
   const CountEntry({
+    this.round = 1,
     this.countedQuantity,
     this.expiryDate,
     this.lineId,
@@ -39,6 +40,10 @@ class CountEntry {
   /// ...or stock that was not expected: product, location and lot.
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
+
+  /// The `round` of the line as it was shown (1 when left out). Must match the line, so that a.
+  /// screen from before a check does not send the quantity of the round before.
+  final int round;
 
   Map<String, Object?> toJson() => _$CountEntryToJson(this);
 }

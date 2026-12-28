@@ -509,6 +509,8 @@ void main() {
     String status = 'counting',
     int counted = 0,
     int moved = 0,
+    bool blind = false,
+    bool again = false,
   }) => {
     'count': {
       'id': 'k1',
@@ -526,6 +528,7 @@ void main() {
       'closed_at': null,
       'line_count': 1,
       'counted_count': counted,
+      'recount_count': again && counted == 0 ? 1 : 0,
     },
     'lines': [
       {
@@ -538,14 +541,19 @@ void main() {
         'location': 'WH1/MAIN',
         'lot_id': null,
         'lot_number': null,
-        'expected_quantity': '10.0000',
+        'expected_quantity': blind ? null : '10.0000',
+        'recount': again,
+        'round': again ? 2 : 1,
+        'first_quantity': again && !blind ? '7.0000' : null,
+        'difference': counted == 0 || blind ? null : '-3.0000',
         'counted_quantity': counted == 0 ? null : '7.0000',
         'adjustment_move_id': null,
         'quantity_at_post': status == 'posted' ? '9.0000' : null,
-        'difference_to_expected': counted == 0 ? null : '-3.0000',
+        'difference_to_expected': counted == 0 || blind ? null : '-3.0000',
       },
     ],
     'moved_during_count': status == 'posted' ? moved : 0,
+    'blind': blind,
   };
 
   testWidgets('counting shows the difference and sends the quantities', (
@@ -573,20 +581,16 @@ void main() {
     expect(entry['counted_quantity'], '7');
   });
 
-  testWidgets(
-    'an open count warns that movements during the count are overwritten',
-    (tester) async {
-      final http = _http(_write, {
-        'GET /api/v1/inventory/counts/k1': (_) => count(),
-      });
-      await _pump(tester, http, const CountScreen(id: 'k1'));
-      expect(find.byKey(const ValueKey('count-warning')), findsOneWidget);
-      expect(
-        find.textContaining('Movements made while you count are overwritten'),
-        findsOneWidget,
-      );
-    },
-  );
+  testWidgets('an open count says to save before goods are moved', (
+    tester,
+  ) async {
+    final http = _http(_write, {
+      'GET /api/v1/inventory/counts/k1': (_) => count(),
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    expect(find.byKey(const ValueKey('count-warning')), findsOneWidget);
+    expect(find.textContaining('before goods are moved there'), findsOneWidget);
+  });
 
   testWidgets('a posted count says what moved while it was open', (
     tester,
@@ -642,10 +646,112 @@ void main() {
     },
   );
 
+  testWidgets('who counts does not see what is expected', (tester) async {
+    final http = _http(_write, {
+      'GET /api/v1/inventory/counts/k1': (_) => count(blind: true),
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    expect(find.byKey(const ValueKey('count-blind')), findsOneWidget);
+    expect(find.text('Expected'), findsNothing);
+    expect(find.text('Difference'), findsNothing);
+    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.pump();
+    expect(find.text('-3'), findsNothing);
+  });
+
+  testWidgets('a line that differs too much is counted again', (tester) async {
+    var checked = false;
+    final http = _http(_admin, {
+      'GET /api/v1/inventory/counts/k1': (_) => count(),
+      'PUT /api/v1/inventory/counts/k1/lines': (_) =>
+          count(counted: 1, again: checked),
+      'POST /api/v1/inventory/counts/k1/check': (_) {
+        final before = checked;
+        checked = true;
+        return count(counted: before ? 1 : 0, again: true);
+      },
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.tap(find.widgetWithText(FilledButton, 'Post count'));
+    await tester.pumpAndSettle();
+    // Not posted, not even asked: the line is counted again, in an empty field.
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const ValueKey('count-recount')), findsOneWidget);
+    expect(find.text('Count again · First count: 7'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField).last);
+    expect(field.controller!.text, isEmpty);
+    final lines = 'PUT /api/v1/inventory/counts/k1/lines';
+    expect(((http.bodies[lines] as Map)['entries'] as List).single, {
+      'line_id': 'cl1',
+      'counted_quantity': '7',
+      'round': 1,
+    });
+    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.tap(find.byKey(const ValueKey('count-check')));
+    await tester.pumpAndSettle();
+    expect(
+      (((http.bodies[lines] as Map)['entries'] as List).single as Map)['round'],
+      2,
+    );
+    expect(find.text('Nothing has to be counted again.'), findsOneWidget);
+    expect(find.text('Counted twice · First count: 7'), findsOneWidget);
+  });
+
+  testWidgets('after a refusal the count is shown as it is now', (
+    tester,
+  ) async {
+    var refused = false;
+    final http = _http(_write, {
+      'GET /api/v1/inventory/counts/k1': (_) =>
+          count(blind: true, again: refused),
+      'PUT /api/v1/inventory/counts/k1/lines': (_) {
+        refused = true;
+        return const FakeStatus(409, {
+          'error': 'conflict',
+          'message': 'Checked meanwhile.',
+        });
+      },
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    await tester.enterText(find.byType(TextField).last, '7');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked meanwhile.'), findsOneWidget);
+    expect(find.text('Count again'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField).last);
+    expect(field.controller!.text, isEmpty);
+  });
+
+  testWidgets('a refused quantity does not replace the recount of another', (
+    tester,
+  ) async {
+    var refused = false;
+    final http = _http(_write, {
+      // Meanwhile somebody else checked the count and counted 7 again.
+      'GET /api/v1/inventory/counts/k1': (_) =>
+          count(blind: true, again: refused, counted: refused ? 1 : 0),
+      'PUT /api/v1/inventory/counts/k1/lines': (_) {
+        refused = true;
+        return const FakeStatus(409, {
+          'error': 'conflict',
+          'message': 'Checked meanwhile.',
+        });
+      },
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField).last);
+    expect(field.controller!.text, '7');
+  });
+
   testWidgets('the admin posts a count after confirming', (tester) async {
     final http = _http(_admin, {
       'GET /api/v1/inventory/counts/k1': (_) => count(counted: 1),
       'PUT /api/v1/inventory/counts/k1/lines': (_) => count(counted: 1),
+      'POST /api/v1/inventory/counts/k1/check': (_) => count(counted: 1),
       'POST /api/v1/inventory/counts/k1/post': (_) =>
           count(status: 'posted', counted: 1),
     });

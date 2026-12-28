@@ -6,6 +6,7 @@
 //! never write the inventory tables themselves.
 
 pub mod costing;
+pub mod count_accuracy;
 pub mod count_plans;
 pub mod counts;
 pub mod exchange_rates;
@@ -42,6 +43,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(reservations::router())
         .merge(counts::router())
         .merge(count_plans::router())
+        .merge(count_accuracy::router())
         .merge(exchange_rates::router())
         .merge(scan::router())
         .merge(labels::router())

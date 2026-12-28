@@ -12,6 +12,7 @@ part 'count_detail.g.dart';
 @JsonSerializable()
 class CountDetail {
   const CountDetail({
+    required this.blind,
     required this.count,
     required this.lines,
     required this.movedDuringCount,
@@ -19,11 +20,13 @@ class CountDetail {
   
   factory CountDetail.fromJson(Map<String, Object?> json) => _$CountDetailFromJson(json);
   
+  /// What is expected is left out, because the count is open and the reader may not see it.
+  final bool blind;
   final Count count;
   final List<CountLine> lines;
 
   /// Posted lines where the stock at posting differed from what was expected when the count.
-  /// started: movements made during the count, which the count overwrote with what was counted.
+  /// started: movements made during the count.
   @JsonKey(name: 'moved_during_count')
   final int movedDuringCount;
 

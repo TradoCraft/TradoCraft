@@ -632,7 +632,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String countMovedDuring(int count) {
-    return '$count ligne(s) ont eu des mouvements pendant le comptage ; la quantité comptée les a remplacés.';
+    return '$count ligne(s) ont eu des mouvements pendant le comptage.';
   }
 
   @override
@@ -648,7 +648,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get countOverwriteWarning =>
-      'Les mouvements effectués pendant le comptage sont écrasés : à la comptabilisation, la quantité comptée devient le stock.';
+      'Enregistrez ce que vous comptez à un emplacement avant que des marchandises y soient déplacées. Les mouvements après l\'enregistrement sont conservés.';
 
   @override
   String get countPost => 'Comptabiliser l\'inventaire';
@@ -19262,4 +19262,102 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get countPlanned => 'Planifié';
+
+  @override
+  String get countBlind => 'Vous comptez sans voir ce qui est attendu.';
+
+  @override
+  String get countCheck => 'Vérifier';
+
+  @override
+  String get countChecked => 'Rien ne doit être recompté.';
+
+  @override
+  String countRecount(int count) {
+    return '$count ligne(s) doivent être recomptées.';
+  }
+
+  @override
+  String get countAgain => 'À recompter';
+
+  @override
+  String get countTwice => 'Compté deux fois';
+
+  @override
+  String countFirst(String quantity) {
+    return 'Premier comptage : $quantity';
+  }
+
+  @override
+  String get countPlanTolerance => 'Recompter quand l\'écart dépasse';
+
+  @override
+  String get countPlanTolerancePercent => '% du stock (vide : non vérifié)';
+
+  @override
+  String countPlanToleranceValue(String currency) {
+    return 'Valeur en $currency (vide : non vérifiée)';
+  }
+
+  @override
+  String get countPlanToleranceInvalid =>
+      'Indiquez un pourcentage jusqu\'à 100 et une valeur de 0 ou plus, ou laissez-les vides.';
+
+  @override
+  String get accuracyTitle => 'Exactitude du stock';
+
+  @override
+  String get accuracyHelp =>
+      'Combien de fois le stock du système correspondait exactement au comptage, selon les comptages comptabilisés.';
+
+  @override
+  String get accuracyNone => 'Rien n\'a été compté pendant cette période.';
+
+  @override
+  String accuracyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count derniers mois',
+      one: 'Dernier mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accuracyAllWarehouses => 'Tous les entrepôts';
+
+  @override
+  String accuracyShare(String share) {
+    return '$share % exact';
+  }
+
+  @override
+  String accuracyLines(int correct, int counted) {
+    return '$correct lignes sur $counted';
+  }
+
+  @override
+  String accuracyRecounted(int count) {
+    return '$count comptées deux fois';
+  }
+
+  @override
+  String accuracySurplus(String value) {
+    return 'surplus $value';
+  }
+
+  @override
+  String accuracyShortage(String value) {
+    return 'manquant $value';
+  }
+
+  @override
+  String get accuracyByClass => 'Par classe';
+
+  @override
+  String get accuracyByMonth => 'Par mois';
+
+  @override
+  String get accuracyProducts => 'Produits avec les plus grands écarts';
 }

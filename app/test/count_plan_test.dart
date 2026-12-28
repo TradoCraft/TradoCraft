@@ -35,6 +35,8 @@ void main() {
     'a_days': 30,
     'b_days': 90,
     'c_days': 365,
+    'tolerance_percent': '5.00',
+    'tolerance_value': '100.00',
     'classified_on': configured ? '2027-03-01' : null,
     'classes': [
       if (configured)
@@ -150,12 +152,25 @@ void main() {
     expect(find.textContaining('class A is lower'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('plan-a-share')), '70,5');
     await tester.enterText(find.byKey(const ValueKey('plan-days-A')), '14');
+    final percent = find.byKey(const ValueKey('plan-tolerance-percent'));
+    await tester.ensureVisible(percent);
+    await tester.enterText(percent, '101');
+    await tester.enterText(
+      find.byKey(const ValueKey('plan-tolerance-value')),
+      '',
+    );
+    await tester.tap(find.byKey(const ValueKey('plan-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a percentage up to 100'), findsOneWidget);
+    await tester.enterText(percent, '2,5%');
     await tester.tap(find.byKey(const ValueKey('plan-save')));
     await tester.pumpAndSettle();
     final body = http.bodies['PUT /api/v1/inventory/count-plans/w1']! as Map;
     expect(body['active'], true);
     expect(body['a_share'], '70.5');
     expect(body['b_share'], '95');
+    expect(body['tolerance_percent'], '2.5');
+    expect(body['tolerance_value'], isNull);
     expect((body['a_days'], body['c_days']), (14, 365));
     expect(find.byKey(const ValueKey('plan-class-A')), findsOneWidget);
   });

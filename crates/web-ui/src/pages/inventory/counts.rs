@@ -499,10 +499,8 @@ pub fn StockCountDetailPage() -> impl IntoView {
         );
     });
 
-    let save_lines = Callback::new(move |()| {
-        let Some(cid) = count_id.get_untracked() else {
-            return;
-        };
+    // What is typed, or a message and nothing when a quantity is wrong.
+    let typed_entries = move || {
         let current_rows = rows.get_untracked();
         let mut entries = Vec::new();
         for r in current_rows {
@@ -518,16 +516,27 @@ pub fn StockCountDetailPage() -> impl IntoView {
                             "Counted quantity for {} must be zero or greater.",
                             r.line.product_code
                         ));
-                        return;
+                        return None;
                     }
                 }
             };
             entries.push(CountEntry {
                 line_id: Some(r.line.id),
                 counted_quantity,
+                round: Some(r.line.round),
                 ..Default::default()
             });
         }
+        Some(entries)
+    };
+
+    let save_lines = Callback::new(move |()| {
+        let Some(cid) = count_id.get_untracked() else {
+            return;
+        };
+        let Some(entries) = typed_entries() else {
+            return;
+        };
         busy.set(true);
         fb.clear();
         spawn_api(
@@ -564,6 +573,42 @@ pub fn StockCountDetailPage() -> impl IntoView {
                     Ok(d) => {
                         apply_detail(d);
                         fb.ok("Cycle count posted and adjustments booked.");
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    });
+
+    // Saves first: the answer replaces what is typed.
+    let do_check = Callback::new(move |()| {
+        let Some(cid) = count_id.get_untracked() else {
+            return;
+        };
+        let Some(entries) = typed_entries() else {
+            return;
+        };
+        busy.set(true);
+        fb.clear();
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client.enter_counts(cid, &CountEntries { entries }).await?;
+                client.check_count(cid).await
+            },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(d) => {
+                        let again = d.count.recount_count;
+                        apply_detail(d);
+                        fb.ok(if again > 0 {
+                            format!("{again} line(s) differ too much: count them again.")
+                        } else {
+                            "Checked: nothing has to be counted again.".to_string()
+                        });
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -632,6 +677,16 @@ pub fn StockCountDetailPage() -> impl IntoView {
             None => None,
         };
         let lot_number = opt_trimmed(&add_lot.get_untracked());
+        // The line may be there already, waiting to be counted again.
+        let round = rows
+            .get_untracked()
+            .iter()
+            .find(|r| {
+                r.line.product_id == prod.id
+                    && r.line.location_id == location_id
+                    && r.line.lot_number == lot_number
+            })
+            .map(|r| r.line.round);
         busy.set(true);
         fb.clear();
         spawn_api(
@@ -647,6 +702,7 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                 lot_number,
                                 expiry_date,
                                 counted_quantity: Some(counted),
+                                round,
                                 ..Default::default()
                             }],
                         },
@@ -757,6 +813,15 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                         </button>
                                         <button
                                             type="button"
+                                            class="tc-btn tc-btn-sm"
+                                            data-target="count-check"
+                                            disabled=move || busy.get()
+                                            on:click=move |_| do_check.run(())
+                                        >
+                                            "Save and check"
+                                        </button>
+                                        <button
+                                            type="button"
                                             class="tc-btn tc-btn-danger tc-btn-sm"
                                             data-target="count-cancel"
                                             disabled=move || busy.get()
@@ -785,9 +850,9 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                 </div>
                             })}
 
-                            {(d.moved_during_count > 0 && is_open).then(|| view! {
+                            {(d.moved_during_count > 0 && !is_open).then(|| view! {
                                 <div class="tc-alert-error" role="status" data-target="count-moved-warning">
-                                    {format!("{} stock moves occurred since this count started. Posting uses current balances at post time.", d.moved_during_count)}
+                                    {format!("{} stock moves occurred during this count. They are kept.", d.moved_during_count)}
                                 </div>
                             })}
 
@@ -830,9 +895,19 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                                                     {r.line.product_name}
                                                                 </A>
                                                             </td>
-                                                            <td>{r.line.location}</td>
+                                                            <td>
+                                                                {r.line.location}
+                                                                {r.line.recount.then(|| {
+                                                                     let label = if is_open && r.line.counted_quantity.is_none() {
+                                                                         "Count again"
+                                                                     } else {
+                                                                         "Counted twice"
+                                                                     };
+                                                                     view! { " "<span class="tc-badge">{label}</span> }
+                                                                 })}
+                                                            </td>
                                                             <td class="tc-mono">{r.line.lot_number.unwrap_or_else(|| "—".to_string())}</td>
-                                                            <td class="tc-num">{format!("{exp} {unit}")}</td>
+                                                            <td class="tc-num">{exp.map(|v| format!("{v} {unit}")).unwrap_or_else(|| "—".to_string())}</td>
                                                             <td class="tc-num">
                                                                 {if is_open && can_write.get() {
                                                                     view! {
@@ -853,7 +928,7 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                                                 }}
                                                             </td>
                                                             <td class="tc-num">
-                                                                {r.line.difference_to_expected.map(|v| v.to_string()).unwrap_or_else(|| "—".to_string())}
+                                                                {r.line.difference.map(|v| v.to_string()).unwrap_or_else(|| "—".to_string())}
                                                             </td>
                                                             <td class="tc-num">
                                                                 {r.line.quantity_at_post.map(|v| v.to_string()).unwrap_or_else(|| "—".to_string())}

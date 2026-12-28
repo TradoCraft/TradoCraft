@@ -294,16 +294,25 @@ Use a count to check a whole warehouse or one product.
 1. Open **Operations > Stock** and click **Stock counts**.
 2. Click **New count**. Choose the **Warehouse**, and either **Whole warehouse** or one **Location**. To count one product only, fill in **Only one product (optional)**. Add a **Note** if you like.
 3. Click **Start count**. The status is **Counting**.
-4. For each line enter the **Counted** quantity next to the **Expected** one. You see the **Difference**. To add stock that was not listed, click **Add stock not listed**. Click **Save** now and then.
-5. When all is counted, click **Post count**. The differences are posted as stock adjustments. Lines you left without a counted quantity are not touched.
+4. For each line enter the **Counted** quantity. Only inventory administrators see what is **Expected** and the **Difference**; everybody else counts blind. To add stock that was not listed, click **Add stock not listed**. Click **Save** now and then.
+5. Click **Check** (**Save and check** on the web pages). It saves what you typed. Lines that differ too much are marked **Count again** and their field is empty: go back and count them a second time. The second quantity stands, unless more goods left the place afterwards than you found there: then **Check** asks you to count once more.
+6. When all is counted, an inventory administrator clicks **Post count**. The differences are posted as stock adjustments. Lines you left without a counted quantity are not touched.
 
 Warnings to remember:
 
-- "Movements made while you count are overwritten: when the count is posted, the counted quantity becomes the stock." Avoid moving stock in that warehouse during the count.
+- "Save what you count at a place before goods are moved there. What moves after you saved it is kept."
+- Did you count a place again and find the same quantity? Clear the line, click **Save**, and enter it again. Otherwise it stays the count of the first time.
+- A count cannot be posted while lines have to be counted again.
 - After posting, you see how many lines had stock movements during the count.
 - **Cancel count** drops the count without changing any stock.
 
 The count list shows the status (**Counting**, **Posted**, **cancelled**), progress and who started it.
+
+**When is a difference too large?** An inventory administrator sets it per warehouse under **Stock counts > Planned counts > Settings**: a percentage of the stock, a value, or both. A field you leave empty is not checked. The value is only checked for products with a known average cost; for the others only the percentage counts. The settings work without planned counts too: switch **Make a count every working day** off.
+
+### How accurate is my stock?
+
+In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Stock accuracy**. Choose the warehouse and the period. You see how many counted lines were exactly right, by class, by month, and at most 20 products. With the right to see costs, those are the products with the largest value of differences, and you see the value of what was missing or too much. Without it, they are the products with the most wrong lines.
 
 ### How do I have stock counted a little every day?
 

@@ -16,6 +16,8 @@ class CountPlanInput {
     required this.bShare,
     required this.cDays,
     required this.periodMonths,
+    this.tolerancePercent,
+    this.toleranceValue,
   });
   
   factory CountPlanInput.fromJson(Map<String, Object?> json) => _$CountPlanInputFromJson(json);
@@ -42,6 +44,14 @@ class CountPlanInput {
   /// How many months back the use of the products is looked at (1 to 36).
   @JsonKey(name: 'period_months')
   final int periodMonths;
+
+  /// A difference above this percentage of the stock is counted a second time; null: not looked at.
+  @JsonKey(includeIfNull: false,name: 'tolerance_percent')
+  final String? tolerancePercent;
+
+  /// The same for the value of the difference, in the company currency.
+  @JsonKey(includeIfNull: false,name: 'tolerance_value')
+  final String? toleranceValue;
 
   Map<String, Object?> toJson() => _$CountPlanInputToJson(this);
 }

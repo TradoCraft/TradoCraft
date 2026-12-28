@@ -27719,6 +27719,78 @@
         }
       }
     },
+    "/api/v1/inventory/count-accuracy": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "How accurate the stock was, by what the counts posted in a period found.",
+        "operationId": "count_accuracy",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "description": "One warehouse; without it all of them.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day the counts were posted; twelve months back when left out.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day; today when left out.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountAccuracy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/count-plans/{warehouse_id}": {
       "get": {
         "tags": [
@@ -28252,6 +28324,58 @@
         }
       }
     },
+    "/api/v1/inventory/counts/{id}/check": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Checks what was counted so far. Lines with a difference above the tolerance of the warehouse\n(`tolerance_percent` or `tolerance_value` of its count plan) lose their quantity and are\ncounted a second time; that second quantity stands.",
+        "operationId": "check_count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/counts/{id}/lines": {
       "put": {
         "tags": [
@@ -28319,7 +28443,7 @@
         "tags": [
           "inventory"
         ],
-        "summary": "Posts the count: one adjustment move for every counted line whose quantity differs from the\nstock at this moment. Lines without a counted quantity are left alone.",
+        "summary": "Posts the count: one adjustment move for every counted line that differs from the stock when\nit was counted. Lines without a counted quantity are left alone. Refused while lines have to be\ncounted a second time.",
         "operationId": "post_count",
         "parameters": [
           {
@@ -56127,6 +56251,85 @@
           }
         }
       },
+      "AccuracyFigures": {
+        "type": "object",
+        "description": "Counted lines (a product, location and lot) and how many of them were right.",
+        "required": [
+          "counted",
+          "correct",
+          "recounted"
+        ],
+        "properties": {
+          "correct": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Exactly what the system had."
+          },
+          "counted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recounted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Counted a second time because the difference was too large."
+          },
+          "shortage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value of what was missing. Only with `inventory.cost`."
+          },
+          "surplus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value of what was found more than the system had. Only with `inventory.cost`."
+          }
+        }
+      },
+      "AccuracyGroup": {
+        "type": "object",
+        "required": [
+          "name",
+          "figures"
+        ],
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/AccuracyFigures"
+          },
+          "name": {
+            "type": "string",
+            "description": "A class (A, B or C) or a month (2027-03)."
+          }
+        }
+      },
+      "AccuracyProduct": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "figures"
+        ],
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/AccuracyFigures"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          }
+        }
+      },
       "ActivateAssetInput": {
         "type": "object",
         "properties": {
@@ -63888,7 +64091,8 @@
           "created_by_name",
           "created_at",
           "line_count",
-          "counted_count"
+          "counted_count",
+          "recount_count"
         ],
         "properties": {
           "closed_at": {
@@ -63948,6 +64152,11 @@
             ],
             "format": "uuid"
           },
+          "recount_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lines that still have to be counted a second time."
+          },
           "status": {
             "type": "string",
             "description": "counting | posted | cancelled"
@@ -63958,6 +64167,50 @@
           "warehouse_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CountAccuracy": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "total",
+          "classes",
+          "months",
+          "products"
+        ],
+        "properties": {
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyGroup"
+            },
+            "description": "By the class the products have now. Products of a warehouse without a count plan have none."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyGroup"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyProduct"
+            },
+            "description": "The products with the most value of differences, or without `inventory.cost` with the most\nwrong lines; at most 20."
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AccuracyFigures"
           }
         }
       },
@@ -64055,9 +64308,14 @@
         "required": [
           "count",
           "lines",
-          "moved_during_count"
+          "moved_during_count",
+          "blind"
         ],
         "properties": {
+          "blind": {
+            "type": "boolean",
+            "description": "What is expected is left out, because the count is open and the reader may not see it."
+          },
           "count": {
             "$ref": "#/components/schemas/Count"
           },
@@ -64070,7 +64328,7 @@
           "moved_during_count": {
             "type": "integer",
             "format": "int64",
-            "description": "Posted lines where the stock at posting differed from what was expected when the count\nstarted: movements made during the count, which the count overwrote with what was counted."
+            "description": "Posted lines where the stock at posting differed from what was expected when the count\nstarted: movements made during the count."
           }
         }
       },
@@ -64141,6 +64399,12 @@
             ],
             "format": "uuid",
             "description": "...or stock that was not expected: product, location and lot."
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `round` of the line as it was shown (1 when left out). Must match the line, so that a\nscreen from before a check does not send the quantity of the round before.",
+            "default": 1
           }
         }
       },
@@ -64185,7 +64449,8 @@
           "unit",
           "location_id",
           "location",
-          "expected_quantity"
+          "recount",
+          "round"
         ],
         "properties": {
           "adjustment_move_id": {
@@ -64202,16 +64467,33 @@
               "null"
             ]
           },
+          "difference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Counted minus the stock when the quantity was entered, without what was corrected since:\nwhat posting corrects."
+          },
           "difference_to_expected": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Counted minus expected: what the count found against what the system expected when it\nstarted. Differs from the adjustment when stock moved during the count."
+            "description": "Counted minus expected: what the count found against what the system expected when it\nstarted. Differs from `difference` when stock moved before the line was counted."
           },
           "expected_quantity": {
-            "type": "string",
-            "description": "What the system expected when the count was created."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the system expected when the count was created. Left out while the count is open,\nexcept for who has `inventory.admin`; so are the differences and the first quantity."
+          },
+          "first_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was found the first time."
           },
           "id": {
             "type": "string",
@@ -64252,7 +64534,16 @@
               "string",
               "null"
             ],
-            "description": "The stock at the moment the count was posted (the adjustment is counted minus this)."
+            "description": "The stock at the moment the count was posted, before the correction."
+          },
+          "recount": {
+            "type": "boolean",
+            "description": "The difference was too large, so this line is counted a second time."
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 for the first count of the line; goes up each time it has to be counted again."
           },
           "unit": {
             "type": "string"
@@ -64356,6 +64647,18 @@
           "period_months": {
             "type": "integer",
             "format": "int32"
+          },
+          "tolerance_percent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tolerance_value": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "unknown_products": {
             "type": "integer",
@@ -64461,6 +64764,22 @@
             "type": "integer",
             "format": "int32",
             "description": "How many months back the use of the products is looked at (1 to 36)."
+          },
+          "tolerance_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A difference above this percentage of the stock is counted a second time; null: not looked at.",
+            "example": "5"
+          },
+          "tolerance_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The same for the value of the difference, in the company currency.",
+            "example": "100"
           }
         }
       },

@@ -628,7 +628,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String countMovedDuring(int count) {
-    return 'Bij $count lijn(en) waren er bewegingen tijdens het tellen; de getelde hoeveelheid heeft ze vervangen.';
+    return 'Bij $count lijn(en) waren er bewegingen tijdens het tellen.';
   }
 
   @override
@@ -644,7 +644,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get countOverwriteWarning =>
-      'Bewegingen tijdens het tellen worden overschreven: bij het boeken van de inventarisatie wordt de getelde hoeveelheid de voorraad.';
+      'Bewaar wat je op een locatie telt voordat daar goederen verplaatst worden. Wat beweegt nadat je het bewaard hebt, blijft behouden.';
 
   @override
   String get countPost => 'Inventarisatie boeken';
@@ -19226,4 +19226,104 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get countPlanned => 'Gepland';
+
+  @override
+  String get countBlind => 'Je telt zonder te zien wat er verwacht wordt.';
+
+  @override
+  String get countCheck => 'Nakijken';
+
+  @override
+  String get countChecked => 'Er moet niets opnieuw geteld worden.';
+
+  @override
+  String countRecount(int count) {
+    return '$count lijn(en) moeten opnieuw geteld worden.';
+  }
+
+  @override
+  String get countAgain => 'Opnieuw tellen';
+
+  @override
+  String get countTwice => 'Twee keer geteld';
+
+  @override
+  String countFirst(String quantity) {
+    return 'Eerste telling: $quantity';
+  }
+
+  @override
+  String get countPlanTolerance =>
+      'Opnieuw tellen als het verschil groter is dan';
+
+  @override
+  String get countPlanTolerancePercent =>
+      '% van de voorraad (leeg: niet nagekeken)';
+
+  @override
+  String countPlanToleranceValue(String currency) {
+    return 'Waarde in $currency (leeg: niet nagekeken)';
+  }
+
+  @override
+  String get countPlanToleranceInvalid =>
+      'Vul een percentage tot 100 en een waarde van 0 of meer in, of laat ze leeg.';
+
+  @override
+  String get accuracyTitle => 'Nauwkeurigheid van de voorraad';
+
+  @override
+  String get accuracyHelp =>
+      'Hoe vaak de voorraad in het systeem precies klopte met wat geteld werd, volgens de geboekte tellingen.';
+
+  @override
+  String get accuracyNone => 'In deze periode werd niets geteld.';
+
+  @override
+  String accuracyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Laatste $count maanden',
+      one: 'Laatste maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accuracyAllWarehouses => 'Alle magazijnen';
+
+  @override
+  String accuracyShare(String share) {
+    return '$share% juist';
+  }
+
+  @override
+  String accuracyLines(int correct, int counted) {
+    return '$correct van $counted lijnen';
+  }
+
+  @override
+  String accuracyRecounted(int count) {
+    return '$count twee keer geteld';
+  }
+
+  @override
+  String accuracySurplus(String value) {
+    return 'overschot $value';
+  }
+
+  @override
+  String accuracyShortage(String value) {
+    return 'tekort $value';
+  }
+
+  @override
+  String get accuracyByClass => 'Per klasse';
+
+  @override
+  String get accuracyByMonth => 'Per maand';
+
+  @override
+  String get accuracyProducts => 'Producten met de grootste verschillen';
 }

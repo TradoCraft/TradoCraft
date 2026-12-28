@@ -7,6 +7,7 @@ part of 'count_entry.dart';
 // **************************************************************************
 
 CountEntry _$CountEntryFromJson(Map<String, dynamic> json) => CountEntry(
+  round: (json['round'] as num?)?.toInt() ?? 1,
   countedQuantity: json['counted_quantity'] as String?,
   expiryDate: json['expiry_date'] == null
       ? null
@@ -27,4 +28,5 @@ Map<String, dynamic> _$CountEntryToJson(CountEntry instance) =>
       'lot_id': ?instance.lotId,
       'lot_number': ?instance.lotNumber,
       'product_id': ?instance.productId,
+      'round': instance.round,
     };
