@@ -154,7 +154,9 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         setState(() => _moves.addAll(page.items));
       }
     } catch (e) {
-      if (mounted) setState(() => _moreError = errorMessage(e));
+      if (mounted && load == _loads) {
+        setState(() => _moreError = errorMessage(e));
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }

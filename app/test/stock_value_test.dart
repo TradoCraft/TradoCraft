@@ -768,6 +768,17 @@ void main() {
     await more();
     await _answers(tester);
     expect(movePages, pages + 1);
+
+    // Nor does a failure of older moves belong to a list that was read since.
+    hold = false;
+    moreGate = Completer<void>();
+    await more();
+    expect(movePages, pages + 2);
+    await refocus();
+    moreGate.completeError(StateError('no older moves'));
+    await _answers(tester);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Load more'), findsOneWidget);
   });
 
   testWidgets('a list that keeps changing stops reading and can be retried', (
@@ -784,14 +795,13 @@ void main() {
         asked++;
         if (changing) newest++;
         final limit = (q['limit'] as int).clamp(1, 200);
-        // Short answers, which are read within the clock of the test.
         return _cost([
           for (
             var i = newest - (q['offset'] as int), n = 0;
             i > 0 && n < limit;
             i--, n++
           )
-            if (n < 50) _change(i, 'manual_receipt', quantity: '$i'),
+            _change(i, 'manual_receipt', quantity: '$i', amount: '$i'),
         ], newest);
       },
     });
@@ -814,17 +824,33 @@ void main() {
     }
     int shown() => tester.widgetList(find.byType(ListTile)).length;
     expect(shown(), 205);
+    // Dio reads a long answer outside the clock of the test.
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await _answers(tester);
+      }
+      expect(done(), isTrue);
+    }
+
     changing = true;
     asked = 0;
     await press();
-    await _answers(tester);
-    await _answers(tester);
+    await until(() => find.text('Retry').evaluate().isNotEmpty);
     expect(asked, lessThan(10));
     // What was shown stays, with a button to try again.
     expect(shown(), 205);
     expect(find.text('Retry'), findsOneWidget);
     changing = false;
     await press();
+    await until(() => shown() != 205);
     expect(find.text('Retry'), findsNothing);
+    // The newest 255 of them, each once.
+    expect(shown(), 255);
+    for (var i = newest; i > newest - 255; i--) {
+      expect(find.text('Manual receipt · +$i'), findsOneWidget);
+    }
   });
 }
