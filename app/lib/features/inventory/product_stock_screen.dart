@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/api.dart';
+import '../../app/workspace.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/scan/label_printing.dart';
@@ -39,7 +40,8 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
   bool _loading = true;
   bool _changed = false;
 
-  /// Counts the loads, so that the cost price is read again with the rest.
+  /// Counts the loads: the cost price is read again with each, and an answer to an earlier one is
+  /// dropped.
   int _loads = 0;
 
   TradocraftApi get _api => ref.read(apiProvider);
@@ -50,12 +52,28 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
     _load();
   }
 
+  bool _wasActive = true;
+
+  /// An invoice or a receipt in another tab may have changed the stock or its cost.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = TabScope.activeOf(context);
+    if (active && !_wasActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
+    _wasActive = active;
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
       _loads++;
     });
+    final load = _loads;
     try {
       final totals = await _api.inventory.listProductStock(
         productId: widget.id,
@@ -67,7 +85,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         productId: widget.id,
         limit: _pageSize,
       );
-      if (!mounted) return;
+      if (!mounted || load != _loads) return;
       setState(() {
         _totals = totals.items.firstOrNull;
         _rows = rows;
@@ -78,9 +96,11 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         _moveTotal = moves.total;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (mounted && load == _loads) {
+        setState(() => _error = errorMessage(e));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && load == _loads) setState(() => _loading = false);
     }
   }
 
@@ -116,7 +136,9 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
 
   Future<void> _moreMoves() async {
     // A second tap while a page is on its way would ask for the same offset and list it twice.
-    if (_loadingMore) return;
+    // Neither would one follow a list that is being read again.
+    if (_loadingMore || _loading) return;
+    final load = _loads;
     setState(() {
       _loadingMore = true;
       _moreError = null;
@@ -127,9 +149,14 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         limit: _pageSize,
         offset: _moves.length,
       );
-      if (mounted) setState(() => _moves.addAll(page.items));
+      // The list was read again in the meantime: this page does not follow it any more.
+      if (mounted && load == _loads) {
+        setState(() => _moves.addAll(page.items));
+      }
     } catch (e) {
-      if (mounted) setState(() => _moreError = errorMessage(e));
+      if (mounted && load == _loads) {
+        setState(() => _moreError = errorMessage(e));
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -328,6 +355,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
               key: const ValueKey('product-cost'),
               product: widget.id,
               version: _loads,
+              onReturn: _load,
             ),
           SectionTitle(l.stockLocations),
           if (_rows.isEmpty && !_loading) Text(l.stockNothingInStock),
@@ -416,7 +444,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
           if (_moves.length < _moveTotal)
             Center(
               child: TextButton(
-                onPressed: _loadingMore ? null : _moreMoves,
+                onPressed: _loadingMore || _loading ? null : _moreMoves,
                 child: Text(_moreError == null ? l.loadMore : l.retry),
               ),
             ),

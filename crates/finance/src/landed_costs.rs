@@ -341,6 +341,7 @@ async fn lock_costs(
 async fn revalue(
     conn: &mut PgConnection,
     user: &CurrentUser,
+    invoice_id: Uuid,
     lines: &[(Uuid, Received, Decimal)],
     live: bool,
 ) -> AppResult<i64> {
@@ -361,6 +362,7 @@ async fn revalue(
             if live { *amount } else { Decimal::ZERO },
             "landed_cost",
             (costing::LANDED_COST_LINE, *id),
+            invoice_id,
         )
         .await?;
     }
@@ -500,7 +502,7 @@ async fn create(
     .bind(&amounts)
     .execute(&mut *conn)
     .await?;
-    let before = revalue(&mut *conn, user, &shared, true).await?;
+    let before = revalue(&mut *conn, user, invoice_id, &shared, true).await?;
     post(&mut *conn, user, &inv, line, id, &line_ids, before, today()).await?;
     audit::record(
         conn,
@@ -719,7 +721,7 @@ async fn cancel(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppRes
         .filter_map(|(id, receipt, amount)| by_id.remove(&receipt).map(|r| (id, r, amount)))
         .collect();
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.0).collect();
-    let before = revalue(&mut *conn, user, &lines, false).await?;
+    let before = revalue(&mut *conn, user, invoice_id, &lines, false).await?;
     sqlx::query(
         "UPDATE finance.landed_costs SET cancelled_by = $3, cancelled_at = now()
           WHERE company_id = $1 AND id = $2",

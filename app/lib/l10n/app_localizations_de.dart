@@ -19092,6 +19092,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stockCostReasonOpening => 'Anfangswert';
 
   @override
+  String get stockCostKeepsChanging =>
+      'Es werden gerade Waren gebucht, daher konnte die Liste nicht neu gelesen werden. Versuchen Sie es erneut.';
+
+  @override
   String get replenishTitle => 'Kommissionierplätze auffüllen';
 
   @override

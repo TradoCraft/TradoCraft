@@ -19062,6 +19062,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stockCostReasonOpening => 'Valor inicial';
 
   @override
+  String get stockCostKeepsChanging =>
+      'Se están registrando movimientos en este momento, así que no se ha podido volver a leer la lista. Inténtelo de nuevo.';
+
+  @override
   String get replenishTitle => 'Reponer ubicaciones de picking';
 
   @override
