@@ -29209,6 +29209,323 @@
         }
       }
     },
+    "/api/v1/inventory/replenishment": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The picking locations of a warehouse that are below their minimum, and what fills them.",
+        "operationId": "replenishment_list",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Brings goods from storage to a picking location.",
+        "operationId": "replenish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplenishmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Retry of a move that was already posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMove"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMove"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not enough stock, or it does not fit in the location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/replenishment/levels": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The levels of the picking locations of a warehouse, in walking order.",
+        "operationId": "list_replenishment_levels",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReplenishmentLevel"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "create_replenishment_level",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplenishmentLevelInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentLevel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/replenishment/levels/{id}": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "update_replenishment_level",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplenishmentLevelInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplenishmentLevel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "delete_replenishment_level",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/reservations": {
       "get": {
         "tags": [
@@ -86465,6 +86782,306 @@
         ],
         "properties": {
           "value": {
+            "type": "string"
+          }
+        }
+      },
+      "ReplenishmentInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "from_location_id",
+          "to_location_id",
+          "quantity"
+        ],
+        "properties": {
+          "from_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A storage location."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the client; a retry with the same id changes nothing."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "In the stock unit of the product. It may bring the location over the maximum of its level (a\nbox is not opened), but not over what fits in it.",
+            "example": "10"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "to_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A picking location of the same warehouse."
+          }
+        }
+      },
+      "ReplenishmentLevel": {
+        "type": "object",
+        "description": "How much of a product a picking location should hold.",
+        "required": [
+          "id",
+          "warehouse_id",
+          "location_id",
+          "location",
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "min_quantity",
+          "max_quantity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string",
+            "description": "`WAREHOUSE/LOCATION`"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_quantity": {
+            "type": "string"
+          },
+          "min_quantity": {
+            "type": "string"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReplenishmentLevelInput": {
+        "type": "object",
+        "description": "One per product and location.",
+        "required": [
+          "location_id",
+          "product_id",
+          "min_quantity",
+          "max_quantity"
+        ],
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A picking location."
+          },
+          "max_quantity": {
+            "type": "string",
+            "description": "Up to this; at least the minimum.",
+            "example": "40"
+          },
+          "min_quantity": {
+            "type": "string",
+            "description": "Below this the location is filled, in the stock unit of the product.",
+            "example": "10"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReplenishmentLine": {
+        "type": "object",
+        "description": "A picking location that holds less of a product than its minimum.",
+        "required": [
+          "level_id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "tracking",
+          "location_id",
+          "location",
+          "on_hand",
+          "min_quantity",
+          "max_quantity",
+          "quantity",
+          "proposals",
+          "no_room"
+        ],
+        "properties": {
+          "level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string",
+            "description": "`WAREHOUSE/LOCATION`"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The picking location to fill."
+          },
+          "max_quantity": {
+            "type": "string"
+          },
+          "min_quantity": {
+            "type": "string"
+          },
+          "no_room": {
+            "type": "boolean",
+            "description": "There is more in storage, but it does not fit in the location."
+          },
+          "on_hand": {
+            "type": "string"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplenishmentProposal"
+            },
+            "description": "Where that comes from. Less than `quantity`, or nothing, when storage does not have it or\nit does not fit."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What brings it to the maximum."
+          },
+          "tracking": {
+            "type": "string",
+            "description": "none | serial | lot"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "ReplenishmentList": {
+        "type": "object",
+        "required": [
+          "warehouse_id",
+          "has_levels",
+          "lines"
+        ],
+        "properties": {
+          "has_levels": {
+            "type": "boolean",
+            "description": "Whether any location of the warehouse has levels."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplenishmentLine"
+            }
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReplenishmentProposal": {
+        "type": "object",
+        "description": "Goods to take from one storage location.",
+        "required": [
+          "location_id",
+          "location",
+          "quantity",
+          "serial_units"
+        ],
+        "properties": {
+          "expiry_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "location": {
+            "type": "string",
+            "description": "`WAREHOUSE/LOCATION`"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "serial_units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplenishmentUnit"
+            },
+            "description": "The units that stand there, of a product with serial numbers; any of them will do."
+          }
+        }
+      },
+      "ReplenishmentUnit": {
+        "type": "object",
+        "required": [
+          "id",
+          "serial_number"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serial_number": {
             "type": "string"
           }
         }

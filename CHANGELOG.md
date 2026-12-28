@@ -17,6 +17,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **filling picking locations** (ADR 0156). Set a minimum and maximum per product and picking location; **Inventory > Fill picking
+  locations** lists what is below its minimum and where in storage the goods are. Scan the goods and the picking location to confirm.
+  Reservations for orders now take stock from picking locations first, among stock in the same warehouse with
+  the same expiry date.
 - Inventory: **transfers between warehouses in two steps** (ADR 0155). **Inventory > Transfers between warehouses** lists what is on its way.
   Prepare a transfer, send it, and receive it in the other warehouse, all at once or in parts, by scanning or by hand. What does not arrive
   is sent back or written off. Goods on their way keep their value in the stock and are shown apart, but cannot be sold or used.
@@ -309,6 +313,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
+  move that got no answer: that move is sent again first.
 - Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.
 - Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - Price zones: storing the prices proposed from supplier prices no longer fails with that error either.

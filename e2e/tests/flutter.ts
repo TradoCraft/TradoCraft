@@ -164,8 +164,8 @@ export function tutorialText(chapter: string, stepId: string, part: 'Title' | 'B
 }
 
 /** Waits until the narrator card shows this step (its title), so the test follows the tutorial step by step. */
-export async function expectStep(page: Page, chapter: string, stepId: string) {
-  await expect(page.getByText(tutorialText(chapter, stepId), { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+export async function expectStep(page: Page, chapter: string, stepId: string, timeout = 20_000) {
+  await expect(page.getByText(tutorialText(chapter, stepId), { exact: true }).first()).toBeVisible({ timeout });
 }
 
 /** The application group (string key) whose rail holds each module; see `appGroups` in the app. */

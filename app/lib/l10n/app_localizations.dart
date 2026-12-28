@@ -32831,6 +32831,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server gave no answer, so the last step may or may not be booked. Try it again first; nothing is booked twice.'**
   String get transferUnanswered;
+
+  /// No description provided for @replenishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill picking locations'**
+  String get replenishTitle;
+
+  /// No description provided for @replenishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get replenishConfirm;
+
+  /// No description provided for @replenishDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{goods} moved to {place}'**
+  String replenishDone(String goods, String place);
+
+  /// No description provided for @replenishTake.
+  ///
+  /// In en, this message translates to:
+  /// **'{product}: take it from {from} to {to}'**
+  String replenishTake(String product, String from, String to);
+
+  /// No description provided for @replenishNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is not on this list.'**
+  String replenishNotHere(String code);
+
+  /// No description provided for @replenishHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'holds {quantity}, minimum {min}'**
+  String replenishHolds(String quantity, String min);
+
+  /// No description provided for @replenishNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'there is more in storage, but it does not fit here'**
+  String get replenishNoRoom;
+
+  /// No description provided for @replenishNoStock.
+  ///
+  /// In en, this message translates to:
+  /// **'storage does not have enough free'**
+  String get replenishNoStock;
+
+  /// No description provided for @replenishNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No location with a minimum needs filling.'**
+  String get replenishNothing;
+
+  /// No description provided for @replenishLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum and maximum'**
+  String get replenishLevels;
+
+  /// No description provided for @replenishLevelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When a picking location holds less than the minimum of a product, moves from storage are proposed to fill it up to the maximum.'**
+  String get replenishLevelsHelp;
+
+  /// No description provided for @replenishNoLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'No minimum or maximum is set yet.'**
+  String get replenishNoLevels;
+
+  /// No description provided for @replenishNoPicking.
+  ///
+  /// In en, this message translates to:
+  /// **'This warehouse has no picking location. Set the type of a location to Picking under Warehouses.'**
+  String get replenishNoPicking;
+
+  /// No description provided for @replenishNewLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get replenishNewLevel;
+
+  /// No description provided for @replenishPickingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking location'**
+  String get replenishPickingLocation;
+
+  /// No description provided for @replenishMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get replenishMin;
+
+  /// No description provided for @replenishMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get replenishMax;
+
+  /// No description provided for @replenishLevelIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product and a picking location.'**
+  String get replenishLevelIncomplete;
+
+  /// No description provided for @replenishMinMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a minimum above 0 and a maximum that is not lower.'**
+  String get replenishMinMax;
 }
 
 class _AppLocalizationsDelegate

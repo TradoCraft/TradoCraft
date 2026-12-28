@@ -46,7 +46,7 @@ tables below are explicit. The crate is `crates/inventory`, schema `inventory`, 
   `to_location_id` (different), `lot_id`, `serial_unit_id`, `kind`
   (`receipt | issue | transfer | adjustment`), `reason` (text, validated in code so later modules
   add reasons without a migration: `manual_receipt`, `purchase_receipt`, `production_output`,
-  `return`, `shipment`, `consumption`, `repair_use`, `scrap`, `transfer`, `put_away`, `van_replenishment`,
+  `return`, `shipment`, `consumption`, `repair_use`, `scrap`, `transfer`, `put_away`, `replenishment`, `van_replenishment`,
   `count`, `correction`, `opening_balance`, `reversal`), `reference_type` + `reference_id` (the source document: a
   count, later a purchase receipt, delivery or production order), `note`, `entered_quantity` +
   `entered_uom` (what the user typed, for display), `unit_cost` + `currency` (see *Cost on moves*),

@@ -50,13 +50,14 @@ one pick list per part of the warehouse.
 | Type | What it does |
 | --- | --- |
 | **Receiving** | Goods arrive here and are listed under **Put away**. Among stock with the same expiry date, orders take it from here last |
-| **Storage**, **Picking** | Goods can be put away here |
+| **Storage** | Goods can be put away here, and picking locations are filled from here |
+| **Picking** | Goods can be put away here too. Among stock of a warehouse with the same expiry date, orders take it from here first. With a minimum and maximum it is filled from storage; see [[Purchasing-and-Inventory]] |
 | **Packing**, **Shipping** | A label only; goods are not put away here |
 | **Quarantine** | Stock counts as on hand but not as available. It cannot be reserved, shipped or used. It can be scrapped or moved out |
 
 A location that holds reserved stock cannot become a quarantine location. **Most stock units**, **Most weight** and **Most volume** limit
 what is put away there, and the two switches say whether different products, or different lots of a product, may lie together.
-Only put-away keeps to these; an ordinary transfer, receipt or count does not. A product without a weight or
+Only put-away and filling picking locations keep to these; an ordinary transfer, receipt or count does not. A product without a weight or
 size in its product data does not count for that limit, but always counts for the units.
 
 **Put-away rules:** **Inventory**, **Put away**, **Put-away rules** (changing them needs `inventory.admin`). A rule sends a product, a product

@@ -20,7 +20,8 @@ stock may not be used, and whoever received goods had to know where they go.
    (`quarantined`). A location with active reservations cannot become a quarantine location. Reserving and booking stock out hold a
    shared lock on the location, so that this also holds when they happen at the same moment.
 
-3. **Stock in receiving can be sold**, but reservations take it last among stock with the same expiry date.
+3. **Stock in receiving can be sold**, but reservations take it last among stock with the same expiry date. Since
+   [ADR 0156](0156-pick-face-replenishment.md) they take stock in picking locations first.
 
 4. **A location can have limits**: stock units, weight, volume, and whether products or lots may lie together. Only put-away keeps to them. A
    transfer, receipt or count records what happened, and refusing that would make the stock wrong. A weight or size that is not in the
@@ -61,4 +62,5 @@ stock may not be used, and whoever received goods had to know where they go.
 * The limits are not checked when goods come in another way, so a location can be over its limit. Put-away then
   proposes nothing more there.
 * The Leptos web UI cannot set these attributes yet and has no put-away screen. It leaves the attributes as they are.
-* Two-step transfers between warehouses followed in [ADR 0155](0155-two-step-warehouse-transfers.md). Still to come in WH2: pick-face replenishment.
+* Two-step transfers between warehouses followed in [ADR 0155](0155-two-step-warehouse-transfers.md). Filling picking locations followed in
+  [ADR 0156](0156-pick-face-replenishment.md).

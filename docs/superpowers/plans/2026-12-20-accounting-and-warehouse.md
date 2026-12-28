@@ -301,7 +301,7 @@ Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
 ### WH2 Location types, put-away and two-step transfers (medium)
 
 > Location types, limits and put-away are built: [ADR 0154](../../adr/0154-location-types-and-put-away.md).
-> Two-step transfers are built: [ADR 0155](../../adr/0155-two-step-warehouse-transfers.md). Pick-face replenishment follows.
+> Two-step transfers are built: [ADR 0155](../../adr/0155-two-step-warehouse-transfers.md). Pick-face replenishment is built: [ADR 0156](../../adr/0156-pick-face-replenishment.md).
 
 * **Location attributes:** `kind` (`receiving | storage | picking | packing | shipping | quarantine`),
   capacity (units or volume and weight), `pick_sequence` (walking order), and mixed products or

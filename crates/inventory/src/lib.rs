@@ -14,6 +14,7 @@ pub mod moves;
 pub mod opening_balances;
 pub mod posting;
 pub mod put_away;
+pub mod replenishment;
 pub mod reservations;
 pub mod scan;
 pub mod serial_opening_balances;
@@ -34,6 +35,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     setup::router()
         .merge(moves::router())
         .merge(put_away::router())
+        .merge(replenishment::router())
         .merge(transfers::router())
         .merge(stock::router())
         .merge(reservations::router())

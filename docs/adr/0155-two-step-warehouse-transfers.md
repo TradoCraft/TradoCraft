@@ -68,4 +68,4 @@ location `transit` for this, which nothing used.
 * The Leptos web UI has no screens for these transfers.
 * There is no document to print yet that travels with the goods.
 * Deliveries to customers do not go through `transit`; they still leave the stock when they are shipped.
-* Still to come in WH2: pick-face replenishment.
+* The last part of WH2, filling picking locations, followed in [ADR 0156](0156-pick-face-replenishment.md).

@@ -247,6 +247,18 @@ Fill in the **Product** and **Quantity**, the **Location**, and a **Note**. For 
 
 Stock bought on a purchase order is booked through **Receive goods**, not here.
 
+### How do I keep picking locations filled?
+
+This is in the Flutter app, not in the web app yet. It works for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
+
+1. Open **Inventory**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
+2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Locations where the product has run out come first.
+3. Scan the goods, or click them in the list. If you stand at a storage location, scan its code to see what to take there. For a product with serial numbers, scan or choose the serial number too.
+4. Change the **Quantity** if you take more or less. More than the maximum is fine, more than fits in the location is refused.
+5. Scan the picking location. That books the move. By hand, click **Move**.
+
+If storage has nothing free, or the goods do not fit, the line stays on the list and says so. Goods that are reserved for orders stay where they are.
+
 ### How do I send goods to another warehouse?
 
 **Transfer** moves stock at once, which suits moves inside a warehouse. When goods are on the road for a while, use a transfer between warehouses. This is in the Flutter app, not in the web app yet.
