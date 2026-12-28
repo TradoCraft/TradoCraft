@@ -30566,6 +30566,84 @@
         }
       }
     },
+    "/api/v1/inventory/valuation/file": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The value of the stock per product and in total, at a date or now, as PDF, CSV or Excel file.",
+        "operationId": "valuation_file",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FinancialReportFormat"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The value at the end of this day (UTC); default: now.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the headings; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too many products for the format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/warehouse-transfers": {
       "get": {
         "tags": [

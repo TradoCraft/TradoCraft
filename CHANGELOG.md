@@ -26,7 +26,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   due; you can also make one at once, and set the class of a product by hand. Products with serial numbers are not planned yet.
 - Inventory: **stock value**. **Inventory > Stock value** gives what the goods in stock cost, per product and in total, now or at the end of
   a day, and marks products without a cost price. The stock page of a product shows its average cost and what changed it: receipts,
-  reversals, prices on supplier invoices and extra costs such as freight. For who may see costs (`inventory.cost`).
+  reversals, prices on supplier invoices and extra costs such as freight. For who may see costs (`inventory.cost`). The stock value of the
+  chosen day can be saved as **PDF**, **Excel** or **CSV**, for the accountant.
 - Inventory: **filling picking locations** (ADR 0156). Set a minimum and maximum per product and picking location; **Inventory > Fill picking
   locations** lists what is below its minimum and where in storage the goods are. Scan the goods and the picking location to confirm.
   Reservations for orders now take stock from picking locations first, among stock in the same warehouse with

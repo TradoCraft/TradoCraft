@@ -358,6 +358,15 @@ pub struct StockValuation {
     pub lines: Vec<ValuationLine>,
 }
 
+/// The last moment of a day (UTC).
+pub(crate) fn end_of_day(day: chrono::NaiveDate) -> chrono::DateTime<chrono::Utc> {
+    (day + chrono::Duration::days(1))
+        .and_hms_opt(0, 0, 0)
+        .expect("midnight exists")
+        .and_utc()
+        - chrono::Duration::microseconds(1)
+}
+
 /// The value of the stock at internal locations from the ledger: per product the quantity, the
 /// value (moves and cost adjustments) and the average cost, at a date or now.
 #[utoipa::path(get, path = "/inventory/valuation", tag = "inventory", params(ValuationParams),
@@ -369,15 +378,8 @@ async fn valuation(
 ) -> AppResult<Json<StockValuation>> {
     user.require(Permission::InventoryRead)?;
     user.require(Permission::InventoryCost)?;
-    let at = p.date.map(|d| {
-        (d + chrono::Duration::days(1))
-            .and_hms_opt(0, 0, 0)
-            .expect("midnight exists")
-            .and_utc()
-            - chrono::Duration::microseconds(1)
-    });
     let mut conn = state.db.acquire().await?;
-    let lines = valuation_at(&mut conn, user.company_id, at).await?;
+    let lines = valuation_at(&mut conn, user.company_id, p.date.map(end_of_day)).await?;
     Ok(Json(StockValuation {
         date: p.date,
         currency: company_currency(&mut conn, user.company_id).await?,

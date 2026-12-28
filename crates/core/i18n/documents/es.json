@@ -393,5 +393,14 @@
   "service_report.vat": "IVA",
   "service_report.warranty": "Garantía",
   "service_report.work": "Tiempo de trabajo",
-  "service_report.yes": "sí"
+  "service_report.yes": "sí",
+  "stock_value.average_cost": "Coste medio",
+  "stock_value.code": "Código",
+  "stock_value.name": "Nombre",
+  "stock_value.quantity": "Cantidad",
+  "stock_value.title": "Valor del stock",
+  "stock_value.total": "Total",
+  "stock_value.unit": "Unidad",
+  "stock_value.value": "Valor",
+  "stock_value.without_cost": "Productos en stock sin precio de coste, por lo que el total puede ser demasiado bajo"
 }
