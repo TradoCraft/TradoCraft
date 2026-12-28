@@ -14024,11 +14024,116 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sous Prix de revient, vous voyez tout ce qui l\'a changé, le plus récent d\'abord. Les frais supplémentaires, de votre facture TUT-INV-004, ont fait passer le coût moyen de 120 à 122 euros. Appuyez sur Suivant.';
 
   @override
-  String get tutLandedDoneTitle => 'La fin de l\'histoire';
+  String get tutLandedDoneTitle => 'Le prix complet';
 
   @override
   String get tutLandedDoneBody =>
-      'Le prix de la commande n\'est pas tout le prix, et maintenant vous savez où voir le reste. Du premier e-mail de Maya au dernier euro de transport : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Le prix de la commande n\'est pas tout le prix, et maintenant vous savez où voir le reste. Place à l\'entrepôt : les moteurs commandés au chapitre 26 sont en route.';
+
+  @override
+  String get tutPutAwayTitle => 'Où va la marchandise ?';
+
+  @override
+  String get tutPutAwaySummary =>
+      'Casquette : entrepôt. Réceptionnez les moteurs à la porte, et laissez une règle dire dans quel rayonnage ils vont.';
+
+  @override
+  String get tutPutAwayNeedsTitle => 'D\'abord le chapitre 26';
+
+  @override
+  String get tutPutAwayNeedsBody =>
+      'Ce chapitre a besoin des moteurs commandés au chapitre 26, et il n\'y a pas (encore) de commande approuvée pour eux. Terminez d\'abord le chapitre 26.';
+
+  @override
+  String get tutPutAwayPlacesTitle => 'Une porte et un rayonnage';
+
+  @override
+  String get tutPutAwayPlacesBody =>
+      'Jusqu\'ici, tout était au même grand endroit : MAIN. Allez dans Stock et appuyez sur Entrepôts. À l\'entrepôt MAIN, appuyez sur l\'icône Nouvel emplacement et créez l\'emplacement IN. Recommencez pour M-01, le rayonnage des moteurs.';
+
+  @override
+  String get tutPutAwayPlacesHint =>
+      'Le code doit être exactement IN et M-01 : les étapes suivantes les utilisent. Chaque emplacement reçoit son propre code-barres, que vous pouvez imprimer sur une étiquette.';
+
+  @override
+  String get tutPutAwayReceivingTitle => 'La marchandise arrive ici';
+
+  @override
+  String get tutPutAwayReceivingBody =>
+      'Appuyez sur l\'emplacement IN. Choisissez Réception comme Type et enregistrez. TradoCraft sait maintenant que la marchandise arrive là et doit encore être mise en stock.';
+
+  @override
+  String get tutPutAwayReceivingHint =>
+      'M-01 reste Stockage : c\'est là que l\'on garde la marchandise.';
+
+  @override
+  String get tutPutAwayRuleTitle => 'Les moteurs vont en M-01';
+
+  @override
+  String get tutPutAwayRuleBody =>
+      'Retournez dans Stock, appuyez sur Mise en stock puis sur Règles de mise en stock. Appuyez sur Nouvelle règle. Choisissez Produit sous Pour, cherchez MOT-3P-055, choisissez M-01 sous Vers, et enregistrez.';
+
+  @override
+  String get tutPutAwayRuleHint =>
+      'Une règle peut aussi valoir pour toute une famille de produits, ou pour tout. La règle du produit passe en premier. Vous voyez un autre entrepôt ? Choisissez MAIN en haut.';
+
+  @override
+  String get tutPutAwayReceiveTitle => 'Les moteurs sont là';
+
+  @override
+  String get tutPutAwayReceiveBody =>
+      'Le camion est à la porte avec les 13 moteurs du chapitre 26. Ouvrez la commande d\'achat, appuyez sur Réceptionner les marchandises et regardez la destination : TradoCraft a déjà choisi IN. Appuyez encore sur Réceptionner les marchandises.';
+
+  @override
+  String get tutPutAwayReceiveHint =>
+      'Si la destination est vide, choisissez MAIN/IN. TradoCraft ne la choisit que s\'il y a un seul emplacement de réception.';
+
+  @override
+  String get tutPutAwayListTitle => 'Que reste-t-il à mettre en stock ?';
+
+  @override
+  String get tutPutAwayListBody =>
+      'Allez dans Stock et appuyez sur Mise en stock. Voilà les moteurs : ils sont en IN, et la règle dit qu\'ils vont en M-01.';
+
+  @override
+  String get tutPutAwayListHint =>
+      'Rien ? Alors les moteurs ont été réceptionnés à un autre emplacement. Déplacez-les vers IN avec Transférer sur la page de stock du moteur, puis rouvrez Mise en stock.';
+
+  @override
+  String get tutPutAwayGoodsTitle => 'Scannez les moteurs';
+
+  @override
+  String get tutPutAwayGoodsBody =>
+      'Prenez les moteurs et scannez-en un : tapez MOT-3P-055 dans le champ de scan et appuyez sur Entrée. TradoCraft vous dit où aller.';
+
+  @override
+  String get tutPutAwayGoodsHint =>
+      'Vous pouvez aussi appuyer sur les moteurs dans la liste. Si vous en rangez moins, changez la quantité.';
+
+  @override
+  String get tutPutAwayRackTitle => 'Scannez le rayonnage';
+
+  @override
+  String get tutPutAwayRackBody =>
+      'Vous êtes devant M-01. Scannez son étiquette : tapez MAIN-M-01 et appuyez sur Entrée. Le mouvement est enregistré, vous n\'avez rien d\'autre à faire.';
+
+  @override
+  String get tutPutAwayRackHint =>
+      'Le rayonnage est plein ? Scannez-en un autre. TradoCraft le montre d\'abord, et enregistre quand vous le scannez une deuxième fois.';
+
+  @override
+  String get tutPutAwayStockTitle => 'Tout le monde les retrouve';
+
+  @override
+  String get tutPutAwayStockBody =>
+      'Voici la page de stock du moteur. Sous Stock par emplacement, vous voyez quels moteurs sont en M-01, et lesquels sont encore en MAIN. Appuyez sur Suivant.';
+
+  @override
+  String get tutPutAwayDoneTitle => 'Chaque chose à sa place';
+
+  @override
+  String get tutPutAwayDoneBody =>
+      'Personne ne doit retenir où vont les moteurs : la règle le sait. Du premier e-mail de Maya au dernier moteur dans son rayonnage : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

@@ -78,5 +78,5 @@ test('chapter 32: what the goods really cost', async () => {
     await press('Next');
     await expectStep(page, 'landed', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

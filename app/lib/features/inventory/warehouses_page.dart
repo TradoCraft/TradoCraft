@@ -166,76 +166,82 @@ class _WarehouseCard extends ConsumerWidget {
                     icon: const Icon(AppIcons.edit),
                     onPressed: () => _edit(context, ref, w, van: false),
                   ),
-                  IconButton(
-                    tooltip: l.stockNewLocation,
-                    icon: const Icon(AppIcons.addLocationAlt),
-                    onPressed: () async {
-                      final code = await askText(
-                        context,
-                        title: l.stockNewLocation,
-                        label: l.code,
-                      );
-                      if (code == null || code.isEmpty || !context.mounted) {
-                        return;
-                      }
-                      if (await runAction(
-                        context,
-                        () => api.createLocation(
-                          body: LocationInput(warehouseId: w.id, code: code),
-                        ),
-                      )) {
-                        ref.invalidate(warehousesProvider);
-                      }
-                    },
+                  TutorialTarget(
+                    id: 'location-new-${w.code}',
+                    child: IconButton(
+                      tooltip: l.stockNewLocation,
+                      icon: const Icon(AppIcons.addLocationAlt),
+                      onPressed: () async {
+                        final code = await askText(
+                          context,
+                          title: l.stockNewLocation,
+                          label: l.code,
+                        );
+                        if (code == null || code.isEmpty || !context.mounted) {
+                          return;
+                        }
+                        if (await runAction(
+                          context,
+                          () => api.createLocation(
+                            body: LocationInput(warehouseId: w.id, code: code),
+                          ),
+                        )) {
+                          ref.invalidate(warehousesProvider);
+                        }
+                      },
+                    ),
                   ),
                 ],
               ],
             ),
             for (final loc in w.locations)
-              ListTile(
-                dense: true,
-                leading: const Icon(AppIcons.place),
-                title: Text(
-                  loc.name.isEmpty ? loc.code : '${loc.code} · ${loc.name}',
-                ),
-                subtitle: Text(
-                  [
-                    '${l.locationBarcode}: ${loc.barcode}',
-                    if (loc.purpose != 'storage')
-                      l.locationPurpose(loc.purpose),
-                    if (loc.zone.isNotEmpty) '${l.whZone}: ${loc.zone}',
-                    if (loc.pickSequence > 0)
-                      '${l.whPickSequence}: ${loc.pickSequence}',
-                  ].join(' · '),
-                ),
-                onTap: canAdmin
-                    ? () async {
-                        await showDialog<void>(
-                          context: context,
-                          builder: (_) => _LocationDialog(location: loc),
-                        );
-                      }
-                    : null,
-                trailing: canAdmin
-                    ? Switch(
-                        value: loc.active,
-                        onChanged: (v) async {
-                          if (await runAction(
-                            context,
-                            () => api.updateLocation(
-                              id: loc.id,
-                              body: LocationInput(
-                                code: loc.code,
-                                name: loc.name,
-                                active: v,
+              TutorialTarget(
+                id: 'location-${w.code}/${loc.code}',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(AppIcons.place),
+                  title: Text(
+                    loc.name.isEmpty ? loc.code : '${loc.code} · ${loc.name}',
+                  ),
+                  subtitle: Text(
+                    [
+                      '${l.locationBarcode}: ${loc.barcode}',
+                      if (loc.purpose != 'storage')
+                        l.locationPurpose(loc.purpose),
+                      if (loc.zone.isNotEmpty) '${l.whZone}: ${loc.zone}',
+                      if (loc.pickSequence > 0)
+                        '${l.whPickSequence}: ${loc.pickSequence}',
+                    ].join(' · '),
+                  ),
+                  onTap: canAdmin
+                      ? () async {
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => _LocationDialog(location: loc),
+                          );
+                        }
+                      : null,
+                  trailing: canAdmin
+                      ? Switch(
+                          value: loc.active,
+                          onChanged: (v) async {
+                            if (await runAction(
+                              context,
+                              () => api.updateLocation(
+                                id: loc.id,
+                                body: LocationInput(
+                                  code: loc.code,
+                                  name: loc.name,
+                                  active: v,
+                                ),
                               ),
-                            ),
-                          )) {
-                            ref.invalidate(warehousesProvider);
-                          }
-                        },
-                      )
-                    : (loc.active ? null : Text(l.inactive)),
+                            )) {
+                              ref.invalidate(warehousesProvider);
+                            }
+                          },
+                        )
+                      : (loc.active ? null : Text(l.inactive)),
+                ),
               ),
           ],
         ),
@@ -597,10 +603,13 @@ class _LocationDialogState extends ConsumerState<_LocationDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('location-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'location-save',
+          child: FilledButton(
+            key: const ValueKey('location-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );

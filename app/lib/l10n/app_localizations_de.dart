@@ -14032,11 +14032,116 @@ class AppLocalizationsDe extends AppLocalizations {
       'Unter Einstandspreis sehen Sie alles, was ihn geändert hat, das Neueste zuerst. Zusätzliche Kosten, von Ihrer Rechnung TUT-INV-004, brachten die Durchschnittskosten von 120 auf 122 Euro. Drücken Sie Weiter.';
 
   @override
-  String get tutLandedDoneTitle => 'Das Ende der Geschichte';
+  String get tutLandedDoneTitle => 'Der ganze Preis';
 
   @override
   String get tutLandedDoneBody =>
-      'Der Preis in der Bestellung ist nicht der ganze Preis, und jetzt wissen Sie, wo Sie den Rest sehen. Von Mayas erster E-Mail bis zum letzten Euro für den Transport: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Der Preis in der Bestellung ist nicht der ganze Preis, und jetzt wissen Sie, wo Sie den Rest sehen. Als Nächstes kommt das Lager: Die Motoren, die Sie in Kapitel 26 bestellt haben, sind unterwegs.';
+
+  @override
+  String get tutPutAwayTitle => 'Wohin mit der Ware?';
+
+  @override
+  String get tutPutAwaySummary =>
+      'Hut: Lager. Nehmen Sie die Motoren an der Tür an, und lassen Sie eine Regel sagen, in welches Regal sie gehören.';
+
+  @override
+  String get tutPutAwayNeedsTitle => 'Zuerst Kapitel 26';
+
+  @override
+  String get tutPutAwayNeedsBody =>
+      'Dieses Kapitel braucht die Motoren, die Sie in Kapitel 26 bestellt haben, und dafür gibt es (noch) keine genehmigte Bestellung. Schließen Sie zuerst Kapitel 26 ab.';
+
+  @override
+  String get tutPutAwayPlacesTitle => 'Eine Tür und ein Regal';
+
+  @override
+  String get tutPutAwayPlacesBody =>
+      'Bisher lag alles an einem großen Platz: MAIN. Gehen Sie zu Lager und drücken Sie Lager und Fahrzeuge. Drücken Sie beim Lager MAIN auf das Symbol Neuer Lagerplatz und legen Sie den Platz IN an. Machen Sie das noch einmal für M-01, das Regal für die Motoren.';
+
+  @override
+  String get tutPutAwayPlacesHint =>
+      'Der Code muss genau IN und M-01 sein: Die nächsten Schritte verwenden sie. Jeder Lagerplatz bekommt einen eigenen Barcode, den Sie als Etikett drucken können.';
+
+  @override
+  String get tutPutAwayReceivingTitle => 'Hier kommt Ware an';
+
+  @override
+  String get tutPutAwayReceivingBody =>
+      'Drücken Sie auf den Lagerplatz IN. Wählen Sie Wareneingang als Typ und speichern Sie. TradoCraft weiß jetzt, dass dort Ware ankommt, die noch eingelagert werden muss.';
+
+  @override
+  String get tutPutAwayReceivingHint =>
+      'M-01 bleibt Lagerung: Dort wird Ware aufbewahrt.';
+
+  @override
+  String get tutPutAwayRuleTitle => 'Motoren kommen nach M-01';
+
+  @override
+  String get tutPutAwayRuleBody =>
+      'Gehen Sie zurück zu Lager, drücken Sie Einlagern und dann Einlagerungsregeln. Drücken Sie Neue Regel. Wählen Sie Produkt bei Für, suchen Sie MOT-3P-055, wählen Sie M-01 bei Nach und speichern Sie.';
+
+  @override
+  String get tutPutAwayRuleHint =>
+      'Eine Regel kann auch für eine ganze Produktfamilie gelten oder für alles. Die Regel für das Produkt geht vor. Sehen Sie ein anderes Lager? Wählen Sie oben MAIN.';
+
+  @override
+  String get tutPutAwayReceiveTitle => 'Die Motoren sind da';
+
+  @override
+  String get tutPutAwayReceiveBody =>
+      'Der Lkw steht vor der Tür mit den 13 Motoren aus Kapitel 26. Öffnen Sie die Bestellung, drücken Sie Ware annehmen und sehen Sie sich das Ziel an: TradoCraft hat schon IN gewählt. Drücken Sie noch einmal Ware annehmen.';
+
+  @override
+  String get tutPutAwayReceiveHint =>
+      'Ist das Ziel leer, wählen Sie MAIN/IN. TradoCraft wählt es nur selbst, wenn es genau einen Platz für den Wareneingang gibt.';
+
+  @override
+  String get tutPutAwayListTitle => 'Was muss noch eingelagert werden?';
+
+  @override
+  String get tutPutAwayListBody =>
+      'Gehen Sie zu Lager und drücken Sie Einlagern. Da sind die Motoren: Sie stehen in IN, und die Regel sagt, dass sie nach M-01 kommen.';
+
+  @override
+  String get tutPutAwayListHint =>
+      'Nichts da? Dann wurden die Motoren an einem anderen Platz angenommen. Bringen Sie sie mit Umlagern auf der Bestandsseite des Motors nach IN, und öffnen Sie Einlagern noch einmal.';
+
+  @override
+  String get tutPutAwayGoodsTitle => 'Scannen Sie die Motoren';
+
+  @override
+  String get tutPutAwayGoodsBody =>
+      'Nehmen Sie die Motoren und scannen Sie einen: Tippen Sie MOT-3P-055 in das Scanfeld und drücken Sie die Eingabetaste. TradoCraft sagt, wohin Sie gehen.';
+
+  @override
+  String get tutPutAwayGoodsHint =>
+      'Sie können die Motoren auch in der Liste anklicken. Lagern Sie weniger ein, ändern Sie die Menge.';
+
+  @override
+  String get tutPutAwayRackTitle => 'Scannen Sie das Regal';
+
+  @override
+  String get tutPutAwayRackBody =>
+      'Sie stehen vor M-01. Scannen Sie das Etikett: Tippen Sie MAIN-M-01 und drücken Sie die Eingabetaste. Damit ist die Umlagerung gebucht, mehr müssen Sie nicht drücken.';
+
+  @override
+  String get tutPutAwayRackHint =>
+      'Ist das Regal voll? Scannen Sie ein anderes. TradoCraft zeigt es zuerst und bucht, wenn Sie es ein zweites Mal scannen.';
+
+  @override
+  String get tutPutAwayStockTitle => 'Jeder findet sie';
+
+  @override
+  String get tutPutAwayStockBody =>
+      'Das ist die Bestandsseite des Motors. Bei Bestand je Lagerplatz sehen Sie, welche Motoren in M-01 liegen und welche noch in MAIN. Drücken Sie Weiter.';
+
+  @override
+  String get tutPutAwayDoneTitle => 'Alles an seinem Platz';
+
+  @override
+  String get tutPutAwayDoneBody =>
+      'Niemand muss sich merken, wohin die Motoren kommen: Die Regel weiß es. Von Mayas erster E-Mail bis zum letzten Motor im Regal: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

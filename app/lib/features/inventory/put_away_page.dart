@@ -12,6 +12,7 @@ import '../../shared/photos.dart' show newClientId;
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import 'guided_moves.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 /// Whether goods can be put away in a location (ADR 0154).
@@ -350,17 +351,20 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage>
                   icon: const Icon(AppIcons.refresh),
                   onPressed: busy ? null : start,
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('put-away-rules'),
-                  icon: const Icon(AppIcons.settings),
-                  label: Text(l.putAwayRules),
-                  onPressed: () async {
-                    await context.push(
-                      '/stock/put-away/rules'
-                      '${warehouse == null ? '' : '?warehouse=$warehouse'}',
-                    );
-                    if (mounted) await load();
-                  },
+                TutorialTarget(
+                  id: 'put-away-rules',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('put-away-rules'),
+                    icon: const Icon(AppIcons.settings),
+                    label: Text(l.putAwayRules),
+                    onPressed: () async {
+                      await context.push(
+                        '/stock/put-away/rules'
+                        '${warehouse == null ? '' : '?warehouse=$warehouse'}',
+                      );
+                      if (mounted) await load();
+                    },
+                  ),
                 ),
               ],
             ),

@@ -24363,14 +24363,188 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'The whole price'**
   String get tutLandedDoneTitle;
 
   /// No description provided for @tutLandedDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The price on the order is not the whole price, and now you know where to see the rest. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'The price on the order is not the whole price, and now you know where to see the rest. Next comes the warehouse: the motors you ordered in chapter 26 are on their way.'**
   String get tutLandedDoneBody;
+
+  /// No description provided for @tutPutAwayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do the goods go?'**
+  String get tutPutAwayTitle;
+
+  /// No description provided for @tutPutAwaySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: warehouse. Receive the motors at the door, and let a rule say which rack they belong in.'**
+  String get tutPutAwaySummary;
+
+  /// No description provided for @tutPutAwayNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 26 first'**
+  String get tutPutAwayNeedsTitle;
+
+  /// No description provided for @tutPutAwayNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the motors you ordered in chapter 26, and there is no approved order for them (yet). Finish chapter 26 first.'**
+  String get tutPutAwayNeedsBody;
+
+  /// No description provided for @tutPutAwayPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A door and a rack'**
+  String get tutPutAwayPlacesTitle;
+
+  /// No description provided for @tutPutAwayPlacesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Until now everything lay in one big place: MAIN. Go to Stock and press Warehouses. At the warehouse MAIN, press the New location icon and make the location IN. Do it once more for M-01, the rack for the motors.'**
+  String get tutPutAwayPlacesBody;
+
+  /// No description provided for @tutPutAwayPlacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has to be exactly IN and M-01: the next steps use them. Each location gets its own barcode, which you can print as a label.'**
+  String get tutPutAwayPlacesHint;
+
+  /// No description provided for @tutPutAwayReceivingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods arrive here'**
+  String get tutPutAwayReceivingTitle;
+
+  /// No description provided for @tutPutAwayReceivingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the location IN. Choose Receiving as its Type and save. TradoCraft now knows that goods come in there, and still have to be put away.'**
+  String get tutPutAwayReceivingBody;
+
+  /// No description provided for @tutPutAwayReceivingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'M-01 stays Storage: that is where goods are kept.'**
+  String get tutPutAwayReceivingHint;
+
+  /// No description provided for @tutPutAwayRuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motors go to M-01'**
+  String get tutPutAwayRuleTitle;
+
+  /// No description provided for @tutPutAwayRuleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Stock, press Put away and then Put-away rules. Press New rule. Choose Product at For, look up MOT-3P-055, choose M-01 at To, and save.'**
+  String get tutPutAwayRuleBody;
+
+  /// No description provided for @tutPutAwayRuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule can also be for a whole product family, or for everything. The rule for the product goes first. Do you see another warehouse? Choose MAIN at the top.'**
+  String get tutPutAwayRuleHint;
+
+  /// No description provided for @tutPutAwayReceiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The motors are here'**
+  String get tutPutAwayReceiveTitle;
+
+  /// No description provided for @tutPutAwayReceiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The truck is at the door with the 13 motors of chapter 26. Open the purchase order, press Receive goods, and look at the destination: TradoCraft already chose IN. Press Receive goods again.'**
+  String get tutPutAwayReceiveBody;
+
+  /// No description provided for @tutPutAwayReceiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the destination is empty, choose MAIN/IN. TradoCraft only chooses it when there is one receiving location.'**
+  String get tutPutAwayReceiveHint;
+
+  /// No description provided for @tutPutAwayListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What still has to be put away?'**
+  String get tutPutAwayListTitle;
+
+  /// No description provided for @tutPutAwayListBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Stock and press Put away. There are the motors: they stand in IN, and the rule says they go to M-01.'**
+  String get tutPutAwayListBody;
+
+  /// No description provided for @tutPutAwayListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing there? Then the motors were received at another location. Move them to IN with Transfer on the stock page of the motor, and open Put away again.'**
+  String get tutPutAwayListHint;
+
+  /// No description provided for @tutPutAwayGoodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the motors'**
+  String get tutPutAwayGoodsTitle;
+
+  /// No description provided for @tutPutAwayGoodsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up the motors and scan one: type MOT-3P-055 in the scan field and press Enter. TradoCraft tells you where to go.'**
+  String get tutPutAwayGoodsBody;
+
+  /// No description provided for @tutPutAwayGoodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also press the motors in the list. If you put away less, change the quantity.'**
+  String get tutPutAwayGoodsHint;
+
+  /// No description provided for @tutPutAwayRackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the rack'**
+  String get tutPutAwayRackTitle;
+
+  /// No description provided for @tutPutAwayRackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You stand in front of M-01. Scan its label: type MAIN-M-01 and press Enter. That books the move, so you do not have to press anything else.'**
+  String get tutPutAwayRackBody;
+
+  /// No description provided for @tutPutAwayRackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the rack full? Scan another one. TradoCraft shows it first, and books it when you scan it a second time.'**
+  String get tutPutAwayRackHint;
+
+  /// No description provided for @tutPutAwayStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can find them'**
+  String get tutPutAwayStockTitle;
+
+  /// No description provided for @tutPutAwayStockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the stock page of the motor. Under Stock by location you see which motors are in M-01, and which ones still lie in MAIN. Press Next.'**
+  String get tutPutAwayStockBody;
+
+  /// No description provided for @tutPutAwayDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in its place'**
+  String get tutPutAwayDoneTitle;
+
+  /// No description provided for @tutPutAwayDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has to remember where the motors go: the rule knows. From Maya\'s first e-mail to the last motor in its rack, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutPutAwayDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

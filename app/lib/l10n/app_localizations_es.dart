@@ -13999,11 +13999,116 @@ class AppLocalizationsEs extends AppLocalizations {
       'En Precio de coste ve todo lo que lo ha cambiado, lo más reciente primero. Los costes adicionales, de su factura TUT-INV-004, llevaron el coste medio de 120 a 122 euros. Pulse Siguiente.';
 
   @override
-  String get tutLandedDoneTitle => 'El final de la historia';
+  String get tutLandedDoneTitle => 'El precio completo';
 
   @override
   String get tutLandedDoneBody =>
-      'El precio del pedido no es todo el precio, y ahora sabe dónde ver el resto. Desde el primer correo de Maya hasta el último euro de transporte: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'El precio del pedido no es todo el precio, y ahora sabe dónde ver el resto. Ahora le toca al almacén: los motores que pidió en el capítulo 26 están en camino.';
+
+  @override
+  String get tutPutAwayTitle => '¿Adónde va la mercancía?';
+
+  @override
+  String get tutPutAwaySummary =>
+      'Sombrero: almacén. Reciba los motores en la puerta y deje que una regla diga a qué estantería van.';
+
+  @override
+  String get tutPutAwayNeedsTitle => 'Primero el capítulo 26';
+
+  @override
+  String get tutPutAwayNeedsBody =>
+      'Este capítulo necesita los motores que pidió en el capítulo 26, y (todavía) no hay un pedido aprobado para ellos. Termine antes el capítulo 26.';
+
+  @override
+  String get tutPutAwayPlacesTitle => 'Una puerta y una estantería';
+
+  @override
+  String get tutPutAwayPlacesBody =>
+      'Hasta ahora todo estaba en un solo lugar grande: MAIN. Vaya a Existencias y pulse Almacenes. En el almacén MAIN, pulse el icono Nueva ubicación y cree la ubicación IN. Hágalo otra vez para M-01, la estantería de los motores.';
+
+  @override
+  String get tutPutAwayPlacesHint =>
+      'El código tiene que ser exactamente IN y M-01: los pasos siguientes los usan. Cada ubicación recibe su propio código de barras, que puede imprimir como etiqueta.';
+
+  @override
+  String get tutPutAwayReceivingTitle => 'Aquí llega la mercancía';
+
+  @override
+  String get tutPutAwayReceivingBody =>
+      'Pulse la ubicación IN. Elija Recepción como Tipo y guarde. TradoCraft sabe ahora que allí llega mercancía que todavía hay que ubicar.';
+
+  @override
+  String get tutPutAwayReceivingHint =>
+      'M-01 sigue siendo Almacenaje: allí se guarda la mercancía.';
+
+  @override
+  String get tutPutAwayRuleTitle => 'Los motores van a M-01';
+
+  @override
+  String get tutPutAwayRuleBody =>
+      'Vuelva a Existencias, pulse Ubicar y luego Reglas de ubicación. Pulse Nueva regla. Elija Producto en Para, busque MOT-3P-055, elija M-01 en Hacia y guarde.';
+
+  @override
+  String get tutPutAwayRuleHint =>
+      'Una regla también puede ser para toda una familia de productos, o para todo. La regla del producto va primero. ¿Ve otro almacén? Elija MAIN arriba.';
+
+  @override
+  String get tutPutAwayReceiveTitle => 'Ya están los motores';
+
+  @override
+  String get tutPutAwayReceiveBody =>
+      'El camión está en la puerta con los 13 motores del capítulo 26. Abra el pedido de compra, pulse Recibir mercancía y mire el destino: TradoCraft ya eligió IN. Pulse otra vez Recibir mercancía.';
+
+  @override
+  String get tutPutAwayReceiveHint =>
+      'Si el destino está vacío, elija MAIN/IN. TradoCraft solo lo elige cuando hay una única ubicación de recepción.';
+
+  @override
+  String get tutPutAwayListTitle => '¿Qué falta por ubicar?';
+
+  @override
+  String get tutPutAwayListBody =>
+      'Vaya a Existencias y pulse Ubicar. Ahí están los motores: están en IN, y la regla dice que van a M-01.';
+
+  @override
+  String get tutPutAwayListHint =>
+      '¿No hay nada? Entonces los motores se recibieron en otra ubicación. Páselos a IN con Traspasar en la página de existencias del motor, y abra Ubicar de nuevo.';
+
+  @override
+  String get tutPutAwayGoodsTitle => 'Escanee los motores';
+
+  @override
+  String get tutPutAwayGoodsBody =>
+      'Tome los motores y escanee uno: escriba MOT-3P-055 en el campo de escaneo y pulse Intro. TradoCraft le dice adónde ir.';
+
+  @override
+  String get tutPutAwayGoodsHint =>
+      'También puede pulsar los motores en la lista. Si ubica menos, cambie la cantidad.';
+
+  @override
+  String get tutPutAwayRackTitle => 'Escanee la estantería';
+
+  @override
+  String get tutPutAwayRackBody =>
+      'Está delante de M-01. Escanee su etiqueta: escriba MAIN-M-01 y pulse Intro. Con eso el movimiento queda registrado y no tiene que pulsar nada más.';
+
+  @override
+  String get tutPutAwayRackHint =>
+      '¿Está llena la estantería? Escanee otra. TradoCraft la muestra primero, y registra cuando la escanea por segunda vez.';
+
+  @override
+  String get tutPutAwayStockTitle => 'Todos los encuentran';
+
+  @override
+  String get tutPutAwayStockBody =>
+      'Esta es la página de existencias del motor. En Existencias por ubicación ve qué motores están en M-01 y cuáles siguen en MAIN. Pulse Siguiente.';
+
+  @override
+  String get tutPutAwayDoneTitle => 'Cada cosa en su sitio';
+
+  @override
+  String get tutPutAwayDoneBody =>
+      'Nadie tiene que recordar adónde van los motores: la regla lo sabe. Desde el primer correo de Maya hasta el último motor en su estantería: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

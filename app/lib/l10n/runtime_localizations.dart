@@ -12598,6 +12598,93 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutLandedDoneBody => _m('tutLandedDoneBody', const {}) ?? this.base.tutLandedDoneBody;
 
   @override
+  String get tutPutAwayTitle => _m('tutPutAwayTitle', const {}) ?? this.base.tutPutAwayTitle;
+
+  @override
+  String get tutPutAwaySummary => _m('tutPutAwaySummary', const {}) ?? this.base.tutPutAwaySummary;
+
+  @override
+  String get tutPutAwayNeedsTitle => _m('tutPutAwayNeedsTitle', const {}) ?? this.base.tutPutAwayNeedsTitle;
+
+  @override
+  String get tutPutAwayNeedsBody => _m('tutPutAwayNeedsBody', const {}) ?? this.base.tutPutAwayNeedsBody;
+
+  @override
+  String get tutPutAwayPlacesTitle => _m('tutPutAwayPlacesTitle', const {}) ?? this.base.tutPutAwayPlacesTitle;
+
+  @override
+  String get tutPutAwayPlacesBody => _m('tutPutAwayPlacesBody', const {}) ?? this.base.tutPutAwayPlacesBody;
+
+  @override
+  String get tutPutAwayPlacesHint => _m('tutPutAwayPlacesHint', const {}) ?? this.base.tutPutAwayPlacesHint;
+
+  @override
+  String get tutPutAwayReceivingTitle => _m('tutPutAwayReceivingTitle', const {}) ?? this.base.tutPutAwayReceivingTitle;
+
+  @override
+  String get tutPutAwayReceivingBody => _m('tutPutAwayReceivingBody', const {}) ?? this.base.tutPutAwayReceivingBody;
+
+  @override
+  String get tutPutAwayReceivingHint => _m('tutPutAwayReceivingHint', const {}) ?? this.base.tutPutAwayReceivingHint;
+
+  @override
+  String get tutPutAwayRuleTitle => _m('tutPutAwayRuleTitle', const {}) ?? this.base.tutPutAwayRuleTitle;
+
+  @override
+  String get tutPutAwayRuleBody => _m('tutPutAwayRuleBody', const {}) ?? this.base.tutPutAwayRuleBody;
+
+  @override
+  String get tutPutAwayRuleHint => _m('tutPutAwayRuleHint', const {}) ?? this.base.tutPutAwayRuleHint;
+
+  @override
+  String get tutPutAwayReceiveTitle => _m('tutPutAwayReceiveTitle', const {}) ?? this.base.tutPutAwayReceiveTitle;
+
+  @override
+  String get tutPutAwayReceiveBody => _m('tutPutAwayReceiveBody', const {}) ?? this.base.tutPutAwayReceiveBody;
+
+  @override
+  String get tutPutAwayReceiveHint => _m('tutPutAwayReceiveHint', const {}) ?? this.base.tutPutAwayReceiveHint;
+
+  @override
+  String get tutPutAwayListTitle => _m('tutPutAwayListTitle', const {}) ?? this.base.tutPutAwayListTitle;
+
+  @override
+  String get tutPutAwayListBody => _m('tutPutAwayListBody', const {}) ?? this.base.tutPutAwayListBody;
+
+  @override
+  String get tutPutAwayListHint => _m('tutPutAwayListHint', const {}) ?? this.base.tutPutAwayListHint;
+
+  @override
+  String get tutPutAwayGoodsTitle => _m('tutPutAwayGoodsTitle', const {}) ?? this.base.tutPutAwayGoodsTitle;
+
+  @override
+  String get tutPutAwayGoodsBody => _m('tutPutAwayGoodsBody', const {}) ?? this.base.tutPutAwayGoodsBody;
+
+  @override
+  String get tutPutAwayGoodsHint => _m('tutPutAwayGoodsHint', const {}) ?? this.base.tutPutAwayGoodsHint;
+
+  @override
+  String get tutPutAwayRackTitle => _m('tutPutAwayRackTitle', const {}) ?? this.base.tutPutAwayRackTitle;
+
+  @override
+  String get tutPutAwayRackBody => _m('tutPutAwayRackBody', const {}) ?? this.base.tutPutAwayRackBody;
+
+  @override
+  String get tutPutAwayRackHint => _m('tutPutAwayRackHint', const {}) ?? this.base.tutPutAwayRackHint;
+
+  @override
+  String get tutPutAwayStockTitle => _m('tutPutAwayStockTitle', const {}) ?? this.base.tutPutAwayStockTitle;
+
+  @override
+  String get tutPutAwayStockBody => _m('tutPutAwayStockBody', const {}) ?? this.base.tutPutAwayStockBody;
+
+  @override
+  String get tutPutAwayDoneTitle => _m('tutPutAwayDoneTitle', const {}) ?? this.base.tutPutAwayDoneTitle;
+
+  @override
+  String get tutPutAwayDoneBody => _m('tutPutAwayDoneBody', const {}) ?? this.base.tutPutAwayDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -21397,6 +21484,35 @@ const runtimeMessageKeys = <String>[
   'tutLandedWhyBody',
   'tutLandedDoneTitle',
   'tutLandedDoneBody',
+  'tutPutAwayTitle',
+  'tutPutAwaySummary',
+  'tutPutAwayNeedsTitle',
+  'tutPutAwayNeedsBody',
+  'tutPutAwayPlacesTitle',
+  'tutPutAwayPlacesBody',
+  'tutPutAwayPlacesHint',
+  'tutPutAwayReceivingTitle',
+  'tutPutAwayReceivingBody',
+  'tutPutAwayReceivingHint',
+  'tutPutAwayRuleTitle',
+  'tutPutAwayRuleBody',
+  'tutPutAwayRuleHint',
+  'tutPutAwayReceiveTitle',
+  'tutPutAwayReceiveBody',
+  'tutPutAwayReceiveHint',
+  'tutPutAwayListTitle',
+  'tutPutAwayListBody',
+  'tutPutAwayListHint',
+  'tutPutAwayGoodsTitle',
+  'tutPutAwayGoodsBody',
+  'tutPutAwayGoodsHint',
+  'tutPutAwayRackTitle',
+  'tutPutAwayRackBody',
+  'tutPutAwayRackHint',
+  'tutPutAwayStockTitle',
+  'tutPutAwayStockBody',
+  'tutPutAwayDoneTitle',
+  'tutPutAwayDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

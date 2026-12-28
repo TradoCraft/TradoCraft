@@ -1506,7 +1506,67 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'landed', 'done');
     await next(page);
-    await expect(page.getByText('Chapter What did it really cost? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 33: where do the goods go?', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const dialog = page.getByRole('alertdialog');
+    // The planning of chapter 26 ordered the motors, so `needs` is skipped automatically.
+    await expectStep(page, 'putAway', 'places');
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Warehouses').click();
+    for (const code of ['IN', 'M-01']) {
+      // The first of the two warehouses is MAIN.
+      await button('New location').first().click();
+      await typeInto(field(page, 'Code'), code);
+      await button('OK').click();
+      await expect(dialog).toBeHidden();
+    }
+    await expectStep(page, 'putAway', 'receiving');
+    await page.getByRole('button', { name: /^IN\b/ }).click();
+    await choose(page, /^Type/, 'Receiving');
+    await button('Save').click();
+    await expectStep(page, 'putAway', 'rule');
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Put away').click();
+    await button('Put-away rules').click();
+    await button('New rule').click();
+    await choose(page, /^For/, 'Product');
+    await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
+    await choose(page, /^To/, 'M-01');
+    await button('Save').click();
+    await expectStep(page, 'putAway', 'receive');
+    await takeMeThere(page);
+    await button('Receive goods').click();
+    // The one receiving location is proposed, and so is everything that was ordered.
+    await expect(dialog.getByRole('button', { name: /MAIN\/IN/ })).toBeVisible();
+    await expect(field(page, 'Quantity to receive')).toHaveValue('13');
+    await dialog.getByRole('button', { name: 'Receive goods' }).click();
+    await expectStep(page, 'putAway', 'list');
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Put away').click();
+    await expectStep(page, 'putAway', 'goods');
+    await seen(page, 'MAIN/IN → MAIN/M-01');
+    await scan(page, 'Scan the goods', 'MOT-3P-055');
+    await expectStep(page, 'putAway', 'rack');
+    await scan(page, 'Scan location MAIN/M-01', 'MAIN-M-01');
+    await expectStep(page, 'putAway', 'stock');
+    await takeMeThere(page);
+    const rows = await request.get(`${api}/inventory/stock`, { headers, params: { q: 'MOT-3P-055' } });
+    await expect(rows).toBeOK();
+    const motors = (await rows.json()).items as Array<{ location: string; on_hand: string }>;
+    expect(Object.fromEntries(motors.map((m) => [m.location, Number(m.on_hand)]))).toEqual({
+      'MAIN/MAIN': 15,
+      'MAIN/M-01': 13,
+    });
+    await next(page);
+    await expectStep(page, 'putAway', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Where do the goods go? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });
