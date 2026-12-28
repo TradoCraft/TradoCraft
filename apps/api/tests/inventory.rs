@@ -5204,6 +5204,44 @@ async fn scanned_units_are_compared_with_the_stock_and_corrected_after_approval(
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_serial_count_reads_from_the_ledger_whether_a_unit_moved(db: PgPool) {
+    let e = env(db).await;
+    let shelf = e.location("SHELF").await;
+    let (gone, there) = (e.pump(&e.main, "LM-1").await, e.pump(&shelf, "LM-2").await);
+    let loose = e.pump(&e.main, "LM-3").await;
+    e.issue_pump(&e.main, &loose, "consumption").await;
+    let count = e.serial_count(&e.main).await;
+    e.scan_unit(&count, &there).await;
+    assert_eq!(e.scan_unit(&count, &loose).await["result"], "unlocated");
+
+    // Rebuilding the balances moves nothing.
+    let (status, r) = post(&e.app, ADMIN, "/inventory/balances/rebuild", json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (_, d) = get(&e.app, ADMIN, &count).await;
+    assert_eq!(result_of(&d, &gone), "missing");
+    assert_eq!(result_of(&d, &there), "elsewhere");
+    assert_eq!(result_of(&d, &loose), "unlocated");
+
+    // Received again and used: without a place once more, but not what was scanned.
+    let body = json!({ "id": uid(), "product_id": PUMP, "location_id": shelf, "quantity": "1",
+                       "serial_unit_id": loose });
+    let (status, m) = post(&e.app, STORES, "/inventory/receipts", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    e.issue_pump(&shelf, &loose, "consumption").await;
+    let (_, d) = get(&e.app, ADMIN, &count).await;
+    assert_eq!(result_of(&d, &loose), "moved");
+    let keep = json!([{ "serial_unit_id": gone, "action": "keep" }]);
+    let (status, r) = e
+        .post_serials(&count, keep.clone(), json!([there, loose]))
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, r) = e.post_serials(&count, keep, json!([there])).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(e.unit_at(&loose).await.0, None);
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn units_that_move_during_a_serial_count_are_left_alone(db: PgPool) {
     let e = env(db).await;
     let shelf = e.location("SHELF").await;

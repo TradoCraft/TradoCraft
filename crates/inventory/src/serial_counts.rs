@@ -163,20 +163,29 @@ const SCRAP_MOVE: &str = "(SELECT CASE WHEN m.reason = 'scrap' AND m.reversed_of
         FROM inventory.stock_moves m WHERE m.company_id = x.company_id AND m.serial_unit_id = x.serial_unit_id
         ORDER BY m.seq DESC LIMIT 1)";
 
+/// The last move of a unit in the ledger. Two equal ones mean that it did not move in between, also
+/// when the balances were rebuilt or the unit has no place.
+fn last_move(company: &str, unit: &str) -> String {
+    format!(
+        "(SELECT max(lm.seq) FROM inventory.stock_moves lm
+          WHERE lm.company_id = {company} AND lm.serial_unit_id = {unit})"
+    )
+}
+
 /// The units of a count with their result: kept when it was closed, else as the stock is now.
 fn select_units() -> String {
+    let last_move = last_move("x.company_id", "x.serial_unit_id");
     format!(
         "SELECT x.serial_unit_id, s.serial_number, s.product_id, p.code AS product_code, p.name AS product_name,
                 x.found_at, fu.display_name AS found_by_name, s.status AS unit_status, x.action,
                 COALESCE(sw.code || '/' || sl.code, sl.kind) AS location,
                 mw.code || '/' || ml.code AS moved_to,
                 COALESCE(x.result, CASE
-                    WHEN x.found_at IS NULL AND ss.location_id = c.location_id AND ss.since <= c.created_at
+                    WHEN x.found_at IS NULL AND ss.location_id = c.location_id AND {last_move} = x.start_seq
                         THEN 'missing'
                     WHEN x.found_at IS NULL THEN 'left'
                     WHEN ss.location_id = c.location_id THEN 'here'
-                    WHEN ss.location_id IS DISTINCT FROM x.seen_location_id OR s.status <> x.seen_status
-                         OR ss.since > x.found_at THEN 'moved'
+                    WHEN {last_move} IS DISTINCT FROM x.seen_seq OR s.status <> x.seen_status THEN 'moved'
                     WHEN sl.kind = 'internal' THEN 'elsewhere'
                     WHEN ss.location_id IS NULL AND s.status = 'in_stock' THEN 'unlocated'
                     WHEN ss.location_id IS NULL AND s.status = 'scrapped' AND {SCRAP_MOVE} IS NOT NULL
@@ -340,11 +349,12 @@ async fn create_serial_count(
     .bind(user.user_id)
     .execute(&mut *tx)
     .await?;
-    sqlx::query(
-        "INSERT INTO inventory.serial_count_units (count_id, serial_unit_id, company_id, expected)
-         SELECT $1, serial_unit_id, company_id, true FROM inventory.serial_stock
-         WHERE company_id = $2 AND location_id = $3 AND ($4::uuid IS NULL OR product_id = $4)",
-    )
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO inventory.serial_count_units (count_id, serial_unit_id, company_id, expected, start_seq)
+         SELECT $1, ss.serial_unit_id, ss.company_id, true, {} FROM inventory.serial_stock ss
+         WHERE ss.company_id = $2 AND ss.location_id = $3 AND ($4::uuid IS NULL OR ss.product_id = $4)",
+        last_move("ss.company_id", "ss.serial_unit_id")
+    )))
     .bind(id)
     .bind(user.company_id)
     .bind(input.location_id)
@@ -428,16 +438,17 @@ async fn scan_serial_unit(
             "this count is for the units of another product".into(),
         ));
     }
-    sqlx::query(
+    sqlx::query(sqlx::AssertSqlSafe(format!(
         "INSERT INTO inventory.serial_count_units
-             (count_id, serial_unit_id, company_id, expected, found_at, found_by, seen_location_id, seen_status)
-         SELECT $1, s.id, s.company_id, false, now(), $4, ss.location_id, s.status
-         FROM engineering.serial_units s LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
+             (count_id, serial_unit_id, company_id, expected, found_at, found_by, seen_seq, seen_status)
+         SELECT $1, s.id, s.company_id, false, now(), $4, {}, s.status
+         FROM engineering.serial_units s
          WHERE s.id = $2 AND s.company_id = $3
          ON CONFLICT (count_id, serial_unit_id) DO UPDATE
          SET found_at = EXCLUDED.found_at, found_by = EXCLUDED.found_by,
-             seen_location_id = EXCLUDED.seen_location_id, seen_status = EXCLUDED.seen_status",
-    )
+             seen_seq = EXCLUDED.seen_seq, seen_status = EXCLUDED.seen_status",
+        last_move("s.company_id", "s.id")
+    )))
     .bind(id)
     .bind(input.serial_unit_id)
     .bind(user.company_id)
@@ -476,8 +487,8 @@ async fn unscan_serial_unit(
     if extra.rows_affected() == 0 {
         sqlx::query(
             "UPDATE inventory.serial_count_units
-             SET found_at = NULL, found_by = NULL, seen_location_id = NULL, seen_status = NULL
-             WHERE count_id = $1 AND serial_unit_id = $2 AND company_id = $3",
+             SET found_at = NULL, found_by = NULL, seen_seq = NULL, seen_status = NULL
+             WHERE count_id = $1 AND serial_unit_id = $2 AND company_id = $3 AND expected",
         )
         .bind(id)
         .bind(unit_id)

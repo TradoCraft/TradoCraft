@@ -238,6 +238,9 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
   bool _asking = false;
   final _decisions = <String, _Decision>{};
 
+  /// Goes up with every new state of the count, so that a slower, older answer does not replace it.
+  int _version = 0;
+
   /// Scans are handled one after the other, in the order they came in.
   Future<void> _scans = Future.value();
 
@@ -252,16 +255,27 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
 
   Future<void> _load() async {
     try {
-      final d = await _api.inventory.getSerialCount(id: widget.id);
-      if (mounted) {
-        setState(() {
-          _d = d;
-          _error = null;
-        });
+      while (mounted) {
+        final version = _version;
+        final d = await _api.inventory.getSerialCount(id: widget.id);
+        // Something was scanned or changed meanwhile: this answer may be from before that.
+        if (version != _version) continue;
+        if (mounted) {
+          setState(() {
+            _show(d);
+            _error = null;
+          });
+        }
+        return;
       }
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     }
+  }
+
+  void _show(SerialCountDetail d) {
+    _version++;
+    _d = d;
   }
 
   /// Runs a change once the scans before it are done.
@@ -274,7 +288,7 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
       await _scans;
       final d = await action();
       _changed = true;
-      if (mounted) setState(() => _d = d);
+      if (mounted) setState(() => _show(d));
     } catch (e) {
       final message = errorMessage(e);
       // Somebody else may have changed or closed the count.
@@ -290,7 +304,10 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
   }
 
   void _onScan(ScanEvent event) {
-    if (!_open || _busy || _asking) return;
+    if (!_open) return;
+    if (_busy || _asking) {
+      return _say(ScanMessage.error(context.l10n.transferScanAgain));
+    }
     _scans = _scans.then((_) => _handleScan(event.code));
   }
 
@@ -354,7 +371,7 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
         if (x.serialUnitId != u.serialUnitId) x,
     ];
     final c = d.count;
-    _d = SerialCountDetail(
+    final next = SerialCountDetail(
       blind: d.blind,
       units: units,
       count: SerialCount(
@@ -373,6 +390,7 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
         foundCount: units.where((x) => x.foundAt != null).length,
       ),
     );
+    _show(next);
   }
 
   Future<T?> _ask<T>(WidgetBuilder dialog) async {

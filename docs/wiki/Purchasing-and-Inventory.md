@@ -341,7 +341,7 @@ Instead of one large count a year, TradoCraft can make a small count every worki
 - **Make a count now** makes the next planned count at once, also in the weekend.
 - "… product(s) were used without a known cost" means their class may be too low. Filter on **Without a known cost** and set their class by hand.
 - Lines you leave empty stay due and come back in a later count. If one lot of a product at a location is left empty, all its lots there come back.
-- Products with serial numbers are not planned: count them yourself, see below. Goods in receiving, packing and shipping are not planned.
+- Products with serial numbers are not planned: count them yourself, see [How do I count products with serial numbers?](#how-do-i-count-products-with-serial-numbers). Goods in receiving, packing and shipping are not planned.
 
 ### Lots and serial numbers
 

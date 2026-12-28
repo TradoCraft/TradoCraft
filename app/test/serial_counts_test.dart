@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -62,12 +64,18 @@ void main() {
   late ProviderContainer container;
   FakeStatus? refuse;
 
+  /// Holds the answer to reading the count, or to taking a scan back.
+  Future<Object?>? slowGet;
+  Future<Object?>? slowUndo;
+
   setUp(() {
     units = [];
     blind = false;
     status = 'counting';
     sent = [];
     refuse = null;
+    slowGet = null;
+    slowUndo = null;
   });
 
   Json count() => {
@@ -120,7 +128,11 @@ void main() {
         sent.add(('create', b));
         return detail();
       },
-      'GET $_base/s1': (_) => detail(),
+      'GET $_base/s1': (_) {
+        final slow = slowGet;
+        slowGet = null;
+        return slow ?? detail();
+      },
       'POST $_base/s1/units': (b) {
         sent.add(('scan', b));
         final u = _unit('u9', 'elsewhere', found: true, location: 'WA/A2');
@@ -129,7 +141,7 @@ void main() {
       },
       'DELETE $_base/s1/units/u9': (_) {
         units = [];
-        return detail();
+        return slowUndo ?? detail();
       },
       'POST $_base/s1/post': (b) {
         sent.add(('post', b));
@@ -247,6 +259,37 @@ void main() {
     await tester.tap(find.text('SN · PUMP'));
     await tester.pumpAndSettle();
     expect(sent.single.$2, {'serial_unit_id': 'u9'});
+  });
+
+  testWidgets('a refresh from before a scan does not hide it', (tester) async {
+    await pump(tester);
+    final before = Completer<Object?>();
+    final old = detail();
+    slowGet = before.future;
+    await tester.tap(find.byKey(const ValueKey('serial-count-refresh')));
+    await scan(tester, [serial('u9', 'p1')]);
+    expect(find.text('SN-u9 · PUMP'), findsWidgets);
+    before.complete(old);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('unscan-u9')), findsOneWidget);
+  });
+
+  testWidgets('a scan while another is taken back is refused aloud', (
+    tester,
+  ) async {
+    units = [_unit('u9', 'here', found: true, location: 'WA/A1')];
+    await pump(tester);
+    final undo = Completer<Object?>();
+    slowUndo = undo.future;
+    await tester.tap(find.byKey(const ValueKey('unscan-u9')));
+    await tester.pump();
+    // The spinner turns until the answer is there, so nothing settles.
+    container.read(scanServiceProvider).add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('That scan was not used'), findsOneWidget);
+    expect(sent, isEmpty);
+    undo.complete(detail());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the admin decides per missing unit and posts what is shown', (

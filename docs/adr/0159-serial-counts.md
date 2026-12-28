@@ -13,7 +13,7 @@ say which one is gone. Until now a missing unit had to be noticed and issued as 
   location and, when wanted, one product. Mixing it with quantity counts would give two kinds of
   lines, tolerances and recounts that mean nothing for a unit that is there or not.
 * **Starting** keeps which units the system has at the location. **Scanning** records a unit as
-  found, with where the system had it at that moment. Several people can scan at once. Scanning a
+  found, with its last move in the ledger at that moment. Several people can scan at once. Scanning a
   unit again refreshes that; a scan can be taken back.
 * **The result of a unit** follows the stock until the count is closed, and is kept then:
 
@@ -27,6 +27,9 @@ say which one is gone. Until now a missing unit had to be noticed and issued as 
   | `scrapped` | scanned, written off before | that move is reversed, and a transfer to here if needed |
   | `unavailable` | scanned, but delivered, installed, built in or on its way | nothing, only reported |
   | `moved` | it moved after it was scanned | nothing; scan it again if it is there |
+
+  Whether a unit moved is read from the ledger, by its last move, and not from the time in the stock
+  of units: rebuilding the balances changes that time, and a unit without a place has none.
 
   A unit scrapped in production, or by another document, is `unavailable`: undoing that belongs to
   the document that wrote it off.
