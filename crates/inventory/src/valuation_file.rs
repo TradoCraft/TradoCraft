@@ -9,7 +9,7 @@ use tradocraft_accounting::report_export::{
     list_file, FinancialReportFormat, ListReport, MAX_PDF_ROWS,
 };
 use tradocraft_accounting::statements::{report_language, snapshot};
-use tradocraft_core::import::CellValue;
+use tradocraft_core::import::{BinaryFile, CellValue};
 use tradocraft_core::translations::document_labels;
 use tradocraft_core::{today, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_documents::{format_date, format_number, format_unit_price};
@@ -42,7 +42,10 @@ fn without_cost(l: &ValuationLine) -> bool {
 
 /// The value of the stock per product and in total, at a date or now, as PDF, CSV or Excel file.
 #[utoipa::path(get, path = "/inventory/valuation/file", tag = "inventory", params(ValuationFileParams),
-    responses((status = 200, content_type = "application/octet-stream", body = inline(tradocraft_core::import::BinaryFile)),
+    responses((status = 200, content(
+                  (inline(BinaryFile) = "application/pdf"),
+                  (inline(BinaryFile) = "text/csv"),
+                  (inline(BinaryFile) = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))),
               (status = 403, body = ErrorBody),
               (status = 422, body = ErrorBody, description = "Too many products for the format")))]
 async fn valuation_file(

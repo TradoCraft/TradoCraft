@@ -256,12 +256,12 @@ void main() {
     String iso(DateTime d) => d.toIso8601String().substring(0, 10);
     Map<String, dynamic> query() =>
         http.queries[http.requests.lastIndexOf(path)];
-    // Now: without a date, so that what was booked a moment ago counts.
+    // Today is asked for by its date, the one in the name.
     await tester.tap(find.byKey(const ValueKey('stock-value-file-xlsx')));
     await tester.pumpAndSettle();
     final today = businessToday();
     expect(saved['stock-value-${iso(today)}.xlsx'], [1, 2, 3]);
-    expect(query(), {'format': 'xlsx', 'language': 'en'});
+    expect(query(), {'format': 'xlsx', 'language': 'en', 'date': iso(today)});
 
     await tester.tap(find.byKey(const ValueKey('stock-value-day')));
     await tester.pumpAndSettle();

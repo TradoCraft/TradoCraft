@@ -125,26 +125,23 @@ class _StockValuePageState extends ConsumerState<StockValuePage> {
   }
 
   /// Every product on the shown day, whatever is searched for: the total is of all of them.
+  /// Today is asked for by its date too, so that the name of the file and what is in it are of the
+  /// same day when the day ends in between.
   Future<void> _download(String format) async {
-    final day = _day;
-    final name = (day ?? businessToday()).toIso8601String().substring(0, 10);
+    final day = (_day ?? businessToday()).toIso8601String().substring(0, 10);
     final language = Localizations.localeOf(context).languageCode;
     setState(() => _busy = true);
     await runAction(context, () async {
       final bytes = await downloadBytes(
         ref.read(dioProvider),
         '/api/v1/inventory/valuation/file',
-        queryParameters: {
-          'format': format,
-          'language': language,
-          if (day != null) 'date': name,
-        },
+        queryParameters: {'format': format, 'language': language, 'date': day},
       );
       if (!mounted) return;
       await saveExport(
         context,
         ref,
-        'stock-value-$name.$format',
+        'stock-value-$day.$format',
         Uint8List.fromList(bytes),
       );
     });

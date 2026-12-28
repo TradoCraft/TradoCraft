@@ -498,6 +498,10 @@ async fn the_valuation_as_a_file(db: PgPool) {
             std::fs::write(path, bytes).unwrap();
         }
     }
+    // Today by its date is what there is now.
+    let (_, now) = csv("language=en").await;
+    let (_, dated) = csv(&format!("language=en&date={today}")).await;
+    assert_eq!(dated, now);
     let (status, _) = get(&e.app, STORES, "/inventory/valuation/file?format=csv").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
