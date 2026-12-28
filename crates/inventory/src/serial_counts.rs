@@ -316,12 +316,12 @@ async fn create_serial_count(
     if !place {
         return Err(AppError::NotFound("location"));
     }
-    if let Some(product) = input.product_id {
-        if get_product(&mut *tx, product).await?.tracking != "serial" {
-            return Err(AppError::Validation(
-                "only products with serial numbers are counted here".into(),
-            ));
-        }
+    if let Some(product) = input.product_id
+        && get_product(&mut *tx, product).await?.tracking != "serial"
+    {
+        return Err(AppError::Validation(
+            "only products with serial numbers are counted here".into(),
+        ));
     }
     let id = new_id();
     let year = tradocraft_core::today().year();
