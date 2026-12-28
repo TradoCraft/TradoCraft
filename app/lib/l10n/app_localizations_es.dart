@@ -19060,4 +19060,75 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get stockCostReasonOpening => 'Valor inicial';
+
+  @override
+  String get replenishTitle => 'Reponer ubicaciones de picking';
+
+  @override
+  String get replenishConfirm => 'Mover';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods movido a $place';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product: de $from a $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code no está en esta lista.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'contiene $quantity, mínimo $min';
+  }
+
+  @override
+  String get replenishNoRoom => 'hay más en almacenaje, pero no cabe aquí';
+
+  @override
+  String get replenishNoStock => 'no hay suficiente libre en almacenaje';
+
+  @override
+  String get replenishNothing =>
+      'Ninguna ubicación con un mínimo necesita reposición.';
+
+  @override
+  String get replenishLevels => 'Mínimo y máximo';
+
+  @override
+  String get replenishLevelsHelp =>
+      'Cuando una ubicación de picking contiene menos del mínimo de un producto, se proponen movimientos desde el almacenaje para rellenarla hasta el máximo.';
+
+  @override
+  String get replenishNoLevels =>
+      'Todavía no hay ningún mínimo ni máximo definido.';
+
+  @override
+  String get replenishNoPicking =>
+      'Este almacén no tiene ubicaciones de picking. Ponga el tipo de una ubicación en Picking, en Almacenes.';
+
+  @override
+  String get replenishNewLevel => 'Añadir producto';
+
+  @override
+  String get replenishPickingLocation => 'Ubicación de picking';
+
+  @override
+  String get replenishMin => 'Mínimo';
+
+  @override
+  String get replenishMax => 'Máximo';
+
+  @override
+  String get replenishLevelIncomplete =>
+      'Elija un producto y una ubicación de picking.';
+
+  @override
+  String get replenishMinMax =>
+      'Introduzca un mínimo superior a 0 y un máximo que no sea inferior.';
 }

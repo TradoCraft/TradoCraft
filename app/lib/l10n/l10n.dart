@@ -241,6 +241,7 @@ extension CodeLabels on AppLocalizations {
     'transfer' => stockTransfer,
     'van_replenishment' => stockReasonVanReplenishment,
     'put_away' => putAwayTitle,
+    'replenishment' => replenishTitle,
     'transfer_sent' => stockReasonTransferSent,
     'transfer_received' => stockReasonTransferReceived,
     'transfer_returned' => stockReasonTransferReturned,

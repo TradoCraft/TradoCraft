@@ -19052,4 +19052,74 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get stockCostReasonOpening => 'Beginwaarde';
+
+  @override
+  String get replenishTitle => 'Picklocaties aanvullen';
+
+  @override
+  String get replenishConfirm => 'Verplaatsen';
+
+  @override
+  String replenishDone(String goods, String place) {
+    return '$goods verplaatst naar $place';
+  }
+
+  @override
+  String replenishTake(String product, String from, String to) {
+    return '$product: van $from naar $to';
+  }
+
+  @override
+  String replenishNotHere(String code) {
+    return '$code staat niet op deze lijst.';
+  }
+
+  @override
+  String replenishHolds(String quantity, String min) {
+    return 'bevat $quantity, minimum $min';
+  }
+
+  @override
+  String get replenishNoRoom => 'er is meer in opslag, maar dat past hier niet';
+
+  @override
+  String get replenishNoStock => 'niet genoeg vrij in opslag';
+
+  @override
+  String get replenishNothing =>
+      'Geen enkele locatie met een minimum hoeft aangevuld te worden.';
+
+  @override
+  String get replenishLevels => 'Minimum en maximum';
+
+  @override
+  String get replenishLevelsHelp =>
+      'Bevat een picklocatie minder dan het minimum van een product, dan worden verplaatsingen vanuit opslag voorgesteld om ze tot het maximum aan te vullen.';
+
+  @override
+  String get replenishNoLevels =>
+      'Er is nog geen minimum of maximum ingesteld.';
+
+  @override
+  String get replenishNoPicking =>
+      'Dit magazijn heeft geen picklocatie. Zet het type van een locatie op Picken onder Magazijnen.';
+
+  @override
+  String get replenishNewLevel => 'Product toevoegen';
+
+  @override
+  String get replenishPickingLocation => 'Picklocatie';
+
+  @override
+  String get replenishMin => 'Minimum';
+
+  @override
+  String get replenishMax => 'Maximum';
+
+  @override
+  String get replenishLevelIncomplete => 'Kies een product en een picklocatie.';
+
+  @override
+  String get replenishMinMax =>
+      'Vul een minimum boven 0 in en een maximum dat niet lager is.';
 }

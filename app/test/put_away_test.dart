@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -106,6 +108,8 @@ void main() {
   late List<Map<String, Object?>> lines;
   late List<Map<Object?, Object?>> sent;
   late bool fail;
+  // What the server answers instead, when a test says so.
+  late Object? Function()? answer;
   late ProviderContainer container;
 
   setUp(() {
@@ -113,6 +117,7 @@ void main() {
     lines = [_line()];
     sent = [];
     fail = false;
+    answer = null;
   });
 
   FakeHttp server({
@@ -133,6 +138,7 @@ void main() {
     },
     'POST /api/v1/inventory/put-away': (b) {
       sent.add(b! as Map<Object?, Object?>);
+      if (answer != null) return answer!();
       return fail
           ? const FakeStatus(409, {'error': 'conflict', 'message': 'No room.'})
           : _move;
@@ -211,7 +217,7 @@ void main() {
     expect(sent, isEmpty);
     expect(find.textContaining('is not the place that was'), findsOneWidget);
 
-    // A refusal is shown, and trying the same again is the same move.
+    // A refusal is shown and is an answer: nothing was booked, so the next one is a new move.
     fail = true;
     await scan(tester, _place('a2'));
     expect(find.text('No room.'), findsOneWidget);
@@ -219,7 +225,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('put-away-confirm')));
     await tester.pumpAndSettle();
     expect(sent, hasLength(2));
-    expect(sent.last['id'], sent.first['id']);
+    expect(sent.last['id'], isNot(sent.first['id']));
     expect(find.textContaining('put away at WH1/A2'), findsOneWidget);
   });
 
@@ -246,25 +252,71 @@ void main() {
     expect(sent.single['quantity'], '1');
   });
 
-  testWidgets('a move without an answer keeps its id while others go on', (
+  testWidgets('without an answer the same move is sent again first', (
     tester,
   ) async {
     lines = [
       _line(quantity: '4', to: [('a1', '4')]),
       _line(product: 'p2', quantity: '2', to: [('a2', '2')]),
     ];
-    await pump(tester, server(), const PutAwayPage());
-    fail = true;
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await pump(
+      tester,
+      server(),
+      ValueListenableBuilder(
+        valueListenable: open,
+        builder: (_, on, _) => on ? const PutAwayPage() : const SizedBox(),
+      ),
+    );
     await scan(tester, _goods('p1'));
+    answer = () => const FakeStatus(502, 'no answer');
     await scan(tester, _place('a1'));
+    // Nothing else goes first, also after leaving the page.
+    await scan(tester, _goods('p2'));
+    expect(find.textContaining('That scan was not used'), findsOneWidget);
+    open.value = false;
+    await tester.pumpAndSettle();
+    open.value = true;
+    await tester.pumpAndSettle();
     await scan(tester, _goods('p2'));
     await scan(tester, _place('a2'));
-    fail = false;
+    expect(sent, hasLength(1));
+    answer = null;
+    final retry = find.byKey(const ValueKey('put-away-retry'));
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(2));
+    expect(sent.last, sent.first);
+    expect(retry, findsNothing);
+    await scan(tester, _goods('p2'));
+    await scan(tester, _place('a2'));
+    expect(sent.last['product_id'], 'p2');
+    expect(sent.last['id'], isNot(sent.first['id']));
+  });
+
+  testWidgets('scanning the place twice puts the goods away once', (
+    tester,
+  ) async {
+    await pump(tester, server(), const PutAwayPage());
     await scan(tester, _goods('p1'));
-    await scan(tester, _place('a1'));
-    expect(sent, hasLength(3));
-    expect(sent[2]['id'], sent[0]['id']);
-    expect(sent[1]['id'], isNot(sent[0]['id']));
+    await tester.enterText(
+      find.byKey(const ValueKey('put-away-quantity')),
+      '1',
+    );
+    match = _place('a1');
+    final hold = Completer<Object?>();
+    answer = () => hold.future;
+    final scans = container.read(scanServiceProvider)
+      ..add('CODE', ScanSource.intent)
+      ..add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 50));
+    scans.add('CODE', ScanSource.intent);
+    await tester.pump(const Duration(milliseconds: 50));
+    hold.complete(_move);
+    await tester.pumpAndSettle();
+    expect(sent.single['quantity'], '1');
+    expect(find.textContaining('That scan was not used'), findsOneWidget);
   });
 
   testWidgets('a code that is both goods and a place books nothing', (

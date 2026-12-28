@@ -600,6 +600,21 @@ async fn check_purpose_change(
             ));
         }
     }
+    if purpose != "picking" {
+        let filled: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM inventory.replenishment_levels
+              WHERE company_id = $1 AND location_id = $2)",
+        )
+        .bind(company_id)
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if filled {
+            return Err(AppError::Conflict(
+                "the location has replenishment levels; delete them first".into(),
+            ));
+        }
+    }
     Ok(())
 }
 

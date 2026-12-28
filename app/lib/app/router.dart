@@ -42,6 +42,8 @@ import '../features/field/jobs_page.dart';
 import '../features/inventory/counts_page.dart' show CountsPage;
 import '../features/inventory/put_away_page.dart';
 import '../features/inventory/put_away_rules_page.dart';
+import '../features/inventory/replenishment_levels_page.dart';
+import '../features/inventory/replenishment_page.dart';
 import '../features/inventory/stock_page.dart';
 import '../features/inventory/stock_value_page.dart';
 import '../features/inventory/transfers_page.dart' show WarehouseTransfersPage;
@@ -351,6 +353,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/stock/put-away/rules',
             builder: (_, s) =>
                 PutAwayRulesPage(warehouse: s.uri.queryParameters['warehouse']),
+          ),
+          GoRoute(
+            path: '/stock/replenishment',
+            builder: (_, _) => const ReplenishmentPage(),
+          ),
+          GoRoute(
+            path: '/stock/replenishment/levels',
+            builder: (_, s) => ReplenishmentLevelsPage(
+              warehouse: s.uri.queryParameters['warehouse'],
+            ),
           ),
           GoRoute(
             path: '/stock/transfers',

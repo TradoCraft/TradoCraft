@@ -4091,3 +4091,308 @@ async fn stock_put_in_quarantine_meanwhile_is_not_reserved_or_shipped(db: PgPool
     assert!(r["message"].as_str().unwrap().contains("quarantine"), "{r}");
     assert_eq!(e.totals(FRAME).await, (q("5"), q("0"), q("0")));
 }
+
+// ---------------------------------------------------------------------------------------------
+// Replenishment of picking locations (ADR 0156)
+// ---------------------------------------------------------------------------------------------
+
+const REPLENISHMENT: &str = "/inventory/replenishment";
+const LEVELS: &str = "/inventory/replenishment/levels";
+
+impl Env {
+    async fn level(&self, location: &str, product: &str, min: &str, max: &str) -> Value {
+        let (status, l) = post(
+            &self.app,
+            ADMIN,
+            LEVELS,
+            json!({ "location_id": location, "product_id": product, "min_quantity": min, "max_quantity": max }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{l}");
+        l
+    }
+
+    async fn to_replenish(&self) -> Value {
+        let uri = format!("{REPLENISHMENT}?warehouse_id={}", self.wh);
+        let (status, r) = get(&self.app, STORES, &uri).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        r
+    }
+
+    async fn replenish(
+        &self,
+        product: &str,
+        from: &str,
+        to: &str,
+        quantity: &str,
+    ) -> (StatusCode, Value) {
+        let body = json!({ "id": uid(), "product_id": product, "from_location_id": from,
+                           "to_location_id": to, "quantity": quantity });
+        post(&self.app, STORES, REPLENISHMENT, body).await
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_picking_location_below_its_minimum_is_filled_from_storage(db: PgPool) {
+    let e = env(db).await;
+    let list = e.to_replenish().await;
+    assert_eq!(
+        (&list["has_levels"], &list["lines"]),
+        (&json!(false), &json!([]))
+    );
+    let pick = e
+        .place("P1", json!({ "purpose": "picking", "max_quantity": "15" }))
+        .await;
+    let far = e.place("S2", json!({ "pick_sequence": 20 })).await;
+    let near = e.place("S1", json!({ "pick_sequence": 10 })).await;
+    e.level(&pick, FRAME, "4", "12").await;
+    e.receive(FRAME, &pick, "4").await;
+    // At its minimum there is nothing to do.
+    let list = e.to_replenish().await;
+    assert_eq!(
+        (&list["has_levels"], &list["lines"]),
+        (&json!(true), &json!([]))
+    );
+
+    let (status, m) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": pick, "quantity": "2", "reason": "consumption" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    // Below it, but storage has nothing.
+    let list = e.to_replenish().await;
+    let line = &list["lines"][0];
+    assert_eq!(dec(&line["on_hand"]), q("2"));
+    assert_eq!(dec(&line["quantity"]), q("10"));
+    assert_eq!(
+        (&line["proposals"], &line["no_room"]),
+        (&json!([]), &json!(false))
+    );
+
+    e.receive(FRAME, &far, "20").await;
+    e.receive(FRAME, &near, "6").await;
+    // What is reserved for an order stays in storage.
+    sqlx::query(
+        "INSERT INTO inventory.reservations (id, company_id, reference_type, reference_id, product_id, location_id, quantity)
+         VALUES ($1, $2::uuid, 'production_component', $3, $4::uuid, $5::uuid, 1)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(Uuid::now_v7())
+    .bind(FRAME)
+    .bind(&near)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let list = e.to_replenish().await;
+    assert_eq!(proposals(&list["lines"][0]), ["WH1/S1:5", "WH1/S2:5"]);
+    let (status, r) = e.replenish(FRAME, &near, &pick, "6").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    let body = json!({ "id": uid(), "product_id": FRAME, "from_location_id": near,
+                       "to_location_id": pick, "quantity": "5" });
+    for expect in [StatusCode::CREATED, StatusCode::OK] {
+        let (status, m) = post(&e.app, STORES, REPLENISHMENT, body.clone()).await;
+        assert_eq!(status, expect, "{m}");
+        assert_eq!(m["reason"], "replenishment");
+    }
+    // Seven are there: above the minimum, so the rest is not asked for any more.
+    assert_eq!(e.to_replenish().await["lines"], json!([]));
+
+    // More than the maximum is allowed, more than what fits is not.
+    let (status, r) = e.replenish(FRAME, &far, &pick, "9").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, r) = e.replenish(FRAME, &far, &pick, "8").await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    // From storage to picking, and nowhere else.
+    for (from, to) in [(&pick, &far), (&far, &near)] {
+        let (status, r) = e.replenish(FRAME, from, to, "1").await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    }
+    let (status, _) = post(&e.app, VIEWER, REPLENISHMENT, body).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn replenishment_takes_the_lot_that_expires_first_and_names_the_units(db: PgPool) {
+    let e = env(db).await;
+    make_lot_tracked(&e.db, BOLT).await;
+    let pick = e.place("P1", json!({ "purpose": "picking" })).await;
+    let full = e
+        .place(
+            "P2",
+            json!({ "purpose": "picking", "mixed_products": false }),
+        )
+        .await;
+    for (lot, expiry) in [
+        ("NEW", "2999-01-01"),
+        ("OLD", "2998-01-01"),
+        ("GONE", "2020-01-01"),
+    ] {
+        let (status, m) = post(
+            &e.app,
+            STORES,
+            "/inventory/receipts",
+            json!({ "id": uid(), "product_id": BOLT, "location_id": e.main, "quantity": "5",
+                    "lot_number": lot, "expiry_date": expiry }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+    }
+    let (status, m) = post(
+        &e.app,
+        STORES,
+        "/inventory/receipts",
+        json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "P-78" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    e.receive(FRAME, &full, "1").await;
+    e.level(&pick, BOLT, "1", "8").await;
+    e.level(&pick, PUMP, "1", "2").await;
+    e.level(&full, PUMP, "1", "1").await;
+
+    let list = e.to_replenish().await;
+    let lines = list["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 3, "{list}");
+    let lots: Vec<_> = lines[0]["proposals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["lot_number"].as_str().unwrap(), dec(&p["quantity"])))
+        .collect();
+    assert_eq!(lots, [("OLD", q("5")), ("NEW", q("3"))]);
+    let pump = &lines[1]["proposals"][0];
+    assert_eq!(pump["serial_units"][0]["serial_number"], "P-78");
+    // The only unit went to the first location.
+    assert_eq!(lines[2]["proposals"], json!([]));
+    assert_eq!(lines[2]["no_room"], false);
+    let body = json!({ "id": uid(), "product_id": PUMP, "from_location_id": e.main, "to_location_id": pick,
+                       "quantity": "1", "serial_unit_id": pump["serial_units"][0]["id"] });
+    let (status, r) = post(&e.app, STORES, REPLENISHMENT, body).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    // Now there is one more, but the other location takes only the product it holds.
+    let (status, m) = post(
+        &e.app,
+        STORES,
+        "/inventory/receipts",
+        json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "P-79" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let list = e.to_replenish().await;
+    let line = list["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["location_id"] == full.as_str())
+        .unwrap();
+    assert_eq!(
+        (&line["proposals"], &line["no_room"]),
+        (&json!([]), &json!(true))
+    );
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn replenishment_levels_are_kept_per_product_and_location(db: PgPool) {
+    let e = env(db).await;
+    let pick = e.place("P1", json!({ "purpose": "picking" })).await;
+    let level = e.level(&pick, FRAME, "2", "5").await;
+    assert_eq!(level["location"], "WH1/P1");
+    let body = |location: &str, product: &str, min: &str, max: &str| json!({ "location_id": location, "product_id": product, "min_quantity": min, "max_quantity": max });
+    for (wrong, expect) in [
+        (body(&pick, FRAME, "1", "9"), 409),
+        (body(&pick, PROFILE, "0", "9"), 422),
+        (body(&pick, PROFILE, "5", "4"), 422),
+        (body(&pick, PROFILE, "0.00001", "4"), 422),
+        (body(&pick, PUMP, "0.5", "4"), 422),
+        (body(&e.main, PROFILE, "1", "4"), 422),
+        (body(&uid(), PROFILE, "1", "4"), 404),
+        (body(&pick, &uid(), "1", "4"), 404),
+    ] {
+        let (status, r) = post(&e.app, ADMIN, LEVELS, wrong.clone()).await;
+        assert_eq!(status.as_u16(), expect, "{wrong}: {r}");
+    }
+    // The location stays a picking location while it has levels.
+    let change = || Some(json!({ "code": "P1", "purpose": "storage" }));
+    let place = format!("/inventory/locations/{pick}");
+    let (status, r) = api(&e.app, ADMIN, Method::PUT, &place, change()).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    let uri = format!("{LEVELS}/{}", level["id"].as_str().unwrap());
+    let new = body(&pick, FRAME, "3", "6");
+    let (status, _) = api(&e.app, STORES, Method::PUT, &uri, Some(new.clone())).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, r) = api(&e.app, ADMIN, Method::PUT, &uri, Some(new.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(dec(&r["max_quantity"]), q("6"));
+    let (status, all) = get(&e.app, VIEWER, &format!("{LEVELS}?warehouse_id={}", e.wh)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
+
+    // Another company sees and changes nothing of it.
+    let other = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.companies (id, name) VALUES ($1, 'Other')")
+        .bind(other)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE core.user_companies SET company_id = $1, roles = '{admin}' WHERE user_id = (SELECT id FROM core.users WHERE email = $2)")
+        .bind(other)
+        .bind(STORES)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for path in [REPLENISHMENT, LEVELS] {
+        let (status, r) = get(&e.app, STORES, &format!("{path}?warehouse_id={}", e.wh)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{r}");
+    }
+    let (status, _) = post(&e.app, STORES, LEVELS, body(&pick, PROFILE, "1", "4")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    for (method, sent) in [(Method::PUT, Some(new)), (Method::DELETE, None)] {
+        let (status, _) = api(&e.app, STORES, method, &uri, sent).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    let (status, _) = e.replenish(FRAME, &e.main, &pick, "1").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _) = api(&e.app, ADMIN, Method::DELETE, &uri, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = api(&e.app, ADMIN, Method::PUT, &place, change()).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn orders_take_stock_from_picking_locations_first(db: PgPool) {
+    let e = env(db).await;
+    let storage = e.place("A1", json!({})).await;
+    let pick = e.place("Z9", json!({ "purpose": "picking" })).await;
+    e.receive(FRAME, &storage, "10").await;
+    e.receive(FRAME, &pick, "3").await;
+    let (order, line) = order_with(&e.app, FRAME, "5").await;
+    confirm(&e.app, &order).await;
+    let (status, r) = api(
+        &e.app,
+        STORES,
+        Method::PUT,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        Some(json!({ "quantity": "5" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let mut taken: Vec<_> = r["allocations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| (a["location"].as_str().unwrap(), dec(&a["quantity"])))
+        .collect();
+    taken.sort();
+    assert_eq!(taken, [("WH1/A1", q("2")), ("WH1/Z9", q("3"))]);
+}

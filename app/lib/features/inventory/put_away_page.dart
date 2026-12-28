@@ -9,9 +9,9 @@ import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
 import '../../shared/photos.dart' show newClientId;
-import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
+import 'guided_moves.dart';
 import 'inventory_common.dart';
 
 /// Whether goods can be put away in a location (ADR 0154).
@@ -27,13 +27,23 @@ class PutAwayPage extends ConsumerStatefulWidget {
   ConsumerState<PutAwayPage> createState() => _PutAwayPageState();
 }
 
-class _PutAwayPageState extends ConsumerState<PutAwayPage> {
-  List<Warehouse> _warehouses = const [];
-  String? _warehouse;
-  PutAwayList? _list;
-  String? _error;
-  ScanMessage? _message;
-  bool _busy = false;
+class _PutAwayPageState extends ConsumerState<PutAwayPage>
+    with GuidedMoves<PutAwayPage, PutAwayList> {
+  @override
+  String get movesPage => 'put_away';
+
+  @override
+  String get homePurpose => 'receiving';
+
+  @override
+  Future<PutAwayList> fetchList(String warehouse) =>
+      ref.read(apiProvider).inventory.putAwayList(warehouseId: warehouse);
+
+  @override
+  void reselect() => _select(_line);
+
+  @override
+  void clearSelection() => _select(null);
 
   /// The goods being put away, by [_key].
   String? _selected;
@@ -41,21 +51,14 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
   String? _unit;
   final _quantity = DecimalInputController();
 
-  /// The ids of the moves that got no clear answer, by their content: sent again with the same
-  /// content a move keeps its id, so that it is never booked twice.
-  final _unsettled = <String, String>{};
-
-  /// Scans are handled one after the other, in the order they came in.
-  Future<void> _scans = Future.value();
-
   static String _key(PutAwayLine l) =>
       '${l.locationId}|${l.productId}|${l.lotId ?? ''}';
 
   PutAwayLine? get _line =>
-      _list?.lines.where((l) => _key(l) == _selected).firstOrNull;
+      list?.lines.where((l) => _key(l) == _selected).firstOrNull;
 
   Warehouse? get _here =>
-      _warehouses.where((w) => w.id == _warehouse).firstOrNull;
+      warehouses.where((w) => w.id == warehouse).firstOrNull;
 
   String _placeName(String id) {
     final w = _here;
@@ -67,65 +70,9 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
       '${number('$quantity')} ${l.unit}';
 
   @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  @override
   void dispose() {
     _quantity.dispose();
     super.dispose();
-  }
-
-  Future<void> _start() async {
-    setState(() => _error = null);
-    try {
-      final all = await ref.read(apiProvider).inventory.listWarehouses();
-      if (!mounted) return;
-      _warehouses = [
-        for (final w in all)
-          if (w.active) w,
-      ];
-      _warehouse ??=
-          (_warehouses
-                      .where(
-                        (w) => w.locations.any(
-                          (l) => l.active && l.purpose == 'receiving',
-                        ),
-                      )
-                      .firstOrNull ??
-                  _warehouses.firstOrNull)
-              ?.id;
-      await _load();
-    } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
-    }
-  }
-
-  Future<void> _load() async {
-    final warehouse = _warehouse;
-    if (warehouse == null) {
-      setState(() {});
-      return;
-    }
-    try {
-      final list = await ref
-          .read(apiProvider)
-          .inventory
-          .putAwayList(warehouseId: warehouse);
-      // Another warehouse may have been chosen meanwhile.
-      if (!mounted || warehouse != _warehouse) return;
-      setState(() {
-        _error = null;
-        _list = list;
-        _select(_line);
-      });
-    } catch (e) {
-      if (mounted && warehouse == _warehouse) {
-        setState(() => _error = errorMessage(e));
-      }
-    }
   }
 
   /// Shows goods with the first place proposed for them.
@@ -141,82 +88,45 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
         : editableDecimal(proposal?.quantity ?? line.quantity);
   }
 
-  void _fail(String text) =>
-      setState(() => _message = ScanMessage.error(text).play());
-
   Future<void> _putAway(PutAwayLine line) async {
-    if (_busy) return;
+    if (!ready) return;
     final l = context.l10n;
     final quantity = Decimal.tryParse(_quantity.decimal ?? '');
     if (quantity == null || quantity <= Decimal.zero) {
-      return _fail(l.cfgInvalidNumber);
+      return fail(l.cfgInvalidNumber);
     }
     if (quantity > Decimal.parse(line.quantity)) {
-      return _fail(l.whTooMany(_amount(line, line.quantity)));
+      return fail(l.whTooMany(_amount(line, line.quantity)));
     }
     if (line.tracking == 'serial' && _unit == null) {
-      return _fail(l.whScanSerial);
+      return fail(l.whScanSerial);
     }
     final place = _place;
-    if (place == null) return _fail(l.putAwayNoPlace);
-    final content = [_key(line), place, quantity, _unit].join('|');
-    final id = _unsettled.putIfAbsent(content, newClientId);
-    setState(() => _busy = true);
-    try {
-      await ref
-          .read(apiProvider)
-          .inventory
-          .putAway(
-            body: PutAwayInput(
-              id: id,
-              productId: line.productId,
-              fromLocationId: line.locationId,
-              toLocationId: place,
-              quantity: '$quantity',
-              lotId: line.lotId,
-              serialUnitId: _unit,
-            ),
-          );
-      _unsettled.remove(content);
-      if (!mounted) return;
-      setState(
-        () => _message = ScanMessage.ok(
-          l.putAwayDone(
-            '${_amount(line, quantity)} ${line.productCode}',
-            _placeName(place),
-          ),
-        ).play(),
-      );
-      await _load();
-    } catch (e) {
-      if (mounted) _fail(errorMessage(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    if (place == null) return fail(l.putAwayNoPlace);
+    final body = PutAwayInput(
+      id: newClientId(),
+      productId: line.productId,
+      fromLocationId: line.locationId,
+      toLocationId: place,
+      quantity: '$quantity',
+      lotId: line.lotId,
+      serialUnitId: _unit,
+    );
+    await send((
+      id: body.id,
+      send: (api) => api.inventory.putAway(body: body),
+      done: l.putAwayDone(
+        '${_amount(line, quantity)} ${line.productCode}',
+        _placeName(place),
+      ),
+    ));
   }
 
   // ---- scanning ----
 
-  void _onScan(ScanEvent event) {
-    // One that goes wrong does not stop the next.
-    _scans = _scans.then((_) => _handleScan(event)).catchError((Object e) {
-      if (mounted) _fail(errorMessage(e));
-    });
-  }
-
-  Future<void> _handleScan(ScanEvent event) async {
-    if (!mounted || _list == null) return;
+  @override
+  Future<void> handleMatches(ScanEvent event, ScanResult r) async {
     final l = context.l10n;
-    final warehouse = _warehouse;
-    final ScanResult r;
-    try {
-      r = await ref.read(scanRepositoryProvider).resolve(event.code);
-    } catch (e) {
-      if (mounted) _fail(errorMessage(e));
-      return;
-    }
-    // Another warehouse may have been chosen meanwhile.
-    if (!mounted || warehouse != _warehouse || _list == null) return;
     const goods = {'product', 'lot', 'serial_unit'};
     final location = r.matches
         .where((m) => m.kind == 'location')
@@ -225,11 +135,11 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
     if (location != null) {
       // A place books the move, so it has to be a place and nothing else.
       return r.matches.any((m) => goods.contains(m.kind))
-          ? _fail(l.scanAmbiguous(event.code))
+          ? fail(l.scanAmbiguous(event.code))
           : _scannedPlace(location);
     }
     final lines = [
-      for (final line in _list!.lines)
+      for (final line in list!.lines)
         for (final m in r.matches)
           if (goods.contains(m.kind) &&
               m.productId == line.productId &&
@@ -239,7 +149,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
             (line, m.serialUnitId),
     ];
     if (lines.isEmpty) {
-      return _fail(
+      return fail(
         r.matches.isNotEmpty
             ? l.putAwayNotHere(event.code)
             : (r.problem ?? l.scanNothingFound(event.code)),
@@ -249,12 +159,12 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
     final (line, unit) =
         lines.where((x) => _key(x.$1) == _selected).firstOrNull ?? lines.first;
     if (lines.any((x) => _key(x.$1) != _key(line)) && _key(line) != _selected) {
-      return _fail(l.scanAmbiguous(event.code));
+      return fail(l.scanAmbiguous(event.code));
     }
     setState(() {
       if (_key(line) != _selected) _select(line);
       if (unit != null) _unit = unit;
-      _message = ScanMessage.ok(
+      message = ScanMessage.ok(
         _place == null
             ? line.productCode
             : l.whScanLocation(_placeName(_place!)),
@@ -266,13 +176,13 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
   Future<void> _scannedPlace(String id) async {
     final l = context.l10n;
     final line = _line;
-    if (line == null) return _fail(l.putAwayGoodsFirst);
+    if (line == null) return fail(l.putAwayGoodsFirst);
     final known = _here?.locations.any((x) => x.id == id && takesGoods(x));
-    if (known != true) return _fail(l.putAwayWrongPlace);
+    if (known != true) return fail(l.putAwayWrongPlace);
     if (id == _place) return _putAway(line);
     setState(() {
       _place = id;
-      _message = ScanMessage.ok(l.putAwayOtherPlace(_placeName(id))).play();
+      message = ScanMessage.ok(l.putAwayOtherPlace(_placeName(id))).play();
     });
   }
 
@@ -297,10 +207,10 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
             l.putAwayReserved(_amount(x, x.reserved)),
         ].join(' · '),
       ),
-      onTap: _busy || Decimal.parse(x.quantity) <= Decimal.zero
+      onTap: !ready || Decimal.parse(x.quantity) <= Decimal.zero
           ? null
           : () => setState(() {
-              _message = null;
+              message = null;
               _select(x);
             }),
     );
@@ -342,7 +252,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                   for (final u in x.serialUnits)
                     DropdownMenuItem(value: u.id, child: Text(u.serialNumber)),
                 ],
-                onChanged: _busy ? null : (v) => setState(() => _unit = v),
+                onChanged: busy ? null : (v) => setState(() => _unit = v),
               )
             else
               DecimalField(
@@ -374,7 +284,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                     ),
                   ),
               ],
-              onChanged: _busy ? null : (v) => setState(() => _place = v),
+              onChanged: busy ? null : (v) => setState(() => _place = v),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -383,7 +293,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                 minimumSize: const Size.fromHeight(64),
                 textStyle: theme.textTheme.titleLarge,
               ),
-              onPressed: _busy ? null : () => _putAway(x),
+              onPressed: ready ? () => _putAway(x) : null,
               child: Text(l.putAwayTitle),
             ),
           ],
@@ -396,10 +306,11 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final canWrite = hasPermission(ref, 'inventory.write');
-    final list = _list;
+    final list = this.list;
+    final unanswered = watchMoves();
     final line = canWrite ? _line : null;
     return ScanListener(
-      onScan: canWrite ? _onScan : (_) {},
+      onScan: canWrite ? onScan : (_) {},
       child: Scaffold(
         body: ListView(
           padding: const EdgeInsets.all(16),
@@ -419,33 +330,25 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                   l.putAwayTitle,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                if (_warehouses.length > 1)
+                if (warehouses.length > 1)
                   DropdownButton<String>(
                     key: const ValueKey('put-away-warehouse'),
-                    value: _warehouse,
+                    value: warehouse,
                     items: [
-                      for (final w in _warehouses)
+                      for (final w in warehouses)
                         DropdownMenuItem(
                           value: w.id,
                           child: Text('${w.code} · ${w.name}'),
                         ),
                     ],
-                    onChanged: _busy
+                    onChanged: busy || unanswered != null
                         ? null
-                        : (v) {
-                            setState(() {
-                              _warehouse = v;
-                              _list = null;
-                              _message = null;
-                              _select(null);
-                            });
-                            _load();
-                          },
+                        : chooseWarehouse,
                   ),
                 IconButton(
                   tooltip: l.offlineReload,
                   icon: const Icon(AppIcons.refresh),
-                  onPressed: _busy ? null : _start,
+                  onPressed: busy ? null : start,
                 ),
                 OutlinedButton.icon(
                   key: const ValueKey('put-away-rules'),
@@ -454,21 +357,26 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                   onPressed: () async {
                     await context.push(
                       '/stock/put-away/rules'
-                      '${_warehouse == null ? '' : '?warehouse=$_warehouse'}',
+                      '${warehouse == null ? '' : '?warehouse=$warehouse'}',
                     );
-                    if (mounted) await _load();
+                    if (mounted) await load();
                   },
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            if (_error != null)
+            if (unanswered != null)
+              ...unansweredNotice(
+                unanswered,
+                retryKey: const ValueKey('put-away-retry'),
+              ),
+            if (error != null)
               Text(
-                _error!,
+                error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               )
             else if (list == null)
-              _warehouse == null && _warehouses.isEmpty
+              warehouse == null && warehouses.isEmpty
                   ? Text(l.stockNoWarehouses)
                   : const Center(child: CircularProgressIndicator())
             else ...[
@@ -481,12 +389,12 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage> {
                       : _place == null
                       ? l.putAwayScanPlace
                       : l.whScanLocation(_placeName(_place!)),
-                  message: _message?.error == false ? _message!.text : null,
-                  error: _message?.error == true ? _message!.text : null,
+                  message: message?.error == false ? message!.text : null,
+                  error: message?.error == true ? message!.text : null,
                 ),
                 const SizedBox(height: 12),
-              ] else if (_message != null)
-                Text(_message!.text),
+              ] else if (message != null)
+                Text(message!.text),
               if (list.lines.isEmpty)
                 Text(
                   list.hasReceiving ? l.putAwayNothing : l.putAwayNoReceiving,
