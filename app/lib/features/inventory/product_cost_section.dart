@@ -76,23 +76,26 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
         offset: offset,
       );
 
-  /// The newest [count] changes, as they are at one moment.
-  Future<(ProductCost, List<CostChange>)> _newest(int count) async {
-    while (true) {
+  /// The newest [count] changes, as they are at one moment. Null when goods are booked during
+  /// every try, or when [read] is no longer the last one.
+  Future<(ProductCost, List<CostChange>)?> _newest(int count, int read) async {
+    bool last() => mounted && read == _read;
+    for (var tries = 0; tries < 3 && last(); tries++) {
       final cost = await _page(0, count);
       final changes = [...cost.items];
       var same = true;
       for (
         var at = _most;
-        same && at < math.min(count, cost.total);
+        same && last() && at < math.min(count, cost.total);
         at += _most
       ) {
         final next = await _page(at, count - at);
         same = next.total == cost.total;
         changes.addAll(next.items);
       }
-      if (same) return (cost, changes);
+      if (same && last()) return (cost, changes);
     }
+    return null;
   }
 
   Future<void> _load({bool more = false}) async {
@@ -113,9 +116,16 @@ class _ProductCostSectionState extends ConsumerState<ProductCostSection> {
       // Something booked in the meantime moves the pages: read from the newest again, as far as
       // was shown.
       if (cost == null || cost.total != _cost?.total) {
-        (cost, changes) = await _newest(
+        final newest = await _newest(
           math.max(_first, shown) + (more ? _more : 0),
+          read,
         );
+        if (!mounted || read != _read) return;
+        if (newest == null) {
+          setState(() => _error = context.l10n.stockCostKeepsChanging);
+          return;
+        }
+        (cost, changes) = newest;
       }
       if (!mounted || read != _read) return;
       setState(() {

@@ -40,7 +40,8 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
   bool _loading = true;
   bool _changed = false;
 
-  /// Counts the loads, so that the cost price is read again with the rest.
+  /// Counts the loads: the cost price is read again with each, and an answer to an earlier one is
+  /// dropped.
   int _loads = 0;
 
   TradocraftApi get _api => ref.read(apiProvider);
@@ -72,6 +73,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
       _error = null;
       _loads++;
     });
+    final load = _loads;
     try {
       final totals = await _api.inventory.listProductStock(
         productId: widget.id,
@@ -83,7 +85,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         productId: widget.id,
         limit: _pageSize,
       );
-      if (!mounted) return;
+      if (!mounted || load != _loads) return;
       setState(() {
         _totals = totals.items.firstOrNull;
         _rows = rows;
@@ -94,9 +96,11 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
         _moveTotal = moves.total;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (mounted && load == _loads) {
+        setState(() => _error = errorMessage(e));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && load == _loads) setState(() => _loading = false);
     }
   }
 
@@ -133,6 +137,8 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
   Future<void> _moreMoves() async {
     // A second tap while a page is on its way would ask for the same offset and list it twice.
     if (_loadingMore) return;
+    final load = _loads;
+    final from = _moves.length;
     setState(() {
       _loadingMore = true;
       _moreError = null;
@@ -141,9 +147,12 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
       final page = await _api.inventory.listMoves(
         productId: widget.id,
         limit: _pageSize,
-        offset: _moves.length,
+        offset: from,
       );
-      if (mounted) setState(() => _moves.addAll(page.items));
+      // The list was read again in the meantime: this page does not follow it any more.
+      if (mounted && load == _loads && _moves.length == from) {
+        setState(() => _moves.addAll(page.items));
+      }
     } catch (e) {
       if (mounted) setState(() => _moreError = errorMessage(e));
     } finally {

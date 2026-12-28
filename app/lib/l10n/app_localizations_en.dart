@@ -18961,6 +18961,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockCostReasonOpening => 'Opening value';
 
   @override
+  String get stockCostKeepsChanging =>
+      'Goods are being booked at this moment, so the list could not be read again. Try again.';
+
+  @override
   String get replenishTitle => 'Fill picking locations';
 
   @override

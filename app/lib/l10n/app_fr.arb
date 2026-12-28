@@ -6066,6 +6066,7 @@
   "stockCostReasonInvoice": "Prix sur la facture fournisseur",
   "stockCostReasonLanded": "Frais supplémentaires",
   "stockCostReasonOpening": "Valeur d’ouverture",
+  "stockCostKeepsChanging": "Des mouvements sont en cours d’enregistrement, la liste n’a donc pas pu être relue. Réessayez.",
   "replenishTitle": "Réapprovisionner les emplacements de prélèvement",
   "replenishConfirm": "Déplacer",
   "replenishDone": "{goods} déplacé vers {place}",

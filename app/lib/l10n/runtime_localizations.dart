@@ -17096,6 +17096,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get stockCostReasonOpening => _m('stockCostReasonOpening', const {}) ?? this.base.stockCostReasonOpening;
 
   @override
+  String get stockCostKeepsChanging => _m('stockCostKeepsChanging', const {}) ?? this.base.stockCostKeepsChanging;
+
+  @override
   String get replenishTitle => _m('replenishTitle', const {}) ?? this.base.replenishTitle;
 
   @override
@@ -22630,6 +22633,7 @@ const runtimeMessageKeys = <String>[
   'stockCostReasonInvoice',
   'stockCostReasonLanded',
   'stockCostReasonOpening',
+  'stockCostKeepsChanging',
   'replenishTitle',
   'replenishConfirm',
   'replenishDone',

@@ -6066,6 +6066,7 @@
   "stockCostReasonInvoice": "Prijs op de leveranciersfactuur",
   "stockCostReasonLanded": "Bijkomende kosten",
   "stockCostReasonOpening": "Beginwaarde",
+  "stockCostKeepsChanging": "Er worden op dit moment goederen geboekt, dus de lijst kon niet opnieuw worden gelezen. Probeer het opnieuw.",
   "replenishTitle": "Picklocaties aanvullen",
   "replenishConfirm": "Verplaatsen",
   "replenishDone": "{goods} verplaatst naar {place}",
