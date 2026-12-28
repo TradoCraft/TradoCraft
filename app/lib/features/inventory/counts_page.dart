@@ -320,13 +320,10 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     for (final line in d.lines) {
       final text = editableDecimal(line.countedQuantity);
       final c = _controllers.putIfAbsent(line.id, DecimalInputController.new);
-      // To be counted again since the last answer: the quantity of the round before must not stay in the field.
+      // Another round since the last answer: what was typed for the round before must not stay in
+      // the field, also when somebody else already counted the line again.
       final old = before[line.id];
-      if (old != null &&
-          old.round != line.round &&
-          line.countedQuantity == null) {
-        c.clear();
-      }
+      if (old != null && old.round != line.round) c.clear();
       if (c.text.isEmpty || d.count.status != 'counting') c.text = text;
     }
   }

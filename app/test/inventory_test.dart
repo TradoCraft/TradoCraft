@@ -723,6 +723,30 @@ void main() {
     expect(field.controller!.text, isEmpty);
   });
 
+  testWidgets('a refused quantity does not replace the recount of another', (
+    tester,
+  ) async {
+    var refused = false;
+    final http = _http(_write, {
+      // Meanwhile somebody else checked the count and counted 7 again.
+      'GET /api/v1/inventory/counts/k1': (_) =>
+          count(blind: true, again: refused, counted: refused ? 1 : 0),
+      'PUT /api/v1/inventory/counts/k1/lines': (_) {
+        refused = true;
+        return const FakeStatus(409, {
+          'error': 'conflict',
+          'message': 'Checked meanwhile.',
+        });
+      },
+    });
+    await _pump(tester, http, const CountScreen(id: 'k1'));
+    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField).last);
+    expect(field.controller!.text, '7');
+  });
+
   testWidgets('the admin posts a count after confirming', (tester) async {
     final http = _http(_admin, {
       'GET /api/v1/inventory/counts/k1': (_) => count(counted: 1),
