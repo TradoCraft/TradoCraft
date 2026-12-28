@@ -24213,7 +24213,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedSummary.
   ///
   /// In en, this message translates to:
-  /// **'Hat: purchasing. Make the bill for the transport a part of what your goods cost.'**
+  /// **'Hat: purchasing. Make the bill for the transport a part of what your goods cost, and see what your stock is worth.'**
   String get tutLandedSummary;
 
   /// No description provided for @tutLandedNeedsTitle.
@@ -24297,13 +24297,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedResultTitle.
   ///
   /// In en, this message translates to:
-  /// **'What it really cost'**
+  /// **'In stock, or already gone?'**
   String get tutLandedResultTitle;
 
   /// No description provided for @tutLandedResultBody.
   ///
   /// In en, this message translates to:
-  /// **'A motor in your warehouse now costs 122 euros, not 120. For the goods that already left, the amount is a price difference: a cost, because their stock is gone. Press Next.'**
+  /// **'The goods that are still in your warehouse are now worth more. For the goods that already left, the amount is a price difference: a cost, because their stock is gone. Press Next.'**
   String get tutLandedResultBody;
 
   /// No description provided for @tutLandedResultHint.
@@ -24311,6 +24311,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong deliveries? Press Take back. The amount is an expense again, and you can spread it in another way.'**
   String get tutLandedResultHint;
+
+  /// No description provided for @tutLandedValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is your stock worth?'**
+  String get tutLandedValueTitle;
+
+  /// No description provided for @tutLandedValueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Stock and press Stock value. This page shows what the goods in your warehouse cost, per product and in total.'**
+  String get tutLandedValueBody;
+
+  /// No description provided for @tutLandedValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No such button? Then you are not allowed to see cost prices. An administrator can change that.'**
+  String get tutLandedValueHint;
+
+  /// No description provided for @tutLandedMotorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A motor costs 122 euros'**
+  String get tutLandedMotorTitle;
+
+  /// No description provided for @tutLandedMotorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At the top is the total value of your stock. Look for the 3-Phase AC Motor below it: its average cost is now 122 euros, not the 120 of the order. Press it to see why.'**
+  String get tutLandedMotorBody;
+
+  /// No description provided for @tutLandedMotorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your accountant asks for the stock value at the end of the year? Press the date at the top, and choose the last day of the year.'**
+  String get tutLandedMotorHint;
+
+  /// No description provided for @tutLandedWhyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed the cost?'**
+  String get tutLandedWhyTitle;
+
+  /// No description provided for @tutLandedWhyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Cost price you see everything that changed it, the newest first. Extra costs, from your invoice TUT-INV-004, took the average cost from 120 to 122 euros. Press Next.'**
+  String get tutLandedWhyBody;
 
   /// No description provided for @tutLandedDoneTitle.
   ///
@@ -24321,7 +24369,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutLandedDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The price on the order is not the whole price, and now you know the rest too. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'The price on the order is not the whole price, and now you know where to see the rest. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
   String get tutLandedDoneBody;
 
   /// No description provided for @cbAddLine.

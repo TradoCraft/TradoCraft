@@ -13909,7 +13909,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutLandedSummary =>
-      'Sombrero: comprador. Haga que la factura del transporte forme parte de lo que cuesta su mercancía.';
+      'Sombrero: comprador. Haga que la factura del transporte forme parte de lo que cuesta su mercancía, y vea cuánto vale su stock.';
 
   @override
   String get tutLandedNeedsTitle => 'Primero el capítulo 6';
@@ -13959,22 +13959,51 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿No son 2 euros por pieza? Pulse Atrás, marque las dos entregas y elija Cantidad. ¿Ya está contabilizado? Pulse Deshacer en la factura y repártalo de nuevo.';
 
   @override
-  String get tutLandedResultTitle => 'Lo que costó de verdad';
+  String get tutLandedResultTitle => '¿Todavía en stock, o ya salió?';
 
   @override
   String get tutLandedResultBody =>
-      'Un motor de su almacén cuesta ahora 122 euros, y no 120. Para la mercancía que ya salió, el importe es una diferencia de precio: un gasto, porque su stock ya no está. Pulse Siguiente.';
+      'La mercancía que sigue en su almacén vale ahora más. Para la mercancía que ya salió, el importe es una diferencia de precio: un gasto, porque su stock ya no está. Pulse Siguiente.';
 
   @override
   String get tutLandedResultHint =>
       '¿Entregas equivocadas? Pulse Deshacer. El importe vuelve a ser un gasto, y puede repartirlo de otra manera.';
 
   @override
+  String get tutLandedValueTitle => '¿Cuánto vale su stock?';
+
+  @override
+  String get tutLandedValueBody =>
+      'Vaya a Existencias y pulse Valor del stock. Esta página muestra lo que ha costado la mercancía de su almacén, por producto y en total.';
+
+  @override
+  String get tutLandedValueHint =>
+      '¿No ve ese botón? Entonces no tiene permiso para ver los precios de coste. Un administrador puede cambiarlo.';
+
+  @override
+  String get tutLandedMotorTitle => 'Un motor cuesta 122 euros';
+
+  @override
+  String get tutLandedMotorBody =>
+      'Arriba está el valor total de su stock. Busque debajo el 3-Phase AC Motor: su coste medio es ahora de 122 euros, y no los 120 del pedido. Púlselo para ver por qué.';
+
+  @override
+  String get tutLandedMotorHint =>
+      '¿Su contable le pide el valor del stock a final de año? Pulse la fecha de arriba y elija el último día del año.';
+
+  @override
+  String get tutLandedWhyTitle => '¿Qué cambió el coste?';
+
+  @override
+  String get tutLandedWhyBody =>
+      'En Precio de coste ve todo lo que lo ha cambiado, lo más reciente primero. Los costes adicionales, de su factura TUT-INV-004, llevaron el coste medio de 120 a 122 euros. Pulse Siguiente.';
+
+  @override
   String get tutLandedDoneTitle => 'El final de la historia';
 
   @override
   String get tutLandedDoneBody =>
-      'El precio del pedido no es todo el precio, y ahora conoce también el resto. Desde el primer correo de Maya hasta el último euro de transporte: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'El precio del pedido no es todo el precio, y ahora sabe dónde ver el resto. Desde el primer correo de Maya hasta el último euro de transporte: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

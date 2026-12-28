@@ -13942,7 +13942,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutLandedSummary =>
-      'Hut: Einkäufer. Machen Sie die Rechnung für den Transport zu einem Teil der Kosten Ihrer Ware.';
+      'Hut: Einkäufer. Machen Sie die Rechnung für den Transport zu einem Teil der Kosten Ihrer Ware, und sehen Sie, was Ihr Lager wert ist.';
 
   @override
   String get tutLandedNeedsTitle => 'Zuerst Kapitel 6';
@@ -13992,22 +13992,51 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nicht 2 Euro pro Stück? Drücken Sie Zurück, haken Sie beide Lieferungen an und wählen Sie Menge. Schon gebucht? Drücken Sie Zurücknehmen in der Rechnung und verteilen Sie neu.';
 
   @override
-  String get tutLandedResultTitle => 'Was es wirklich gekostet hat';
+  String get tutLandedResultTitle => 'Noch im Lager, oder schon weg?';
 
   @override
   String get tutLandedResultBody =>
-      'Ein Motor in Ihrem Lager kostet jetzt 122 Euro, nicht 120. Für die Ware, die schon weg ist, ist der Betrag eine Preisdifferenz: ein Aufwand, denn ihr Bestand ist weg. Drücken Sie Weiter.';
+      'Die Ware, die noch in Ihrem Lager ist, ist jetzt mehr wert. Für die Ware, die schon weg ist, ist der Betrag eine Preisdifferenz: ein Aufwand, denn ihr Bestand ist weg. Drücken Sie Weiter.';
 
   @override
   String get tutLandedResultHint =>
       'Falsche Lieferungen? Drücken Sie Zurücknehmen. Der Betrag ist dann wieder ein Aufwand, und Sie können ihn anders verteilen.';
 
   @override
+  String get tutLandedValueTitle => 'Was ist Ihr Lager wert?';
+
+  @override
+  String get tutLandedValueBody =>
+      'Gehen Sie zu Lager und drücken Sie Lagerwert. Diese Seite zeigt, was die Ware in Ihrem Lager gekostet hat, je Produkt und insgesamt.';
+
+  @override
+  String get tutLandedValueHint =>
+      'Sehen Sie die Schaltfläche nicht? Dann dürfen Sie keine Einstandspreise sehen. Ein Administrator kann das ändern.';
+
+  @override
+  String get tutLandedMotorTitle => 'Ein Motor kostet 122 Euro';
+
+  @override
+  String get tutLandedMotorBody =>
+      'Oben steht der Gesamtwert Ihres Lagers. Suchen Sie darunter den 3-Phase AC Motor: Seine Durchschnittskosten sind jetzt 122 Euro, nicht die 120 der Bestellung. Drücken Sie darauf, um zu sehen, warum.';
+
+  @override
+  String get tutLandedMotorHint =>
+      'Ihr Buchhalter fragt nach dem Lagerwert am Ende des Jahres? Drücken Sie oben auf das Datum und wählen Sie den letzten Tag des Jahres.';
+
+  @override
+  String get tutLandedWhyTitle => 'Was hat die Kosten geändert?';
+
+  @override
+  String get tutLandedWhyBody =>
+      'Unter Einstandspreis sehen Sie alles, was ihn geändert hat, das Neueste zuerst. Zusätzliche Kosten, von Ihrer Rechnung TUT-INV-004, brachten die Durchschnittskosten von 120 auf 122 Euro. Drücken Sie Weiter.';
+
+  @override
   String get tutLandedDoneTitle => 'Das Ende der Geschichte';
 
   @override
   String get tutLandedDoneBody =>
-      'Der Preis in der Bestellung ist nicht der ganze Preis, und jetzt kennen Sie auch den Rest. Von Mayas erster E-Mail bis zum letzten Euro für den Transport: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Der Preis in der Bestellung ist nicht der ganze Preis, und jetzt wissen Sie, wo Sie den Rest sehen. Von Mayas erster E-Mail bis zum letzten Euro für den Transport: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

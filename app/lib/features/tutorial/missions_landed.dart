@@ -5,6 +5,9 @@ const tutorialTransportInvoice = 'TUT-INV-004';
 
 const _invoice = '/supplier-invoices/{transportInvoiceId}';
 
+/// The motor of chapter 1, which came in with the deliveries.
+const _motor = 'MOT-3P-055';
+
 Iterable<Map> _maps(Object? json) {
   final items = json is Map ? json['items'] : json;
   return items is List ? items.whereType<Map>() : const [];
@@ -28,7 +31,7 @@ final _isSpread = Probe(
 );
 
 /// Chapter 32: the bill for the transport of the goods of chapter 6 becomes a part of what those
-/// goods cost.
+/// goods cost, and the stock value shows it.
 final landedMission = Mission(
   id: 'landed',
   steps: [
@@ -93,6 +96,25 @@ final landedMission = Mission(
       probe: _isSpread,
     ),
     const MissionStep(id: 'result', hasHint: true, route: _invoice),
+    MissionStep(
+      id: 'value',
+      hasHint: true,
+      route: '/stock',
+      targets: const ['stock-value'],
+      completion: const OnApi('GET', '/inventory/valuation'),
+      capture: (json) => {
+        for (final line in json is Map ? _maps(json['lines']) : const <Map>[])
+          if (line['product_code'] == _motor)
+            'motorId': '${line['product_id']}',
+      },
+    ),
+    const MissionStep(
+      id: 'motor',
+      hasHint: true,
+      route: '/stock/value',
+      completion: OnApi('GET', '/inventory/products/{motorId}/cost'),
+    ),
+    const MissionStep(id: 'why', route: '/stock/products/{motorId}'),
     const MissionStep(id: 'done'),
   ],
 );

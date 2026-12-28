@@ -143,11 +143,14 @@ class _StockPageState extends ConsumerState<StockPage> {
           onPressed: () => context.push('/stock/counts'),
         ),
         if (hasPermission(ref, 'inventory.cost'))
-          OutlinedButton.icon(
-            key: const ValueKey('stock-value'),
-            icon: const Icon(AppIcons.calculate),
-            label: Text(l.stockValueTitle),
-            onPressed: () => context.push('/stock/value'),
+          TutorialTarget(
+            id: 'stock-value',
+            child: OutlinedButton.icon(
+              key: const ValueKey('stock-value'),
+              icon: const Icon(AppIcons.calculate),
+              label: Text(l.stockValueTitle),
+              onPressed: () => context.push('/stock/value'),
+            ),
           ),
         TutorialTarget(
           id: 'stock-warehouses',

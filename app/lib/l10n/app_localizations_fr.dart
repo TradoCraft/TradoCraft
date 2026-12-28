@@ -13934,7 +13934,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutLandedSummary =>
-      'Casquette : acheteur. Intégrez la facture du transport au coût de votre marchandise.';
+      'Casquette : acheteur. Intégrez la facture du transport au coût de votre marchandise, et voyez ce que vaut votre stock.';
 
   @override
   String get tutLandedNeedsTitle => 'D\'abord le chapitre 6';
@@ -13984,22 +13984,51 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pas 2 euros par pièce ? Appuyez sur Retour, cochez les deux livraisons et choisissez Quantité. Déjà comptabilisé ? Appuyez sur Reprendre dans la facture, et répartissez à nouveau.';
 
   @override
-  String get tutLandedResultTitle => 'Ce que cela a vraiment coûté';
+  String get tutLandedResultTitle => 'Encore en stock, ou déjà partie ?';
 
   @override
   String get tutLandedResultBody =>
-      'Un moteur dans votre entrepôt coûte maintenant 122 euros, et non 120. Pour la marchandise déjà partie, le montant est un écart de prix : une charge, car son stock n\'est plus là. Appuyez sur Suivant.';
+      'La marchandise qui est encore dans votre entrepôt vaut maintenant plus. Pour la marchandise déjà partie, le montant est un écart de prix : une charge, car son stock n\'est plus là. Appuyez sur Suivant.';
 
   @override
   String get tutLandedResultHint =>
       'Mauvaises livraisons ? Appuyez sur Reprendre. Le montant redevient une charge, et vous pouvez le répartir autrement.';
 
   @override
+  String get tutLandedValueTitle => 'Que vaut votre stock ?';
+
+  @override
+  String get tutLandedValueBody =>
+      'Allez dans Stock et appuyez sur Valeur du stock. Cette page montre ce que la marchandise de votre entrepôt a coûté, par produit et au total.';
+
+  @override
+  String get tutLandedValueHint =>
+      'Vous ne voyez pas ce bouton ? Alors vous n\'avez pas le droit de voir les prix de revient. Un administrateur peut changer cela.';
+
+  @override
+  String get tutLandedMotorTitle => 'Un moteur coûte 122 euros';
+
+  @override
+  String get tutLandedMotorBody =>
+      'En haut se trouve la valeur totale de votre stock. Cherchez en dessous le 3-Phase AC Motor : son coût moyen est maintenant de 122 euros, et non les 120 de la commande. Appuyez dessus pour voir pourquoi.';
+
+  @override
+  String get tutLandedMotorHint =>
+      'Votre comptable demande la valeur du stock à la fin de l\'année ? Appuyez sur la date en haut, et choisissez le dernier jour de l\'année.';
+
+  @override
+  String get tutLandedWhyTitle => 'Qu\'est-ce qui a changé le coût ?';
+
+  @override
+  String get tutLandedWhyBody =>
+      'Sous Prix de revient, vous voyez tout ce qui l\'a changé, le plus récent d\'abord. Les frais supplémentaires, de votre facture TUT-INV-004, ont fait passer le coût moyen de 120 à 122 euros. Appuyez sur Suivant.';
+
+  @override
   String get tutLandedDoneTitle => 'La fin de l\'histoire';
 
   @override
   String get tutLandedDoneBody =>
-      'Le prix de la commande n\'est pas tout le prix, et maintenant vous connaissez aussi le reste. Du premier e-mail de Maya au dernier euro de transport : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Le prix de la commande n\'est pas tout le prix, et maintenant vous savez où voir le reste. Du premier e-mail de Maya au dernier euro de transport : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
