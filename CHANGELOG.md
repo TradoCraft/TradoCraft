@@ -20,6 +20,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Inventory: **planned stock counts** (ADR 0157). **Stock counts > Planned counts** divides the products of a warehouse into classes A, B and C
   by the value of what was used, and sets how often each class is counted. Every working day the worker makes a count with a part of what is
   due; you can also make one at once, and set the class of a product by hand.
+- Inventory: **stock value**. **Inventory > Stock value** gives what the goods in stock cost, per product and in total, now or at the end of
+  a day, and marks products without a cost price. The stock page of a product shows its average cost and what changed it: receipts,
+  reversals, prices on supplier invoices and extra costs such as freight. For who may see costs (`inventory.cost`).
 - Inventory: **filling picking locations** (ADR 0156). Set a minimum and maximum per product and picking location; **Inventory > Fill picking
   locations** lists what is below its minimum and where in storage the goods are. Scan the goods and the picking location to confirm.
   Reservations for orders now take stock from picking locations first, among stock in the same warehouse with

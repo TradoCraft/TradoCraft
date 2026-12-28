@@ -343,6 +343,73 @@ async fn freight_raises_the_average_cost_of_what_is_still_in_stock(db: PgPool) {
     assert_eq!(e.get(&list).await.as_array().unwrap().len(), 2);
 }
 
+/// The cost of a product names the receipt and the invoice, to who may see those.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_cost_of_a_product_shows_the_freight_as_one_change(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let a = e.received("ONE", &[(FRAME, "10", "30")]).await;
+    let b = e.received("TWO", &[(FRAME, "10", "30")]).await;
+    e.issue(FRAME, "5").await;
+    let inv = e.freight("FREIGHT", "EUR", &[("Sea freight", "40")]).await;
+    let mut lines = line_ids(&a);
+    lines.extend(line_ids(&b));
+    let made = e
+        .ok(
+            &spread_uri(&inv, 0),
+            json!({ "basis": "quantity", "goods_receipt_line_ids": lines }),
+        )
+        .await;
+    let uri = format!("/inventory/products/{FRAME}/cost");
+    let cost = e.get(&uri).await;
+    assert_eq!(dec(&cost["average_cost"]), q("32"));
+    assert_eq!(dec(&cost["value"]), q("480"));
+    // Spread over two receipts, booked once.
+    assert_eq!(cost["total"], 3, "{cost}");
+    let freight = &cost["items"][0];
+    assert_eq!(freight["reason"], "landed_cost");
+    assert_eq!(freight["document_type"], "supplier_invoice");
+    assert_eq!(freight["document_id"], inv["id"]);
+    assert_eq!(freight["document_number"], "FREIGHT-1");
+    assert_eq!(dec(&freight["quantity"]), q("0"));
+    assert_eq!(dec(&freight["amount"]), q("30"));
+    assert_eq!(dec(&freight["price_difference"]), q("10"));
+    assert_eq!(dec(&freight["average_before"]), q("30"));
+    assert_eq!(dec(&freight["average_after"]), q("32"));
+    let receipt = &cost["items"][1];
+    assert_eq!(receipt["reason"], "purchase_receipt");
+    assert_eq!(receipt["document_type"], "purchase_order");
+    assert_eq!(receipt["document_id"], b["purchase_order_id"]);
+    assert_eq!(receipt["document_number"], b["number"]);
+
+    // Taken back is a change of its own.
+    e.ok(&format!("/landed-costs/{}/cancel", id(&made)), json!({}))
+        .await;
+    let cost = e.get(&uri).await;
+    assert_eq!(cost["total"], 4);
+    assert_eq!(dec(&cost["items"][0]["amount"]), q("-30"));
+    assert_eq!(dec(&cost["items"][0]["average_after"]), q("30"));
+
+    // A product manager sees costs, but neither purchasing nor finance documents they may not open.
+    let user = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, 'pm@x.be', 'PM')")
+        .bind(user)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO core.user_companies (user_id, company_id, roles, is_default) VALUES ($1, $2::uuid, $3, true)")
+        .bind(user)
+        .bind(COMPANY)
+        .bind(vec!["product_manager".to_string()])
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (s, seen) = e.req("pm@x.be", Method::GET, &uri, Value::Null).await;
+    assert_eq!(s, StatusCode::OK, "{seen}");
+    assert_eq!(seen["items"][0]["reason"], "landed_cost");
+    assert_eq!(seen["items"][0]["document_number"], Value::Null);
+    assert_eq!(seen["items"][0]["document_id"], Value::Null);
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_cost_is_spread_by_weight_in_the_company_currency(db: PgPool) {
     let e = Env::new(db, true).await;

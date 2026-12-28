@@ -12,6 +12,7 @@ import '../../shared/photos.dart' show newClientId;
 import '../products/product_screen.dart' show productProvider;
 import 'inventory_common.dart';
 import 'move_dialogs.dart';
+import 'product_cost_section.dart';
 import '../../shared/app_icons.dart';
 
 const _pageSize = 30;
@@ -38,6 +39,9 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
   bool _loading = true;
   bool _changed = false;
 
+  /// Counts the loads, so that the cost price is read again with the rest.
+  int _loads = 0;
+
   TradocraftApi get _api => ref.read(apiProvider);
 
   @override
@@ -50,6 +54,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _loads++;
     });
     try {
       final totals = await _api.inventory.listProductStock(
@@ -316,6 +321,13 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                 if (product?.standardCost != null)
                   InfoItem(l.stockStandardCost, money(product!.standardCost)),
               ],
+            ),
+          if (hasPermission(ref, 'inventory.cost'))
+            ProductCostSection(
+              // What appears above it moves it down the list.
+              key: const ValueKey('product-cost'),
+              product: widget.id,
+              version: _loads,
             ),
           SectionTitle(l.stockLocations),
           if (_rows.isEmpty && !_loading) Text(l.stockNothingInStock),

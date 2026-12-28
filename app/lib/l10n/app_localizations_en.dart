@@ -18887,6 +18887,80 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server gave no answer, so the last step may or may not be booked. Try it again first; nothing is booked twice.';
 
   @override
+  String get stockValueTitle => 'Stock value';
+
+  @override
+  String stockValueOn(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String get stockValueTotal => 'Total value';
+
+  @override
+  String get stockAverageCost => 'Average cost';
+
+  @override
+  String get stockValueHint =>
+      'What the goods in stock cost, goods on their way between warehouses included.';
+
+  @override
+  String stockValueNoCost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count products in stock have no cost price, so the total may be too low.',
+      one: '1 product in stock has no cost price, so the total may be too low.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockValueNone => 'No stock on this day';
+
+  @override
+  String get stockNoCost => 'No cost price';
+
+  @override
+  String get stockCostTitle => 'Cost price';
+
+  @override
+  String get stockCostNoChanges => 'Nothing has changed the cost price yet';
+
+  @override
+  String stockCostChanged(String before, String after) {
+    return 'Average cost $before → $after';
+  }
+
+  @override
+  String stockCostSame(String cost) {
+    return 'Average cost stays $cost';
+  }
+
+  @override
+  String stockCostFirst(String cost) {
+    return 'Average cost $cost';
+  }
+
+  @override
+  String get stockCostNothingLeft => 'Nothing left in stock';
+
+  @override
+  String stockCostDifference(String amount) {
+    return '$amount for goods that had already left';
+  }
+
+  @override
+  String get stockCostReasonInvoice => 'Price on the supplier invoice';
+
+  @override
+  String get stockCostReasonLanded => 'Extra costs';
+
+  @override
+  String get stockCostReasonOpening => 'Opening value';
+
+  @override
   String get replenishTitle => 'Fill picking locations';
 
   @override

@@ -29082,6 +29082,83 @@
         }
       }
     },
+    "/api/v1/inventory/products/{id}/cost": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The average cost and stock value of a product now, with what changed them: goods that came in,\nreversals, invoice prices and landed costs.",
+        "operationId": "product_cost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 50, at most 200.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCost"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/products/{id}/uoms": {
       "get": {
         "tags": [
@@ -63684,6 +63761,90 @@
           }
         }
       },
+      "CostChange": {
+        "type": "object",
+        "description": "Something that changed the value of the stock of a product: goods that came into the stock, a\nreversal, or an invoice price or landed costs booked later.",
+        "required": [
+          "seq",
+          "occurred_at",
+          "reason",
+          "quantity",
+          "amount",
+          "price_difference",
+          "note"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "What was added to the stock value, in the company currency."
+          },
+          "average_after": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The average cost after; empty without stock."
+          },
+          "average_before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The average cost before; empty without stock."
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "document_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The number of the goods receipt or of the supplier invoice."
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The document behind it: `purchase_order` (with `purchasing.read`) or `supplier_invoice`\n(with `finance.read`)."
+          },
+          "note": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price_difference": {
+            "type": "string",
+            "description": "The part of an invoice price or landed cost for goods that had left the stock already."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What came into the stock (negative: what left it again); zero when only the value changed."
+          },
+          "reason": {
+            "type": "string",
+            "description": "The reason of the stock move, or `opening`, `invoice_price` or `landed_cost`."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Position in the ledger; newest first by this number."
+          }
+        }
+      },
       "CostDifference": {
         "type": "object",
         "required": [
@@ -81866,6 +82027,48 @@
               "null"
             ],
             "description": "One of the product's own units (`PUT /inventory/products/{id}/uoms`): a scan of this code\nis one of that unit, for example a box of 12. Null: one stock unit."
+          }
+        }
+      },
+      "ProductCost": {
+        "type": "object",
+        "description": "What a product is worth in the stock now, and what made it so.",
+        "required": [
+          "currency",
+          "quantity",
+          "value",
+          "items",
+          "total"
+        ],
+        "properties": {
+          "average_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "value / quantity; empty without stock."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The company currency."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostChange"
+            },
+            "description": "Newest first."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "What is in stock, goods on their way between warehouses included."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": "string"
           }
         }
       },

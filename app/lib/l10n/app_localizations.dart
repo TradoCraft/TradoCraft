@@ -32832,6 +32832,114 @@ abstract class AppLocalizations {
   /// **'The server gave no answer, so the last step may or may not be booked. Try it again first; nothing is booked twice.'**
   String get transferUnanswered;
 
+  /// No description provided for @stockValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock value'**
+  String get stockValueTitle;
+
+  /// No description provided for @stockValueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On {date}'**
+  String stockValueOn(String date);
+
+  /// No description provided for @stockValueTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total value'**
+  String get stockValueTotal;
+
+  /// No description provided for @stockAverageCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost'**
+  String get stockAverageCost;
+
+  /// No description provided for @stockValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the goods in stock cost, goods on their way between warehouses included.'**
+  String get stockValueHint;
+
+  /// No description provided for @stockValueNoCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product in stock has no cost price, so the total may be too low.} other{{count} products in stock have no cost price, so the total may be too low.}}'**
+  String stockValueNoCost(int count);
+
+  /// No description provided for @stockValueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock on this day'**
+  String get stockValueNone;
+
+  /// No description provided for @stockNoCost.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost price'**
+  String get stockNoCost;
+
+  /// No description provided for @stockCostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost price'**
+  String get stockCostTitle;
+
+  /// No description provided for @stockCostNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has changed the cost price yet'**
+  String get stockCostNoChanges;
+
+  /// No description provided for @stockCostChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost {before} → {after}'**
+  String stockCostChanged(String before, String after);
+
+  /// No description provided for @stockCostSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost stays {cost}'**
+  String stockCostSame(String cost);
+
+  /// No description provided for @stockCostFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost {cost}'**
+  String stockCostFirst(String cost);
+
+  /// No description provided for @stockCostNothingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left in stock'**
+  String get stockCostNothingLeft;
+
+  /// No description provided for @stockCostDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} for goods that had already left'**
+  String stockCostDifference(String amount);
+
+  /// No description provided for @stockCostReasonInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on the supplier invoice'**
+  String get stockCostReasonInvoice;
+
+  /// No description provided for @stockCostReasonLanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra costs'**
+  String get stockCostReasonLanded;
+
+  /// No description provided for @stockCostReasonOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening value'**
+  String get stockCostReasonOpening;
+
   /// No description provided for @replenishTitle.
   ///
   /// In en, this message translates to:

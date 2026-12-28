@@ -18980,6 +18980,80 @@ class AppLocalizationsNl extends AppLocalizations {
       'De server gaf geen antwoord, dus de laatste stap is misschien wel en misschien niet geboekt. Probeer die eerst opnieuw; er wordt niets dubbel geboekt.';
 
   @override
+  String get stockValueTitle => 'Voorraadwaarde';
+
+  @override
+  String stockValueOn(String date) {
+    return 'Op $date';
+  }
+
+  @override
+  String get stockValueTotal => 'Totale waarde';
+
+  @override
+  String get stockAverageCost => 'Gemiddelde kostprijs';
+
+  @override
+  String get stockValueHint =>
+      'Wat de goederen in voorraad gekost hebben, ook wat onderweg is tussen magazijnen.';
+
+  @override
+  String stockValueNoCost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count producten in voorraad hebben geen kostprijs, dus het totaal kan te laag zijn.',
+      one: '1 product in voorraad heeft geen kostprijs, dus het totaal kan te laag zijn.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockValueNone => 'Geen voorraad op deze dag';
+
+  @override
+  String get stockNoCost => 'Geen kostprijs';
+
+  @override
+  String get stockCostTitle => 'Kostprijs';
+
+  @override
+  String get stockCostNoChanges => 'Nog niets heeft de kostprijs veranderd';
+
+  @override
+  String stockCostChanged(String before, String after) {
+    return 'Gemiddelde kostprijs $before → $after';
+  }
+
+  @override
+  String stockCostSame(String cost) {
+    return 'Gemiddelde kostprijs blijft $cost';
+  }
+
+  @override
+  String stockCostFirst(String cost) {
+    return 'Gemiddelde kostprijs $cost';
+  }
+
+  @override
+  String get stockCostNothingLeft => 'Niets meer in voorraad';
+
+  @override
+  String stockCostDifference(String amount) {
+    return '$amount voor goederen die al weg waren';
+  }
+
+  @override
+  String get stockCostReasonInvoice => 'Prijs op de leveranciersfactuur';
+
+  @override
+  String get stockCostReasonLanded => 'Bijkomende kosten';
+
+  @override
+  String get stockCostReasonOpening => 'Beginwaarde';
+
+  @override
   String get replenishTitle => 'Picklocaties aanvullen';
 
   @override

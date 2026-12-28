@@ -17036,6 +17036,66 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get transferUnanswered => _m('transferUnanswered', const {}) ?? this.base.transferUnanswered;
 
   @override
+  String get stockValueTitle => _m('stockValueTitle', const {}) ?? this.base.stockValueTitle;
+
+  @override
+  String stockValueOn(String date) =>
+      _m('stockValueOn', {'date': date}) ?? this.base.stockValueOn(date);
+
+  @override
+  String get stockValueTotal => _m('stockValueTotal', const {}) ?? this.base.stockValueTotal;
+
+  @override
+  String get stockAverageCost => _m('stockAverageCost', const {}) ?? this.base.stockAverageCost;
+
+  @override
+  String get stockValueHint => _m('stockValueHint', const {}) ?? this.base.stockValueHint;
+
+  @override
+  String stockValueNoCost(int count) =>
+      _m('stockValueNoCost', {'count': count}) ?? this.base.stockValueNoCost(count);
+
+  @override
+  String get stockValueNone => _m('stockValueNone', const {}) ?? this.base.stockValueNone;
+
+  @override
+  String get stockNoCost => _m('stockNoCost', const {}) ?? this.base.stockNoCost;
+
+  @override
+  String get stockCostTitle => _m('stockCostTitle', const {}) ?? this.base.stockCostTitle;
+
+  @override
+  String get stockCostNoChanges => _m('stockCostNoChanges', const {}) ?? this.base.stockCostNoChanges;
+
+  @override
+  String stockCostChanged(String before, String after) =>
+      _m('stockCostChanged', {'before': before, 'after': after}) ?? this.base.stockCostChanged(before, after);
+
+  @override
+  String stockCostSame(String cost) =>
+      _m('stockCostSame', {'cost': cost}) ?? this.base.stockCostSame(cost);
+
+  @override
+  String stockCostFirst(String cost) =>
+      _m('stockCostFirst', {'cost': cost}) ?? this.base.stockCostFirst(cost);
+
+  @override
+  String get stockCostNothingLeft => _m('stockCostNothingLeft', const {}) ?? this.base.stockCostNothingLeft;
+
+  @override
+  String stockCostDifference(String amount) =>
+      _m('stockCostDifference', {'amount': amount}) ?? this.base.stockCostDifference(amount);
+
+  @override
+  String get stockCostReasonInvoice => _m('stockCostReasonInvoice', const {}) ?? this.base.stockCostReasonInvoice;
+
+  @override
+  String get stockCostReasonLanded => _m('stockCostReasonLanded', const {}) ?? this.base.stockCostReasonLanded;
+
+  @override
+  String get stockCostReasonOpening => _m('stockCostReasonOpening', const {}) ?? this.base.stockCostReasonOpening;
+
+  @override
   String get replenishTitle => _m('replenishTitle', const {}) ?? this.base.replenishTitle;
 
   @override
@@ -22638,6 +22698,24 @@ const runtimeMessageKeys = <String>[
   'stockReasonTransitLoss',
   'transferScanAgain',
   'transferUnanswered',
+  'stockValueTitle',
+  'stockValueOn',
+  'stockValueTotal',
+  'stockAverageCost',
+  'stockValueHint',
+  'stockValueNoCost',
+  'stockValueNone',
+  'stockNoCost',
+  'stockCostTitle',
+  'stockCostNoChanges',
+  'stockCostChanged',
+  'stockCostSame',
+  'stockCostFirst',
+  'stockCostNothingLeft',
+  'stockCostDifference',
+  'stockCostReasonInvoice',
+  'stockCostReasonLanded',
+  'stockCostReasonOpening',
   'replenishTitle',
   'replenishConfirm',
   'replenishDone',

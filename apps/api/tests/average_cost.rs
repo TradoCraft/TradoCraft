@@ -391,8 +391,111 @@ async fn the_valuation_at_a_date_before_the_moves_is_empty_and_needs_the_cost_pe
     let (status, v) = get(&e.app, ADMIN, "/inventory/valuation?date=2999-01-01").await;
     assert_eq!(status, StatusCode::OK);
     assert!(dec(&v["total_value"]) >= q("6"), "{v}");
+    // The app sends a day as a moment.
+    let (status, v) = get(
+        &e.app,
+        ADMIN,
+        "/inventory/valuation?date=2000-01-01T00:00:00.000",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{v}");
+    assert_eq!(v["date"], "2000-01-01");
     let (status, _) = get(&e.app, STORES, "/inventory/valuation").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+/// What came in and was reversed, with the average around it; what left the stock is not shown.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_cost_of_a_product_says_what_changed_it(db: PgPool) {
+    let e = env(db).await;
+    clear_frame(&e).await;
+    let uri = format!("/inventory/products/{FRAME}/cost");
+    let (status, start) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(status, StatusCode::OK, "{start}");
+    assert_eq!(start["average_cost"], Value::Null);
+    let before = start["total"].as_i64().unwrap();
+
+    let hundred = e.receive_at("10", "100").await;
+    e.receive_at("10", "0").await;
+    e.issue("5").await;
+    e.reverse(&hundred).await;
+    let (_, c) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(
+        (
+            dec(&c["quantity"]),
+            dec(&c["value"]),
+            dec(&c["average_cost"])
+        ),
+        (q("5"), q("250"), q("50"))
+    );
+    assert_eq!(c["currency"], "EUR");
+    assert_eq!(c["total"].as_i64().unwrap(), before + 3, "{c}");
+    let row = |i: usize| {
+        let r = &c["items"][i];
+        let average = |k: &str| (!r[k].is_null()).then(|| dec(&r[k]));
+        (
+            r["reason"].as_str().unwrap().to_string(),
+            dec(&r["quantity"]),
+            dec(&r["amount"]),
+            average("average_before"),
+            average("average_after"),
+        )
+    };
+    // The reversal and the adjustment that keeps the average are one entry.
+    assert_eq!(
+        row(0),
+        (
+            "reversal".into(),
+            q("-10"),
+            q("-500"),
+            Some(q("50")),
+            Some(q("50"))
+        )
+    );
+    assert_eq!(
+        row(1),
+        (
+            "manual_receipt".into(),
+            q("10"),
+            q("0"),
+            Some(q("100")),
+            Some(q("50"))
+        )
+    );
+    assert_eq!(
+        row(2),
+        (
+            "manual_receipt".into(),
+            q("10"),
+            q("1000"),
+            None,
+            Some(q("100"))
+        )
+    );
+
+    // Page by page the same list.
+    let (_, second) = get(&e.app, ADMIN, &format!("{uri}?limit=1&offset=1")).await;
+    assert_eq!(second["items"], json!([c["items"][1]]));
+    assert_eq!(second["total"], c["total"]);
+
+    let (status, _) = get(&e.app, STORES, &uri).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/products/{}/cost", uid()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // Halves are rounded the same way in the average, the list of changes and the valuation.
+    clear_frame(&e).await;
+    e.receive_at("1", "12.5").await;
+    e.receive_at("1", "12.5001").await;
+    let (_, c) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(dec(&c["value"]), q("25.0001"), "{c}");
+    assert_eq!(dec(&c["average_cost"]), q("12.5001"), "{c}");
+    assert_eq!(c["average_cost"], c["items"][0]["average_after"]);
 }
 
 /// A value the ledger cannot hold is refused with a 422 instead of failing in the database.
