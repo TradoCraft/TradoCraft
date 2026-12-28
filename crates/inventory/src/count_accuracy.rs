@@ -22,8 +22,10 @@ pub struct CountAccuracyParams {
     /// One warehouse; without it all of them.
     pub warehouse_id: Option<Uuid>,
     /// First day the counts were posted; twelve months back when left out.
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub from: Option<NaiveDate>,
     /// Last day; today when left out.
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub to: Option<NaiveDate>,
 }
 
@@ -76,7 +78,7 @@ const LINES: &str = "WITH lines AS (
     SELECT cl.product_id, COALESCE(k.fixed_class, k.computed_class) AS class,
            to_char(c.closed_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
            cl.counted_quantity - COALESCE(cl.stock_at_count, cl.quantity_at_post, cl.expected_quantity) AS diff,
-           cl.recount, CASE WHEN $5 THEN COALESCE(m.value, 0) END AS value
+           cl.round > 1 AS recount, CASE WHEN $5 THEN COALESCE(m.value, 0) END AS value
     FROM inventory.counts c
     JOIN inventory.count_lines cl ON cl.count_id = c.id AND cl.counted_quantity IS NOT NULL
     LEFT JOIN inventory.stock_moves m ON m.id = cl.adjustment_move_id
@@ -128,6 +130,10 @@ async fn count_accuracy(
     }
     let costs = user.can(Permission::InventoryCost);
     let mut tx = state.db.begin().await?;
+    // The totals and the products are of the same moment.
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
     let rows: Vec<GroupRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{LINES} SELECT class, month, grouping(class, month) AS level, {FIGURES}
          FROM lines GROUP BY GROUPING SETS ((), (class), (month)) ORDER BY class, month"

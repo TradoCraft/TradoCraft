@@ -69,10 +69,13 @@ pub struct CountLine {
     pub adjustment_move_id: Option<Uuid>,
     /// The difference was too large, so this line is counted a second time.
     pub recount: bool,
+    /// 1 for the first count of the line; goes up each time it has to be counted again.
+    pub round: i32,
     /// What was found the first time.
     #[schema(value_type = Option<String>)]
     pub first_quantity: Option<Decimal>,
-    /// Counted minus the stock when the quantity was entered: what posting corrects.
+    /// Counted minus the stock when the quantity was entered, without what was corrected since:
+    /// what posting corrects.
     #[schema(value_type = Option<String>)]
     pub difference: Option<Decimal>,
     /// The stock at the moment the count was posted, before the correction.
@@ -120,10 +123,15 @@ pub struct CountEntry {
     /// The counted quantity; null clears it (the line is left alone when posting).
     #[schema(value_type = Option<String>, example = "12")]
     pub counted_quantity: Option<Decimal>,
-    /// This is the second count of a line that has to be counted again. Must match the line, so
-    /// that a screen from before the check does not send the first quantity as the second.
-    #[serde(default)]
-    pub recount: bool,
+    /// The `round` of the line as it was shown (1 when left out). Must match the line, so that a
+    /// screen from before a check does not send the quantity of the round before.
+    #[serde(default = "first_round")]
+    #[schema(default = 1)]
+    pub round: i32,
+}
+
+fn first_round() -> i32 {
+    1
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -149,7 +157,7 @@ const SELECT_COUNT: &str = "SELECT c.id, c.number, c.warehouse_id, w.code AS war
         c.closed_at,
         (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id) AS line_count,
         (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id AND x.counted_quantity IS NOT NULL) AS counted_count,
-        (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id AND x.recount AND x.counted_quantity IS NULL) AS recount_count
+        (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id AND x.round > 1 AND x.counted_quantity IS NULL) AS recount_count
      FROM inventory.counts c
      JOIN inventory.warehouses w ON w.id = c.warehouse_id
      LEFT JOIN inventory.locations l ON l.id = c.location_id
@@ -173,20 +181,22 @@ pub(crate) async fn detail(
 ) -> AppResult<CountDetail> {
     let count = load_count(conn, user.company_id, id).await?;
     let mut lines: Vec<CountLine> = sqlx::query_as(
-        "SELECT cl.id, cl.product_id, p.code AS product_code, p.name AS product_name, p.unit, cl.location_id,
+        sqlx::AssertSqlSafe(format!("SELECT cl.id, cl.product_id, p.code AS product_code, p.name AS product_name, p.unit, cl.location_id,
                 w.code || '/' || l.code AS location, cl.lot_id, lot.lot_number, cl.expected_quantity,
                 cl.counted_quantity, cl.adjustment_move_id, cl.quantity_at_post,
                 CASE WHEN cl.counted_quantity IS NULL THEN NULL ELSE cl.counted_quantity - cl.expected_quantity END
                     AS difference_to_expected,
-                cl.recount, cl.first_quantity,
-                cl.counted_quantity - COALESCE(cl.stock_at_count, cl.quantity_at_post, cl.expected_quantity) AS difference
+                cl.round > 1 AS recount, cl.round, cl.first_quantity,
+                cl.counted_quantity - COALESCE(
+                    CASE WHEN cl.quantity_at_post IS NULL THEN {LINE_BASE} ELSE cl.stock_at_count END,
+                    cl.quantity_at_post, cl.expected_quantity) AS difference
          FROM inventory.count_lines cl
          JOIN products.products p ON p.id = cl.product_id
          JOIN inventory.locations l ON l.id = cl.location_id
          JOIN inventory.warehouses w ON w.id = l.warehouse_id
          LEFT JOIN inventory.lots lot ON lot.id = cl.lot_id
          WHERE cl.count_id = $1 AND cl.company_id = $2
-         ORDER BY w.code, l.code, p.code, lot.lot_number NULLS FIRST",
+         ORDER BY w.code, l.code, p.code, lot.lot_number NULLS FIRST")),
     )
     .bind(id)
     .bind(user.company_id)
@@ -405,8 +415,8 @@ async fn create_count(
     Ok((StatusCode::CREATED, Json(d)))
 }
 
-/// Id, product, location, lot, counted quantity and the stock when it was counted.
-type CountedLine = (Uuid, Uuid, Uuid, Option<Uuid>, Decimal, Option<Decimal>);
+/// Id, product, location, lot and counted quantity.
+type CountedLine = (Uuid, Uuid, Uuid, Option<Uuid>, Decimal);
 
 async fn lock_open(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Count> {
     sqlx::query("SELECT id FROM inventory.counts WHERE id = $1 AND company_id = $2 FOR UPDATE")
@@ -430,9 +440,21 @@ const LINE_STOCK: &str = "COALESCE((SELECT b.quantity FROM inventory.stock_balan
         WHERE b.company_id = cl.company_id AND b.product_id = cl.product_id
           AND b.location_id = cl.location_id AND b.lot_id IS NOT DISTINCT FROM cl.lot_id), 0)";
 
-/// Refuses an entry of the first count on a line that is counted again, and the other way round.
-fn same_round(line_recount: bool, entry: &CountEntry) -> AppResult<()> {
-    if line_recount != entry.recount {
+/// The stock a counted line is compared with: the stock when it was counted, plus the corrections
+/// since. Another count or an adjustment of the place is about the same difference, and undoing an
+/// older move says that it never happened; what really moved is left out. Moves of a product wait
+/// for each other, so `seq` is their order.
+const LINE_BASE: &str = "(cl.stock_at_count + COALESCE((
+        SELECT sum(CASE WHEN m.to_location_id = cl.location_id THEN m.quantity ELSE -m.quantity END)
+        FROM inventory.stock_moves m LEFT JOIN inventory.stock_moves o ON o.id = m.reversed_of
+        WHERE m.company_id = cl.company_id AND m.product_id = cl.product_id AND m.seq > cl.counted_seq
+          AND cl.location_id IN (m.from_location_id, m.to_location_id)
+          AND m.lot_id IS NOT DISTINCT FROM cl.lot_id
+          AND (m.kind = 'adjustment' OR o.seq <= cl.counted_seq)), 0))";
+
+/// Refuses an entry for another round of counting than the line is in.
+fn same_round(line_round: i32, entry: &CountEntry) -> AppResult<()> {
+    if line_round != entry.round {
         return Err(AppError::Conflict(
             "the count was checked meanwhile and some lines have to be counted again: open the count again"
                 .into(),
@@ -451,7 +473,10 @@ async fn set_counted(
 ) -> AppResult<()> {
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "UPDATE inventory.count_lines cl SET counted_quantity = $3,
-                stock_at_count = CASE WHEN $3::numeric IS NOT NULL THEN {LINE_STOCK} END
+                stock_at_count = CASE WHEN $3::numeric IS NOT NULL THEN {LINE_STOCK} END,
+                counted_seq = CASE WHEN $3::numeric IS NOT NULL THEN COALESCE((
+                    SELECT max(m.seq) FROM inventory.stock_moves m
+                    WHERE m.company_id = cl.company_id AND m.product_id = cl.product_id), 0) END
          WHERE cl.id = $1 AND cl.company_id = $2 AND cl.counted_quantity IS DISTINCT FROM $3::numeric"
     )))
     .bind(line_id)
@@ -484,8 +509,8 @@ async fn enter_counts(
             ));
         }
         if let Some(line_id) = e.line_id {
-            let recount: bool = sqlx::query_scalar(
-                "SELECT recount FROM inventory.count_lines WHERE id = $1 AND count_id = $2 AND company_id = $3",
+            let round: i32 = sqlx::query_scalar(
+                "SELECT round FROM inventory.count_lines WHERE id = $1 AND count_id = $2 AND company_id = $3",
             )
             .bind(line_id)
             .bind(id)
@@ -493,7 +518,7 @@ async fn enter_counts(
             .fetch_optional(&mut *tx)
             .await?
             .ok_or(AppError::NotFound("count line"))?;
-            same_round(recount, e)?;
+            same_round(round, e)?;
             set_counted(&mut tx, user.company_id, line_id, e.counted_quantity).await?;
             continue;
         }
@@ -573,12 +598,12 @@ async fn enter_counts(
         .await?
         .unwrap_or(Decimal::ZERO);
         // The line may be there already; updating it to itself returns it.
-        let (line_id, recount): (Uuid, bool) = sqlx::query_as(
+        let (line_id, round): (Uuid, i32) = sqlx::query_as(
             "INSERT INTO inventory.count_lines (id, company_id, count_id, product_id, location_id, lot_id, expected_quantity)
              VALUES ($1, $2, $3, $4, $5, $6, $7)
              ON CONFLICT (count_id, product_id, location_id, (COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid)))
              DO UPDATE SET expected_quantity = inventory.count_lines.expected_quantity
-             RETURNING id, recount",
+             RETURNING id, round",
         )
         .bind(new_id())
         .bind(user.company_id)
@@ -589,7 +614,7 @@ async fn enter_counts(
         .bind(expected)
         .fetch_one(&mut *tx)
         .await?;
-        same_round(recount, e)?;
+        same_round(round, e)?;
         set_counted(&mut tx, user.company_id, line_id, e.counted_quantity).await?;
     }
     let d = detail(&mut tx, &user, id).await?;
@@ -603,17 +628,17 @@ async fn enter_counts(
 async fn to_recount(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Vec<Uuid>> {
     Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "SELECT x.id FROM (
-             SELECT cl.id, cl.recount, now.stock AS now, COALESCE(cl.stock_at_count, now.stock) AS stock,
-                    cl.counted_quantity - COALESCE(cl.stock_at_count, now.stock) AS diff,
+             SELECT cl.id, cl.round, now.stock AS now, base.stock, cl.counted_quantity - base.stock AS diff,
                     pl.tolerance_percent, pl.tolerance_value, pc.average_cost
              FROM inventory.count_lines cl
              JOIN inventory.counts c ON c.id = cl.count_id
              CROSS JOIN LATERAL (SELECT {LINE_STOCK} AS stock) now
+             CROSS JOIN LATERAL (SELECT {LINE_BASE} AS stock) base
              LEFT JOIN inventory.count_plans pl ON pl.warehouse_id = c.warehouse_id
              LEFT JOIN inventory.product_costs pc ON pc.company_id = cl.company_id AND pc.product_id = cl.product_id
              WHERE cl.count_id = $1 AND cl.company_id = $2 AND cl.counted_quantity IS NOT NULL) x
          WHERE x.now + x.diff < 0
-            OR (NOT x.recount AND (abs(x.diff) * 100 > x.tolerance_percent * x.stock
+            OR (x.round = 1 AND (abs(x.diff) * 100 > x.tolerance_percent * x.stock
                                    OR abs(x.diff) * x.average_cost > x.tolerance_value))"
     )))
     .bind(id)
@@ -639,8 +664,8 @@ async fn check_count(
     if !again.is_empty() {
         sqlx::query(
             "UPDATE inventory.count_lines
-             SET recount = true, first_quantity = COALESCE(first_quantity, counted_quantity),
-                 counted_quantity = NULL, stock_at_count = NULL
+             SET round = round + 1, first_quantity = COALESCE(first_quantity, counted_quantity),
+                 counted_quantity = NULL, stock_at_count = NULL, counted_seq = NULL
              WHERE company_id = $1 AND id = ANY($2)",
         )
         .bind(user.company_id)
@@ -676,7 +701,7 @@ async fn post_count(
     let mut tx = state.db.begin().await?;
     let count = lock_open(&mut tx, user.company_id, id).await?;
     let lines: Vec<CountedLine> = sqlx::query_as(
-        "SELECT id, product_id, location_id, lot_id, counted_quantity, stock_at_count FROM inventory.count_lines
+        "SELECT id, product_id, location_id, lot_id, counted_quantity FROM inventory.count_lines
          WHERE company_id = $2 AND count_id = $1 AND counted_quantity IS NOT NULL ORDER BY id",
     )
     .bind(id)
@@ -689,7 +714,7 @@ async fn post_count(
     // could deadlock with a move or another count holding them the other way round.
     let keys = lines
         .iter()
-        .flat_map(|&(_, product_id, location_id, lot_id, _, _)| {
+        .flat_map(|&(_, product_id, location_id, lot_id, _)| {
             [(location_id, true), (adj, false)].map(|(location_id, internal)| BalanceKey {
                 product_id,
                 location_id,
@@ -707,15 +732,20 @@ async fn post_count(
         )));
     }
     let mut posted = 0;
-    for (line_id, product_id, location_id, lot_id, counted, stock_at_count) in lines {
+    for (line_id, product_id, location_id, lot_id, counted) in lines {
         // Already locked above; this reads the quantity.
         let have = lock_balance(&mut tx, user.company_id, product_id, location_id, lot_id).await?;
-        sqlx::query("UPDATE inventory.count_lines SET quantity_at_post = $2 WHERE id = $1")
-            .bind(line_id)
-            .bind(have)
-            .execute(&mut *tx)
-            .await?;
-        let delta = counted - stock_at_count.unwrap_or(have);
+        // With the place locked no correction can come in between.
+        let compared: Decimal = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "UPDATE inventory.count_lines cl SET quantity_at_post = $2, stock_at_count = {LINE_BASE}
+             WHERE cl.id = $1 AND cl.company_id = $3 RETURNING cl.stock_at_count"
+        )))
+        .bind(line_id)
+        .bind(have)
+        .bind(user.company_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let delta = counted - compared;
         if delta.is_zero() {
             continue;
         }

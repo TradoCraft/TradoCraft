@@ -85,8 +85,10 @@ void main() {
     await tester.tap(find.text('Last month').last);
     await tester.pumpAndSettle();
     final q = http.queries.last;
-    final from = DateTime.parse('${q['from']}'.substring(0, 10));
-    final to = DateTime.parse('${q['to']}'.substring(0, 10));
+    final from = DateTime.parse('${q['from']}');
+    final to = DateTime.parse('${q['to']}');
+    // The server takes the day out of this; its own test sends the same form.
+    expect('${q['to']}', endsWith('T00:00:00.000'));
     expect(to.difference(from).inDays, inInclusiveRange(28, 31));
   });
 

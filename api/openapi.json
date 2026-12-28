@@ -64400,9 +64400,11 @@
             "format": "uuid",
             "description": "...or stock that was not expected: product, location and lot."
           },
-          "recount": {
-            "type": "boolean",
-            "description": "This is the second count of a line that has to be counted again. Must match the line, so\nthat a screen from before the check does not send the first quantity as the second."
+          "round": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `round` of the line as it was shown (1 when left out). Must match the line, so that a\nscreen from before a check does not send the quantity of the round before.",
+            "default": 1
           }
         }
       },
@@ -64447,7 +64449,8 @@
           "unit",
           "location_id",
           "location",
-          "recount"
+          "recount",
+          "round"
         ],
         "properties": {
           "adjustment_move_id": {
@@ -64469,7 +64472,7 @@
               "string",
               "null"
             ],
-            "description": "Counted minus the stock when the quantity was entered: what posting corrects."
+            "description": "Counted minus the stock when the quantity was entered, without what was corrected since:\nwhat posting corrects."
           },
           "difference_to_expected": {
             "type": [
@@ -64536,6 +64539,11 @@
           "recount": {
             "type": "boolean",
             "description": "The difference was too large, so this line is counted a second time."
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 for the first count of the line; goes up each time it has to be counted again."
           },
           "unit": {
             "type": "string"

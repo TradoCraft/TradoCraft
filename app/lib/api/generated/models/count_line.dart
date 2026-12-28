@@ -16,6 +16,7 @@ class CountLine {
     required this.productId,
     required this.productName,
     required this.recount,
+    required this.round,
     required this.unit,
     this.adjustmentMoveId,
     this.countedQuantity,
@@ -36,7 +37,8 @@ class CountLine {
   @JsonKey(includeIfNull: false,name: 'counted_quantity')
   final String? countedQuantity;
 
-  /// Counted minus the stock when the quantity was entered: what posting corrects.
+  /// Counted minus the stock when the quantity was entered, without what was corrected since:.
+  /// what posting corrects.
   @JsonKey(includeIfNull: false)
   final String? difference;
 
@@ -74,6 +76,9 @@ class CountLine {
 
   /// The difference was too large, so this line is counted a second time.
   final bool recount;
+
+  /// 1 for the first count of the line; goes up each time it has to be counted again.
+  final int round;
   final String unit;
 
   Map<String, Object?> toJson() => _$CountLineToJson(this);

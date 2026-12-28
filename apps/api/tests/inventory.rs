@@ -4683,10 +4683,10 @@ async fn each_working_day_a_part_of_what_is_due_is_planned(db: PgPool) {
 }
 
 /// Counts one quantity per line of `count`, in the order of `lines`; returns the answer.
-async fn enter(e: &Env, count: &str, lines: &[(&str, Value, bool)]) -> (StatusCode, Value) {
+async fn enter(e: &Env, count: &str, lines: &[(&str, Value, i32)]) -> (StatusCode, Value) {
     let entries: Vec<Value> = lines
         .iter()
-        .map(|(id, q, again)| json!({ "line_id": id, "counted_quantity": q, "recount": again }))
+        .map(|(id, q, round)| json!({ "line_id": id, "counted_quantity": q, "round": round }))
         .collect();
     api(
         &e.app,
@@ -4740,9 +4740,9 @@ async fn who_counts_is_blind_and_large_differences_are_counted_again(db: PgPool)
 
     // FRAME: 1.1 % but 110 euro. BOLT: 4 %, 4 cents. PROFILE: 10 %, no known cost.
     let first = [
-        (frame.as_str(), json!("989"), false),
-        (bolt.as_str(), json!("96"), false),
-        (profile.as_str(), json!("18"), false),
+        (frame.as_str(), json!("989"), 1),
+        (bolt.as_str(), json!("96"), 1),
+        (profile.as_str(), json!("18"), 1),
     ];
     let (status, d) = enter(&e, &cid, &first).await;
     assert_eq!(status, StatusCode::OK, "{d}");
@@ -4780,8 +4780,8 @@ async fn who_counts_is_blind_and_large_differences_are_counted_again(db: PgPool)
     assert_eq!(status, StatusCode::CONFLICT);
     // The second quantity stands, also with the same difference.
     let again = [
-        (frame.as_str(), json!("989"), true),
-        (profile.as_str(), json!("20"), true),
+        (frame.as_str(), json!("989"), 2),
+        (profile.as_str(), json!("20"), 2),
     ];
     let (status, d) = enter(&e, &cid, &again).await;
     assert_eq!(status, StatusCode::OK, "{d}");
@@ -4815,14 +4815,17 @@ async fn who_counts_is_blind_and_large_differences_are_counted_again(db: PgPool)
         .map(|p| p["product_id"].as_str().unwrap())
         .collect();
     assert_eq!(products, [FRAME, BOLT]);
-    let (_, a) = get(&e.app, STORES, "/inventory/count-accuracy").await;
+    let (status, a) = get(&e.app, STORES, "/inventory/count-accuracy").await;
+    assert_eq!(status, StatusCode::OK, "{a}");
     assert!(a["total"]["shortage"].is_null(), "{a}");
-    let (_, a) = get(
+    let (status, a) = get(
         &e.app,
         ADMIN,
-        "/inventory/count-accuracy?from=2020-01-01&to=2020-12-31",
+        // As the app sends its dates.
+        "/inventory/count-accuracy?from=2020-01-01T00:00:00.000&to=2020-12-31T00:00:00.000",
     )
     .await;
+    assert_eq!(status, StatusCode::OK, "{a}");
     assert_eq!(a["total"]["counted"], 0);
     let (status, _) = get(
         &e.app,
@@ -4846,8 +4849,8 @@ async fn what_moves_after_a_line_was_counted_is_kept(db: PgPool) {
     let id = |p: &str| line(&d, p)["id"].as_str().unwrap().to_string();
     let (frame, bolt) = (id(FRAME), id(BOLT));
     let counted = [
-        (frame.as_str(), json!("9"), false),
-        (bolt.as_str(), json!("3"), false),
+        (frame.as_str(), json!("9"), 1),
+        (bolt.as_str(), json!("3"), 1),
     ];
     enter(&e, &cid, &counted).await;
     e.issue(FRAME, &e.main, "4").await;
@@ -4861,7 +4864,7 @@ async fn what_moves_after_a_line_was_counted_is_kept(db: PgPool) {
     let (_, d) = post(&e.app, ADMIN, &format!("{uri}/check"), json!({})).await;
     assert_eq!(d["count"]["recount_count"], 1);
     assert_eq!(line(&d, BOLT)["recount"], true);
-    enter(&e, &cid, &[(bolt.as_str(), json!("5"), true)]).await;
+    enter(&e, &cid, &[(bolt.as_str(), json!("5"), 2)]).await;
     let (status, d) = post(&e.app, ADMIN, &format!("{uri}/post"), json!({})).await;
     assert_eq!(status, StatusCode::OK, "{d}");
     // One frame was missing, and four left afterwards.
@@ -4950,4 +4953,78 @@ async fn a_planned_count_without_stock_left_is_not_made(db: PgPool) {
     assert_eq!(status, StatusCode::CONFLICT, "{r}");
     let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
     assert!(p["open_count_id"].is_null(), "{p}");
+}
+
+/// A count of the whole warehouse where `quantity` of FRAME is entered: its address and the line.
+async fn counted_frame(e: &Env, quantity: &str) -> (String, String) {
+    let start = json!({ "warehouse_id": e.wh });
+    let (_, d) = post(&e.app, STORES, "/inventory/counts", start).await;
+    let id = d["count"]["id"].as_str().unwrap().to_string();
+    let frame = line(&d, FRAME)["id"].as_str().unwrap().to_string();
+    let (status, r) = enter(e, &id, &[(&frame, json!(quantity), 1)]).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    (id, frame)
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_difference_is_corrected_once(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "10").await;
+    let issue = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "4", "reason": "consumption" });
+    let (status, wrong) = post(&e.app, STORES, "/inventory/issues", issue).await;
+    assert_eq!(status, StatusCode::CREATED, "{wrong}");
+    let posted = async |id: &str| {
+        let uri = format!("/inventory/counts/{id}/post");
+        let (status, d) = post(&e.app, ADMIN, &uri, json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{d}");
+        (e.totals(FRAME).await.0, dec(&line(&d, FRAME)["difference"]))
+    };
+
+    // Two counts find the same missing unit (5 of 6), and one unit leaves in between.
+    let (one, _) = counted_frame(&e, "5").await;
+    let (two, _) = counted_frame(&e, "5").await;
+    e.issue(FRAME, &e.main, "1").await;
+    assert_eq!(posted(&one).await, (q("4"), q("-1")));
+    assert_eq!(posted(&two).await, (q("4"), q("0")));
+
+    // Somebody corrects the stock by hand after it was counted.
+    let (id, _) = counted_frame(&e, "3").await;
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "delta": "-1", "note": "missing" });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/adjustments", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert_eq!(posted(&id).await, (q("3"), q("0")));
+
+    // The first issue never happened, which is why four more were counted.
+    let (id, _) = counted_frame(&e, "7").await;
+    let uri = format!("/inventory/moves/{}/reverse", wrong["id"].as_str().unwrap());
+    let (status, m) = post(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "wrong" })).await;
+    assert!(status.is_success(), "{m}");
+    assert_eq!(posted(&id).await, (q("7"), q("0")));
+
+    // A move after the count that is undone again changes nothing.
+    let (id, _) = counted_frame(&e, "6").await;
+    let issue = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "2", "reason": "consumption" });
+    let (_, m) = post(&e.app, STORES, "/inventory/issues", issue).await;
+    let uri = format!("/inventory/moves/{}/reverse", m["id"].as_str().unwrap());
+    post(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "back" })).await;
+    assert_eq!(posted(&id).await, (q("6"), q("-1")));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_screen_from_an_earlier_round_is_refused(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "10").await;
+    let (id, frame) = counted_frame(&e, "3").await;
+    let check = format!("/inventory/counts/{id}/check");
+    // Each time more leaves than was found, so the line is counted again: rounds 2 and 3.
+    for (round, leaves) in [(2, "4"), (3, "4")] {
+        e.issue(FRAME, &e.main, leaves).await;
+        let (_, d) = post(&e.app, STORES, &check, json!({})).await;
+        assert_eq!(line(&d, FRAME)["round"], round, "{d}");
+        let (status, _) = enter(&e, &id, &[(&frame, json!("3"), round - 1)]).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        let (status, d) = enter(&e, &id, &[(&frame, json!("3"), round)]).await;
+        assert_eq!(status, StatusCode::OK, "{d}");
+    }
 }

@@ -205,7 +205,7 @@ orders are not included until B2 and C1 exist.
   counted quantities (and may add lines for stock that was not expected). `status`:
   `counting → posted | cancelled`.
 * **Since [ADR 0158](0158-blind-counts-and-accuracy.md)** posting corrects the difference with the stock at the moment the quantity was
-  entered, so later movements are kept; the comparison at posting time below only holds for quantities entered before that.
+  entered, so later movements are kept; the comparison at posting time below no longer holds.
 * **Posting** compares the counted quantity with the balance *at that moment* (it locks the place
   first) and creates one adjustment move per difference against the `adjustment` virtual location,
   with reference to the count. Lines that were not counted are left alone. **Movements made during the

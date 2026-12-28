@@ -9,6 +9,7 @@ part 'count_entry.g.dart';
 @JsonSerializable()
 class CountEntry {
   const CountEntry({
+    this.round = 1,
     this.countedQuantity,
     this.expiryDate,
     this.lineId,
@@ -16,7 +17,6 @@ class CountEntry {
     this.lotId,
     this.lotNumber,
     this.productId,
-    this.recount,
   });
   
   factory CountEntry.fromJson(Map<String, Object?> json) => _$CountEntryFromJson(json);
@@ -41,10 +41,9 @@ class CountEntry {
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
 
-  /// This is the second count of a line that has to be counted again. Must match the line, so.
-  /// that a screen from before the check does not send the first quantity as the second.
-  @JsonKey(includeIfNull: false)
-  final bool? recount;
+  /// The `round` of the line as it was shown (1 when left out). Must match the line, so that a.
+  /// screen from before a check does not send the quantity of the round before.
+  final int round;
 
   Map<String, Object?> toJson() => _$CountEntryToJson(this);
 }

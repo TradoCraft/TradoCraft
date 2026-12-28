@@ -162,7 +162,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('plan-save')));
     await tester.pumpAndSettle();
     expect(find.textContaining('a percentage up to 100'), findsOneWidget);
-    await tester.enterText(percent, '2,5');
+    await tester.enterText(percent, '2,5%');
     await tester.tap(find.byKey(const ValueKey('plan-save')));
     await tester.pumpAndSettle();
     final body = http.bodies['PUT /api/v1/inventory/count-plans/w1']! as Map;

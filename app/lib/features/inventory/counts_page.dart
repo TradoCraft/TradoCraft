@@ -320,12 +320,11 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     for (final line in d.lines) {
       final text = editableDecimal(line.countedQuantity);
       final c = _controllers.putIfAbsent(line.id, DecimalInputController.new);
-      // To be counted again since the last answer: the first quantity must not stay in the field.
+      // To be counted again since the last answer: the quantity of the round before must not stay in the field.
       final old = before[line.id];
-      if (line.recount &&
-          line.countedQuantity == null &&
-          old != null &&
-          (!old.recount || old.countedQuantity != null)) {
+      if (old != null &&
+          old.round != line.round &&
+          line.countedQuantity == null) {
         c.clear();
       }
       if (c.text.isEmpty || d.count.status != 'counting') c.text = text;
@@ -379,11 +378,7 @@ class _CountScreenState extends ConsumerState<CountScreen> {
         return;
       }
       entries.add(
-        CountEntry(
-          lineId: line.id,
-          countedQuantity: value,
-          recount: line.recount,
-        ),
+        CountEntry(lineId: line.id, countedQuantity: value, round: line.round),
       );
     }
     await _run(
@@ -405,9 +400,8 @@ class _CountScreenState extends ConsumerState<CountScreen> {
 
   Future<void> _checkOnly() async {
     if (!await _check() || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.countChecked)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.countChecked)));
   }
 
   Future<void> _post() async {
@@ -441,14 +435,18 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     if (added == null || !mounted) return;
     await _save();
     if (_error != null) return;
-    // The line may be there already, waiting for its second count.
-    final again = _d!.lines.any(
-      (x) =>
-          x.recount &&
-          x.productId == added.productId &&
-          x.locationId == added.locationId &&
-          x.lotNumber == added.lotNumber,
-    );
+    // The line may be there already, waiting to be counted again.
+    final round =
+        _d!.lines
+            .where(
+              (x) =>
+                  x.productId == added.productId &&
+                  x.locationId == added.locationId &&
+                  x.lotNumber == added.lotNumber,
+            )
+            .firstOrNull
+            ?.round ??
+        1;
     await _run(
       () => _api.inventory.enterCounts(
         id: widget.id,
@@ -459,7 +457,7 @@ class _CountScreenState extends ConsumerState<CountScreen> {
               locationId: added.locationId,
               lotNumber: added.lotNumber,
               countedQuantity: added.countedQuantity,
-              recount: again,
+              round: round,
             ),
           ],
         ),
@@ -738,13 +736,14 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                 Expanded(
                   child: Text(l.stockLot, style: theme.textTheme.labelLarge),
                 ),
-                if (!d.blind) Expanded(
-                  child: Text(
-                    l.countExpected,
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.labelLarge,
+                if (!d.blind)
+                  Expanded(
+                    child: Text(
+                      l.countExpected,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelLarge,
+                    ),
                   ),
-                ),
                 SizedBox(
                   width: 120,
                   child: Text(
@@ -753,14 +752,15 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                     style: theme.textTheme.labelLarge,
                   ),
                 ),
-                if (!d.blind) SizedBox(
-                  width: 80,
-                  child: Text(
-                    l.countDifference,
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.labelLarge,
+                if (!d.blind)
+                  SizedBox(
+                    width: 80,
+                    child: Text(
+                      l.countDifference,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelLarge,
+                    ),
                   ),
-                ),
               ],
             ),
             for (final line in d.lines)
@@ -795,12 +795,13 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                     ),
                     Expanded(flex: 2, child: Text(line.location)),
                     Expanded(child: Text(line.lotNumber ?? '')),
-                    if (!d.blind) Expanded(
-                      child: Text(
-                        '${number(line.expectedQuantity)} ${line.unit}',
-                        textAlign: TextAlign.end,
+                    if (!d.blind)
+                      Expanded(
+                        child: Text(
+                          '${number(line.expectedQuantity)} ${line.unit}',
+                          textAlign: TextAlign.end,
+                        ),
                       ),
-                    ),
                     SizedBox(
                       width: 120,
                       child: open && canWrite
@@ -815,21 +816,22 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                               textAlign: TextAlign.end,
                             ),
                     ),
-                    if (!d.blind) SizedBox(
-                      width: 80,
-                      child: Tooltip(
-                        message: line.quantityAtPost == null
-                            ? ''
-                            : l.countStockAtPost(number(line.quantityAtPost)),
-                        child: Text(
-                          _difference(line),
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            color: _differenceColor(theme, line),
+                    if (!d.blind)
+                      SizedBox(
+                        width: 80,
+                        child: Tooltip(
+                          message: line.quantityAtPost == null
+                              ? ''
+                              : l.countStockAtPost(number(line.quantityAtPost)),
+                          child: Text(
+                            _difference(line),
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              color: _differenceColor(theme, line),
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

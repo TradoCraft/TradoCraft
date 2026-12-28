@@ -425,10 +425,12 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
   late final _a = DecimalInputController(
     text: editableDecimal(widget.plan.aShare),
     scale: 2,
+    percentagePoints: true,
   );
   late final _b = DecimalInputController(
     text: editableDecimal(widget.plan.bShare),
     scale: 2,
+    percentagePoints: true,
   );
   late final _days = [
     for (final d in [widget.plan.aDays, widget.plan.bDays, widget.plan.cDays])
@@ -437,6 +439,7 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
   late final _percent = DecimalInputController(
     text: editableDecimal(widget.plan.tolerancePercent),
     scale: 2,
+    percentagePoints: true,
   );
   late final _value = DecimalInputController(
     text: editableDecimal(widget.plan.toleranceValue),

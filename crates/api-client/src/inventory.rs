@@ -535,6 +535,9 @@ pub struct CountLine {
     /// Counted a second time because the difference was too large.
     #[serde(default)]
     pub recount: bool,
+    /// Goes up each time the line has to be counted again; sent back with the quantity.
+    #[serde(default)]
+    pub round: i32,
     #[serde(default)]
     pub first_quantity: Option<Decimal>,
     /// What posting corrects.
@@ -588,9 +591,9 @@ pub struct CountEntry {
     pub expiry_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counted_quantity: Option<Decimal>,
-    /// This is the second count of a line that has to be counted again.
-    #[serde(default)]
-    pub recount: bool,
+    /// The round of the line as it was shown; the first when left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<i32>,
 }
 
 /// Request payload for `PUT /api/v1/inventory/counts/{id}/lines` (OpenAPI schema `CountEntries`).

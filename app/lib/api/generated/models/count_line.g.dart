@@ -14,6 +14,7 @@ CountLine _$CountLineFromJson(Map<String, dynamic> json) => CountLine(
   productId: json['product_id'] as String,
   productName: json['product_name'] as String,
   recount: json['recount'] as bool,
+  round: (json['round'] as num).toInt(),
   unit: json['unit'] as String,
   adjustmentMoveId: json['adjustment_move_id'] as String?,
   countedQuantity: json['counted_quantity'] as String?,
@@ -43,5 +44,6 @@ Map<String, dynamic> _$CountLineToJson(CountLine instance) => <String, dynamic>{
   'product_name': instance.productName,
   'quantity_at_post': ?instance.quantityAtPost,
   'recount': instance.recount,
+  'round': instance.round,
   'unit': instance.unit,
 };

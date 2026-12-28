@@ -543,6 +543,7 @@ void main() {
         'lot_number': null,
         'expected_quantity': blind ? null : '10.0000',
         'recount': again,
+        'round': again ? 2 : 1,
         'first_quantity': again && !blind ? '7.0000' : null,
         'difference': counted == 0 || blind ? null : '-3.0000',
         'counted_quantity': counted == 0 ? null : '7.0000',
@@ -684,15 +685,14 @@ void main() {
     expect(((http.bodies[lines] as Map)['entries'] as List).single, {
       'line_id': 'cl1',
       'counted_quantity': '7',
-      'recount': false,
+      'round': 1,
     });
     await tester.enterText(find.byType(TextField).last, '7');
     await tester.tap(find.byKey(const ValueKey('count-check')));
     await tester.pumpAndSettle();
     expect(
-      (((http.bodies[lines] as Map)['entries'] as List).single
-          as Map)['recount'],
-      true,
+      (((http.bodies[lines] as Map)['entries'] as List).single as Map)['round'],
+      2,
     );
     expect(find.text('Nothing has to be counted again.'), findsOneWidget);
     expect(find.text('Counted twice · First count: 7'), findsOneWidget);
