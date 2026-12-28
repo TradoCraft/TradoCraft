@@ -959,6 +959,17 @@ async fn an_invoice_price_revalues_the_stock_still_on_hand(db: PgPool) {
     .await
     .unwrap();
     assert_eq!(rows, [(q("4"), q("6"))]);
+    let (_, cost) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/products/{FRAME}/cost?limit=1"),
+    )
+    .await;
+    let change = &cost["items"][0];
+    assert_eq!(change["reason"], "invoice_price", "{cost}");
+    assert_eq!(change["document_number"], "INV-P");
+    assert_eq!(dec(&change["average_before"]), q("12.5"));
+    assert_eq!(dec(&change["average_after"]), q("13.5"));
     // Disputing the approved invoice takes it back.
     let (status, d) = e
         .act(

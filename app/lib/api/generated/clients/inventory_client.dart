@@ -24,6 +24,7 @@ import '../models/lot_input.dart';
 import '../models/move_page.dart';
 import '../models/new_warehouse_transfer.dart';
 import '../models/order_availability.dart';
+import '../models/product_cost.dart';
 import '../models/product_stock_page.dart';
 import '../models/product_uom.dart';
 import '../models/product_uoms_input.dart';
@@ -232,6 +233,17 @@ abstract class InventoryClient {
   @GET('/api/v1/inventory/orders/{id}/availability')
   Future<OrderAvailability> orderAvailability({
     @Path('id') required String id,
+  });
+
+  /// The average cost and stock value of a product now, with what changed them: goods that came in,.
+  /// reversals, invoice prices and landed costs.
+  ///
+  /// [limit] - Default 50, at most 200.
+  @GET('/api/v1/inventory/products/{id}/cost')
+  Future<ProductCost> productCost({
+    @Path('id') required String id,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
   });
 
   @GET('/api/v1/inventory/products/{id}/uoms')

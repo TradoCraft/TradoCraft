@@ -26,6 +26,16 @@ String money(String? value, {String currency = 'EUR'}) {
   return '$symbol${_grouped(d.toStringAsFixed(2))}';
 }
 
+/// The cost of one piece: `122` -> `€ 122,00`, but `0.0125` -> `€ 0,0125`.
+String unitCost(String? value, {String currency = 'EUR'}) {
+  final d = Decimal.tryParse(value ?? '');
+  if (d == null || d == d.round(scale: 2)) {
+    return money(value, currency: currency);
+  }
+  final symbol = currency == 'EUR' ? '€ ' : '$currency ';
+  return '$symbol${_grouped(d.round(scale: 4).toString())}';
+}
+
 /// `2.5000` -> `2,5`
 String number(String? value) {
   if (value == null || value.isEmpty) return '';

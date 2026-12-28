@@ -45,6 +45,7 @@ import '../features/inventory/put_away_rules_page.dart';
 import '../features/inventory/replenishment_levels_page.dart';
 import '../features/inventory/replenishment_page.dart';
 import '../features/inventory/stock_page.dart';
+import '../features/inventory/stock_value_page.dart';
 import '../features/inventory/transfers_page.dart' show WarehouseTransfersPage;
 import '../features/inventory/warehouses_page.dart';
 import '../features/calendar/calendar_page.dart' show MeetingCalendarPage;
@@ -336,6 +337,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/shipping', builder: (_, _) => const ShippingPage()),
           GoRoute(path: '/stock', builder: (_, _) => const StockPage()),
+          GoRoute(
+            path: '/stock/value',
+            builder: (_, _) => const StockValuePage(),
+          ),
           GoRoute(
             path: '/stock/warehouses',
             builder: (_, _) => const WarehousesPage(),

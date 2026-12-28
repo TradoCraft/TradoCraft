@@ -687,6 +687,129 @@ pub async fn valuation_at(
     .await?)
 }
 
+/// Something that changed the value of the stock of a product: goods that came into the stock, a
+/// reversal, or an invoice price or landed costs booked later.
+#[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
+pub struct CostChange {
+    /// Position in the ledger; newest first by this number.
+    pub seq: i64,
+    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    /// The reason of the stock move, or `opening`, `invoice_price` or `landed_cost`.
+    pub reason: String,
+    /// What came into the stock (negative: what left it again); zero when only the value changed.
+    #[schema(value_type = String)]
+    pub quantity: Decimal,
+    /// What was added to the stock value, in the company currency.
+    #[schema(value_type = String)]
+    pub amount: Decimal,
+    /// The part of an invoice price or landed cost for goods that had left the stock already.
+    #[schema(value_type = String)]
+    pub price_difference: Decimal,
+    /// The average cost before; empty without stock.
+    #[schema(value_type = Option<String>)]
+    pub average_before: Option<Decimal>,
+    /// The average cost after; empty without stock.
+    #[schema(value_type = Option<String>)]
+    pub average_after: Option<Decimal>,
+    /// The document behind it: `purchase_order` (with `purchasing.read`) or `supplier_invoice`
+    /// (with `finance.read`).
+    pub document_type: Option<String>,
+    pub document_id: Option<Uuid>,
+    /// The number of the goods receipt or of the supplier invoice.
+    pub document_number: Option<String>,
+    pub note: String,
+    pub created_by_name: Option<String>,
+}
+
+/// The ledger of stock value of one product with the average cost around every entry. The
+/// adjustments of a move belong to that move, and what one booking of an invoice added for several
+/// receipts is one entry. Goods that leave the stock count in the averages, but are not shown: they
+/// leave at the average cost. `$1` company, `$2` product.
+const COST_CHANGES: &str = "WITH ledger AS (
+        SELECT m.seq, 'm' || m.id AS entry, true AS is_move, m.occurred_at, m.reason,
+               CASE WHEN tl.kind IN ('internal', 'transit') THEN m.quantity ELSE -m.quantity END AS quantity,
+               CASE WHEN tl.kind IN ('internal', 'transit') THEN COALESCE(m.value, 0) ELSE -COALESCE(m.value, 0) END AS amount,
+               0::numeric AS price_difference,
+               tl.kind IN ('internal', 'transit') OR m.reversed_of IS NOT NULL AS shown,
+               gr.id AS receipt_id, NULL::uuid AS invoice_id, m.note, m.created_by
+        FROM inventory.stock_moves m
+        JOIN inventory.locations fl ON fl.id = m.from_location_id
+        JOIN inventory.locations tl ON tl.id = m.to_location_id
+        LEFT JOIN purchasing.goods_receipts gr
+          ON m.reference_type = 'goods_receipt' AND gr.id = m.reference_id AND gr.company_id = m.company_id
+        WHERE m.company_id = $1 AND m.product_id = $2
+          AND (tl.kind IN ('internal', 'transit')) <> (fl.kind IN ('internal', 'transit'))
+        UNION ALL
+        SELECT a.seq,
+               COALESCE('m' || a.move_id, concat_ws('/', a.reason, si.id, a.created_at)),
+               false, a.created_at, a.reason, 0, a.amount, a.price_difference, a.move_id IS NULL,
+               NULL, si.id, '', a.created_by
+        FROM inventory.cost_adjustments a
+        LEFT JOIN finance.landed_cost_lines ll
+          ON a.reference_type = 'landed_cost_line' AND ll.id = a.reference_id AND ll.company_id = a.company_id
+        LEFT JOIN finance.landed_costs lc ON lc.id = ll.landed_cost_id
+        LEFT JOIN finance.supplier_invoice_lines sl
+          ON a.reference_type = 'supplier_invoice_line' AND sl.id = a.reference_id
+        LEFT JOIN finance.supplier_invoices si
+          ON si.id = COALESCE(lc.invoice_id, sl.invoice_id) AND si.company_id = a.company_id
+        WHERE a.company_id = $1 AND a.product_id = $2
+     ), entries AS (
+        SELECT min(seq) AS seq, bool_or(shown) AS shown,
+               (array_agg(occurred_at ORDER BY is_move DESC, seq))[1] AS occurred_at,
+               (array_agg(reason ORDER BY is_move DESC, seq))[1] AS reason,
+               (array_agg(receipt_id ORDER BY is_move DESC, seq))[1] AS receipt_id,
+               (array_agg(invoice_id ORDER BY is_move DESC, seq))[1] AS invoice_id,
+               (array_agg(note ORDER BY is_move DESC, seq))[1] AS note,
+               (array_agg(created_by ORDER BY is_move DESC, seq))[1] AS created_by,
+               sum(quantity) AS quantity, sum(amount) AS amount, sum(price_difference) AS price_difference
+        FROM ledger GROUP BY entry
+     ), running AS (
+        SELECT e.*, sum(quantity) OVER w AS quantity_after, sum(amount) OVER w AS value_after
+        FROM entries e WINDOW w AS (ORDER BY seq)
+     )";
+
+/// What changed the value of the stock of a product, newest first, and how many there are.
+pub async fn cost_changes(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    product_id: Uuid,
+    limit: i64,
+    offset: i64,
+) -> AppResult<(Vec<CostChange>, i64)> {
+    let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{COST_CHANGES}
+         SELECT r.seq, r.occurred_at, r.reason, r.quantity, round(r.amount, 4) AS amount,
+                round(r.price_difference, 4) AS price_difference,
+                CASE WHEN r.quantity_after - r.quantity > 0
+                     THEN round((r.value_after - r.amount) / (r.quantity_after - r.quantity), 4) END AS average_before,
+                CASE WHEN r.quantity_after > 0 THEN round(r.value_after / r.quantity_after, 4) END AS average_after,
+                CASE WHEN gr.id IS NOT NULL THEN 'purchase_order'
+                     WHEN si.id IS NOT NULL THEN 'supplier_invoice' END AS document_type,
+                COALESCE(gr.purchase_order_id, si.id) AS document_id,
+                COALESCE(gr.number, si.invoice_number) AS document_number,
+                r.note, u.display_name AS created_by_name
+         FROM running r
+         LEFT JOIN purchasing.goods_receipts gr ON gr.id = r.receipt_id
+         LEFT JOIN finance.supplier_invoices si ON si.id = r.invoice_id
+         LEFT JOIN core.users u ON u.id = r.created_by
+         WHERE r.shown ORDER BY r.seq DESC LIMIT $3 OFFSET $4"
+    )))
+    .bind(company_id)
+    .bind(product_id)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(&mut *conn)
+    .await?;
+    let total = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "{COST_CHANGES} SELECT count(*) FROM running WHERE shown"
+    )))
+    .bind(company_id)
+    .bind(product_id)
+    .fetch_one(conn)
+    .await?;
+    Ok((items, total))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
