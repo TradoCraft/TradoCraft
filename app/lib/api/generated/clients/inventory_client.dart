@@ -22,6 +22,7 @@ import '../models/location_input.dart';
 import '../models/lot.dart';
 import '../models/lot_input.dart';
 import '../models/move_page.dart';
+import '../models/new_warehouse_transfer.dart';
 import '../models/order_availability.dart';
 import '../models/product_stock_page.dart';
 import '../models/product_uom.dart';
@@ -39,11 +40,17 @@ import '../models/scan_result.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
 import '../models/stock_valuation.dart';
+import '../models/transfer_arrivals.dart';
 import '../models/transfer_input.dart';
+import '../models/transfer_losses.dart';
 import '../models/uom.dart';
 import '../models/uom_input.dart';
 import '../models/warehouse.dart';
 import '../models/warehouse_input.dart';
+import '../models/warehouse_transfer_change.dart';
+import '../models/warehouse_transfer_detail.dart';
+import '../models/warehouse_transfer_page.dart';
+import '../models/warehouse_transfer_send.dart';
 
 part 'inventory_client.g.dart';
 
@@ -352,6 +359,77 @@ abstract class InventoryClient {
   @GET('/api/v1/inventory/valuation')
   Future<StockValuation> valuation({
     @Query('date') DateTime? date,
+  });
+
+  /// The transfers, newest first: with `status=in_transit` what is on its way.
+  ///
+  /// [status] - draft | in_transit | done | cancelled.
+  ///
+  /// [warehouseId] - From or to this warehouse.
+  ///
+  /// [q] - Part of the number or of the note.
+  ///
+  /// [limit] - Page size (default 50, at most 200).
+  @GET('/api/v1/inventory/warehouse-transfers')
+  Future<WarehouseTransferPage> listWarehouseTransfers({
+    @Query('status') String? status,
+    @Query('warehouse_id') String? warehouseId,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Prepares a transfer to another warehouse. Nothing moves until it is sent.
+  @POST('/api/v1/inventory/warehouse-transfers')
+  Future<WarehouseTransferDetail> createWarehouseTransfer({
+    @Body() required NewWarehouseTransfer body,
+  });
+
+  @GET('/api/v1/inventory/warehouse-transfers/{id}')
+  Future<WarehouseTransferDetail> getWarehouseTransfer({
+    @Path('id') required String id,
+  });
+
+  /// Changes a draft: the lines given replace the ones it had.
+  @PUT('/api/v1/inventory/warehouse-transfers/{id}')
+  Future<WarehouseTransferDetail> updateWarehouseTransfer({
+    @Path('id') required String id,
+    @Body() required WarehouseTransferChange body,
+  });
+
+  /// Cancels a draft. Goods that were sent come back with a return.
+  @POST('/api/v1/inventory/warehouse-transfers/{id}/cancel')
+  Future<WarehouseTransferDetail> cancelWarehouseTransfer({
+    @Path('id') required String id,
+  });
+
+  /// Receives goods that were on their way, all or a part; the rest stays in transit.
+  @POST('/api/v1/inventory/warehouse-transfers/{id}/receive')
+  Future<WarehouseTransferDetail> receiveWarehouseTransfer({
+    @Path('id') required String id,
+    @Body() required TransferArrivals body,
+  });
+
+  /// Puts goods that were on their way back in the warehouse they came from.
+  @POST('/api/v1/inventory/warehouse-transfers/{id}/return')
+  Future<WarehouseTransferDetail> returnWarehouseTransfer({
+    @Path('id') required String id,
+    @Body() required TransferArrivals body,
+  });
+
+  /// Sends a draft: all its goods leave their locations, or none do. Sending again what was sent.
+  /// changes nothing.
+  @POST('/api/v1/inventory/warehouse-transfers/{id}/send')
+  Future<WarehouseTransferDetail> sendWarehouseTransfer({
+    @Path('id') required String id,
+    @Body() required WarehouseTransferSend body,
+  });
+
+  /// Writes off goods that never arrived, as a stock correction with its cost.
+  @POST('/api/v1/inventory/warehouse-transfers/{id}/write-off')
+  Future<WarehouseTransferDetail> writeOffWarehouseTransfer({
+    @Path('id') required String id,
+    @Body() required TransferLosses body,
   });
 
   @GET('/api/v1/inventory/warehouses')

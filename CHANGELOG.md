@@ -17,6 +17,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **transfers between warehouses in two steps** (ADR 0155). **Inventory > Transfers between warehouses** lists what is on its way.
+  Prepare a transfer, send it, and receive it in the other warehouse, all at once or in parts, by scanning or by hand. What does not arrive
+  is sent back or written off. Goods on their way keep their value in the stock and are shown apart, but cannot be sold or used.
 - Inventory: **location types and put-away** (ADR 0154). A location is for receiving, storage, picking, packing, shipping or quarantine, and can
   have limits. **Inventory > Put away** lists what stands in receiving and proposes where it goes, by rules per product, product family or
   everything; scan the goods and the place to confirm. Stock in quarantine cannot be reserved, shipped or used.

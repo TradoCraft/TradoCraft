@@ -18766,4 +18766,144 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accDueTags => 'Tags van de verschuldigde btw';
+
+  @override
+  String get transferTitle => 'Transfers tussen magazijnen';
+
+  @override
+  String get transferNew => 'Nieuwe transfer';
+
+  @override
+  String get transferTwoWarehouses => 'Kies twee verschillende magazijnen.';
+
+  @override
+  String get transferExpected => 'Verwacht op';
+
+  @override
+  String get transferLate => 'Deze goederen hadden al moeten aankomen.';
+
+  @override
+  String get transferStatusInTransit => 'onderweg';
+
+  @override
+  String get transferInTransit => 'Onderweg';
+
+  @override
+  String get transferSend => 'Verzenden';
+
+  @override
+  String transferSendAsk(String from, String to) {
+    return 'De goederen verlaten $from nu. Ze zijn onderweg tot ze in $to ontvangen zijn.';
+  }
+
+  @override
+  String get transferCancel => 'Transfer annuleren';
+
+  @override
+  String get transferCancelAsk =>
+      'Er is nog niets verzonden. De transfer kan niet meer gebruikt worden.';
+
+  @override
+  String get transferAdd => 'Goederen toevoegen';
+
+  @override
+  String get transferNoGoods => 'Er staan nog geen goederen op deze transfer.';
+
+  @override
+  String get transferTakenFrom => 'Genomen uit';
+
+  @override
+  String get transferChooseFrom => 'Kies waar de goederen vandaan komen.';
+
+  @override
+  String get transferScanFrom =>
+      'Scan of kies eerst de locatie waar de goederen vandaan komen.';
+
+  @override
+  String transferNoStock(String product) {
+    return '$product is niet op voorraad in dit magazijn.';
+  }
+
+  @override
+  String transferAlreadyOnIt(String code) {
+    return '$code staat al op deze transfer.';
+  }
+
+  @override
+  String transferNotOnIt(String code) {
+    return '$code staat niet op deze transfer.';
+  }
+
+  @override
+  String get transferSent => 'Verzonden';
+
+  @override
+  String get transferReceived => 'ontvangen';
+
+  @override
+  String get transferReturned => 'teruggekeerd';
+
+  @override
+  String get transferLost => 'verloren';
+
+  @override
+  String get transferReceiveInto => 'Ontvangen in';
+
+  @override
+  String get transferChooseInto =>
+      'Kies de locatie waar de goederen ontvangen worden.';
+
+  @override
+  String get transferEverything => 'Alles is aangekomen';
+
+  @override
+  String get transferEnterQuantities =>
+      'Vul het aantal van minstens één lijn in.';
+
+  @override
+  String transferTooMany(String quantity, String product) {
+    return 'Er is nog maar $quantity van $product onderweg.';
+  }
+
+  @override
+  String transferCounted(String goods, String quantity, String open) {
+    return '$goods: $quantity van $open';
+  }
+
+  @override
+  String get transferReturn => 'Terugsturen';
+
+  @override
+  String get transferReturnAsk =>
+      'De aantallen die je invulde gaan terug in voorraad op de locatie waar ze vandaan kwamen.';
+
+  @override
+  String get transferWriteOff => 'Afschrijven als verloren';
+
+  @override
+  String get transferWriteOffHelp =>
+      'De aantallen die je invulde verdwijnen definitief uit de voorraad. Als automatisch boeken aan staat, wordt hun waarde als kost geboekt.';
+
+  @override
+  String get transferLossNote => 'Wat is er gebeurd?';
+
+  @override
+  String get stockReasonTransferSent => 'Verzonden naar een ander magazijn';
+
+  @override
+  String get stockReasonTransferReceived => 'Ontvangen uit een ander magazijn';
+
+  @override
+  String get stockReasonTransferReturned => 'Transfer teruggestuurd';
+
+  @override
+  String get stockReasonTransitLoss => 'Onderweg verloren';
+
+  @override
+  String get transferScanAgain =>
+      'Die scan is niet gebruikt. Rond eerst deze stap af en scan dan opnieuw.';
+
+  @override
+  String get transferUnanswered =>
+      'De server gaf geen antwoord, dus de laatste stap is misschien wel en misschien niet geboekt. Probeer die eerst opnieuw; er wordt niets dubbel geboekt.';
 }

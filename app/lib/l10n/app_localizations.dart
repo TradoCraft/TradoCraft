@@ -32471,6 +32471,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tags of the VAT due'**
   String get accDueTags;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers between warehouses'**
+  String get transferTitle;
+
+  /// No description provided for @transferNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New transfer'**
+  String get transferNew;
+
+  /// No description provided for @transferTwoWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different warehouses.'**
+  String get transferTwoWarehouses;
+
+  /// No description provided for @transferExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected on'**
+  String get transferExpected;
+
+  /// No description provided for @transferLate.
+  ///
+  /// In en, this message translates to:
+  /// **'These goods should have arrived by now.'**
+  String get transferLate;
+
+  /// No description provided for @transferStatusInTransit.
+  ///
+  /// In en, this message translates to:
+  /// **'on its way'**
+  String get transferStatusInTransit;
+
+  /// No description provided for @transferInTransit.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way'**
+  String get transferInTransit;
+
+  /// No description provided for @transferSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get transferSend;
+
+  /// No description provided for @transferSendAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The goods leave {from} now. They are on their way until they are received in {to}.'**
+  String transferSendAsk(String from, String to);
+
+  /// No description provided for @transferCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel transfer'**
+  String get transferCancel;
+
+  /// No description provided for @transferCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was sent yet. The transfer cannot be used again.'**
+  String get transferCancelAsk;
+
+  /// No description provided for @transferAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add goods'**
+  String get transferAdd;
+
+  /// No description provided for @transferNoGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no goods on this transfer yet.'**
+  String get transferNoGoods;
+
+  /// No description provided for @transferTakenFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken from'**
+  String get transferTakenFrom;
+
+  /// No description provided for @transferChooseFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where the goods are taken from.'**
+  String get transferChooseFrom;
+
+  /// No description provided for @transferScanFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or choose the location the goods are taken from first.'**
+  String get transferScanFrom;
+
+  /// No description provided for @transferNoStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} is not in stock in this warehouse.'**
+  String transferNoStock(String product);
+
+  /// No description provided for @transferAlreadyOnIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is already on this transfer.'**
+  String transferAlreadyOnIt(String code);
+
+  /// No description provided for @transferNotOnIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is not on this transfer.'**
+  String transferNotOnIt(String code);
+
+  /// No description provided for @transferSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get transferSent;
+
+  /// No description provided for @transferReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'received'**
+  String get transferReceived;
+
+  /// No description provided for @transferReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'returned'**
+  String get transferReturned;
+
+  /// No description provided for @transferLost.
+  ///
+  /// In en, this message translates to:
+  /// **'lost'**
+  String get transferLost;
+
+  /// No description provided for @transferReceiveInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Received in'**
+  String get transferReceiveInto;
+
+  /// No description provided for @transferChooseInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the location the goods are received in.'**
+  String get transferChooseInto;
+
+  /// No description provided for @transferEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything arrived'**
+  String get transferEverything;
+
+  /// No description provided for @transferEnterQuantities.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the quantity of at least one line.'**
+  String get transferEnterQuantities;
+
+  /// No description provided for @transferTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {quantity} of {product} is still on its way.'**
+  String transferTooMany(String quantity, String product);
+
+  /// No description provided for @transferCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{goods}: {quantity} of {open}'**
+  String transferCounted(String goods, String quantity, String open);
+
+  /// No description provided for @transferReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get transferReturn;
+
+  /// No description provided for @transferReturnAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The quantities you entered go back into stock at the location they were taken from.'**
+  String get transferReturnAsk;
+
+  /// No description provided for @transferWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off as lost'**
+  String get transferWriteOff;
+
+  /// No description provided for @transferWriteOffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The quantities you entered leave the stock for good. With automatic posting on, their value is booked as a cost.'**
+  String get transferWriteOffHelp;
+
+  /// No description provided for @transferLossNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get transferLossNote;
+
+  /// No description provided for @stockReasonTransferSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to another warehouse'**
+  String get stockReasonTransferSent;
+
+  /// No description provided for @stockReasonTransferReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from another warehouse'**
+  String get stockReasonTransferReceived;
+
+  /// No description provided for @stockReasonTransferReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer sent back'**
+  String get stockReasonTransferReturned;
+
+  /// No description provided for @stockReasonTransitLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost on the way'**
+  String get stockReasonTransitLoss;
+
+  /// No description provided for @transferScanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'That scan was not used. Finish this step first, then scan again.'**
+  String get transferScanAgain;
+
+  /// No description provided for @transferUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no answer, so the last step may or may not be booked. Try it again first; nothing is booked twice.'**
+  String get transferUnanswered;
 }
 
 class _AppLocalizationsDelegate

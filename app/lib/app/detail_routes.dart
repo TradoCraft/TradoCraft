@@ -9,6 +9,7 @@ import '../features/field/job_screen.dart';
 import '../features/helpdesk/ticket_screen.dart';
 import '../features/inventory/counts_page.dart' show CountScreen;
 import '../features/inventory/product_stock_screen.dart';
+import '../features/inventory/transfers_page.dart' show WarehouseTransferScreen;
 import '../features/kb/kb_entry_screen.dart';
 import '../features/opportunities/opportunity_screen.dart';
 import '../features/orders/order_screen.dart';
@@ -94,6 +95,8 @@ Widget? detailScreen(Uri uri) {
       return ProductStockScreen(key: key, id: s[2]);
     case 'stock' when s.length == 3 && id == 'counts':
       return CountScreen(key: key, id: s[2]);
+    case 'stock' when s.length == 3 && id == 'transfers':
+      return WarehouseTransferScreen(key: key, id: s[2]);
   }
   return null;
 }

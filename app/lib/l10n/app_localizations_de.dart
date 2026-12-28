@@ -18803,4 +18803,144 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accDueTags => 'Tags der fälligen MwSt.';
+
+  @override
+  String get transferTitle => 'Umlagerungen zwischen Lagern';
+
+  @override
+  String get transferNew => 'Neue Umlagerung';
+
+  @override
+  String get transferTwoWarehouses => 'Wählen Sie zwei verschiedene Lager.';
+
+  @override
+  String get transferExpected => 'Erwartet am';
+
+  @override
+  String get transferLate => 'Diese Ware hätte schon ankommen sollen.';
+
+  @override
+  String get transferStatusInTransit => 'unterwegs';
+
+  @override
+  String get transferInTransit => 'Unterwegs';
+
+  @override
+  String get transferSend => 'Versenden';
+
+  @override
+  String transferSendAsk(String from, String to) {
+    return 'Die Ware verlässt $from jetzt. Sie ist unterwegs, bis sie in $to empfangen wird.';
+  }
+
+  @override
+  String get transferCancel => 'Umlagerung stornieren';
+
+  @override
+  String get transferCancelAsk =>
+      'Es wurde noch nichts versendet. Die Umlagerung kann danach nicht mehr verwendet werden.';
+
+  @override
+  String get transferAdd => 'Ware hinzufügen';
+
+  @override
+  String get transferNoGoods => 'Auf dieser Umlagerung steht noch keine Ware.';
+
+  @override
+  String get transferTakenFrom => 'Entnommen aus';
+
+  @override
+  String get transferChooseFrom => 'Wählen Sie, woher die Ware kommt.';
+
+  @override
+  String get transferScanFrom =>
+      'Scannen oder wählen Sie zuerst den Lagerplatz, von dem die Ware kommt.';
+
+  @override
+  String transferNoStock(String product) {
+    return '$product ist in diesem Lager nicht auf Lager.';
+  }
+
+  @override
+  String transferAlreadyOnIt(String code) {
+    return '$code steht schon auf dieser Umlagerung.';
+  }
+
+  @override
+  String transferNotOnIt(String code) {
+    return '$code steht nicht auf dieser Umlagerung.';
+  }
+
+  @override
+  String get transferSent => 'Versendet';
+
+  @override
+  String get transferReceived => 'empfangen';
+
+  @override
+  String get transferReturned => 'zurückgekommen';
+
+  @override
+  String get transferLost => 'verloren';
+
+  @override
+  String get transferReceiveInto => 'Empfangen in';
+
+  @override
+  String get transferChooseInto =>
+      'Wählen Sie den Lagerplatz, an dem die Ware empfangen wird.';
+
+  @override
+  String get transferEverything => 'Alles ist angekommen';
+
+  @override
+  String get transferEnterQuantities =>
+      'Geben Sie die Menge von mindestens einer Zeile ein.';
+
+  @override
+  String transferTooMany(String quantity, String product) {
+    return 'Von $product sind nur noch $quantity unterwegs.';
+  }
+
+  @override
+  String transferCounted(String goods, String quantity, String open) {
+    return '$goods: $quantity von $open';
+  }
+
+  @override
+  String get transferReturn => 'Zurückschicken';
+
+  @override
+  String get transferReturnAsk =>
+      'Die eingegebenen Mengen gehen zurück in den Bestand an dem Lagerplatz, von dem sie kamen.';
+
+  @override
+  String get transferWriteOff => 'Als verloren ausbuchen';
+
+  @override
+  String get transferWriteOffHelp =>
+      'Die eingegebenen Mengen verlassen den Bestand endgültig. Wenn die automatische Buchung eingeschaltet ist, wird ihr Wert als Aufwand gebucht.';
+
+  @override
+  String get transferLossNote => 'Was ist passiert?';
+
+  @override
+  String get stockReasonTransferSent => 'An ein anderes Lager versendet';
+
+  @override
+  String get stockReasonTransferReceived => 'Aus einem anderen Lager empfangen';
+
+  @override
+  String get stockReasonTransferReturned => 'Umlagerung zurückgeschickt';
+
+  @override
+  String get stockReasonTransitLoss => 'Unterwegs verloren';
+
+  @override
+  String get transferScanAgain =>
+      'Dieser Scan wurde nicht verwendet. Schließen Sie zuerst diesen Schritt ab und scannen Sie dann erneut.';
+
+  @override
+  String get transferUnanswered =>
+      'Der Server hat nicht geantwortet. Der letzte Schritt ist vielleicht schon gebucht. Versuchen Sie ihn zuerst erneut; nichts wird doppelt gebucht.';
 }

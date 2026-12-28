@@ -18773,4 +18773,144 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accDueTags => 'Etiquetas del IVA devengado';
+
+  @override
+  String get transferTitle => 'Traslados entre almacenes';
+
+  @override
+  String get transferNew => 'Nuevo traslado';
+
+  @override
+  String get transferTwoWarehouses => 'Elija dos almacenes distintos.';
+
+  @override
+  String get transferExpected => 'Previsto el';
+
+  @override
+  String get transferLate => 'Esta mercancía ya debería haber llegado.';
+
+  @override
+  String get transferStatusInTransit => 'en camino';
+
+  @override
+  String get transferInTransit => 'En camino';
+
+  @override
+  String get transferSend => 'Enviar';
+
+  @override
+  String transferSendAsk(String from, String to) {
+    return 'La mercancía sale ahora de $from. Está en camino hasta que se reciba en $to.';
+  }
+
+  @override
+  String get transferCancel => 'Anular traslado';
+
+  @override
+  String get transferCancelAsk =>
+      'Todavía no se ha enviado nada. El traslado ya no se podrá utilizar.';
+
+  @override
+  String get transferAdd => 'Añadir mercancía';
+
+  @override
+  String get transferNoGoods => 'Este traslado todavía no tiene mercancía.';
+
+  @override
+  String get transferTakenFrom => 'Se toma de';
+
+  @override
+  String get transferChooseFrom => 'Elija de dónde sale la mercancía.';
+
+  @override
+  String get transferScanFrom =>
+      'Escanee o elija primero la ubicación de la que sale la mercancía.';
+
+  @override
+  String transferNoStock(String product) {
+    return '$product no está en stock en este almacén.';
+  }
+
+  @override
+  String transferAlreadyOnIt(String code) {
+    return '$code ya está en este traslado.';
+  }
+
+  @override
+  String transferNotOnIt(String code) {
+    return '$code no está en este traslado.';
+  }
+
+  @override
+  String get transferSent => 'Enviado';
+
+  @override
+  String get transferReceived => 'recibido';
+
+  @override
+  String get transferReturned => 'devuelto';
+
+  @override
+  String get transferLost => 'perdido';
+
+  @override
+  String get transferReceiveInto => 'Se recibe en';
+
+  @override
+  String get transferChooseInto =>
+      'Elija la ubicación en la que se recibe la mercancía.';
+
+  @override
+  String get transferEverything => 'Ha llegado todo';
+
+  @override
+  String get transferEnterQuantities =>
+      'Introduzca la cantidad de al menos una línea.';
+
+  @override
+  String transferTooMany(String quantity, String product) {
+    return 'Solo quedan $quantity de $product en camino.';
+  }
+
+  @override
+  String transferCounted(String goods, String quantity, String open) {
+    return '$goods: $quantity de $open';
+  }
+
+  @override
+  String get transferReturn => 'Devolver';
+
+  @override
+  String get transferReturnAsk =>
+      'Las cantidades introducidas vuelven al stock en la ubicación de la que salieron.';
+
+  @override
+  String get transferWriteOff => 'Dar por perdido';
+
+  @override
+  String get transferWriteOffHelp =>
+      'Las cantidades introducidas salen definitivamente del stock. Con la contabilización automática activada, su valor se registra como gasto.';
+
+  @override
+  String get transferLossNote => '¿Qué ha pasado?';
+
+  @override
+  String get stockReasonTransferSent => 'Enviado a otro almacén';
+
+  @override
+  String get stockReasonTransferReceived => 'Recibido de otro almacén';
+
+  @override
+  String get stockReasonTransferReturned => 'Traslado devuelto';
+
+  @override
+  String get stockReasonTransitLoss => 'Perdido en el camino';
+
+  @override
+  String get transferScanAgain =>
+      'Ese escaneo no se ha usado. Termine primero este paso y vuelva a escanear.';
+
+  @override
+  String get transferUnanswered =>
+      'El servidor no ha respondido, así que el último paso puede estar registrado o no. Inténtelo de nuevo primero; nada se registra dos veces.';
 }

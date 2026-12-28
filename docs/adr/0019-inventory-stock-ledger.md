@@ -31,7 +31,7 @@ tables below are explicit. The crate is `crates/inventory`, schema `inventory`, 
   | `customer` | shipments and customer returns | shipment, `return` receipt, delivery (B3) |
   | `production_consumption` | components used up | `consumption`, `repair_use`, production (C1) |
   | `production_output` | finished goods coming in | production output (C1) |
-  | `transit` | stock on its way | two-step transfers and deliveries (later) |
+  | `transit` | stock on its way | two-step transfers ([ADR 0155](0155-two-step-warehouse-transfers.md)); deliveries later |
   | `adjustment` | stock found or lost | adjustments, counts |
   | `scrap` | stock thrown away | `scrap` |
 
@@ -216,7 +216,8 @@ orders are not included until B2 and C1 exist.
 
 ### Transfers
 A transfer is one move between two internal locations, instant and atomic. Van replenishment is a
-transfer with reason `van_replenishment`. A two-step transfer with a transit location is deferred.
+transfer with reason `van_replenishment`. A transfer between warehouses in two steps, through
+the `transit` location, is a document of its own ([ADR 0155](0155-two-step-warehouse-transfers.md)).
 
 ### Cost on moves
 **Decision.** `stock_moves.unit_cost` is the cost per stock unit and `currency` its currency (both set
@@ -348,8 +349,8 @@ and every query filters on it; an id of another company is "not found".
 
 ## Not yet
 Purchasing receipts (B2) and delivery consumption (B3) will post moves with their own reasons and
-references; production (C1a, [ADR 0036](0036-production.md)) posts `production_output`, `consumption` and `scrap`. Deferred: two-step
-transfers and deliveries through the `transit` location (the kind exists, nothing posts to it yet),
+references; production (C1a, [ADR 0036](0036-production.md)) posts `production_output`, `consumption` and `scrap`. Deferred: deliveries
+through the `transit` location (two-step transfers are done: [ADR 0155](0155-two-step-warehouse-transfers.md)),
 stock on open POs/MOs in ATP, cycle-count
 scheduling, put-away rules, bin capacity and quarantine locations (done: [ADR 0154](0154-location-types-and-put-away.md)),
 reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume

@@ -366,7 +366,8 @@ async fn resolve_gs1(
     if let Some(serial) = &data.serial {
         let found: Option<(Uuid, String, String, Option<Uuid>)> =
             sqlx::query_as(sqlx::AssertSqlSafe(format!(
-                "SELECT s.id, s.serial_number, s.status, ss.location_id
+                "SELECT s.id, s.serial_number, s.status,
+                    (SELECT l.id FROM inventory.locations l WHERE l.id = ss.location_id AND l.kind = 'internal') AS location_id
                  FROM engineering.serial_units s
                  LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
                  WHERE s.company_id = $1 AND s.product_id = $2 AND upper(s.serial_number) = upper($3)
@@ -489,7 +490,8 @@ async fn serial_units(
         unit: String,
     }
     let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT s.id, s.serial_number, s.status, ss.location_id, p.id AS product_id, p.code, p.name, p.unit
+        "SELECT s.id, s.serial_number, s.status,
+                    (SELECT l.id FROM inventory.locations l WHERE l.id = ss.location_id AND l.kind = 'internal') AS location_id, p.id AS product_id, p.code, p.name, p.unit
          FROM engineering.serial_units s
          JOIN products.products p ON p.id = s.product_id
          LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id

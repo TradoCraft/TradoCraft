@@ -102,6 +102,7 @@ Map<String, Object?> _productStock({
   'lead_time_days': 14,
   'on_hand': onHand,
   'in_vans': '1.0000',
+  'in_transit': '3.0000',
   'reserved': reserved,
   'available': '4.0000',
   'below_reorder': below,

@@ -245,7 +245,9 @@ pub async fn serial_location(
     serial_unit_id: Uuid,
 ) -> AppResult<Option<Uuid>> {
     Ok(sqlx::query_scalar(
-        "SELECT location_id FROM inventory.serial_stock WHERE serial_unit_id = $1 AND company_id = $2",
+        "SELECT s.location_id FROM inventory.serial_stock s
+           JOIN inventory.locations l ON l.id = s.location_id
+          WHERE s.serial_unit_id = $1 AND s.company_id = $2 AND l.kind = 'internal'",
     )
     .bind(serial_unit_id)
     .bind(company_id)

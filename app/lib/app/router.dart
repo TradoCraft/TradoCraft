@@ -43,6 +43,7 @@ import '../features/inventory/counts_page.dart' show CountsPage;
 import '../features/inventory/put_away_page.dart';
 import '../features/inventory/put_away_rules_page.dart';
 import '../features/inventory/stock_page.dart';
+import '../features/inventory/transfers_page.dart' show WarehouseTransfersPage;
 import '../features/inventory/warehouses_page.dart';
 import '../features/calendar/calendar_page.dart' show MeetingCalendarPage;
 import '../features/planning/planning_page.dart';
@@ -345,6 +346,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/stock/put-away/rules',
             builder: (_, s) =>
                 PutAwayRulesPage(warehouse: s.uri.queryParameters['warehouse']),
+          ),
+          GoRoute(
+            path: '/stock/transfers',
+            builder: (_, _) => const WarehouseTransfersPage(),
+          ),
+          GoRoute(
+            path: '/stock/transfers/:id',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(path: '/stock/counts', builder: (_, _) => const CountsPage()),
           GoRoute(

@@ -560,15 +560,23 @@ async fn calculate(
         }
     }
 
-    // Stock in the normal warehouses (reserved stock included: what is reserved is a requirement).
+    // Stock in the normal warehouses (reserved stock included: what is reserved is a requirement),
+    // and what is on its way to one of them.
     let ids: Vec<Uuid> = infos.iter().map(|(i, _)| i.id).collect();
     let stock: Vec<(Uuid, Decimal)> = sqlx::query_as(
-        "SELECT b.product_id, COALESCE(sum(b.quantity), 0)
+        "SELECT product_id, sum(quantity) FROM (
+         SELECT b.product_id, b.quantity
          FROM inventory.stock_balances b
          JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal' AND l.active
          JOIN inventory.warehouses w ON w.id = l.warehouse_id AND w.active AND w.kind = 'warehouse'
          WHERE b.company_id = $1 AND b.product_id = ANY($2)
-         GROUP BY b.product_id",
+         UNION ALL
+         SELECT l.product_id, l.quantity - l.received_quantity - l.returned_quantity - l.lost_quantity
+         FROM inventory.transfer_lines l
+         JOIN inventory.transfers t ON t.id = l.transfer_id AND t.status = 'in_transit'
+         JOIN inventory.warehouses w ON w.id = t.to_warehouse_id AND w.active AND w.kind = 'warehouse'
+         WHERE l.company_id = $1 AND l.product_id = ANY($2)
+         ) s GROUP BY product_id",
     )
     .bind(company)
     .bind(&ids)

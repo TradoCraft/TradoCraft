@@ -292,7 +292,7 @@ pub async fn issued_value(
 // -------------------------------------------------------------------------------------------
 
 /// A change of the stock of a product since some point of the ledger: the quantity it moved
-/// into (positive) or out of (negative) internal locations, and the move it reverses, if any.
+/// into (positive) or out of (negative) the company's stock (in transit included), and the move it reverses, if any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromRow)]
 pub(crate) struct StockChange {
     pub seq: i64,
@@ -377,8 +377,8 @@ pub async fn revalue_for_invoice(
         Some(since) => {
             sqlx::query_as(
                 "SELECT m.seq, m.id,
-                        CASE WHEN tl.kind = 'internal' THEN m.quantity ELSE 0 END
-                      - CASE WHEN fl.kind = 'internal' THEN m.quantity ELSE 0 END AS delta,
+                        CASE WHEN tl.kind IN ('internal', 'transit') THEN m.quantity ELSE 0 END
+                      - CASE WHEN fl.kind IN ('internal', 'transit') THEN m.quantity ELSE 0 END AS delta,
                         m.reversed_of
                    FROM inventory.stock_moves m
                    JOIN inventory.locations fl ON fl.id = m.from_location_id AND fl.company_id = m.company_id
@@ -556,14 +556,14 @@ pub(crate) fn split_invoice_difference(
 // Integrity, rebuild and valuation
 // -------------------------------------------------------------------------------------------
 
-/// The value side of the ledger per product: quantity at internal locations and the value of the
+/// The value side of the ledger per product: quantity at internal locations and in transit, and the value of the
 /// moves plus the cost adjustments. `$1` company, `$2` cut-off time (NULL: all).
 const COST_SUMS: &str = "SELECT product_id, sum(q) AS quantity, sum(v) AS value FROM (
         SELECT m.product_id,
-               CASE WHEN tl.kind = 'internal' THEN m.quantity ELSE 0 END
-             - CASE WHEN fl.kind = 'internal' THEN m.quantity ELSE 0 END AS q,
-               CASE WHEN tl.kind = 'internal' AND fl.kind <> 'internal' THEN COALESCE(m.value, 0)
-                    WHEN fl.kind = 'internal' AND tl.kind <> 'internal' THEN -COALESCE(m.value, 0)
+               CASE WHEN tl.kind IN ('internal', 'transit') THEN m.quantity ELSE 0 END
+             - CASE WHEN fl.kind IN ('internal', 'transit') THEN m.quantity ELSE 0 END AS q,
+               CASE WHEN tl.kind IN ('internal', 'transit') AND fl.kind NOT IN ('internal', 'transit') THEN COALESCE(m.value, 0)
+                    WHEN fl.kind IN ('internal', 'transit') AND tl.kind NOT IN ('internal', 'transit') THEN -COALESCE(m.value, 0)
                     ELSE 0 END AS v
         FROM inventory.stock_moves m
         JOIN inventory.locations fl ON fl.id = m.from_location_id
@@ -665,7 +665,7 @@ pub struct ValuationLine {
     pub average_cost: Option<Decimal>,
 }
 
-/// The value of the stock at internal locations at the end of `at` (UTC), from the ledger: every
+/// The value of the stock, what is on its way between warehouses included, at the end of `at` (UTC), from the ledger: every
 /// product with stock or a value left.
 pub async fn valuation_at(
     conn: &mut PgConnection,

@@ -15,7 +15,7 @@
 //! | an opening balance (import)                | `opening_balance` of the company |
 //! | a supplier, for a goods receipt             | `goods_received_not_invoiced`   |
 //!
-//! Transfers between locations of the company post nothing. A reversal takes the account of the
+//! Transfers between locations of the company post nothing, also through `transit`. A reversal takes the account of the
 //! move it reverses, so it posts the opposite. A cost adjustment a move needed (a reversal that
 //! restores the average, the rounding left when the stock reaches zero) goes to
 //! `price_difference`. Values have 8 decimals and the ledger 2: each account is rounded, and the
@@ -226,9 +226,10 @@ pub async fn post_moves(
     let mut on_wip = Decimal::ZERO;
     for r in &rows {
         let (stock_sign, virtual_kind) = match (r.from_kind.as_str(), r.to_kind.as_str()) {
-            ("internal", "internal") => continue,
-            ("internal", to) => (Decimal::NEGATIVE_ONE, to),
-            (from, "internal") => (Decimal::ONE, from),
+            // Stock on its way between two warehouses is still in the stock account.
+            ("internal" | "transit", "internal" | "transit") => continue,
+            ("internal" | "transit", to) => (Decimal::NEGATIVE_ONE, to),
+            (from, "internal" | "transit") => (Decimal::ONE, from),
             _ => continue,
         };
         let Some((role, company_wide)) =

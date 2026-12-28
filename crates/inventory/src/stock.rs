@@ -162,12 +162,15 @@ pub struct ProductStock {
     /// In service vans; not part of the other numbers unless a van is chosen.
     #[schema(value_type = String)]
     pub in_vans: Decimal,
+    /// On its way between warehouses (or to the chosen warehouse); not part of the other numbers.
+    #[schema(value_type = String)]
+    pub in_transit: Decimal,
     #[schema(value_type = String)]
     pub reserved: Decimal,
     /// On hand minus reserved and minus what is in quarantine.
     #[schema(value_type = String)]
     pub available: Decimal,
-    /// Available is below the reorder minimum.
+    /// Available and what is on its way to a warehouse are together below the reorder minimum.
     pub below_reorder: bool,
 }
 
@@ -199,9 +202,10 @@ fn product_stock() -> String {
            ARRAY(SELECT pb.code FROM inventory.product_barcodes pb WHERE pb.product_id = p.id
                  ORDER BY pb.position, pb.code) AS barcodes, p.reorder_min, p.reorder_max,
            p.lead_time_days,
-           COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.in_vans, 0) AS in_vans, COALESCE(r.reserved, 0) AS reserved,
+           COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.in_vans, 0) AS in_vans,
+           COALESCE(tr.in_transit, 0) AS in_transit, COALESCE(r.reserved, 0) AS reserved,
            COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) AS available,
-           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) < p.reorder_min) AS below_reorder
+           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) + COALESCE(tr.arriving, 0) < p.reorder_min) AS below_reorder
     FROM products.products p
     LEFT JOIN (
         SELECT b.product_id,
@@ -223,11 +227,21 @@ fn product_stock() -> String {
           AND (($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3)
         GROUP BY rv.product_id
     ) r ON r.product_id = p.id
+    LEFT JOIN (
+        SELECT tl.product_id, sum(tl.quantity - tl.received_quantity - tl.returned_quantity - tl.lost_quantity) AS in_transit,
+               sum(tl.quantity - tl.received_quantity - tl.returned_quantity - tl.lost_quantity)
+                   FILTER (WHERE $3::uuid IS NOT NULL OR w.kind = 'warehouse') AS arriving
+        FROM inventory.transfer_lines tl
+        JOIN inventory.transfers t ON t.id = tl.transfer_id AND t.status = 'in_transit'
+        JOIN inventory.warehouses w ON w.id = t.to_warehouse_id
+        WHERE tl.company_id = $1 AND ($3::uuid IS NULL OR w.id = $3)
+        GROUP BY tl.product_id
+    ) tr ON tr.product_id = p.id
     WHERE p.product_type <> 'service' AND p.active
       AND ($2::uuid IS NULL OR p.id = $2)
       AND ($4::text IS NULL OR {m_code} OR {m_name} OR {m_bar})
 ) t
-WHERE ($5::boolean IS NOT TRUE OR on_hand <> 0 OR in_vans <> 0) AND ($6::boolean IS NOT TRUE OR below_reorder)",
+WHERE ($5::boolean IS NOT TRUE OR on_hand <> 0 OR in_vans <> 0 OR in_transit <> 0) AND ($6::boolean IS NOT TRUE OR below_reorder)",
         m_code = tradocraft_core::search::matches("p.code", "$4"),
         m_name = tradocraft_core::search::matches("p.name", "$4"),
         m_bar = barcode_match("$4"),

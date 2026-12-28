@@ -14,6 +14,7 @@ class ProductStock {
     required this.barcodes,
     required this.belowReorder,
     required this.code,
+    required this.inTransit,
     required this.inVans,
     required this.name,
     required this.onHand,
@@ -34,10 +35,14 @@ class ProductStock {
   /// The barcodes of the product, the main one first.
   final List<String> barcodes;
 
-  /// Available is below the reorder minimum.
+  /// Available and what is on its way to a warehouse are together below the reorder minimum.
   @JsonKey(name: 'below_reorder')
   final bool belowReorder;
   final String code;
+
+  /// On its way between warehouses (or to the chosen warehouse); not part of the other numbers.
+  @JsonKey(name: 'in_transit')
+  final String inTransit;
 
   /// In service vans; not part of the other numbers unless a van is chosen.
   @JsonKey(name: 'in_vans')
