@@ -520,6 +520,7 @@ void main() {
       'product_id': null,
       'status': status,
       'note': '',
+      'planned': false,
       'created_by_name': 'Stores',
       'created_at': '2026-11-06T09:00:00Z',
       'closed_at': null,

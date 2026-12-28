@@ -330,6 +330,8 @@ Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
 
 ### WH4 Planned cycle counts (medium)
 
+> Classes and count planning are built: [ADR 0157](../../adr/0157-planned-cycle-counts.md).
+
 * **ABC classification** per warehouse by consumption value over a period: quantity × the
   weighted average cost each issue was booked at (from the stock moves, see L1b), not the standard
   cost. WH4 therefore needs L1b. Issues recorded before L1b carry the standard-cost `unit_cost` of

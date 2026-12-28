@@ -19166,4 +19166,105 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get replenishMinMax =>
       'Geben Sie ein Minimum über 0 und ein Maximum ein, das nicht niedriger ist.';
+
+  @override
+  String get countPlanTitle => 'Geplante Zählungen';
+
+  @override
+  String get countPlanHelp =>
+      'Produkte erhalten eine Klasse nach dem Wert dessen, was davon verbraucht wurde. Jede Klasse wird einmal in ihrer Anzahl Tage gezählt, und an jedem Arbeitstag wird eine Zählung mit einem Teil des Fälligen angelegt. Produkte mit Seriennummern werden nicht eingeplant; zählen Sie diese getrennt.';
+
+  @override
+  String get countPlanNone =>
+      'Für dieses Lager werden noch keine Zählungen geplant.';
+
+  @override
+  String get countPlanPaused =>
+      'Es werden keine Zählungen automatisch angelegt.';
+
+  @override
+  String get countPlanSettings => 'Einstellungen';
+
+  @override
+  String get countPlanActive => 'An jedem Arbeitstag eine Zählung anlegen';
+
+  @override
+  String get countPlanMonths => 'Verbrauch der letzten Monate';
+
+  @override
+  String get countPlanAShare => 'Klasse A bis % des Werts';
+
+  @override
+  String get countPlanBShare => 'Klasse B bis % des Werts';
+
+  @override
+  String countPlanDays(String name) {
+    return 'Klasse $name zählen alle (Tage)';
+  }
+
+  @override
+  String get countPlanInvalid =>
+      'Geben Sie ganze Monate (1 bis 36) und Tage (1 bis 1095) ein, und Prozentsätze über 0 bis 100, wobei Klasse A niedriger ist als Klasse B.';
+
+  @override
+  String get countPlanNow => 'Jetzt eine Zählung anlegen';
+
+  @override
+  String countPlanOpen(String number) {
+    return 'Zählung $number öffnen';
+  }
+
+  @override
+  String countPlanClass(String name) {
+    return 'Klasse $name';
+  }
+
+  @override
+  String countPlanProgress(int due, int places, int perDay, int days) {
+    return '$due von $places Plätzen fällig · $perDay pro Arbeitstag · alle $days Tage';
+  }
+
+  @override
+  String countPlanProducts(int count) {
+    return '$count Produkte';
+  }
+
+  @override
+  String countPlanClassified(String date) {
+    return 'Klassen vom $date';
+  }
+
+  @override
+  String countPlanOlder(String share) {
+    return '$share % des Werts stammen aus der Zeit vor den Durchschnittskosten und verwenden die damaligen Standardkosten.';
+  }
+
+  @override
+  String countPlanUnknown(int count) {
+    return '$count Produkt(e) wurden ohne bekannte Kosten verbraucht. Prüfen Sie ihre Klasse.';
+  }
+
+  @override
+  String countPlanUnknownUse(String quantity) {
+    return 'ohne bekannte Kosten verbraucht: $quantity';
+  }
+
+  @override
+  String countPlanUsed(String value) {
+    return 'verbraucht: $value';
+  }
+
+  @override
+  String countPlanAuto(String name) {
+    return 'Automatisch ($name)';
+  }
+
+  @override
+  String get countPlanAllClasses => 'Alle Klassen';
+
+  @override
+  String get countPlanNoCost => 'Ohne bekannte Kosten';
+
+  @override
+  String get countPlanned => 'Geplant';
 }

@@ -524,7 +524,7 @@ Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and 
 | WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Done, [ADR 0125](adr/0125-barcodes-and-scanning.md) |
 | WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Done, [ADR 0144](adr/0144-pick-pack-and-ship.md), with tutorial chapter 21; not yet tried on a dedicated handheld |
 | WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Done: location types, limits and put-away ([ADR 0154](adr/0154-location-types-and-put-away.md)), two-step transfers ([ADR 0155](adr/0155-two-step-warehouse-transfers.md)), filling picking locations ([ADR 0156](adr/0156-pick-face-replenishment.md)) |
-| WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |
+| WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | In progress: ABC classes and count planning are done ([ADR 0157](adr/0157-planned-cycle-counts.md)); blind counts with recounts and the accuracy report, and serial verification counts, are next |
 | WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | Planned |
 
 ## Working in parallel

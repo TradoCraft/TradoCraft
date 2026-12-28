@@ -305,6 +305,21 @@ Warnings to remember:
 
 The count list shows the status (**Counting**, **Posted**, **cancelled**), progress and who started it.
 
+### How do I have stock counted a little every day?
+
+Instead of one large count a year, TradoCraft can make a small count every working day. Products that matter most are counted most often.
+
+1. In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Planned counts** (the web pages do not have it). Choose the warehouse.
+2. Click **Settings** (needs the right to manage inventory). Fill in how often each class is counted, for example every 30, 90 and 365 days, and **Save**.
+3. Every working day a new count appears in the list, marked **Planned**. Count it like any other and post it, best on the same day. Until it is posted or cancelled no other planned count is made.
+
+**Which products are in which class?** TradoCraft looks at what was used in the last months. The products that make up the first 80 % of the value are class A, up to 95 % class B, and the rest class C. This is worked out again every month. To choose yourself, pick the class next to the product; **Automatic** goes back to the computed one.
+
+- **Make a count now** makes the next planned count at once, also in the weekend.
+- "… product(s) were used without a known cost" means their class may be too low. Filter on **Without a known cost** and set their class by hand.
+- Lines you leave empty stay due and come back in a later count. If one lot of a product at a location is left empty, all its lots there come back.
+- Products with serial numbers are not counted yet. Goods in receiving, packing and shipping are not planned.
+
 ### Lots and serial numbers
 
 - A **lot** is a batch of one product, with a lot number and sometimes an expiry date. Enter the lot number when receiving. Lots past their expiry date cannot be shipped.

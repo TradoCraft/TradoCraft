@@ -1049,7 +1049,7 @@ async fn a_change_of_the_cost_keeps_its_invoice_when_the_lines_are_replaced(db: 
         .await
         .unwrap();
     sqlx::raw_sql(include_str!(
-        "../../../migrations/20270508000001_cost_adjustment_invoice.sql"
+        "../../../migrations/20270509000001_cost_adjustment_invoice.sql"
     ))
     .execute(&e.db)
     .await

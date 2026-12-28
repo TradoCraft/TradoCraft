@@ -39,6 +39,7 @@ import '../features/kb/kb_page.dart';
 import '../features/field/contracts_page.dart';
 import '../features/field/customer_equipment_page.dart';
 import '../features/field/jobs_page.dart';
+import '../features/inventory/count_plan_page.dart';
 import '../features/inventory/counts_page.dart' show CountsPage;
 import '../features/inventory/put_away_page.dart';
 import '../features/inventory/put_away_rules_page.dart';
@@ -371,6 +372,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/stock/transfers/:id',
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/stock/count-plan',
+            builder: (_, _) => const CountPlanPage(),
           ),
           GoRoute(path: '/stock/counts', builder: (_, _) => const CountsPage()),
           GoRoute(

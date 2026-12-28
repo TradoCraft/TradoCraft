@@ -33059,6 +33059,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a minimum above 0 and a maximum that is not lower.'**
   String get replenishMinMax;
+
+  /// No description provided for @countPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned counts'**
+  String get countPlanTitle;
+
+  /// No description provided for @countPlanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Products are divided into three classes by the value of what was used of them. Each class is counted once in its number of days, and every working day a count is made with a part of what is due. Products with serial numbers are not planned; count them separately.'**
+  String get countPlanHelp;
+
+  /// No description provided for @countPlanNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts are planned for this warehouse yet.'**
+  String get countPlanNone;
+
+  /// No description provided for @countPlanPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts are made automatically.'**
+  String get countPlanPaused;
+
+  /// No description provided for @countPlanSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get countPlanSettings;
+
+  /// No description provided for @countPlanActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a count every working day'**
+  String get countPlanActive;
+
+  /// No description provided for @countPlanMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the use of the last months'**
+  String get countPlanMonths;
+
+  /// No description provided for @countPlanAShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Class A up to % of the value'**
+  String get countPlanAShare;
+
+  /// No description provided for @countPlanBShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Class B up to % of the value'**
+  String get countPlanBShare;
+
+  /// No description provided for @countPlanDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Count class {name} every (days)'**
+  String countPlanDays(String name);
+
+  /// No description provided for @countPlanInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in whole months (1 to 36) and days (1 to 1095), and percentages above 0 and up to 100 where class A is lower than class B.'**
+  String get countPlanInvalid;
+
+  /// No description provided for @countPlanNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a count now'**
+  String get countPlanNow;
+
+  /// No description provided for @countPlanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open count {number}'**
+  String countPlanOpen(String number);
+
+  /// No description provided for @countPlanClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class {name}'**
+  String countPlanClass(String name);
+
+  /// No description provided for @countPlanProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{due} of {places} places due · {perDay} per working day · every {days} days'**
+  String countPlanProgress(int due, int places, int perDay, int days);
+
+  /// No description provided for @countPlanProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products'**
+  String countPlanProducts(int count);
+
+  /// No description provided for @countPlanClassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes of {date}'**
+  String countPlanClassified(String date);
+
+  /// No description provided for @countPlanOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'{share}% of the value is from before average cost and uses the standard cost of that time.'**
+  String countPlanOlder(String share);
+
+  /// No description provided for @countPlanUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} product(s) were used without a known cost. Check their class.'**
+  String countPlanUnknown(int count);
+
+  /// No description provided for @countPlanUnknownUse.
+  ///
+  /// In en, this message translates to:
+  /// **'used without a known cost: {quantity}'**
+  String countPlanUnknownUse(String quantity);
+
+  /// No description provided for @countPlanUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'used: {value}'**
+  String countPlanUsed(String value);
+
+  /// No description provided for @countPlanAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic ({name})'**
+  String countPlanAuto(String name);
+
+  /// No description provided for @countPlanAllClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get countPlanAllClasses;
+
+  /// No description provided for @countPlanNoCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a known cost'**
+  String get countPlanNoCost;
+
+  /// No description provided for @countPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get countPlanned;
 }
 
 class _AppLocalizationsDelegate

@@ -4396,3 +4396,367 @@ async fn orders_take_stock_from_picking_locations_first(db: PgPool) {
     taken.sort();
     assert_eq!(taken, [("WH1/A1", q("2")), ("WH1/Z9", q("3"))]);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Planned cycle counts (ADR 0157)
+// ---------------------------------------------------------------------------------------------
+
+impl Env {
+    fn plan_uri(&self) -> String {
+        format!("/inventory/count-plans/{}", self.wh)
+    }
+
+    async fn set_plan(&self, active: bool) -> Value {
+        let body = json!({ "active": active, "period_months": 12, "a_share": "80", "b_share": "95",
+                           "a_days": 7, "b_days": 30, "c_days": 60 });
+        let (status, p) = api(&self.app, ADMIN, Method::PUT, &self.plan_uri(), Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{p}");
+        p
+    }
+
+    async fn classes(&self, user: &str, query: &str) -> Vec<Value> {
+        let uri = format!("{}/products?{query}", self.plan_uri());
+        let (status, p) = get(&self.app, user, &uri).await;
+        assert_eq!(status, StatusCode::OK, "{p}");
+        p["items"].as_array().unwrap().clone()
+    }
+
+    async fn set_class(&self, product: &str, class: Value) -> StatusCode {
+        let uri = format!("{}/products/{product}", self.plan_uri());
+        let body = json!({ "class": class });
+        api(&self.app, ADMIN, Method::PUT, &uri, Some(body)).await.0
+    }
+
+    /// An issue from before average costing, straight into the ledger.
+    async fn older_issue(&self, product: &str, quantity: &str, cost: Option<&str>, currency: &str) {
+        sqlx::query(
+            "INSERT INTO inventory.stock_moves (id, company_id, product_id, quantity, from_location_id, to_location_id,
+                                                kind, reason, unit_cost, currency, created_by)
+             SELECT $1, $2::uuid, $3::uuid, $4::numeric, $5::uuid, l.id, 'issue', 'consumption', $6::numeric,
+                    CASE WHEN $6::text IS NULL THEN NULL ELSE $7 END, u.id
+             FROM inventory.locations l, core.users u
+             WHERE l.company_id = $2::uuid AND l.kind = 'production_consumption' AND u.email = $8",
+        )
+        .bind(Uuid::now_v7())
+        .bind(COMPANY)
+        .bind(product)
+        .bind(quantity)
+        .bind(&self.main)
+        .bind(cost)
+        .bind(currency)
+        .bind(ADMIN)
+        .execute(&self.db)
+        .await
+        .map(|r| assert_eq!(r.rows_affected(), 1))
+        .unwrap();
+    }
+}
+
+async fn standard_cost(db: &PgPool, product: &str, cost: Option<&str>) {
+    sqlx::query("UPDATE products.products SET standard_cost = $2::numeric WHERE id = $1::uuid")
+        .bind(product)
+        .bind(cost)
+        .execute(db)
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn products_are_classified_by_the_value_of_what_was_used(db: PgPool) {
+    let e = env(db).await;
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    assert_eq!(
+        (&p["configured"], &p["active"]),
+        (&json!(false), &json!(false))
+    );
+    assert_eq!((&p["a_days"], &p["classes"]), (&json!(30), &json!([])));
+
+    standard_cost(&e.db, FRAME, Some("10")).await;
+    standard_cost(&e.db, PROFILE, Some("1")).await;
+    standard_cost(&e.db, BOLT, None).await;
+    for product in [FRAME, PROFILE, BOLT] {
+        e.receive(product, &e.main, "100").await;
+    }
+    let ship = |product: &str, quantity: &str| json!({ "id": uid(), "product_id": product, "location_id": e.main, "quantity": quantity, "reason": "consumption" });
+    // FRAME 9 x 10 = 90, PROFILE 6 x 1 = 6, BOLT without a cost.
+    let mut last = Value::Null;
+    for body in [
+        ship(FRAME, "9"),
+        ship(PROFILE, "6"),
+        ship(BOLT, "3"),
+        ship(PROFILE, "50"),
+    ] {
+        let (status, m) = post(&e.app, STORES, "/inventory/issues", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        last = m;
+    }
+    // Undone, so it was not used.
+    let uri = format!("/inventory/moves/{}/reverse", last["id"].as_str().unwrap());
+    let (status, r) = post(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "wrong" })).await;
+    assert!(status.is_success(), "{r}");
+
+    let p = e.set_plan(true).await;
+    assert_eq!(p["configured"], true);
+    assert_eq!(p["unknown_products"], 1);
+    assert_eq!(dec(&p["older_share"]), q("0"));
+    assert_eq!(dec(&p["classes"][0]["value"]), q("90"));
+    let list = e.classes(ADMIN, "").await;
+    let shown: Vec<_> = list
+        .iter()
+        .map(|c| {
+            (
+                c["product_id"].as_str().unwrap(),
+                c["class"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(shown, [(FRAME, "A"), (PROFILE, "B"), (BOLT, "C")]);
+    assert_eq!(dec(&list[2]["unknown_quantity"]), q("3"));
+
+    // Moves from before average costing count at their standard cost; one in another currency at
+    // the rate of its day, and without a rate the cost is not known.
+    e.older_issue(PROFILE, "4", Some("1"), "EUR").await;
+    e.older_issue(BOLT, "7", None, "EUR").await;
+    e.older_issue(PROFILE, "5", Some("1"), "USD").await;
+    sqlx::query(
+        "INSERT INTO core.exchange_rates (id, company_id, currency, rate_date, rate)
+         VALUES ($1, $2::uuid, 'USD', '2020-01-01', 2)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    e.older_issue(PROFILE, "1", Some("1"), "GBP").await;
+    let p = e.set_plan(true).await;
+    // 14 of 110.
+    assert_eq!(dec(&p["older_share"]), q("12.7"));
+    assert_eq!(p["unknown_products"], 2);
+    let list = e.classes(ADMIN, "q=&class=B").await;
+    assert_eq!(list.len(), 1);
+    assert_eq!(dec(&list[0]["value"]), q("20"));
+    assert_eq!(dec(&list[0]["older_value"]), q("14"));
+    assert_eq!(dec(&list[0]["unknown_quantity"]), q("1"));
+
+    // Set by hand it stays, also when the classes are worked out again.
+    assert_eq!(e.set_class(BOLT, json!("A")).await, StatusCode::NO_CONTENT);
+    assert_eq!(
+        e.set_class(BOLT, json!("D")).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        e.set_class(SERVICE, json!("A")).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let p = e.set_plan(true).await;
+    assert_eq!(p["unknown_products"], 1, "only the profile is left");
+    let bolt = &e.classes(ADMIN, "class=A").await[1];
+    assert_eq!(
+        (&bolt["product_id"], &bolt["computed_class"]),
+        (&json!(BOLT), &json!("C"))
+    );
+    assert_eq!(e.set_class(BOLT, json!(null)).await, StatusCode::NO_CONTENT);
+    assert_eq!(e.classes(ADMIN, "class=A").await.len(), 1);
+
+    // Values are only for those who may see costs.
+    let list = e.classes(STORES, "").await;
+    assert!(list.iter().all(|c| c["value"].is_null()), "{list:?}");
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    assert!(p["classes"][0]["value"].is_null());
+    let body = json!({ "active": true, "period_months": 12, "a_share": "80", "b_share": "80",
+                       "a_days": 7, "b_days": 30, "c_days": 60 });
+    let (status, _) = api(
+        &e.app,
+        STORES,
+        Method::PUT,
+        &e.plan_uri(),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = api(&e.app, ADMIN, Method::PUT, &e.plan_uri(), Some(body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn each_working_day_a_part_of_what_is_due_is_planned(db: PgPool) {
+    use chrono::{Days, NaiveDate};
+    use tradocraft_inventory::count_plans::run_due;
+    let e = env(db).await;
+    let day = |d: u32| NaiveDate::from_ymd_opt(2098, 3, d).unwrap();
+    let dock = e.place("DOCK", json!({ "purpose": "receiving" })).await;
+    let mut shelves = Vec::new();
+    for n in 1..=4 {
+        let shelf = e
+            .place(&format!("S{n}"), json!({ "pick_sequence": n }))
+            .await;
+        e.receive(FRAME, &shelf, "5").await;
+        shelves.push(shelf);
+    }
+    e.receive(FRAME, &dock, "5").await;
+    e.receive(PROFILE, &shelves[0], "5").await;
+    let locations = |d: &Value| -> Vec<String> {
+        d["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["location_id"].as_str().unwrap().to_string())
+            .collect()
+    };
+
+    let now = format!("{}/counts", e.plan_uri());
+    let (status, _) = post(&e.app, STORES, &now, json!({})).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "no plan yet");
+    e.set_plan(false).await;
+    // 2098-03-03 is a Monday.
+    assert_eq!(run_due(&e.db, day(3)).await.unwrap(), 0, "not active");
+    e.set_plan(true).await;
+    // Four places of FRAME in 7 days: one a day.
+    assert_eq!(e.set_class(FRAME, json!("A")).await, StatusCode::NO_CONTENT);
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    let a = &p["classes"][0];
+    assert_eq!(
+        (&a["places"], &a["due"], &a["per_day"]),
+        (&json!(4), &json!(4), &json!(1)),
+        "receiving is not counted: {p}"
+    );
+
+    assert_eq!(run_due(&e.db, day(1)).await.unwrap(), 0, "Saturday");
+    assert_eq!(run_due(&e.db, day(3)).await.unwrap(), 1);
+    assert_eq!(run_due(&e.db, day(3)).await.unwrap(), 0, "once a day");
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    assert_eq!(p["classes"][0]["due"], 3);
+    let id = p["open_count_id"].as_str().unwrap().to_string();
+    let (_, d) = get(&e.app, STORES, &format!("/inventory/counts/{id}")).await;
+    assert_eq!(d["count"]["planned"], true);
+    // One of class A and one of class C, both at the first shelf.
+    assert_eq!(locations(&d), [shelves[0].clone(), shelves[0].clone()]);
+
+    // Nothing new while it is open, by the worker or by hand.
+    assert_eq!(run_due(&e.db, day(4)).await.unwrap(), 0);
+    let (status, r) = post(&e.app, STORES, &now, json!({})).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    // Only FRAME is counted: PROFILE stays due and comes back.
+    let frame = d["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["product_id"] == FRAME)
+        .unwrap();
+    let body = json!({ "entries": [{ "line_id": frame["id"], "counted_quantity": "5" }] });
+    let uri = format!("/inventory/counts/{id}/lines");
+    let (status, _) = api(&e.app, STORES, Method::PUT, &uri, Some(body)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/counts/{id}/post"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, d) = post(&e.app, STORES, &now, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{d}");
+    assert_eq!(locations(&d), [shelves[0].clone(), shelves[1].clone()]);
+    assert_eq!(d["count"]["created_by_name"], STORES);
+    let id = d["count"]["id"].as_str().unwrap();
+    let (status, _) = post(
+        &e.app,
+        STORES,
+        &format!("/inventory/counts/{id}/cancel"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    // Long after, a week is caught up at once: all four shelves and PROFILE, from the first shelf.
+    let later = day(3).checked_add_days(Days::new(7)).unwrap();
+    assert_eq!(run_due(&e.db, later).await.unwrap(), 1);
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    let id = p["open_count_id"].as_str().unwrap();
+    let (_, d) = get(&e.app, STORES, &format!("/inventory/counts/{id}")).await;
+    assert_eq!(d["lines"].as_array().unwrap().len(), 5);
+    let (status, _) = post(&e.app, VIEWER, &now, json!({})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_place_is_due_until_every_lot_there_was_counted(db: PgPool) {
+    let e = env(db).await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for lot in ["L1", "L2"] {
+        let body = json!({ "id": uid(), "product_id": BOLT, "location_id": e.main, "quantity": "5", "lot_number": lot });
+        let (status, m) = post(&e.app, STORES, "/inventory/receipts", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+    }
+    e.set_plan(false).await;
+    // The first time one lot is left empty, the second time both are counted.
+    for (lots, due) in [(1, 1), (2, 0)] {
+        let (status, d) = post(
+            &e.app,
+            STORES,
+            &format!("{}/counts", e.plan_uri()),
+            json!({}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{d}");
+        let lines = d["lines"].as_array().unwrap();
+        assert_eq!(lines.len(), 2);
+        let entries: Vec<Value> = lines[..lots]
+            .iter()
+            .map(|l| json!({ "line_id": l["id"], "counted_quantity": "5" }))
+            .collect();
+        let uri = format!("/inventory/counts/{}", d["count"]["id"].as_str().unwrap());
+        let body = json!({ "entries": entries });
+        let (status, r) = api(
+            &e.app,
+            STORES,
+            Method::PUT,
+            &format!("{uri}/lines"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        let (status, r) = post(&e.app, ADMIN, &format!("{uri}/post"), json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+        assert_eq!(p["classes"][2]["due"], due, "{lots} lot(s) counted: {p}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_planned_count_without_stock_left_is_not_made(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "5").await;
+    e.set_plan(false).await;
+    // There is a number sequence to hold.
+    let start = json!({ "warehouse_id": e.wh });
+    let (_, c) = post(&e.app, STORES, "/inventory/counts", start).await;
+    let uri = format!(
+        "/inventory/counts/{}/cancel",
+        c["count"]["id"].as_str().unwrap()
+    );
+    post(&e.app, STORES, &uri, json!({})).await;
+
+    // The planning has chosen the place and waits for its number; meanwhile the goods leave.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM core.number_sequences WHERE code = 'CNT' FOR UPDATE")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let (app, uri) = (e.app.clone(), format!("{}/counts", e.plan_uri()));
+    let planning = tokio::spawn(async move { post(&app, STORES, &uri, json!({})).await });
+    wait_for_blocked(&e.db, 1).await;
+    e.issue(FRAME, &e.main, "5").await;
+    tx.commit().await.unwrap();
+    let (status, r) = planning.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (_, p) = get(&e.app, STORES, &e.plan_uri()).await;
+    assert!(p["open_count_id"].is_null(), "{p}");
+}
