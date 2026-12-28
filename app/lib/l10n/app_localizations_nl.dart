@@ -13899,11 +13899,83 @@ class AppLocalizationsNl extends AppLocalizations {
       'Is het jaar nog niet voorbij? Dan kun je het nu niet afsluiten, en dat is juist. Druk na de laatste dag op dezelfde knop: je maanden gaan dicht, en niemand verandert ze nog per ongeluk.';
 
   @override
-  String get tutYearEndDoneTitle => 'Het einde van het verhaal';
+  String get tutYearEndDoneTitle => 'Wat je geleerd hebt';
 
   @override
   String get tutYearEndDoneBody =>
-      'Eén knop, en het jaar is klaar voor je boekhouder. Van Maya\'s eerste e-mail tot de winst van het jaar: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Eén knop, en het jaar is klaar voor je boekhouder. Hierna: wat je goederen echt kosten.';
+
+  @override
+  String get tutLandedTitle => 'Wat kostte het echt?';
+
+  @override
+  String get tutLandedSummary =>
+      'Hoed: inkoper. Maak de rekening van het transport een deel van wat je goederen kosten.';
+
+  @override
+  String get tutLandedNeedsTitle => 'Eerst hoofdstuk 6';
+
+  @override
+  String get tutLandedNeedsBody =>
+      'Dit hoofdstuk heeft de goederen uit hoofdstuk 6 in je magazijn nodig, en die zijn er (nog) niet. Rond eerst hoofdstuk 6 af.';
+
+  @override
+  String get tutLandedInvoiceTitle => 'Een rekening voor het transport';
+
+  @override
+  String get tutLandedInvoiceBody =>
+      'Voltaic Drives stuurt een rekening voor het transport van je order. Maak in Financiën een inkoopfactuur voor Voltaic, nummer TUT-INV-004, laat de order leeg en voeg één regel toe: omschrijving Transport, aantal 1, eenheidsprijs 180. Sla dan op.';
+
+  @override
+  String get tutLandedInvoiceHint =>
+      'Stuurt de vervoerder je een rekening, of de douane? Dat werkt net zo: de factuur kan van elke leverancier komen.';
+
+  @override
+  String get tutLandedApproveTitle => 'Goedkeuren met een reden';
+
+  @override
+  String get tutLandedApproveBody =>
+      'Ook nu is er geen order om mee te vergelijken. Druk op Goedkeuren en geef een reden, bijvoorbeeld transport van onze order.';
+
+  @override
+  String get tutLandedChooseTitle => 'Welke goederen bracht het?';
+
+  @override
+  String get tutLandedChooseBody =>
+      'Druk op de regel van de factuur op Verdelen over ontvangsten. Vink beide leveringen aan, kies Aantal en druk op Toon de verdeling.';
+
+  @override
+  String get tutLandedChooseHint =>
+      'Waarde geeft het meeste aan dure goederen, en Gewicht aan zware goederen. Voor Gewicht heeft elk product een gewicht nodig. Al anders verdeeld? Druk dan eerst op Terugnemen bij de factuur.';
+
+  @override
+  String get tutLandedBookTitle => 'Twee euro per stuk';
+
+  @override
+  String get tutLandedBookBody =>
+      '180 euro voor 90 stuks: elk stuk draagt 2 euro. Bekijk de kolommen en druk op Verdelen over ontvangsten.';
+
+  @override
+  String get tutLandedBookHint =>
+      'Geen 2 euro per stuk? Druk op Terug, vink beide leveringen aan en kies Aantal. Al geboekt? Druk bij de factuur op Terugnemen, en verdeel opnieuw.';
+
+  @override
+  String get tutLandedResultTitle => 'Wat het echt kostte';
+
+  @override
+  String get tutLandedResultBody =>
+      'Een motor in je magazijn kost nu 122 euro, geen 120. Voor de goederen die al weg zijn, is het bedrag een prijsverschil: een kost, want hun voorraad is weg. Druk op Volgende.';
+
+  @override
+  String get tutLandedResultHint =>
+      'Verkeerde leveringen? Druk op Terugnemen. Het bedrag is dan weer een kost, en je kunt het anders verdelen.';
+
+  @override
+  String get tutLandedDoneTitle => 'Het einde van het verhaal';
+
+  @override
+  String get tutLandedDoneBody =>
+      'De prijs op de order is niet de hele prijs, en nu ken je de rest ook. Van Maya\'s eerste e-mail tot de laatste euro transport: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

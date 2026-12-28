@@ -820,12 +820,15 @@ class _LinesTable extends StatelessWidget {
                                   ),
                                 ),
                               if (onSpread != null)
-                                TextButton(
-                                  key: ValueKey(
-                                    'inv-line-spread-${line.lineNumber}',
+                                TutorialTarget(
+                                  id: 'inv-line-spread',
+                                  child: TextButton(
+                                    key: ValueKey(
+                                      'inv-line-spread-${line.lineNumber}',
+                                    ),
+                                    onPressed: () => onSpread!(line),
+                                    child: Text(l.finLandedSpread),
                                   ),
-                                  onPressed: () => onSpread!(line),
-                                  child: Text(l.finLandedSpread),
                                 ),
                             ],
                           ),

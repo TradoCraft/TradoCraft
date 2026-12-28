@@ -13898,11 +13898,83 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿El ejercicio todavía no ha terminado? Entonces no puede cerrarlo ahora, y es correcto. Después del último día, pulse el mismo botón: sus meses se cierran y nadie los cambia por error.';
 
   @override
-  String get tutYearEndDoneTitle => 'El final de la historia';
+  String get tutYearEndDoneTitle => 'Lo que ha aprendido';
 
   @override
   String get tutYearEndDoneBody =>
-      'Un botón, y el ejercicio está listo para su contable. Desde el primer correo de Maya hasta el beneficio del año: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Un botón, y el ejercicio está listo para su contable. A continuación: lo que cuesta de verdad su mercancía.';
+
+  @override
+  String get tutLandedTitle => '¿Cuánto costó de verdad?';
+
+  @override
+  String get tutLandedSummary =>
+      'Sombrero: comprador. Haga que la factura del transporte forme parte de lo que cuesta su mercancía.';
+
+  @override
+  String get tutLandedNeedsTitle => 'Primero el capítulo 6';
+
+  @override
+  String get tutLandedNeedsBody =>
+      'Este capítulo necesita la mercancía del capítulo 6 en su almacén, y (todavía) no está. Termine antes el capítulo 6.';
+
+  @override
+  String get tutLandedInvoiceTitle => 'Una factura por el transporte';
+
+  @override
+  String get tutLandedInvoiceBody =>
+      'Voltaic Drives envía una factura por el transporte de su pedido. En Finanzas, cree una factura de proveedor para Voltaic, número TUT-INV-004, deje el pedido vacío y añada una línea: descripción Transporte, cantidad 1, precio unitario 180. Después guarde.';
+
+  @override
+  String get tutLandedInvoiceHint =>
+      '¿Le envía una factura el transportista, o la aduana? Funciona igual: la factura puede venir de cualquier proveedor.';
+
+  @override
+  String get tutLandedApproveTitle => 'Apruébela con un motivo';
+
+  @override
+  String get tutLandedApproveBody =>
+      'Aquí tampoco hay un pedido con el que comparar. Pulse Aprobar e indique un motivo, por ejemplo transporte de nuestro pedido.';
+
+  @override
+  String get tutLandedChooseTitle => '¿Qué mercancía trajo?';
+
+  @override
+  String get tutLandedChooseBody =>
+      'En la línea de la factura, pulse Repartir entre recepciones. Marque las dos entregas, elija Cantidad y pulse Mostrar el reparto.';
+
+  @override
+  String get tutLandedChooseHint =>
+      'Valor da más a la mercancía cara, y Peso a la mercancía pesada. Para Peso, cada producto necesita un peso. ¿Ya lo repartió de otra manera? Pulse primero Deshacer en la factura.';
+
+  @override
+  String get tutLandedBookTitle => 'Dos euros por pieza';
+
+  @override
+  String get tutLandedBookBody =>
+      '180 euros para 90 piezas: cada pieza lleva 2 euros. Mire las columnas y pulse Repartir entre recepciones.';
+
+  @override
+  String get tutLandedBookHint =>
+      '¿No son 2 euros por pieza? Pulse Atrás, marque las dos entregas y elija Cantidad. ¿Ya está contabilizado? Pulse Deshacer en la factura y repártalo de nuevo.';
+
+  @override
+  String get tutLandedResultTitle => 'Lo que costó de verdad';
+
+  @override
+  String get tutLandedResultBody =>
+      'Un motor de su almacén cuesta ahora 122 euros, y no 120. Para la mercancía que ya salió, el importe es una diferencia de precio: un gasto, porque su stock ya no está. Pulse Siguiente.';
+
+  @override
+  String get tutLandedResultHint =>
+      '¿Entregas equivocadas? Pulse Deshacer. El importe vuelve a ser un gasto, y puede repartirlo de otra manera.';
+
+  @override
+  String get tutLandedDoneTitle => 'El final de la historia';
+
+  @override
+  String get tutLandedDoneBody =>
+      'El precio del pedido no es todo el precio, y ahora conoce también el resto. Desde el primer correo de Maya hasta el último euro de transporte: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

@@ -4,4 +4,4 @@ next | First, add the next one. Without it, you cannot post an invoice after the
 official | Then switch on that TradoCraft is your official ledger. In your own company, ask your accountant first.
 year | Now open this year, and press Close the year. Nothing happens yet. You first see what it will do.
 result | Here is your profit: more than twelve thousand euros. It goes to Retained earnings, the profit that stays in the company. And you see that this year has not ended yet. So come back after the last day, and press the same button.
-close | One button, and the year is ready for your accountant. You have now seen the whole company at work, from the first e-mail to the profit of the year. Enjoy TradoCraft.
+close | One button, and the year is ready for your accountant. Next, you find out what your goods really cost.

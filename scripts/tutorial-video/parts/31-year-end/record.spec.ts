@@ -50,5 +50,5 @@ test('chapter 31: closing the year', async () => {
     await press('Next');
     await expectStep(page, 'yearEnd', 'done');
   }, 10000);
-  await r.cut({ last: true });
+  await r.cut();
 });

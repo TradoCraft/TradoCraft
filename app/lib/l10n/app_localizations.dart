@@ -24195,14 +24195,134 @@ abstract class AppLocalizations {
   /// No description provided for @tutYearEndDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'The end of the story'**
+  /// **'What you learned'**
   String get tutYearEndDoneTitle;
 
   /// No description provided for @tutYearEndDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'One button, and the year is ready for your accountant. From Maya\'s first e-mail to the profit of the year: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'One button, and the year is ready for your accountant. Next: what your goods really cost.'**
   String get tutYearEndDoneBody;
+
+  /// No description provided for @tutLandedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What did it really cost?'**
+  String get tutLandedTitle;
+
+  /// No description provided for @tutLandedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: purchasing. Make the bill for the transport a part of what your goods cost.'**
+  String get tutLandedSummary;
+
+  /// No description provided for @tutLandedNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 6 first'**
+  String get tutLandedNeedsTitle;
+
+  /// No description provided for @tutLandedNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the goods of chapter 6 in your warehouse, and they are not there (yet). Finish chapter 6 first.'**
+  String get tutLandedNeedsBody;
+
+  /// No description provided for @tutLandedInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A bill for the transport'**
+  String get tutLandedInvoiceTitle;
+
+  /// No description provided for @tutLandedInvoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltaic Drives sends a bill for the transport of your order. In Finance, create a supplier invoice for Voltaic, number TUT-INV-004, leave the order empty and add one line: description Transport, quantity 1, unit price 180. Then save.'**
+  String get tutLandedInvoiceBody;
+
+  /// No description provided for @tutLandedInvoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the forwarder send you a bill, or customs? It works the same way: the invoice can come from any supplier.'**
+  String get tutLandedInvoiceHint;
+
+  /// No description provided for @tutLandedApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve it with a reason'**
+  String get tutLandedApproveTitle;
+
+  /// No description provided for @tutLandedApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Again there is no order to compare with. Press Approve and give a reason, for example transport of our order.'**
+  String get tutLandedApproveBody;
+
+  /// No description provided for @tutLandedChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which goods did it bring?'**
+  String get tutLandedChooseTitle;
+
+  /// No description provided for @tutLandedChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the line of the invoice, press Spread over receipts. Tick both deliveries, choose Quantity, and press Show the shares.'**
+  String get tutLandedChooseBody;
+
+  /// No description provided for @tutLandedChooseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Value gives the most to expensive goods, and Weight to heavy goods. For Weight, every product needs a weight. Already spread in another way? Press Take back on the invoice first.'**
+  String get tutLandedChooseHint;
+
+  /// No description provided for @tutLandedBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two euros each'**
+  String get tutLandedBookTitle;
+
+  /// No description provided for @tutLandedBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'180 euros for 90 pieces: every piece carries 2 euros. Look at the columns, and press Spread over receipts.'**
+  String get tutLandedBookBody;
+
+  /// No description provided for @tutLandedBookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not 2 euros each? Press Back, tick both deliveries and choose Quantity. Already booked? Press Take back on the invoice, and spread it again.'**
+  String get tutLandedBookHint;
+
+  /// No description provided for @tutLandedResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What it really cost'**
+  String get tutLandedResultTitle;
+
+  /// No description provided for @tutLandedResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A motor in your warehouse now costs 122 euros, not 120. For the goods that already left, the amount is a price difference: a cost, because their stock is gone. Press Next.'**
+  String get tutLandedResultBody;
+
+  /// No description provided for @tutLandedResultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong deliveries? Press Take back. The amount is an expense again, and you can spread it in another way.'**
+  String get tutLandedResultHint;
+
+  /// No description provided for @tutLandedDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of the story'**
+  String get tutLandedDoneTitle;
+
+  /// No description provided for @tutLandedDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The price on the order is not the whole price, and now you know the rest too. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutLandedDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
