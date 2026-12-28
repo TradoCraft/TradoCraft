@@ -17241,6 +17241,87 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get countPlanned => _m('countPlanned', const {}) ?? this.base.countPlanned;
+
+  @override
+  String get countBlind => _m('countBlind', const {}) ?? this.base.countBlind;
+
+  @override
+  String get countCheck => _m('countCheck', const {}) ?? this.base.countCheck;
+
+  @override
+  String get countChecked => _m('countChecked', const {}) ?? this.base.countChecked;
+
+  @override
+  String countRecount(int count) =>
+      _m('countRecount', {'count': count}) ?? this.base.countRecount(count);
+
+  @override
+  String get countAgain => _m('countAgain', const {}) ?? this.base.countAgain;
+
+  @override
+  String get countTwice => _m('countTwice', const {}) ?? this.base.countTwice;
+
+  @override
+  String countFirst(String quantity) =>
+      _m('countFirst', {'quantity': quantity}) ?? this.base.countFirst(quantity);
+
+  @override
+  String get countPlanTolerance => _m('countPlanTolerance', const {}) ?? this.base.countPlanTolerance;
+
+  @override
+  String get countPlanTolerancePercent => _m('countPlanTolerancePercent', const {}) ?? this.base.countPlanTolerancePercent;
+
+  @override
+  String countPlanToleranceValue(String currency) =>
+      _m('countPlanToleranceValue', {'currency': currency}) ?? this.base.countPlanToleranceValue(currency);
+
+  @override
+  String get countPlanToleranceInvalid => _m('countPlanToleranceInvalid', const {}) ?? this.base.countPlanToleranceInvalid;
+
+  @override
+  String get accuracyTitle => _m('accuracyTitle', const {}) ?? this.base.accuracyTitle;
+
+  @override
+  String get accuracyHelp => _m('accuracyHelp', const {}) ?? this.base.accuracyHelp;
+
+  @override
+  String get accuracyNone => _m('accuracyNone', const {}) ?? this.base.accuracyNone;
+
+  @override
+  String accuracyMonths(int count) =>
+      _m('accuracyMonths', {'count': count}) ?? this.base.accuracyMonths(count);
+
+  @override
+  String get accuracyAllWarehouses => _m('accuracyAllWarehouses', const {}) ?? this.base.accuracyAllWarehouses;
+
+  @override
+  String accuracyShare(String share) =>
+      _m('accuracyShare', {'share': share}) ?? this.base.accuracyShare(share);
+
+  @override
+  String accuracyLines(int correct, int counted) =>
+      _m('accuracyLines', {'correct': correct, 'counted': counted}) ?? this.base.accuracyLines(correct, counted);
+
+  @override
+  String accuracyRecounted(int count) =>
+      _m('accuracyRecounted', {'count': count}) ?? this.base.accuracyRecounted(count);
+
+  @override
+  String accuracySurplus(String value) =>
+      _m('accuracySurplus', {'value': value}) ?? this.base.accuracySurplus(value);
+
+  @override
+  String accuracyShortage(String value) =>
+      _m('accuracyShortage', {'value': value}) ?? this.base.accuracyShortage(value);
+
+  @override
+  String get accuracyByClass => _m('accuracyByClass', const {}) ?? this.base.accuracyByClass;
+
+  @override
+  String get accuracyByMonth => _m('accuracyByMonth', const {}) ?? this.base.accuracyByMonth;
+
+  @override
+  String get accuracyProducts => _m('accuracyProducts', const {}) ?? this.base.accuracyProducts;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -22760,4 +22841,28 @@ const runtimeMessageKeys = <String>[
   'countPlanAllClasses',
   'countPlanNoCost',
   'countPlanned',
+  'countBlind',
+  'countCheck',
+  'countChecked',
+  'countRecount',
+  'countAgain',
+  'countTwice',
+  'countFirst',
+  'countPlanTolerance',
+  'countPlanTolerancePercent',
+  'countPlanToleranceValue',
+  'countPlanToleranceInvalid',
+  'accuracyTitle',
+  'accuracyHelp',
+  'accuracyNone',
+  'accuracyMonths',
+  'accuracyAllWarehouses',
+  'accuracyShare',
+  'accuracyLines',
+  'accuracyRecounted',
+  'accuracySurplus',
+  'accuracyShortage',
+  'accuracyByClass',
+  'accuracyByMonth',
+  'accuracyProducts',
 ];

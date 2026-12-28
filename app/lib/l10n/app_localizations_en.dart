@@ -626,7 +626,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String countMovedDuring(int count) {
-    return '$count line(s) had stock movements during the count; the counted quantity replaced them.';
+    return '$count line(s) had stock movements during the count.';
   }
 
   @override
@@ -642,7 +642,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countOverwriteWarning =>
-      'Movements made while you count are overwritten: when the count is posted, the counted quantity becomes the stock.';
+      'Save what you count at a place before goods are moved there. What moves after you saved it is kept.';
 
   @override
   String get countPost => 'Post count';
@@ -19128,4 +19128,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countPlanned => 'Planned';
+
+  @override
+  String get countBlind => 'You count without seeing what is expected.';
+
+  @override
+  String get countCheck => 'Check';
+
+  @override
+  String get countChecked => 'Nothing has to be counted again.';
+
+  @override
+  String countRecount(int count) {
+    return '$count line(s) have to be counted again.';
+  }
+
+  @override
+  String get countAgain => 'Count again';
+
+  @override
+  String get countTwice => 'Counted twice';
+
+  @override
+  String countFirst(String quantity) {
+    return 'First count: $quantity';
+  }
+
+  @override
+  String get countPlanTolerance =>
+      'Count again when the difference is more than';
+
+  @override
+  String get countPlanTolerancePercent => '% of the stock (empty: not checked)';
+
+  @override
+  String countPlanToleranceValue(String currency) {
+    return 'Value in $currency (empty: not checked)';
+  }
+
+  @override
+  String get countPlanToleranceInvalid =>
+      'Fill in a percentage up to 100 and a value of 0 or more, or leave them empty.';
+
+  @override
+  String get accuracyTitle => 'Stock accuracy';
+
+  @override
+  String get accuracyHelp =>
+      'How often the stock in the system was exactly what was counted, from the posted counts.';
+
+  @override
+  String get accuracyNone => 'Nothing was counted in this period.';
+
+  @override
+  String accuracyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count months',
+      one: 'Last month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accuracyAllWarehouses => 'All warehouses';
+
+  @override
+  String accuracyShare(String share) {
+    return '$share% right';
+  }
+
+  @override
+  String accuracyLines(int correct, int counted) {
+    return '$correct of $counted lines';
+  }
+
+  @override
+  String accuracyRecounted(int count) {
+    return '$count counted twice';
+  }
+
+  @override
+  String accuracySurplus(String value) {
+    return 'surplus $value';
+  }
+
+  @override
+  String accuracyShortage(String value) {
+    return 'missing $value';
+  }
+
+  @override
+  String get accuracyByClass => 'By class';
+
+  @override
+  String get accuracyByMonth => 'By month';
+
+  @override
+  String get accuracyProducts => 'Products with the largest differences';
 }

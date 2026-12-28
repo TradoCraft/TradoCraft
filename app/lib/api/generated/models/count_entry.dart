@@ -16,6 +16,7 @@ class CountEntry {
     this.lotId,
     this.lotNumber,
     this.productId,
+    this.recount,
   });
   
   factory CountEntry.fromJson(Map<String, Object?> json) => _$CountEntryFromJson(json);
@@ -39,6 +40,11 @@ class CountEntry {
   /// ...or stock that was not expected: product, location and lot.
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
+
+  /// This is the second count of a line that has to be counted again. Must match the line, so.
+  /// that a screen from before the check does not send the first quantity as the second.
+  @JsonKey(includeIfNull: false)
+  final bool? recount;
 
   Map<String, Object?> toJson() => _$CountEntryToJson(this);
 }

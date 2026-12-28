@@ -47,6 +47,12 @@ pub struct CountPlanInput {
     pub a_days: i32,
     pub b_days: i32,
     pub c_days: i32,
+    /// A difference above this percentage of the stock is counted a second time; null: not looked at.
+    #[schema(value_type = Option<String>, example = "5")]
+    pub tolerance_percent: Option<Decimal>,
+    /// The same for the value of the difference, in the company currency.
+    #[schema(value_type = Option<String>, example = "100")]
+    pub tolerance_value: Option<Decimal>,
 }
 
 impl CountPlanInput {
@@ -63,6 +69,15 @@ impl CountPlanInput {
         {
             return Err(AppError::Validation(
                 "a_share must be above 0 and below b_share, b_share at most 100, with at most 2 decimals"
+                    .into(),
+            ));
+        }
+        let limit = |v: Option<Decimal>, max: i64| {
+            v.is_none_or(|v| v >= Decimal::ZERO && v <= Decimal::from(max) && v.round_dp(2) == v)
+        };
+        if !limit(self.tolerance_percent, 100) || !limit(self.tolerance_value, 1_000_000_000) {
+            return Err(AppError::Validation(
+                "tolerance_percent must be 0 to 100 and tolerance_value 0 or more, with at most 2 decimals"
                     .into(),
             ));
         }
@@ -89,6 +104,8 @@ struct Plan {
     a_days: i32,
     b_days: i32,
     c_days: i32,
+    tolerance_percent: Option<Decimal>,
+    tolerance_value: Option<Decimal>,
     classified_on: NaiveDate,
     updated_by: Uuid,
     updated_at: DateTime<Utc>,
@@ -135,6 +152,10 @@ pub struct CountPlan {
     pub a_days: i32,
     pub b_days: i32,
     pub c_days: i32,
+    #[schema(value_type = Option<String>)]
+    pub tolerance_percent: Option<Decimal>,
+    #[schema(value_type = Option<String>)]
+    pub tolerance_value: Option<Decimal>,
     /// The classes are worked out again every month and when the plan is saved.
     pub classified_on: Option<NaiveDate>,
     pub updated_at: Option<DateTime<Utc>>,
@@ -151,7 +172,7 @@ pub struct CountPlan {
 
 const SELECT_PLAN: &str =
     "SELECT warehouse_id, company_id, active, period_months, a_share, b_share, a_days, b_days,
-        c_days, classified_on, updated_by, updated_at FROM inventory.count_plans";
+        c_days, tolerance_percent, tolerance_value, classified_on, updated_by, updated_at FROM inventory.count_plans";
 
 async fn load_plan(
     conn: &mut PgConnection,
@@ -185,6 +206,8 @@ async fn plan_view(
             a_days: 30,
             b_days: 90,
             c_days: 365,
+            tolerance_percent: Some(Decimal::from(5)),
+            tolerance_value: Some(Decimal::from(100)),
             classified_on: None,
             updated_at: None,
             classes: Vec::new(),
@@ -238,6 +261,8 @@ async fn plan_view(
         a_days: plan.a_days,
         b_days: plan.b_days,
         c_days: plan.c_days,
+        tolerance_percent: plan.tolerance_percent,
+        tolerance_value: plan.tolerance_value,
         classified_on: Some(plan.classified_on),
         updated_at: Some(plan.updated_at),
         classes,
@@ -284,11 +309,13 @@ async fn set_count_plan(
     let today = tradocraft_core::today();
     sqlx::query(
         "INSERT INTO inventory.count_plans (warehouse_id, company_id, active, period_months, a_share, b_share,
-                                            a_days, b_days, c_days, classified_on, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                                            a_days, b_days, c_days, classified_on, updated_by,
+                                            tolerance_percent, tolerance_value)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT (warehouse_id) DO UPDATE SET active = EXCLUDED.active, period_months = EXCLUDED.period_months,
              a_share = EXCLUDED.a_share, b_share = EXCLUDED.b_share, a_days = EXCLUDED.a_days,
-             b_days = EXCLUDED.b_days, c_days = EXCLUDED.c_days, updated_by = EXCLUDED.updated_by, updated_at = now()",
+             b_days = EXCLUDED.b_days, c_days = EXCLUDED.c_days,
+             tolerance_percent = EXCLUDED.tolerance_percent, tolerance_value = EXCLUDED.tolerance_value, updated_by = EXCLUDED.updated_by, updated_at = now()",
     )
     .bind(warehouse_id)
     .bind(user.company_id)
@@ -301,6 +328,8 @@ async fn set_count_plan(
     .bind(input.c_days)
     .bind(today)
     .bind(user.user_id)
+    .bind(input.tolerance_percent)
+    .bind(input.tolerance_value)
     .execute(&mut *tx)
     .await?;
     let plan = load_plan(&mut tx, user.company_id, warehouse_id, true)
@@ -316,6 +345,7 @@ async fn set_count_plan(
         serde_json::json!({
             "active": input.active, "period_months": input.period_months, "a_share": input.a_share,
             "b_share": input.b_share, "a_days": input.a_days, "b_days": input.b_days, "c_days": input.c_days,
+            "tolerance_percent": input.tolerance_percent, "tolerance_value": input.tolerance_value,
         }),
     )
     .await?;
@@ -785,7 +815,7 @@ async fn plan_count_now(
     let id = plan_count(&mut tx, &plan, user.user_id, tradocraft_core::today())
         .await?
         .ok_or_else(|| AppError::Conflict("nothing has to be counted now".into()))?;
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))
 }
@@ -869,6 +899,8 @@ mod tests {
             a_days: 7,
             b_days: 14,
             c_days: 28,
+            tolerance_percent: None,
+            tolerance_value: None,
             classified_on: day(3, 1),
             updated_by: Uuid::nil(),
             updated_at: Utc::now(),

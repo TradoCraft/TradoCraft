@@ -2,7 +2,7 @@
 
 **Status:** Accepted. First part of phase WH4 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md): classes and planning. Blind counts with
-recounts and an accuracy report, and counting serial numbers, are still to come. Builds on the counts of
+recounts and an accuracy report are in [ADR 0158](0158-blind-counts-and-accuracy.md); counting serial numbers is still to come. Builds on the counts of
 [ADR 0019](0019-inventory-stock-ledger.md).
 
 **Context.** Counting everything once a year stops the warehouse for a day and finds mistakes long after they were made. Counting a little
@@ -45,7 +45,6 @@ every day avoids both, but then somebody has to decide what, and how often. What
 * Working days are Monday to Friday; public holidays are not known. A count made on a holiday waits for the next day.
 * When counts stay open longer than a week, the rounds take longer than planned. The page shows how many places are due.
 * A place that the system thinks is empty is not planned; stock found there is added to a count by hand.
-* Posting still makes the counted quantity the stock, also when goods moved since it was counted (ADR 0019). A planned count is best posted
-  the same day.
+* A planned count is best posted the same day. What moves after a line was counted is kept ([ADR 0158](0158-blind-counts-and-accuracy.md)).
 * A plan that fails is tried again the next working day, and the failure is in the log of the worker.
 * The Leptos web UI opens planned counts but has no page for the plan.

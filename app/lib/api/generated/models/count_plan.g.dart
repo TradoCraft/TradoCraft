@@ -26,6 +26,8 @@ CountPlan _$CountPlanFromJson(Map<String, dynamic> json) => CountPlan(
       : DateTime.parse(json['classified_on'] as String),
   openCountId: json['open_count_id'] as String?,
   openCountNumber: json['open_count_number'] as String?,
+  tolerancePercent: json['tolerance_percent'] as String?,
+  toleranceValue: json['tolerance_value'] as String?,
   updatedAt: json['updated_at'] == null
       ? null
       : DateTime.parse(json['updated_at'] as String),
@@ -45,6 +47,8 @@ Map<String, dynamic> _$CountPlanToJson(CountPlan instance) => <String, dynamic>{
   'open_count_id': ?instance.openCountId,
   'open_count_number': ?instance.openCountNumber,
   'period_months': instance.periodMonths,
+  'tolerance_percent': ?instance.tolerancePercent,
+  'tolerance_value': ?instance.toleranceValue,
   'unknown_products': instance.unknownProducts,
   'updated_at': ?instance.updatedAt?.toIso8601String(),
   'warehouse_id': instance.warehouseId,

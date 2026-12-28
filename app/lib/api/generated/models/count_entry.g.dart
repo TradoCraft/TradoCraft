@@ -16,6 +16,7 @@ CountEntry _$CountEntryFromJson(Map<String, dynamic> json) => CountEntry(
   lotId: json['lot_id'] as String?,
   lotNumber: json['lot_number'] as String?,
   productId: json['product_id'] as String?,
+  recount: json['recount'] as bool?,
 );
 
 Map<String, dynamic> _$CountEntryToJson(CountEntry instance) =>
@@ -27,4 +28,5 @@ Map<String, dynamic> _$CountEntryToJson(CountEntry instance) =>
       'lot_id': ?instance.lotId,
       'lot_number': ?instance.lotNumber,
       'product_id': ?instance.productId,
+      'recount': ?instance.recount,
     };

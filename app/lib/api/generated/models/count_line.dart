@@ -9,17 +9,20 @@ part 'count_line.g.dart';
 @JsonSerializable()
 class CountLine {
   const CountLine({
-    required this.expectedQuantity,
     required this.id,
     required this.location,
     required this.locationId,
     required this.productCode,
     required this.productId,
     required this.productName,
+    required this.recount,
     required this.unit,
     this.adjustmentMoveId,
     this.countedQuantity,
+    this.difference,
     this.differenceToExpected,
+    this.expectedQuantity,
+    this.firstQuantity,
     this.lotId,
     this.lotNumber,
     this.quantityAtPost,
@@ -33,14 +36,23 @@ class CountLine {
   @JsonKey(includeIfNull: false,name: 'counted_quantity')
   final String? countedQuantity;
 
+  /// Counted minus the stock when the quantity was entered: what posting corrects.
+  @JsonKey(includeIfNull: false)
+  final String? difference;
+
   /// Counted minus expected: what the count found against what the system expected when it.
-  /// started. Differs from the adjustment when stock moved during the count.
+  /// started. Differs from `difference` when stock moved before the line was counted.
   @JsonKey(includeIfNull: false,name: 'difference_to_expected')
   final String? differenceToExpected;
 
-  /// What the system expected when the count was created.
-  @JsonKey(name: 'expected_quantity')
-  final String expectedQuantity;
+  /// What the system expected when the count was created. Left out while the count is open,.
+  /// except for who has `inventory.admin`; so are the differences and the first quantity.
+  @JsonKey(includeIfNull: false,name: 'expected_quantity')
+  final String? expectedQuantity;
+
+  /// What was found the first time.
+  @JsonKey(includeIfNull: false,name: 'first_quantity')
+  final String? firstQuantity;
   final String id;
   final String location;
   @JsonKey(name: 'location_id')
@@ -56,9 +68,12 @@ class CountLine {
   @JsonKey(name: 'product_name')
   final String productName;
 
-  /// The stock at the moment the count was posted (the adjustment is counted minus this).
+  /// The stock at the moment the count was posted, before the correction.
   @JsonKey(includeIfNull: false,name: 'quantity_at_post')
   final String? quantityAtPost;
+
+  /// The difference was too large, so this line is counted a second time.
+  final bool recount;
   final String unit;
 
   Map<String, Object?> toJson() => _$CountLineToJson(this);

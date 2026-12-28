@@ -1259,7 +1259,7 @@ abstract class AppLocalizations {
   /// No description provided for @countMovedDuring.
   ///
   /// In en, this message translates to:
-  /// **'{count} line(s) had stock movements during the count; the counted quantity replaced them.'**
+  /// **'{count} line(s) had stock movements during the count.'**
   String countMovedDuring(int count);
 
   /// No description provided for @countNew.
@@ -1283,7 +1283,7 @@ abstract class AppLocalizations {
   /// No description provided for @countOverwriteWarning.
   ///
   /// In en, this message translates to:
-  /// **'Movements made while you count are overwritten: when the count is posted, the counted quantity becomes the stock.'**
+  /// **'Save what you count at a place before goods are moved there. What moves after you saved it is kept.'**
   String get countOverwriteWarning;
 
   /// No description provided for @countPost.
@@ -33203,6 +33203,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Planned'**
   String get countPlanned;
+
+  /// No description provided for @countBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'You count without seeing what is expected.'**
+  String get countBlind;
+
+  /// No description provided for @countCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get countCheck;
+
+  /// No description provided for @countChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has to be counted again.'**
+  String get countChecked;
+
+  /// No description provided for @countRecount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} line(s) have to be counted again.'**
+  String countRecount(int count);
+
+  /// No description provided for @countAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again'**
+  String get countAgain;
+
+  /// No description provided for @countTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted twice'**
+  String get countTwice;
+
+  /// No description provided for @countFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First count: {quantity}'**
+  String countFirst(String quantity);
+
+  /// No description provided for @countPlanTolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again when the difference is more than'**
+  String get countPlanTolerance;
+
+  /// No description provided for @countPlanTolerancePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'% of the stock (empty: not checked)'**
+  String get countPlanTolerancePercent;
+
+  /// No description provided for @countPlanToleranceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value in {currency} (empty: not checked)'**
+  String countPlanToleranceValue(String currency);
+
+  /// No description provided for @countPlanToleranceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in a percentage up to 100 and a value of 0 or more, or leave them empty.'**
+  String get countPlanToleranceInvalid;
+
+  /// No description provided for @accuracyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock accuracy'**
+  String get accuracyTitle;
+
+  /// No description provided for @accuracyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How often the stock in the system was exactly what was counted, from the posted counts.'**
+  String get accuracyHelp;
+
+  /// No description provided for @accuracyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was counted in this period.'**
+  String get accuracyNone;
+
+  /// No description provided for @accuracyMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last month} other{Last {count} months}}'**
+  String accuracyMonths(int count);
+
+  /// No description provided for @accuracyAllWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'All warehouses'**
+  String get accuracyAllWarehouses;
+
+  /// No description provided for @accuracyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{share}% right'**
+  String accuracyShare(String share);
+
+  /// No description provided for @accuracyLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {counted} lines'**
+  String accuracyLines(int correct, int counted);
+
+  /// No description provided for @accuracyRecounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} counted twice'**
+  String accuracyRecounted(int count);
+
+  /// No description provided for @accuracySurplus.
+  ///
+  /// In en, this message translates to:
+  /// **'surplus {value}'**
+  String accuracySurplus(String value);
+
+  /// No description provided for @accuracyShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'missing {value}'**
+  String accuracyShortage(String value);
+
+  /// No description provided for @accuracyByClass.
+  ///
+  /// In en, this message translates to:
+  /// **'By class'**
+  String get accuracyByClass;
+
+  /// No description provided for @accuracyByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get accuracyByMonth;
+
+  /// No description provided for @accuracyProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products with the largest differences'**
+  String get accuracyProducts;
 }
 
 class _AppLocalizationsDelegate

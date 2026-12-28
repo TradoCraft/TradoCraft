@@ -204,6 +204,8 @@ orders are not included until B2 and C1 exist.
   product. Creating it snapshots the expected quantity per product, location and lot; users enter
   counted quantities (and may add lines for stock that was not expected). `status`:
   `counting → posted | cancelled`.
+* **Since [ADR 0158](0158-blind-counts-and-accuracy.md)** posting corrects the difference with the stock at the moment the quantity was
+  entered, so later movements are kept; the comparison at posting time below only holds for quantities entered before that.
 * **Posting** compares the counted quantity with the balance *at that moment* (it locks the place
   first) and creates one adjustment move per difference against the `adjustment` virtual location,
   with reference to the count. Lines that were not counted are left alone. **Movements made during the
@@ -349,7 +351,7 @@ and every query filters on it; an id of another company is "not found".
 * The reservation shape is fixed for B2, B3 and C1: they reserve and consume through
   `set_reserved`, `release_reference` and `NewMove.consume_reservation`, and add their reference
   type to the CHECK in the migration. A reversal never recreates a consumed reservation.
-* Counts overwrite movements made while counting (see *Counts*); a count that must not do that has to
+* (No longer so since [ADR 0158](0158-blind-counts-and-accuracy.md).) Counts overwrite movements made while counting (see *Counts*); a count that must not do that has to
   be done on a place that is not moving.
 
 ## Not yet

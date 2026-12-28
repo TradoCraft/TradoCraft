@@ -17,6 +17,7 @@ class Count {
     required this.note,
     required this.number,
     required this.planned,
+    required this.recountCount,
     required this.status,
     required this.warehouseCode,
     required this.warehouseId,
@@ -52,6 +53,10 @@ class Count {
   final bool planned;
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
+
+  /// Lines that still have to be counted a second time.
+  @JsonKey(name: 'recount_count')
+  final int recountCount;
 
   /// counting | posted | cancelled
   final String status;

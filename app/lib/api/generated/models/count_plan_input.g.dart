@@ -15,6 +15,8 @@ CountPlanInput _$CountPlanInputFromJson(Map<String, dynamic> json) =>
       bShare: json['b_share'] as String,
       cDays: (json['c_days'] as num).toInt(),
       periodMonths: (json['period_months'] as num).toInt(),
+      tolerancePercent: json['tolerance_percent'] as String?,
+      toleranceValue: json['tolerance_value'] as String?,
     );
 
 Map<String, dynamic> _$CountPlanInputToJson(CountPlanInput instance) =>
@@ -26,4 +28,6 @@ Map<String, dynamic> _$CountPlanInputToJson(CountPlanInput instance) =>
       'b_share': instance.bShare,
       'c_days': instance.cDays,
       'period_months': instance.periodMonths,
+      'tolerance_percent': ?instance.tolerancePercent,
+      'tolerance_value': ?instance.toleranceValue,
     };

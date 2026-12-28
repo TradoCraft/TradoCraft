@@ -632,7 +632,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String countMovedDuring(int count) {
-    return 'Bei $count Zeile(n) gab es Bewegungen während des Zählens; die gezählte Menge hat sie ersetzt.';
+    return 'Bei $count Zeile(n) gab es Bewegungen während des Zählens.';
   }
 
   @override
@@ -648,7 +648,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get countOverwriteWarning =>
-      'Bewegungen während des Zählens werden überschrieben: beim Buchen der Inventur wird die gezählte Menge zum Bestand.';
+      'Speichern Sie, was Sie an einem Platz zählen, bevor dort Waren bewegt werden. Bewegungen nach dem Speichern bleiben erhalten.';
 
   @override
   String get countPost => 'Inventur buchen';
@@ -19263,4 +19263,104 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get countPlanned => 'Geplant';
+
+  @override
+  String get countBlind => 'Sie zählen, ohne zu sehen, was erwartet wird.';
+
+  @override
+  String get countCheck => 'Prüfen';
+
+  @override
+  String get countChecked => 'Es muss nichts erneut gezählt werden.';
+
+  @override
+  String countRecount(int count) {
+    return '$count Zeile(n) müssen erneut gezählt werden.';
+  }
+
+  @override
+  String get countAgain => 'Erneut zählen';
+
+  @override
+  String get countTwice => 'Zweimal gezählt';
+
+  @override
+  String countFirst(String quantity) {
+    return 'Erste Zählung: $quantity';
+  }
+
+  @override
+  String get countPlanTolerance =>
+      'Erneut zählen, wenn die Differenz größer ist als';
+
+  @override
+  String get countPlanTolerancePercent =>
+      '% des Bestands (leer: nicht geprüft)';
+
+  @override
+  String countPlanToleranceValue(String currency) {
+    return 'Wert in $currency (leer: nicht geprüft)';
+  }
+
+  @override
+  String get countPlanToleranceInvalid =>
+      'Geben Sie einen Prozentsatz bis 100 und einen Wert ab 0 ein, oder lassen Sie sie leer.';
+
+  @override
+  String get accuracyTitle => 'Bestandsgenauigkeit';
+
+  @override
+  String get accuracyHelp =>
+      'Wie oft der Bestand im System genau dem Gezählten entsprach, laut den gebuchten Zählungen.';
+
+  @override
+  String get accuracyNone => 'In diesem Zeitraum wurde nichts gezählt.';
+
+  @override
+  String accuracyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Letzte $count Monate',
+      one: 'Letzter Monat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accuracyAllWarehouses => 'Alle Lager';
+
+  @override
+  String accuracyShare(String share) {
+    return '$share % richtig';
+  }
+
+  @override
+  String accuracyLines(int correct, int counted) {
+    return '$correct von $counted Zeilen';
+  }
+
+  @override
+  String accuracyRecounted(int count) {
+    return '$count zweimal gezählt';
+  }
+
+  @override
+  String accuracySurplus(String value) {
+    return 'Überschuss $value';
+  }
+
+  @override
+  String accuracyShortage(String value) {
+    return 'Fehlbestand $value';
+  }
+
+  @override
+  String get accuracyByClass => 'Nach Klasse';
+
+  @override
+  String get accuracyByMonth => 'Nach Monat';
+
+  @override
+  String get accuracyProducts => 'Produkte mit den größten Differenzen';
 }

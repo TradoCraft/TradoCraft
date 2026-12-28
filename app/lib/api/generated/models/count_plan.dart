@@ -26,6 +26,8 @@ class CountPlan {
     this.classifiedOn,
     this.openCountId,
     this.openCountNumber,
+    this.tolerancePercent,
+    this.toleranceValue,
     this.updatedAt,
   });
   
@@ -62,6 +64,10 @@ class CountPlan {
   final String? openCountNumber;
   @JsonKey(name: 'period_months')
   final int periodMonths;
+  @JsonKey(includeIfNull: false,name: 'tolerance_percent')
+  final String? tolerancePercent;
+  @JsonKey(includeIfNull: false,name: 'tolerance_value')
+  final String? toleranceValue;
 
   /// Products with use that has no known cost, and no class set by hand.
   @JsonKey(name: 'unknown_products')

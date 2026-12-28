@@ -486,6 +486,9 @@ pub struct Count {
     pub closed_at: Option<DateTime<Utc>>,
     pub line_count: i64,
     pub counted_count: i64,
+    /// Lines that still have to be counted a second time.
+    #[serde(default)]
+    pub recount_count: i64,
 }
 
 /// Paginated response from `GET /api/v1/inventory/counts` (OpenAPI schema `CountPage`).
@@ -524,9 +527,19 @@ pub struct CountLine {
     pub lot_id: Option<Uuid>,
     #[serde(default)]
     pub lot_number: Option<String>,
-    pub expected_quantity: Decimal,
+    /// Left out while the count is open, except for inventory administrators.
+    #[serde(default)]
+    pub expected_quantity: Option<Decimal>,
     #[serde(default)]
     pub counted_quantity: Option<Decimal>,
+    /// Counted a second time because the difference was too large.
+    #[serde(default)]
+    pub recount: bool,
+    #[serde(default)]
+    pub first_quantity: Option<Decimal>,
+    /// What posting corrects.
+    #[serde(default)]
+    pub difference: Option<Decimal>,
     #[serde(default)]
     pub difference_to_expected: Option<Decimal>,
     #[serde(default)]
@@ -541,6 +554,9 @@ pub struct CountDetail {
     pub count: Count,
     pub lines: Vec<CountLine>,
     pub moved_during_count: i64,
+    /// What is expected is left out for this user.
+    #[serde(default)]
+    pub blind: bool,
 }
 
 /// Request payload for `POST /api/v1/inventory/counts` (OpenAPI schema `CountInput`).
@@ -572,6 +588,9 @@ pub struct CountEntry {
     pub expiry_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counted_quantity: Option<Decimal>,
+    /// This is the second count of a line that has to be counted again.
+    #[serde(default)]
+    pub recount: bool,
 }
 
 /// Request payload for `PUT /api/v1/inventory/counts/{id}/lines` (OpenAPI schema `CountEntries`).
@@ -890,6 +909,12 @@ impl Client {
             .await
     }
 
+    /// Marks lines with too large a difference to be counted again (`POST /api/v1/inventory/counts/{id}/check`).
+    pub async fn check_count(&self, id: Uuid) -> Result<CountDetail, ApiError> {
+        self.post_empty_json(&format!("/api/v1/inventory/counts/{id}/check"))
+            .await
+    }
+
     /// Posts adjustments and closes a cycle count (`POST /api/v1/inventory/counts/{id}/post`).
     pub async fn post_count(&self, id: Uuid) -> Result<CountDetail, ApiError> {
         self.post_empty_json(&format!("/api/v1/inventory/counts/{id}/post"))
@@ -1028,7 +1053,7 @@ mod tests {
         }"#;
         let detail: CountDetail = serde_json::from_str(count_json).unwrap();
         assert_eq!(detail.count.number, "CNT-0001");
-        assert_eq!(detail.lines[0].expected_quantity, Decimal::from(10));
+        assert_eq!(detail.lines[0].expected_quantity, Some(Decimal::from(10)));
     }
 
     #[test]

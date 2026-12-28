@@ -17,6 +17,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **blind counts, recounts and stock accuracy** (ADR 0158). Who counts no longer sees what is expected; only inventory administrators
+  do. A difference above the tolerance of the warehouse has to be counted again before the count can be posted. **Stock counts > Stock
+  accuracy** shows how often the stock was right, by class, month and product. Goods that move after a line was counted are no longer
+  overwritten when the count is posted.
 - Inventory: **planned stock counts** (ADR 0157). **Stock counts > Planned counts** divides the products of a warehouse into classes A, B and C
   by the value of what was used, and sets how often each class is counted. Every working day the worker makes a count with a part of what is
   due; you can also make one at once, and set the class of a product by hand. Products with serial numbers are not planned yet.
