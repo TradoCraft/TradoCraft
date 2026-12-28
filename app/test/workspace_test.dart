@@ -200,6 +200,7 @@ void main() {
         '/stock/transfers',
         '/stock/replenishment',
         '/stock/replenishment/levels',
+        '/stock/count-plan',
         '/orders',
       ]) {
         expect(isDetailLocation(l), isFalse, reason: l);

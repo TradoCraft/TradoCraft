@@ -58,7 +58,7 @@ Background: [ADR 0059](https://github.com/TradoCraft/TradoCraft/blob/main/docs/a
 ## Worker health
 
 A background program, the **worker**, fetches and sends e-mail, escalates SLA breaches, generates
-maintenance visits, sends scheduled report mail and more. When it stops, mail piles up silently, so the
+maintenance visits, plans stock counts, sends scheduled report mail and more. When it stops, mail piles up silently, so the
 application watches it.
 
 **What you see:** while you are signed in as an administrator, an amber strip appears under the

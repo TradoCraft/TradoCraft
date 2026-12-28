@@ -35,6 +35,8 @@ pub struct Count {
     /// counting | posted | cancelled
     pub status: String,
     pub note: String,
+    /// Made by the count plan of the warehouse.
+    pub planned: bool,
     pub created_by_name: String,
     pub created_at: DateTime<Utc>,
     pub closed_at: Option<DateTime<Utc>>,
@@ -125,7 +127,7 @@ pub struct CountParams {
 }
 
 const SELECT_COUNT: &str = "SELECT c.id, c.number, c.warehouse_id, w.code AS warehouse_code, c.location_id,
-        l.code AS location_code, c.product_id, c.status, c.note, u.display_name AS created_by_name, c.created_at,
+        l.code AS location_code, c.product_id, c.status, c.note, c.planned, u.display_name AS created_by_name, c.created_at,
         c.closed_at,
         (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id) AS line_count,
         (SELECT count(*) FROM inventory.count_lines x WHERE x.count_id = c.id AND x.counted_quantity IS NOT NULL) AS counted_count
@@ -145,7 +147,11 @@ async fn load_count(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppR
     .ok_or(AppError::NotFound("count"))
 }
 
-async fn detail(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<CountDetail> {
+pub(crate) async fn detail(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<CountDetail> {
     let count = load_count(conn, company_id, id).await?;
     let lines: Vec<CountLine> = sqlx::query_as(
         "SELECT cl.id, cl.product_id, p.code AS product_code, p.name AS product_name, p.unit, cl.location_id,
@@ -231,6 +237,67 @@ async fn get_count(
     Ok(Json(detail(&mut conn, user.company_id, id).await?))
 }
 
+/// A count to make, by a person or by the plan of a warehouse (ADR 0157).
+pub(crate) struct NewCount<'a> {
+    pub company_id: Uuid,
+    pub created_by: Uuid,
+    pub warehouse_id: Uuid,
+    pub location_id: Option<Uuid>,
+    pub product_id: Option<Uuid>,
+    pub note: &'a str,
+    /// A planned count: only these products at these locations.
+    pub places: Option<&'a [(Uuid, Uuid)]>,
+}
+
+/// Makes a count with a snapshot of what the system expects. Returns its id and number.
+pub(crate) async fn insert_count(
+    conn: &mut PgConnection,
+    c: &NewCount<'_>,
+) -> AppResult<(Uuid, String)> {
+    let id = new_id();
+    let year = tradocraft_core::today().year();
+    let n = next_number(&mut *conn, c.company_id, "CNT", year).await?;
+    let number = format!("CNT-{year}-{n:05}");
+    sqlx::query(
+        "INSERT INTO inventory.counts (id, company_id, number, warehouse_id, location_id, product_id, note, planned, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+    )
+    .bind(id)
+    .bind(c.company_id)
+    .bind(&number)
+    .bind(c.warehouse_id)
+    .bind(c.location_id)
+    .bind(c.product_id)
+    .bind(c.note)
+    .bind(c.places.is_some())
+    .bind(c.created_by)
+    .execute(&mut *conn)
+    .await?;
+    let places: Option<(Vec<Uuid>, Vec<Uuid>)> = c.places.map(|p| p.iter().copied().unzip());
+    let (products, locations) = places.unzip();
+    sqlx::query(
+        "INSERT INTO inventory.count_lines (id, company_id, count_id, product_id, location_id, lot_id, expected_quantity)
+         SELECT gen_random_uuid(), $1, $2, b.product_id, b.location_id, b.lot_id, b.quantity
+         FROM inventory.stock_balances b
+         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
+         JOIN products.products p ON p.id = b.product_id AND p.tracking <> 'serial'
+         WHERE b.company_id = $1 AND l.warehouse_id = $3 AND ($4::uuid IS NULL OR l.id = $4)
+           AND ($5::uuid IS NULL OR b.product_id = $5) AND b.quantity > 0
+           AND ($6::uuid[] IS NULL
+                OR (b.product_id, b.location_id) IN (SELECT * FROM unnest($6::uuid[], $7::uuid[])))",
+    )
+    .bind(c.company_id)
+    .bind(id)
+    .bind(c.warehouse_id)
+    .bind(c.location_id)
+    .bind(c.product_id)
+    .bind(products)
+    .bind(locations)
+    .execute(&mut *conn)
+    .await?;
+    Ok((id, number))
+}
+
 /// Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system
 /// expects. Serial-tracked products are not counted.
 #[utoipa::path(post, path = "/inventory/counts", tag = "inventory", request_body = CountInput,
@@ -275,39 +342,18 @@ async fn create_count(
             ));
         }
     }
-    let id = new_id();
-    let year = tradocraft_core::today().year();
-    let n = next_number(&mut tx, user.company_id, "CNT", year).await?;
-    let number = format!("CNT-{year}-{n:05}");
-    sqlx::query(
-        "INSERT INTO inventory.counts (id, company_id, number, warehouse_id, location_id, product_id, note, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    let (id, number) = insert_count(
+        &mut tx,
+        &NewCount {
+            company_id: user.company_id,
+            created_by: user.user_id,
+            warehouse_id: input.warehouse_id,
+            location_id: input.location_id,
+            product_id: input.product_id,
+            note: input.note.trim(),
+            places: None,
+        },
     )
-    .bind(id)
-    .bind(user.company_id)
-    .bind(&number)
-    .bind(input.warehouse_id)
-    .bind(input.location_id)
-    .bind(input.product_id)
-    .bind(input.note.trim())
-    .bind(user.user_id)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "INSERT INTO inventory.count_lines (id, company_id, count_id, product_id, location_id, lot_id, expected_quantity)
-         SELECT gen_random_uuid(), $1, $2, b.product_id, b.location_id, b.lot_id, b.quantity
-         FROM inventory.stock_balances b
-         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
-         JOIN products.products p ON p.id = b.product_id AND p.tracking <> 'serial'
-         WHERE b.company_id = $1 AND l.warehouse_id = $3 AND ($4::uuid IS NULL OR l.id = $4)
-           AND ($5::uuid IS NULL OR b.product_id = $5) AND b.quantity > 0",
-    )
-    .bind(user.company_id)
-    .bind(id)
-    .bind(input.warehouse_id)
-    .bind(input.location_id)
-    .bind(input.product_id)
-    .execute(&mut *tx)
     .await?;
     audit::record(
         &mut tx,

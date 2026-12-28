@@ -78,7 +78,22 @@ class _CountsPageState extends ConsumerState<CountsPage> {
           numeric: true,
         ),
         EntityColumn(l.date, (c) => date(c.createdAt)),
-        EntityColumn(l.countedBy, (c) => c.createdByName, flex: 2),
+        EntityColumn(
+          l.countedBy,
+          (c) => c.planned ? l.countPlanned : c.createdByName,
+          flex: 2,
+        ),
+      ],
+      actions: [
+        OutlinedButton.icon(
+          key: const ValueKey('count-plan'),
+          icon: const Icon(AppIcons.eventRepeat),
+          label: Text(l.countPlanTitle),
+          onPressed: () async {
+            await context.push('/stock/count-plan');
+            _list.currentState?.reload();
+          },
+        ),
       ],
       createLabel: l.countNew,
       createTargetId: 'count-new',
@@ -554,7 +569,10 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                       : '${c.warehouseCode}/${c.locationCode}',
                 ),
                 InfoItem(l.countProgress, '${c.countedCount} / ${c.lineCount}'),
-                InfoItem(l.countedBy, c.createdByName),
+                InfoItem(
+                  l.countedBy,
+                  c.planned ? l.countPlanned : c.createdByName,
+                ),
                 InfoItem(l.date, date(c.createdAt)),
                 if (c.note.isNotEmpty) InfoItem(l.stockNote, c.note),
               ],

@@ -76,7 +76,8 @@ Good to know:
 - Stock moves can never take an internal location below zero.
 - Reversing a move that would take stock below what is reserved for orders needs `inventory.admin`
   and a force flag.
-- Stock counts are on the **Cycle Counts** page. Background:
+- Stock counts are on the **Cycle Counts** page. Counts can be planned per warehouse, see
+  [[Purchasing-and-Inventory]]. Background:
   [ADR 0019](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0019-inventory-stock-ledger.md).
 
 ## Number sequences

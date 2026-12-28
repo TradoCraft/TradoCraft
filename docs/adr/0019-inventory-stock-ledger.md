@@ -352,7 +352,7 @@ Purchasing receipts (B2) and delivery consumption (B3) will post moves with thei
 references; production (C1a, [ADR 0036](0036-production.md)) posts `production_output`, `consumption` and `scrap`. Deferred: deliveries
 through the `transit` location (two-step transfers are done: [ADR 0155](0155-two-step-warehouse-transfers.md)),
 stock on open POs/MOs in ATP, cycle-count
-scheduling, put-away rules, bin capacity and quarantine locations (done: [ADR 0154](0154-location-types-and-put-away.md)),
+scheduling (done: [ADR 0157](0157-planned-cycle-counts.md)), put-away rules, bin capacity and quarantine locations (done: [ADR 0154](0154-location-types-and-put-away.md)),
 reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume
 when issuing (the API has it) and an HTTP endpoint for non-sales reservations (the Rust function
 exists).

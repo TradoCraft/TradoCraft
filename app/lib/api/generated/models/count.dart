@@ -16,6 +16,7 @@ class Count {
     required this.lineCount,
     required this.note,
     required this.number,
+    required this.planned,
     required this.status,
     required this.warehouseCode,
     required this.warehouseId,
@@ -46,6 +47,9 @@ class Count {
   final String? locationId;
   final String note;
   final String number;
+
+  /// Made by the count plan of the warehouse.
+  final bool planned;
   @JsonKey(includeIfNull: false,name: 'product_id')
   final String? productId;
 

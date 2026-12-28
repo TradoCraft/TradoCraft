@@ -17095,6 +17095,92 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get replenishMinMax => _m('replenishMinMax', const {}) ?? this.base.replenishMinMax;
+
+  @override
+  String get countPlanTitle => _m('countPlanTitle', const {}) ?? this.base.countPlanTitle;
+
+  @override
+  String get countPlanHelp => _m('countPlanHelp', const {}) ?? this.base.countPlanHelp;
+
+  @override
+  String get countPlanNone => _m('countPlanNone', const {}) ?? this.base.countPlanNone;
+
+  @override
+  String get countPlanPaused => _m('countPlanPaused', const {}) ?? this.base.countPlanPaused;
+
+  @override
+  String get countPlanSettings => _m('countPlanSettings', const {}) ?? this.base.countPlanSettings;
+
+  @override
+  String get countPlanActive => _m('countPlanActive', const {}) ?? this.base.countPlanActive;
+
+  @override
+  String get countPlanMonths => _m('countPlanMonths', const {}) ?? this.base.countPlanMonths;
+
+  @override
+  String get countPlanAShare => _m('countPlanAShare', const {}) ?? this.base.countPlanAShare;
+
+  @override
+  String get countPlanBShare => _m('countPlanBShare', const {}) ?? this.base.countPlanBShare;
+
+  @override
+  String countPlanDays(String name) =>
+      _m('countPlanDays', {'name': name}) ?? this.base.countPlanDays(name);
+
+  @override
+  String get countPlanInvalid => _m('countPlanInvalid', const {}) ?? this.base.countPlanInvalid;
+
+  @override
+  String get countPlanNow => _m('countPlanNow', const {}) ?? this.base.countPlanNow;
+
+  @override
+  String countPlanOpen(String number) =>
+      _m('countPlanOpen', {'number': number}) ?? this.base.countPlanOpen(number);
+
+  @override
+  String countPlanClass(String name) =>
+      _m('countPlanClass', {'name': name}) ?? this.base.countPlanClass(name);
+
+  @override
+  String countPlanProgress(int due, int places, int perDay, int days) =>
+      _m('countPlanProgress', {'due': due, 'places': places, 'perDay': perDay, 'days': days}) ?? this.base.countPlanProgress(due, places, perDay, days);
+
+  @override
+  String countPlanProducts(int count) =>
+      _m('countPlanProducts', {'count': count}) ?? this.base.countPlanProducts(count);
+
+  @override
+  String countPlanClassified(String date) =>
+      _m('countPlanClassified', {'date': date}) ?? this.base.countPlanClassified(date);
+
+  @override
+  String countPlanOlder(String share) =>
+      _m('countPlanOlder', {'share': share}) ?? this.base.countPlanOlder(share);
+
+  @override
+  String countPlanUnknown(int count) =>
+      _m('countPlanUnknown', {'count': count}) ?? this.base.countPlanUnknown(count);
+
+  @override
+  String countPlanUnknownUse(String quantity) =>
+      _m('countPlanUnknownUse', {'quantity': quantity}) ?? this.base.countPlanUnknownUse(quantity);
+
+  @override
+  String countPlanUsed(String value) =>
+      _m('countPlanUsed', {'value': value}) ?? this.base.countPlanUsed(value);
+
+  @override
+  String countPlanAuto(String name) =>
+      _m('countPlanAuto', {'name': name}) ?? this.base.countPlanAuto(name);
+
+  @override
+  String get countPlanAllClasses => _m('countPlanAllClasses', const {}) ?? this.base.countPlanAllClasses;
+
+  @override
+  String get countPlanNoCost => _m('countPlanNoCost', const {}) ?? this.base.countPlanNoCost;
+
+  @override
+  String get countPlanned => _m('countPlanned', const {}) ?? this.base.countPlanned;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -22571,4 +22657,29 @@ const runtimeMessageKeys = <String>[
   'replenishMax',
   'replenishLevelIncomplete',
   'replenishMinMax',
+  'countPlanTitle',
+  'countPlanHelp',
+  'countPlanNone',
+  'countPlanPaused',
+  'countPlanSettings',
+  'countPlanActive',
+  'countPlanMonths',
+  'countPlanAShare',
+  'countPlanBShare',
+  'countPlanDays',
+  'countPlanInvalid',
+  'countPlanNow',
+  'countPlanOpen',
+  'countPlanClass',
+  'countPlanProgress',
+  'countPlanProducts',
+  'countPlanClassified',
+  'countPlanOlder',
+  'countPlanUnknown',
+  'countPlanUnknownUse',
+  'countPlanUsed',
+  'countPlanAuto',
+  'countPlanAllClasses',
+  'countPlanNoCost',
+  'countPlanned',
 ];
