@@ -205,7 +205,8 @@ async fn page_lots(
     .fetch_all(&state.db)
     .await?;
     let total = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT count(*) FROM inventory.lots l JOIN products.products p ON p.id = l.product_id {filter}"
+        "SELECT count(*) FROM inventory.lots l
+         JOIN products.products p ON p.id = l.product_id AND l.company_id = $1 {filter}"
     )))
     .bind(user.company_id)
     .bind(p.product_id)
