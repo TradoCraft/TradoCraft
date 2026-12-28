@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { expectStep, field, overviewTab, railTo, searchPick, seen, typeInto } from '../../../../e2e/tests/flutter';
 import { Recorder } from '../../recorder';
 
@@ -39,7 +39,9 @@ test('chapter 32: what the goods really cost', async () => {
   await r.beat('choose', async () => {
     await press('Spread over receipts');
     await page.waitForTimeout(1200);
-    for (const receipt of await dialog.getByRole('checkbox', { name: /^GR/ }).all()) {
+    const receipts = dialog.getByRole('checkbox', { name: /^GR/ });
+    await expect(receipts).toHaveCount(2);
+    for (const receipt of await receipts.all()) {
       await receipt.click();
       await page.waitForTimeout(700);
     }

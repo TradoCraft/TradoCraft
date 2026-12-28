@@ -1464,7 +1464,10 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await dialog.getByRole('button', { name: 'Approve despite mismatch', exact: true }).click();
     await expectStep(page, 'landed', 'choose');
     await page.getByRole('button', { name: 'Spread over receipts', exact: true }).click();
-    for (const receipt of await dialog.getByRole('checkbox', { name: /^GR/ }).all()) await receipt.click();
+    const receipts = dialog.getByRole('checkbox', { name: /^GR/ });
+    // The list is still loading when the dialog opens.
+    await expect(receipts).toHaveCount(2);
+    for (const receipt of await receipts.all()) await receipt.click();
     await dialog.getByRole('checkbox', { name: 'Quantity', exact: true }).click();
     await dialog.getByRole('button', { name: 'Show the shares', exact: true }).click();
     await expectStep(page, 'landed', 'book');
