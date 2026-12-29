@@ -222,14 +222,15 @@ final putAwayMission = Mission(
   ],
 );
 
-/// Motors in MAIN that a shelf can be filled with.
-Map? _inStorage(Object? json) =>
-    tutorialRecords(json is Map ? json['items'] : null)
+/// Free motors in the stock of the storage locations: a shelf is filled from nowhere else.
+Map? _inStorage(Object? stocks) =>
+    [
+          for (final json in tutorialRecords(stocks))
+            ...tutorialRecords(json['items']),
+        ]
         .where(
           (r) =>
               r['product_code'] == _motor &&
-              '${r['location']}'.startsWith('MAIN/') &&
-              r['location'] != 'MAIN/$_arrivals' &&
               (num.tryParse('${r['available']}') ?? 0) > 0,
         )
         .firstOrNull;
@@ -241,12 +242,18 @@ Map? _low(Object? json) => tutorialRecords(json is Map ? json['lines'] : null)
     )
     .firstOrNull;
 
-/// The shelf has a minimum and holds enough.
+/// The shelf has a minimum and holds enough. Without a minimum it is not in the list either.
 final _filled = Probe(
-  '/api/v1/inventory/replenishment',
+  '/api/v1/inventory/replenishment/levels',
   query: const {'warehouse_id': '{mainId}'},
-  done: (json, _) =>
-      json is Map && json['has_levels'] == true && _low(json) == null,
+  expand: (json, ctx) => [
+    if (tutorialRecords(json).any(_isMotorLevel))
+      '/api/v1/inventory/replenishment?warehouse_id=${ctx.values['mainId']}',
+  ],
+  done: (json, _) {
+    final list = tutorialRecords(json).firstOrNull;
+    return list != null && _low(list) == null;
+  },
 );
 
 bool _isMotorLevel(Object? level) =>
@@ -261,8 +268,12 @@ final replenishMission = Mission(
     MissionStep(
       id: 'needs',
       probe: Probe(
-        '/api/v1/inventory/stock',
-        query: const {'q': _motor, 'limit': 50},
+        '/api/v1/inventory/warehouses',
+        expand: (json, _) => [
+          for (final l in tutorialRecords(_main(json)?['locations']))
+            if (l['active'] == true && l['purpose'] == 'storage')
+              '/api/v1/inventory/stock?q=$_motor&location_id=${l['id']}',
+        ],
         done: (json, _) => _inStorage(json) != null,
         capture: (json, _) => _motorId(_inStorage(json)),
       ),
@@ -334,9 +345,11 @@ final replenishMission = Mission(
       completion: OnApi(
         'POST',
         '/inventory/replenishment',
-        predicate: (json, _) => json is Map && json['product_code'] == _motor,
+        // One motor is a move too: only the probe knows whether the shelf holds enough.
+        predicate: (_, _) => false,
       ),
       probe: _filled,
+      recheckOn: const [OnApi('POST', '/inventory/replenishment')],
     ),
     const MissionStep(id: 'stock', route: '/stock/products/{motorId}'),
     const MissionStep(id: 'done'),

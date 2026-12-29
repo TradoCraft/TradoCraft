@@ -14122,7 +14122,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutReplenishNeedsBody =>
-      'Este capítulo necesita motores libres en el almacén MAIN, y (todavía) no los hay. Termine antes el capítulo 33.';
+      'Este capítulo necesita motores libres en una ubicación de almacenaje del almacén MAIN, y (todavía) no los hay. Termine antes el capítulo 33.';
 
   @override
   String get tutReplenishShelfTitle => 'Un estante cercano';
@@ -14188,14 +14188,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutReplenishFillHint =>
-      '¿Toma más o menos? Cambie la cantidad antes de escanear el estante.';
+      '¿Toma más o menos? Cambie la cantidad antes de escanear el estante. Mientras haya menos de 4, sigue en la lista.';
 
   @override
   String get tutReplenishStockTitle => 'Al alcance de la mano';
 
   @override
   String get tutReplenishStockBody =>
-      'Esta es la página de existencias del motor. En Existencias por ubicación ve los 10 motores en P-01. El total no ha cambiado: solo se han trasladado. Pulse Siguiente.';
+      'Esta es la página de existencias del motor. En Existencias por ubicación ve los motores en P-01. El total no ha cambiado: solo se han trasladado. Pulse Siguiente.';
 
   @override
   String get tutReplenishDoneTitle => 'Nunca un estante vacío';

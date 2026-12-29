@@ -14059,7 +14059,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutReplenishNeedsBody =>
-      'This chapter needs motors that are free in the warehouse MAIN, and there are none (yet). Finish chapter 33 first.';
+      'This chapter needs motors that are free in a storage location of the warehouse MAIN, and there are none (yet). Finish chapter 33 first.';
 
   @override
   String get tutReplenishShelfTitle => 'A shelf close by';
@@ -14125,14 +14125,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutReplenishFillHint =>
-      'Do you take more or less? Change the quantity before you scan the shelf.';
+      'Do you take more or less? Change the quantity before you scan the shelf. As long as it holds fewer than 4, it stays on the list.';
 
   @override
   String get tutReplenishStockTitle => 'Close at hand';
 
   @override
   String get tutReplenishStockBody =>
-      'This is the stock page of the motor. Under Stock by location you see the 10 motors in P-01. The total did not change: they only moved. Press Next.';
+      'This is the stock page of the motor. Under Stock by location you see the motors in P-01. The total did not change: they only moved. Press Next.';
 
   @override
   String get tutReplenishDoneTitle => 'Never an empty shelf';

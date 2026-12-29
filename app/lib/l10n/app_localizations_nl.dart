@@ -14123,7 +14123,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutReplenishNeedsBody =>
-      'Dit hoofdstuk heeft motoren nodig die vrij zijn in het magazijn MAIN, en die zijn er (nog) niet. Rond eerst hoofdstuk 33 af.';
+      'Dit hoofdstuk heeft motoren nodig die vrij zijn in een opslaglocatie van het magazijn MAIN, en die zijn er (nog) niet. Rond eerst hoofdstuk 33 af.';
 
   @override
   String get tutReplenishShelfTitle => 'Een plank dichtbij';
@@ -14189,14 +14189,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutReplenishFillHint =>
-      'Neem je er meer of minder? Pas het aantal aan voor je de plank scant.';
+      'Neem je er meer of minder? Pas het aantal aan voor je de plank scant. Zolang er minder dan 4 liggen, blijft ze op de lijst staan.';
 
   @override
   String get tutReplenishStockTitle => 'Binnen handbereik';
 
   @override
   String get tutReplenishStockBody =>
-      'Dit is de voorraadpagina van de motor. Bij Voorraad per locatie zie je de 10 motoren in P-01. Het totaal is niet veranderd: ze zijn alleen verhuisd. Druk op Volgende.';
+      'Dit is de voorraadpagina van de motor. Bij Voorraad per locatie zie je de motoren in P-01. Het totaal is niet veranderd: ze zijn alleen verhuisd. Druk op Volgende.';
 
   @override
   String get tutReplenishDoneTitle => 'Nooit een lege plank';

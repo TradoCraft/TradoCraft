@@ -14147,7 +14147,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutReplenishNeedsBody =>
-      'Ce chapitre a besoin de moteurs libres dans l\'entrepôt MAIN, et il n\'y en a pas (encore). Terminez d\'abord le chapitre 33.';
+      'Ce chapitre a besoin de moteurs libres dans un emplacement de stockage de l\'entrepôt MAIN, et il n\'y en a pas (encore). Terminez d\'abord le chapitre 33.';
 
   @override
   String get tutReplenishShelfTitle => 'Une étagère toute proche';
@@ -14213,14 +14213,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutReplenishFillHint =>
-      'Vous en prenez plus ou moins ? Changez la quantité avant de scanner l\'étagère.';
+      'Vous en prenez plus ou moins ? Changez la quantité avant de scanner l\'étagère. Tant qu\'elle en contient moins de 4, elle reste sur la liste.';
 
   @override
   String get tutReplenishStockTitle => 'À portée de main';
 
   @override
   String get tutReplenishStockBody =>
-      'Voici la page de stock du moteur. Sous Stock par emplacement, vous voyez les 10 moteurs en P-01. Le total n\'a pas changé : ils ont seulement été déplacés. Appuyez sur Suivant.';
+      'Voici la page de stock du moteur. Sous Stock par emplacement, vous voyez les moteurs en P-01. Le total n\'a pas changé : ils ont seulement été déplacés. Appuyez sur Suivant.';
 
   @override
   String get tutReplenishDoneTitle => 'Jamais d\'étagère vide';

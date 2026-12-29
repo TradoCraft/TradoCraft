@@ -24567,7 +24567,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutReplenishNeedsBody.
   ///
   /// In en, this message translates to:
-  /// **'This chapter needs motors that are free in the warehouse MAIN, and there are none (yet). Finish chapter 33 first.'**
+  /// **'This chapter needs motors that are free in a storage location of the warehouse MAIN, and there are none (yet). Finish chapter 33 first.'**
   String get tutReplenishNeedsBody;
 
   /// No description provided for @tutReplenishShelfTitle.
@@ -24675,7 +24675,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutReplenishFillHint.
   ///
   /// In en, this message translates to:
-  /// **'Do you take more or less? Change the quantity before you scan the shelf.'**
+  /// **'Do you take more or less? Change the quantity before you scan the shelf. As long as it holds fewer than 4, it stays on the list.'**
   String get tutReplenishFillHint;
 
   /// No description provided for @tutReplenishStockTitle.
@@ -24687,7 +24687,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutReplenishStockBody.
   ///
   /// In en, this message translates to:
-  /// **'This is the stock page of the motor. Under Stock by location you see the 10 motors in P-01. The total did not change: they only moved. Press Next.'**
+  /// **'This is the stock page of the motor. Under Stock by location you see the motors in P-01. The total did not change: they only moved. Press Next.'**
   String get tutReplenishStockBody;
 
   /// No description provided for @tutReplenishDoneTitle.

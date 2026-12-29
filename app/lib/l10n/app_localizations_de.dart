@@ -14155,7 +14155,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutReplenishNeedsBody =>
-      'Dieses Kapitel braucht Motoren, die im Lager MAIN frei sind, und die gibt es (noch) nicht. Schließen Sie zuerst Kapitel 33 ab.';
+      'Dieses Kapitel braucht Motoren, die auf einem Lagerplatz vom Typ Lagerung im Lager MAIN frei sind, und die gibt es (noch) nicht. Schließen Sie zuerst Kapitel 33 ab.';
 
   @override
   String get tutReplenishShelfTitle => 'Ein Fach in der Nähe';
@@ -14221,14 +14221,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutReplenishFillHint =>
-      'Nehmen Sie mehr oder weniger? Ändern Sie die Menge, bevor Sie das Fach scannen.';
+      'Nehmen Sie mehr oder weniger? Ändern Sie die Menge, bevor Sie das Fach scannen. Solange weniger als 4 darin liegen, bleibt es auf der Liste.';
 
   @override
   String get tutReplenishStockTitle => 'Griffbereit';
 
   @override
   String get tutReplenishStockBody =>
-      'Das ist die Bestandsseite des Motors. Bei Bestand je Lagerplatz sehen Sie die 10 Motoren in P-01. Die Summe ist gleich geblieben: Sie sind nur umgezogen. Drücken Sie Weiter.';
+      'Das ist die Bestandsseite des Motors. Bei Bestand je Lagerplatz sehen Sie die Motoren in P-01. Die Summe ist gleich geblieben: Sie sind nur umgezogen. Drücken Sie Weiter.';
 
   @override
   String get tutReplenishDoneTitle => 'Nie ein leeres Fach';
