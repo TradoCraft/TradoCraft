@@ -57,6 +57,7 @@ final List<Mission> allMissions = [
   yearEndMission,
   landedMission,
   putAwayMission,
+  replenishMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

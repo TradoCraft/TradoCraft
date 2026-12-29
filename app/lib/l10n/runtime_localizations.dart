@@ -12685,6 +12685,84 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutPutAwayDoneBody => _m('tutPutAwayDoneBody', const {}) ?? this.base.tutPutAwayDoneBody;
 
   @override
+  String get tutReplenishTitle => _m('tutReplenishTitle', const {}) ?? this.base.tutReplenishTitle;
+
+  @override
+  String get tutReplenishSummary => _m('tutReplenishSummary', const {}) ?? this.base.tutReplenishSummary;
+
+  @override
+  String get tutReplenishNeedsTitle => _m('tutReplenishNeedsTitle', const {}) ?? this.base.tutReplenishNeedsTitle;
+
+  @override
+  String get tutReplenishNeedsBody => _m('tutReplenishNeedsBody', const {}) ?? this.base.tutReplenishNeedsBody;
+
+  @override
+  String get tutReplenishShelfTitle => _m('tutReplenishShelfTitle', const {}) ?? this.base.tutReplenishShelfTitle;
+
+  @override
+  String get tutReplenishShelfBody => _m('tutReplenishShelfBody', const {}) ?? this.base.tutReplenishShelfBody;
+
+  @override
+  String get tutReplenishShelfHint => _m('tutReplenishShelfHint', const {}) ?? this.base.tutReplenishShelfHint;
+
+  @override
+  String get tutReplenishPickingTitle => _m('tutReplenishPickingTitle', const {}) ?? this.base.tutReplenishPickingTitle;
+
+  @override
+  String get tutReplenishPickingBody => _m('tutReplenishPickingBody', const {}) ?? this.base.tutReplenishPickingBody;
+
+  @override
+  String get tutReplenishPickingHint => _m('tutReplenishPickingHint', const {}) ?? this.base.tutReplenishPickingHint;
+
+  @override
+  String get tutReplenishLevelTitle => _m('tutReplenishLevelTitle', const {}) ?? this.base.tutReplenishLevelTitle;
+
+  @override
+  String get tutReplenishLevelBody => _m('tutReplenishLevelBody', const {}) ?? this.base.tutReplenishLevelBody;
+
+  @override
+  String get tutReplenishLevelHint => _m('tutReplenishLevelHint', const {}) ?? this.base.tutReplenishLevelHint;
+
+  @override
+  String get tutReplenishListTitle => _m('tutReplenishListTitle', const {}) ?? this.base.tutReplenishListTitle;
+
+  @override
+  String get tutReplenishListBody => _m('tutReplenishListBody', const {}) ?? this.base.tutReplenishListBody;
+
+  @override
+  String get tutReplenishListHint => _m('tutReplenishListHint', const {}) ?? this.base.tutReplenishListHint;
+
+  @override
+  String get tutReplenishGoodsTitle => _m('tutReplenishGoodsTitle', const {}) ?? this.base.tutReplenishGoodsTitle;
+
+  @override
+  String get tutReplenishGoodsBody => _m('tutReplenishGoodsBody', const {}) ?? this.base.tutReplenishGoodsBody;
+
+  @override
+  String get tutReplenishGoodsHint => _m('tutReplenishGoodsHint', const {}) ?? this.base.tutReplenishGoodsHint;
+
+  @override
+  String get tutReplenishFillTitle => _m('tutReplenishFillTitle', const {}) ?? this.base.tutReplenishFillTitle;
+
+  @override
+  String get tutReplenishFillBody => _m('tutReplenishFillBody', const {}) ?? this.base.tutReplenishFillBody;
+
+  @override
+  String get tutReplenishFillHint => _m('tutReplenishFillHint', const {}) ?? this.base.tutReplenishFillHint;
+
+  @override
+  String get tutReplenishStockTitle => _m('tutReplenishStockTitle', const {}) ?? this.base.tutReplenishStockTitle;
+
+  @override
+  String get tutReplenishStockBody => _m('tutReplenishStockBody', const {}) ?? this.base.tutReplenishStockBody;
+
+  @override
+  String get tutReplenishDoneTitle => _m('tutReplenishDoneTitle', const {}) ?? this.base.tutReplenishDoneTitle;
+
+  @override
+  String get tutReplenishDoneBody => _m('tutReplenishDoneBody', const {}) ?? this.base.tutReplenishDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -21674,6 +21752,32 @@ const runtimeMessageKeys = <String>[
   'tutPutAwayStockBody',
   'tutPutAwayDoneTitle',
   'tutPutAwayDoneBody',
+  'tutReplenishTitle',
+  'tutReplenishSummary',
+  'tutReplenishNeedsTitle',
+  'tutReplenishNeedsBody',
+  'tutReplenishShelfTitle',
+  'tutReplenishShelfBody',
+  'tutReplenishShelfHint',
+  'tutReplenishPickingTitle',
+  'tutReplenishPickingBody',
+  'tutReplenishPickingHint',
+  'tutReplenishLevelTitle',
+  'tutReplenishLevelBody',
+  'tutReplenishLevelHint',
+  'tutReplenishListTitle',
+  'tutReplenishListBody',
+  'tutReplenishListHint',
+  'tutReplenishGoodsTitle',
+  'tutReplenishGoodsBody',
+  'tutReplenishGoodsHint',
+  'tutReplenishFillTitle',
+  'tutReplenishFillBody',
+  'tutReplenishFillHint',
+  'tutReplenishStockTitle',
+  'tutReplenishStockBody',
+  'tutReplenishDoneTitle',
+  'tutReplenishDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

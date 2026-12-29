@@ -14040,7 +14040,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutPutAwayReceivingHint =>
-      'M-01 blijft Opslag: daar bewaar je goederen.';
+      'M-01 blijft Opslag: daar bewaar je goederen. Heb je van M-01 ook een ontvangstlocatie gemaakt? Druk erop, kies Opslag en sla op.';
 
   @override
   String get tutPutAwayRuleTitle => 'Motoren gaan naar M-01';
@@ -14109,7 +14109,101 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutPutAwayDoneBody =>
-      'Niemand hoeft te onthouden waar de motoren heen gaan: de regel weet het. Van Maya\'s eerste e-mail tot de laatste motor in zijn rek: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Niemand hoeft te onthouden waar de motoren heen gaan: de regel weet het. Maar het rek is ver van de productie, en dat kost veel stappen. Het volgende hoofdstuk doet daar iets aan.';
+
+  @override
+  String get tutReplenishTitle => 'De plank is bijna leeg';
+
+  @override
+  String get tutReplenishSummary =>
+      'Hoed: magazijn. Maak een plank met motoren dicht bij de productie, en vul ze aan uit het rek voor ze leeg is.';
+
+  @override
+  String get tutReplenishNeedsTitle => 'Eerst hoofdstuk 33';
+
+  @override
+  String get tutReplenishNeedsBody =>
+      'Dit hoofdstuk heeft motoren nodig die vrij zijn in een opslaglocatie van het magazijn MAIN, en die zijn er (nog) niet. Rond eerst hoofdstuk 33 af.';
+
+  @override
+  String get tutReplenishShelfTitle => 'Een plank dichtbij';
+
+  @override
+  String get tutReplenishShelfBody =>
+      'Het rek M-01 is ver weg, en de productie heeft de hele dag motoren nodig. Een kleine plank dichtbij spaart veel stappen uit. Ga naar Voorraad en druk op Magazijnen. Druk bij het magazijn MAIN op het icoon Nieuwe locatie en maak de locatie P-01.';
+
+  @override
+  String get tutReplenishShelfHint =>
+      'De code moet precies P-01 zijn: de volgende stappen gebruiken ze.';
+
+  @override
+  String get tutReplenishPickingTitle => 'Een plaats om van te picken';
+
+  @override
+  String get tutReplenishPickingBody =>
+      'Druk op de locatie P-01. Kies Picken als Type en sla op. Orders nemen hun goederen nu eerst van deze plank.';
+
+  @override
+  String get tutReplenishPickingHint =>
+      'Tenminste bij goederen met dezelfde houdbaarheidsdatum: wat het eerst vervalt, gaat nog altijd eerst.';
+
+  @override
+  String get tutReplenishLevelTitle => 'Minstens 4, hoogstens 10';
+
+  @override
+  String get tutReplenishLevelBody =>
+      'Ga terug naar Voorraad, druk op Picklocaties aanvullen en dan op Minimum en maximum. Druk op Product toevoegen. Zoek MOT-3P-055 op, kies P-01 als picklocatie, 4 als minimum en 10 als maximum, en sla op.';
+
+  @override
+  String get tutReplenishLevelHint =>
+      'Onder het minimum stelt TradoCraft voor om de plank aan te vullen tot het maximum. Zo loopt niemand voor één motor. Zie je een ander magazijn? Kies bovenaan MAIN.';
+
+  @override
+  String get tutReplenishListTitle => 'Wat moet aangevuld worden?';
+
+  @override
+  String get tutReplenishListBody =>
+      'Ga naar Voorraad en druk op Picklocaties aanvullen. De plank is leeg, dus ze staat op de lijst: 10 motoren, van M-01 naar P-01.';
+
+  @override
+  String get tutReplenishListHint =>
+      'Staat er dat er niet genoeg vrij is in opslag? Dan zijn de motoren gereserveerd voor orders, of moeten ze nog ingeslagen worden.';
+
+  @override
+  String get tutReplenishGoodsTitle => 'Neem de motoren';
+
+  @override
+  String get tutReplenishGoodsBody =>
+      'Ga naar het rek en scan een motor: typ MOT-3P-055 in het scanveld en druk op Enter. TradoCraft zegt waar je hem haalt en waar je hem heen brengt.';
+
+  @override
+  String get tutReplenishGoodsHint =>
+      'Sta je bij een rek en wil je weten wat je daar moet nemen? Scan het rek: TradoCraft toont het. Je kunt de motoren ook in de lijst aanklikken.';
+
+  @override
+  String get tutReplenishFillTitle => 'Vul de plank';
+
+  @override
+  String get tutReplenishFillBody =>
+      'Breng ze naar de plank en scan het etiket: typ MAIN-P-01 en druk op Enter. Daarmee is de verplaatsing geboekt.';
+
+  @override
+  String get tutReplenishFillHint =>
+      'Neem je er meer of minder? Pas het aantal aan voor je de plank scant. Zolang er minder dan 4 liggen, blijft ze op de lijst staan.';
+
+  @override
+  String get tutReplenishStockTitle => 'Binnen handbereik';
+
+  @override
+  String get tutReplenishStockBody =>
+      'Dit is de voorraadpagina van de motor. Bij Voorraad per locatie zie je de motoren in P-01. Het totaal is niet veranderd: ze zijn alleen verhuisd. Druk op Volgende.';
+
+  @override
+  String get tutReplenishDoneTitle => 'Nooit een lege plank';
+
+  @override
+  String get tutReplenishDoneBody =>
+      'Bekijk de lijst Picklocaties aanvullen één keer per dag, en de plank is gevuld voor iemand er voor niets staat. Van Maya\'s eerste e-mail tot een volle plank: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

@@ -176,9 +176,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-two: what did it really cost?](docs/media/tutorial-part-32-landed.jpg)](docs/media/tradocraft-tutorial-part-thirty-two-what-did-it-really-cost.mp4)
 
-**Tutorial, part thirty-three: where do the goods go?** (1:17): make a receiving location and a rack, let a rule say where the motors go, and put them away by scanning.
+**Tutorial, part thirty-three: where do the goods go?** (1:19): make a receiving location and a rack, let a rule say where the motors go, and put them away by scanning.
 
 [![TradoCraft tutorial part thirty-three: where do the goods go?](docs/media/tutorial-part-33-put-away.jpg)](docs/media/tradocraft-tutorial-part-thirty-three-where-do-the-goods-go.mp4)
+
+**Tutorial, part thirty-four: the shelf is almost empty** (1:06): make a small picking location close to production, say how many motors belong there, and fill it from the rack by scanning.
+
+[![TradoCraft tutorial part thirty-four: the shelf is almost empty](docs/media/tutorial-part-34-replenish.jpg)](docs/media/tradocraft-tutorial-part-thirty-four-the-shelf-is-almost-empty.mp4)
 
 ## Repository layout
 

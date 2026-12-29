@@ -14072,7 +14072,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutPutAwayReceivingHint =>
-      'M-01 bleibt Lagerung: Dort wird Ware aufbewahrt.';
+      'M-01 bleibt Lagerung: Dort wird Ware aufbewahrt. Haben Sie auch M-01 zum Wareneingang gemacht? Drücken Sie darauf, wählen Sie Lagerung und speichern Sie.';
 
   @override
   String get tutPutAwayRuleTitle => 'Motoren kommen nach M-01';
@@ -14141,7 +14141,101 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutPutAwayDoneBody =>
-      'Niemand muss sich merken, wohin die Motoren kommen: Die Regel weiß es. Von Mayas erster E-Mail bis zum letzten Motor im Regal: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Niemand muss sich merken, wohin die Motoren kommen: Die Regel weiß es. Aber das Regal ist weit weg von der Produktion, und das kostet viele Wege. Das nächste Kapitel ändert das.';
+
+  @override
+  String get tutReplenishTitle => 'Das Fach ist fast leer';
+
+  @override
+  String get tutReplenishSummary =>
+      'Hut: Lager. Legen Sie ein Fach mit Motoren nahe an der Produktion an, und füllen Sie es aus dem Regal auf, bevor es leer ist.';
+
+  @override
+  String get tutReplenishNeedsTitle => 'Zuerst Kapitel 33';
+
+  @override
+  String get tutReplenishNeedsBody =>
+      'Dieses Kapitel braucht Motoren, die auf einem Lagerplatz vom Typ Lagerung im Lager MAIN frei sind, und die gibt es (noch) nicht. Schließen Sie zuerst Kapitel 33 ab.';
+
+  @override
+  String get tutReplenishShelfTitle => 'Ein Fach in der Nähe';
+
+  @override
+  String get tutReplenishShelfBody =>
+      'Das Regal M-01 ist weit weg, und die Produktion braucht den ganzen Tag Motoren. Ein kleines Fach in der Nähe spart viele Wege. Gehen Sie zu Lager und drücken Sie Lager und Fahrzeuge. Drücken Sie beim Lager MAIN auf das Symbol Neuer Lagerplatz und legen Sie den Platz P-01 an.';
+
+  @override
+  String get tutReplenishShelfHint =>
+      'Der Code muss genau P-01 sein: Die nächsten Schritte verwenden ihn.';
+
+  @override
+  String get tutReplenishPickingTitle => 'Ein Platz zum Kommissionieren';
+
+  @override
+  String get tutReplenishPickingBody =>
+      'Drücken Sie auf den Lagerplatz P-01. Wählen Sie Kommissionierung als Typ und speichern Sie. Aufträge nehmen ihre Ware jetzt zuerst aus diesem Fach.';
+
+  @override
+  String get tutReplenishPickingHint =>
+      'Das gilt bei Ware mit demselben Verfallsdatum: Was zuerst abläuft, geht weiterhin zuerst.';
+
+  @override
+  String get tutReplenishLevelTitle => 'Mindestens 4, höchstens 10';
+
+  @override
+  String get tutReplenishLevelBody =>
+      'Gehen Sie zurück zu Lager, drücken Sie Kommissionierplätze auffüllen und dann Minimum und Maximum. Drücken Sie Produkt hinzufügen. Suchen Sie MOT-3P-055, wählen Sie P-01 als Kommissionierplatz, 4 als Minimum und 10 als Maximum, und speichern Sie.';
+
+  @override
+  String get tutReplenishLevelHint =>
+      'Unter dem Minimum schlägt TradoCraft vor, das Fach bis zum Maximum aufzufüllen. So läuft niemand für einen einzigen Motor. Sehen Sie ein anderes Lager? Wählen Sie oben MAIN.';
+
+  @override
+  String get tutReplenishListTitle => 'Was muss aufgefüllt werden?';
+
+  @override
+  String get tutReplenishListBody =>
+      'Gehen Sie zu Lager und drücken Sie Kommissionierplätze auffüllen. Das Fach ist leer, also steht es auf der Liste: 10 Motoren, von M-01 nach P-01.';
+
+  @override
+  String get tutReplenishListHint =>
+      'Steht dort, dass im Lagerbereich nicht genug frei ist? Dann sind die Motoren für Aufträge reserviert, oder sie müssen noch eingelagert werden.';
+
+  @override
+  String get tutReplenishGoodsTitle => 'Nehmen Sie die Motoren';
+
+  @override
+  String get tutReplenishGoodsBody =>
+      'Gehen Sie zum Regal und scannen Sie einen Motor: Tippen Sie MOT-3P-055 in das Scanfeld und drücken Sie die Eingabetaste. TradoCraft sagt, woher Sie ihn nehmen und wohin Sie ihn bringen.';
+
+  @override
+  String get tutReplenishGoodsHint =>
+      'Sie stehen an einem Regal und fragen sich, was Sie dort nehmen sollen? Scannen Sie das Regal: TradoCraft zeigt es. Sie können die Motoren auch in der Liste anklicken.';
+
+  @override
+  String get tutReplenishFillTitle => 'Füllen Sie das Fach';
+
+  @override
+  String get tutReplenishFillBody =>
+      'Bringen Sie sie zum Fach und scannen Sie das Etikett: Tippen Sie MAIN-P-01 und drücken Sie die Eingabetaste. Damit ist die Umlagerung gebucht.';
+
+  @override
+  String get tutReplenishFillHint =>
+      'Nehmen Sie mehr oder weniger? Ändern Sie die Menge, bevor Sie das Fach scannen. Solange weniger als 4 darin liegen, bleibt es auf der Liste.';
+
+  @override
+  String get tutReplenishStockTitle => 'Griffbereit';
+
+  @override
+  String get tutReplenishStockBody =>
+      'Das ist die Bestandsseite des Motors. Bei Bestand je Lagerplatz sehen Sie die Motoren in P-01. Die Summe ist gleich geblieben: Sie sind nur umgezogen. Drücken Sie Weiter.';
+
+  @override
+  String get tutReplenishDoneTitle => 'Nie ein leeres Fach';
+
+  @override
+  String get tutReplenishDoneBody =>
+      'Sehen Sie einmal am Tag in die Liste Kommissionierplätze auffüllen, und das Fach ist gefüllt, bevor jemand umsonst davor steht. Von Mayas erster E-Mail bis zum vollen Fach: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

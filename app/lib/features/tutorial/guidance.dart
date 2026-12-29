@@ -27,6 +27,9 @@ String? tutorialMenuPath(
     (_, _) when route == '/stock/warehouses' => l.stockWarehouses,
     (_, _) when route == '/stock/value' => l.stockValueTitle,
     (_, _) when route == '/stock/put-away' => l.putAwayTitle,
+    (_, _) when route == '/stock/replenishment' => l.replenishTitle,
+    (_, _) when route == '/stock/replenishment/levels' =>
+      '${l.replenishTitle} › ${l.replenishLevels}',
     (_, _) when route == '/stock/put-away/rules' =>
       '${l.putAwayTitle} › ${l.putAwayRules}',
     ('landed', 'value') => l.stockValueTitle,

@@ -1,5 +1,5 @@
 PART='thirty-three'; TITLE='Where do the goods go?'; SUB='Chapter 33: receive the motors and put them in their rack'; HAT='Your hat: warehouse'
-ENDLINE='Tutorial, part thirty-three: where do the goods go?'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part thirty-three: where do the goods go?'; NEXT='Next: the shelf is almost empty'
 ITEMS=[
  P('o_places','A door and a rack','IN and M-01','S.places.start+0.5','S.receiving.start-0.1',center=True),
  P('o_receiving','Goods arrive here','IN is for receiving','S.receiving.start+0.5','S.rule.start-0.1',center=True),

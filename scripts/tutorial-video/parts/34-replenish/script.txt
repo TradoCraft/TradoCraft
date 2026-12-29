@@ -1,0 +1,9 @@
+hook | Production needs a motor, and the rack is at the other end of the building. In part thirty-four, you make a small shelf close by, and you never let it run out.
+shelf | Go to Stock, and then Warehouses. Make a new location: P zero one, the shelf.
+picking | Press it, and choose Picking as its type. From now on, orders take their motors from this shelf first.
+level | How many motors belong there? Go to Fill picking locations, then Minimum and maximum, and add the motor. At least four, at most ten.
+list | Open Fill picking locations again. The shelf is empty, so it is on the list: ten motors, from the rack to the shelf.
+goods | Go to the rack, and scan a motor. TradoCraft tells you where to take it, and where to bring it.
+fill | Bring them to the shelf and scan its label. That books the move, and the list is empty.
+stock | Ten motors are now close at hand, and three are left in the rack. The total did not change.
+close | One look at this list a day, and nobody stands in front of an empty shelf. You have now seen the whole company at work. Enjoy TradoCraft.

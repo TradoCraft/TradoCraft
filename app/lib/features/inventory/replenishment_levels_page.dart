@@ -10,6 +10,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 final _levelsProvider = FutureProvider.autoDispose
@@ -93,11 +94,14 @@ class _ReplenishmentLevelsPageState
                   onChanged: (v) => setState(() => _warehouse = v),
                 ),
               if (canAdmin && w != null && canPick)
-                FilledButton.icon(
-                  key: const ValueKey('level-new'),
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.replenishNewLevel),
-                  onPressed: () => _edit(w, null),
+                TutorialTarget(
+                  id: 'level-new',
+                  child: FilledButton.icon(
+                    key: const ValueKey('level-new'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.replenishNewLevel),
+                    onPressed: () => _edit(w, null),
+                  ),
                 ),
             ],
           ),
@@ -322,10 +326,13 @@ class _LevelDialogState extends ConsumerState<_LevelDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('level-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'level-save',
+            child: FilledButton(
+              key: const ValueKey('level-save'),
+              onPressed: _saving ? null : _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),

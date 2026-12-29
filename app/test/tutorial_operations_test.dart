@@ -1377,4 +1377,128 @@ void main() {
     await start(c);
     expect(step(c), 'needs');
   });
+
+  group('chapter 34', () {
+    var places = <String, String>{};
+    var levels = <Map<String, Object?>>[];
+    var free = '13.0000';
+    var onShelf = false;
+    var enough = true;
+    const low = {
+      'product_code': 'MOT-3P-055',
+      'location': 'MAIN/P-01',
+      'proposals': [
+        {'location': 'MAIN/M-01', 'quantity': '10'},
+      ],
+    };
+    const level = {'product_code': 'MOT-3P-055', 'location': 'MAIN/P-01'};
+
+    FakeHttp http() => FakeHttp({
+      for (final place in ['IN', 'M-01'])
+        'GET /api/v1/inventory/stock?q=MOT-3P-055&location_id=$place': (_) => {
+          'items': [
+            {
+              'product_id': 'm1',
+              'product_code': 'MOT-3P-055',
+              'location': 'MAIN/$place',
+              'available': free,
+            },
+          ],
+        },
+      'GET /api/v1/inventory/warehouses': (_) => [main(places)],
+      'GET /api/v1/inventory/replenishment/levels': (_) => levels,
+      'POST /api/v1/inventory/replenishment/levels': (b) => b,
+      'GET /api/v1/inventory/replenishment': (_) => {
+        'has_levels': true,
+        'lines': [if (!onShelf) low],
+      },
+      'GET /api/v1/inventory/scan': (_) => {
+        'matches': [
+          {'kind': 'product', 'product_code': 'MOT-3P-055'},
+        ],
+      },
+      'POST /api/v1/inventory/replenishment': (_) {
+        onShelf = enough;
+        return {'product_code': 'MOT-3P-055', 'product_id': 'm1'};
+      },
+    });
+
+    setUp(() {
+      places = {'M-01': 'storage'};
+      levels = [];
+      free = '13.0000';
+      onShelf = false;
+      enough = true;
+    });
+
+    test('fills the shelf by scanning', () async {
+      final c = _boot(http(), active: 'replenish');
+      await start(c);
+      expect(step(c), 'shelf');
+      expect(c.read(tutorialProvider).values['motorId'], 'm1');
+      places = {...places, 'P-01': 'storage'};
+      await send(c, 'GET', '/inventory/warehouses', null);
+      expect(step(c), 'picking');
+      places = {...places, 'P-01': 'picking'};
+      await send(c, 'GET', '/inventory/warehouses', null);
+      expect(step(c), 'level');
+      const path = '/inventory/replenishment/levels';
+      await send(c, 'POST', path, {...level, 'location': 'TUT/P-01'});
+      expect(step(c), 'level', reason: 'another warehouse');
+      levels = [level];
+      await send(c, 'POST', path, level);
+      expect(step(c), 'list');
+      await send(c, 'GET', '/inventory/replenishment', null);
+      expect(step(c), 'goods');
+      await send(c, 'GET', '/inventory/scan', null);
+      expect(step(c), 'fill');
+      await send(c, 'POST', '/inventory/replenishment', <String, Object>{});
+      expect(step(c), 'stock');
+      c.read(tutorialProvider.notifier).next();
+      expect(step(c), 'done');
+    });
+
+    test('goes on after moving by hand, and later', () async {
+      places = {...places, 'P-01': 'picking'};
+      levels = [level];
+      final c = _boot(http(), active: 'replenish');
+      await start(c);
+      expect(step(c), 'list', reason: 'everything before it was done earlier');
+      await send(c, 'GET', '/inventory/replenishment', null);
+      expect(step(c), 'goods');
+      await send(c, 'POST', '/inventory/replenishment', <String, Object>{});
+      expect(step(c), 'stock');
+    });
+
+    test('stays at the shelf until it holds enough', () async {
+      places = {...places, 'P-01': 'picking'};
+      levels = [level];
+      enough = false;
+      final c = _boot(http(), active: 'replenish');
+      await start(c);
+      await send(c, 'GET', '/inventory/replenishment', null);
+      await send(c, 'GET', '/inventory/scan', null);
+      await send(c, 'POST', '/inventory/replenishment', <String, Object>{});
+      expect(step(c), 'fill', reason: 'one motor is not enough');
+      enough = true;
+      levels = [];
+      await send(c, 'POST', '/inventory/replenishment', <String, Object>{});
+      expect(step(c), 'fill', reason: 'no minimum, so it is in no list');
+      levels = [level];
+      await send(c, 'POST', '/inventory/replenishment', <String, Object>{});
+      expect(step(c), 'stock');
+    });
+
+    test('needs motors that are free in storage', () async {
+      free = '0.0000';
+      var c = _boot(http(), active: 'replenish');
+      await start(c);
+      expect(step(c), 'needs');
+      free = '13.0000';
+      places = {'IN': 'receiving', 'M-01': 'picking'};
+      c = _boot(http(), active: 'replenish');
+      await start(c);
+      expect(step(c), 'needs', reason: 'a shelf is filled from storage only');
+    });
+  });
 }

@@ -14064,7 +14064,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutPutAwayReceivingHint =>
-      'M-01 reste Stockage : c\'est là que l\'on garde la marchandise.';
+      'M-01 reste Stockage : c\'est là que l\'on garde la marchandise. Vous avez aussi fait de M-01 un emplacement de réception ? Appuyez dessus, choisissez Stockage et enregistrez.';
 
   @override
   String get tutPutAwayRuleTitle => 'Les moteurs vont en M-01';
@@ -14133,7 +14133,101 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutPutAwayDoneBody =>
-      'Personne ne doit retenir où vont les moteurs : la règle le sait. Du premier e-mail de Maya au dernier moteur dans son rayonnage : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Personne ne doit retenir où vont les moteurs : la règle le sait. Mais le rayonnage est loin de la production, et cela coûte bien des pas. Le chapitre suivant y remédie.';
+
+  @override
+  String get tutReplenishTitle => 'L\'étagère est presque vide';
+
+  @override
+  String get tutReplenishSummary =>
+      'Casquette : entrepôt. Créez une étagère de moteurs près de la production, et remplissez-la depuis le rayonnage avant qu\'elle soit vide.';
+
+  @override
+  String get tutReplenishNeedsTitle => 'D\'abord le chapitre 33';
+
+  @override
+  String get tutReplenishNeedsBody =>
+      'Ce chapitre a besoin de moteurs libres dans un emplacement de stockage de l\'entrepôt MAIN, et il n\'y en a pas (encore). Terminez d\'abord le chapitre 33.';
+
+  @override
+  String get tutReplenishShelfTitle => 'Une étagère toute proche';
+
+  @override
+  String get tutReplenishShelfBody =>
+      'Le rayonnage M-01 est loin, et la production a besoin de moteurs toute la journée. Une petite étagère toute proche évite bien des pas. Allez dans Stock et appuyez sur Entrepôts. À l\'entrepôt MAIN, appuyez sur l\'icône Nouvel emplacement et créez l\'emplacement P-01.';
+
+  @override
+  String get tutReplenishShelfHint =>
+      'Le code doit être exactement P-01 : les étapes suivantes l\'utilisent.';
+
+  @override
+  String get tutReplenishPickingTitle => 'Un endroit où prélever';
+
+  @override
+  String get tutReplenishPickingBody =>
+      'Appuyez sur l\'emplacement P-01. Choisissez Prélèvement comme Type et enregistrez. Les commandes prennent maintenant leur marchandise d\'abord sur cette étagère.';
+
+  @override
+  String get tutReplenishPickingHint =>
+      'Du moins pour la marchandise ayant la même date de péremption : ce qui expire en premier part toujours en premier.';
+
+  @override
+  String get tutReplenishLevelTitle => 'Au moins 4, au plus 10';
+
+  @override
+  String get tutReplenishLevelBody =>
+      'Retournez dans Stock, appuyez sur Réapprovisionner les emplacements de prélèvement puis sur Minimum et maximum. Appuyez sur Ajouter un produit. Cherchez MOT-3P-055, choisissez P-01 comme emplacement de prélèvement, 4 comme minimum et 10 comme maximum, et enregistrez.';
+
+  @override
+  String get tutReplenishLevelHint =>
+      'Sous le minimum, TradoCraft propose de remplir l\'étagère jusqu\'au maximum. Ainsi, personne ne se déplace pour un seul moteur. Vous voyez un autre entrepôt ? Choisissez MAIN en haut.';
+
+  @override
+  String get tutReplenishListTitle => 'Que faut-il remplir ?';
+
+  @override
+  String get tutReplenishListBody =>
+      'Allez dans Stock et appuyez sur Réapprovisionner les emplacements de prélèvement. L\'étagère est vide, elle est donc sur la liste : 10 moteurs, de M-01 à P-01.';
+
+  @override
+  String get tutReplenishListHint =>
+      'Il n\'y a pas assez de stock libre au stockage ? Alors les moteurs sont réservés pour des commandes, ou doivent encore être mis en stock.';
+
+  @override
+  String get tutReplenishGoodsTitle => 'Prenez les moteurs';
+
+  @override
+  String get tutReplenishGoodsBody =>
+      'Allez au rayonnage et scannez un moteur : tapez MOT-3P-055 dans le champ de scan et appuyez sur Entrée. TradoCraft vous dit où le prendre et où l\'apporter.';
+
+  @override
+  String get tutReplenishGoodsHint =>
+      'Vous êtes devant un rayonnage et vous vous demandez quoi y prendre ? Scannez-le : TradoCraft le montre. Vous pouvez aussi appuyer sur les moteurs dans la liste.';
+
+  @override
+  String get tutReplenishFillTitle => 'Remplissez l\'étagère';
+
+  @override
+  String get tutReplenishFillBody =>
+      'Apportez-les à l\'étagère et scannez son étiquette : tapez MAIN-P-01 et appuyez sur Entrée. Le mouvement est enregistré.';
+
+  @override
+  String get tutReplenishFillHint =>
+      'Vous en prenez plus ou moins ? Changez la quantité avant de scanner l\'étagère. Tant qu\'elle en contient moins de 4, elle reste sur la liste.';
+
+  @override
+  String get tutReplenishStockTitle => 'À portée de main';
+
+  @override
+  String get tutReplenishStockBody =>
+      'Voici la page de stock du moteur. Sous Stock par emplacement, vous voyez les moteurs en P-01. Le total n\'a pas changé : ils ont seulement été déplacés. Appuyez sur Suivant.';
+
+  @override
+  String get tutReplenishDoneTitle => 'Jamais d\'étagère vide';
+
+  @override
+  String get tutReplenishDoneBody =>
+      'Regardez une fois par jour la liste Réapprovisionner les emplacements de prélèvement, et l\'étagère est remplie avant que quelqu\'un s\'y rende pour rien. Du premier e-mail de Maya à une étagère pleine : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
