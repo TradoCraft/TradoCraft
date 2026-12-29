@@ -16,7 +16,7 @@ and the genealogy says which unit is built into which ([ADR 0011](0011-bom-revis
 3. **A part that was taken out again** is listed with the date, but the trace does not go on from there: whoever has the unit now does not
    have that part.
 4. **Every lot and unit is listed once**, at its shortest distance, with all the ways it is connected.
-5. **The customers** are those a lot was shipped to, and for a unit the customer who has it now. A unit that came back is with nobody. A
+5. **The customers** are those a lot was shipped to or used up for (an issue against their order), and for a unit the customer who has it now. A unit that came back is with nobody. A
    lot that came back in part keeps its customer: a return does not say who sent it.
 6. **What is missing is said.** The list of customers may be used to call goods back, so the answer tells when it can be too short: goods
    went into products without lots or serial numbers, goods were shipped, used by hand or used in a repair without a customer being named, there were more than 2,000 lots and units in one

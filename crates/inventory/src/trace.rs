@@ -418,7 +418,8 @@ fn receivers<'a>(
         let mut shipped = item.events.iter().filter(|e| {
             e.outgoing
                 && (matches!(e.reason.as_str(), "shipment" | "repair_use")
-                    || (e.reason == "consumption" && e.document_type.is_none()))
+                    || (e.reason == "consumption"
+                        && e.document_type.as_deref() != Some("production_order")))
         });
         let to: Vec<Option<(Uuid, String)>> = if item.kind == "serial" {
             // Issued for a repair, a unit keeps the status it had in stock.

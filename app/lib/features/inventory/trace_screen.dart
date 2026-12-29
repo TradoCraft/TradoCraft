@@ -150,7 +150,15 @@ class _TraceScreenState extends ConsumerState<TraceScreen> {
                           Text(
                             '${l.stockOnHand}: ${number(x.onHand)} ${x.unit}',
                           ),
-                        if (x.customerName != null) Text(x.customerName!),
+                        if (x.customerName != null)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
+                            child: Text(
+                              x.customerName!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                       ],
                     ),
               onTap: untracked

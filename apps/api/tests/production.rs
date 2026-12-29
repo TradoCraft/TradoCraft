@@ -2089,6 +2089,23 @@ async fn a_trace_says_where_it_ends_and_what_it_leaves_out(db: PgPool) {
     assert_eq!(t["issues_without_customer"], 2, "{t}");
     assert_eq!(dec(&t["item"]["on_hand"]), q("45.04"));
 
+    // Used up for an order: its customer has them, though it was not a shipment.
+    let (_, line) = e.order(BOLT, "3").await;
+    let (status, r) = put(
+        &e.app,
+        STORES,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        json!({ "quantity": "3" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let body = json!({ "id": uid(), "product_id": BOLT, "quantity": "3", "location_id": e.main,
+                       "lot_id": lot, "consume_reservation_line": line });
+    ok(&e.app, STORES, "/inventory/issues", body).await;
+    let (_, t) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(t["customers"][0]["id"], ALPHA, "{t}");
+    assert_eq!(t["issues_without_customer"], 2, "{t}");
+
     // Without the rights to see production orders the number is left out, and that is said.
     sqlx::query("UPDATE core.companies SET disabled_modules = array_append(disabled_modules, 'production') WHERE id = $1::uuid")
         .bind(COMPANY)
