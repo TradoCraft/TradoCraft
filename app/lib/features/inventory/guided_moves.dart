@@ -53,6 +53,9 @@ final unansweredMovesProvider =
 mixin GuidedMoves<T extends ConsumerStatefulWidget, L> on ConsumerState<T> {
   List<Warehouse> warehouses = const [];
   String? warehouse;
+
+  /// The warehouses are known, and there are none.
+  bool noWarehouses = false;
   L? list;
   String? error;
   ScanMessage? message;
@@ -172,6 +175,7 @@ mixin GuidedMoves<T extends ConsumerStatefulWidget, L> on ConsumerState<T> {
     _loads++;
     setState(() {
       warehouses = const [];
+      noWarehouses = false;
       warehouse = null;
       list = null;
       message = null;
@@ -192,6 +196,7 @@ mixin GuidedMoves<T extends ConsumerStatefulWidget, L> on ConsumerState<T> {
         for (final w in all)
           if (w.active) w,
       ];
+      noWarehouses = warehouses.isEmpty;
       warehouse ??=
           (warehouses
                       .where(

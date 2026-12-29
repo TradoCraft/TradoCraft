@@ -146,6 +146,7 @@ void main() {
   late Object? Function() answer;
   late FutureOr<Object?> Function() list;
   late ProviderContainer container;
+  late FutureOr<Object?> warehouses;
 
   setUp(() {
     match = {'code': 'x', 'matches': <Object?>[]};
@@ -153,6 +154,7 @@ void main() {
       _line('v1', from: [_from('s1', '5.0000'), _from('s2', '6.0000')]),
     ];
     sent = [];
+    warehouses = [_warehouse];
     answer = () => _move;
     list = () => {'warehouse_id': 'w1', 'has_levels': true, 'lines': lines};
   });
@@ -168,7 +170,7 @@ void main() {
     me = meJson(rights);
     return FakeHttp({
       'GET /api/v1/me': (_) => me,
-      'GET /api/v1/inventory/warehouses': (_) => [_warehouse],
+      'GET /api/v1/inventory/warehouses': (_) => warehouses,
       'GET /api/v1/inventory/scan': (_) => match,
       'GET /api/v1/inventory/replenishment': (_) => hasLevels
           ? list()
@@ -189,7 +191,12 @@ void main() {
     });
   }
 
-  Future<void> pump(WidgetTester tester, FakeHttp http, Widget home) async {
+  Future<void> pump(
+    WidgetTester tester,
+    FakeHttp http,
+    Widget home, {
+    bool settle = true,
+  }) async {
     tester.view.physicalSize = const Size(420, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -213,7 +220,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    settle ? await tester.pumpAndSettle() : await tester.pump();
     container = ProviderScope.containerOf(tester.element(find.byWidget(home)));
   }
 
@@ -227,6 +234,22 @@ void main() {
     await tester.tap(find.byKey(ValueKey(key)));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('says there are no warehouses only once that is known', (
+    tester,
+  ) async {
+    warehouses = Completer<Object?>().future;
+    final none = find.textContaining('No warehouses yet');
+    await pump(tester, server(), const ReplenishmentPage(), settle: false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(none, findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    warehouses = <Object?>[];
+    await pump(tester, server(), const ReplenishmentPage());
+    expect(none, findsOneWidget);
+  });
 
   testWidgets('scanning the goods and the picking location moves them', (
     tester,

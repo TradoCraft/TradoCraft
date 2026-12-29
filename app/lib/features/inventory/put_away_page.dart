@@ -380,7 +380,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage>
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               )
             else if (list == null)
-              warehouse == null && warehouses.isEmpty
+              noWarehouses
                   ? Text(l.stockNoWarehouses)
                   : const Center(child: CircularProgressIndicator())
             else ...[
