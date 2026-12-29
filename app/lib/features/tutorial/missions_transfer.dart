@@ -79,6 +79,12 @@ MissionStep _onTransfer(
     '/api/v1/inventory/warehouse-transfers/{transferId}',
     done: done,
   ),
+  // It can also leave or arrive in another way: with another number of motors than asked, or by a
+  // call whose answer got lost. The screen then shows the transfer as it is now.
+  recheckOn: const [
+    OnApi('GET', '$_path/{transferId}'),
+    OnApi('POST', '$_path/{transferId}/[^/]+'),
+  ],
 );
 
 const _path = '/inventory/warehouse-transfers';

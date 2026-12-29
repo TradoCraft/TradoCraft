@@ -14171,7 +14171,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutTransferGoodsBody =>
-      'Press Add goods and look up MOT-3P-055. Choose the place MAIN/MAIN at Taken from, enter 6 and press Add goods.';
+      'Press Add goods and look up MOT-3P-055. Choose a place that holds at least 6 at Taken from, enter 6 and press Add goods.';
 
   @override
   String get tutTransferGoodsHint =>
@@ -14222,7 +14222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutTransferStockBody =>
-      'On the stock page you see the six motors in TUT/MAIN now, and nothing is on its way any more. Press Next.';
+      'On the stock page you see the motors that arrived in TUT/MAIN now, and nothing is on its way any more. Press Next.';
 
   @override
   String get tutTransferDoneTitle => 'Nothing lost on the way';

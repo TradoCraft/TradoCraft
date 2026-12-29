@@ -14235,7 +14235,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutTransferGoodsBody =>
-      'Druk op Goederen toevoegen en zoek MOT-3P-055 op. Kies de plaats MAIN/MAIN bij Genomen uit, vul 6 in en druk op Goederen toevoegen.';
+      'Druk op Goederen toevoegen en zoek MOT-3P-055 op. Kies bij Genomen uit een plaats waar er minstens 6 liggen, vul 6 in en druk op Goederen toevoegen.';
 
   @override
   String get tutTransferGoodsHint =>
@@ -14286,7 +14286,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutTransferStockBody =>
-      'Op de voorraadpagina zie je de zes motoren nu in TUT/MAIN, en er is niets meer onderweg. Druk op Volgende.';
+      'Op de voorraadpagina zie je de motoren die aankwamen nu in TUT/MAIN, en er is niets meer onderweg. Druk op Volgende.';
 
   @override
   String get tutTransferDoneTitle => 'Niets kwijt onderweg';

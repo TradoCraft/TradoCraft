@@ -1624,6 +1624,24 @@ void main() {
       expect(step(c), 'stock');
     });
 
+    test('sees a transfer that left without the call it waits for', () async {
+      saved = transfer('draft', motors: 5);
+      var c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'goods');
+      await change(c, 'POST', '/t1/send', transfer('in_transit', motors: 5));
+      expect(step(c), 'underway', reason: 'five were sent all the same');
+
+      saved = transfer('draft');
+      c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'send');
+      // The answer to the send got lost; the screen then loads the transfer again.
+      saved = transfer('in_transit');
+      await send(c, 'GET', '$base/t1', null);
+      expect(step(c), 'underway');
+    });
+
     test(
       'does not take up a cancelled transfer, or one without motors',
       () async {

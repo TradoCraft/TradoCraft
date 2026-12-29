@@ -24753,7 +24753,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutTransferGoodsBody.
   ///
   /// In en, this message translates to:
-  /// **'Press Add goods and look up MOT-3P-055. Choose the place MAIN/MAIN at Taken from, enter 6 and press Add goods.'**
+  /// **'Press Add goods and look up MOT-3P-055. Choose a place that holds at least 6 at Taken from, enter 6 and press Add goods.'**
   String get tutTransferGoodsBody;
 
   /// No description provided for @tutTransferGoodsHint.
@@ -24837,7 +24837,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutTransferStockBody.
   ///
   /// In en, this message translates to:
-  /// **'On the stock page you see the six motors in TUT/MAIN now, and nothing is on its way any more. Press Next.'**
+  /// **'On the stock page you see the motors that arrived in TUT/MAIN now, and nothing is on its way any more. Press Next.'**
   String get tutTransferStockBody;
 
   /// No description provided for @tutTransferDoneTitle.

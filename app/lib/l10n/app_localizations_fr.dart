@@ -14259,7 +14259,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutTransferGoodsBody =>
-      'Appuyez sur Ajouter des marchandises et cherchez MOT-3P-055. Choisissez l\'emplacement MAIN/MAIN sous Pris dans, saisissez 6 et appuyez sur Ajouter des marchandises.';
+      'Appuyez sur Ajouter des marchandises et cherchez MOT-3P-055. Sous Pris dans, choisissez un emplacement qui en contient au moins 6, saisissez 6 et appuyez sur Ajouter des marchandises.';
 
   @override
   String get tutTransferGoodsHint =>
@@ -14310,7 +14310,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutTransferStockBody =>
-      'Sur la page de stock, vous voyez maintenant les six moteurs dans TUT/MAIN, et plus rien n\'est en route. Appuyez sur Suivant.';
+      'Sur la page de stock, vous voyez maintenant les moteurs arrivés dans TUT/MAIN, et plus rien n\'est en route. Appuyez sur Suivant.';
 
   @override
   String get tutTransferDoneTitle => 'Rien ne se perd en route';
