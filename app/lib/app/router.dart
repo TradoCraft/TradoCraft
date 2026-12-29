@@ -382,6 +382,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(
+            path: '/stock/lots/:id/trace',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/stock/serials/:id/trace',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
             path: '/stock/lot-rules',
             builder: (_, _) => const LotRulesPage(),
           ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/api.dart';
 import '../../shared/actions.dart';
@@ -8,6 +9,8 @@ import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../inventory/inventory_common.dart' show hasPermission;
+import '../inventory/trace_screen.dart' show traceLocation;
 
 /// Serialised units of a product.
 class SerialsTab extends ConsumerStatefulWidget {
@@ -318,6 +321,17 @@ class _SerialUnitDialogState extends ConsumerState<SerialUnitDialog> {
         ),
       ),
       actions: [
+        if (hasPermission(ref, 'inventory.read'))
+          TextButton.icon(
+            key: const ValueKey('serial-trace'),
+            icon: const Icon(AppIcons.accountTree),
+            label: Text(context.l10n.traceTitle),
+            onPressed: () {
+              final router = GoRouter.of(context);
+              Navigator.pop(context, _changed);
+              router.push(traceLocation(serial: true, id: u.id));
+            },
+          ),
         TextButton(
           onPressed: () => Navigator.pop(context, _changed),
           child: Text(context.l10n.close),

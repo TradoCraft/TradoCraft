@@ -36,4 +36,4 @@ already left out of reservations and shipments ([ADR 0019](0019-inventory-stock-
 * A delivery note or production order that was prepared with a lot that is stopped afterwards is refused when it is posted. Reserve again
   and prepare it again.
 * The Leptos web UI shows the status; changing it and the rules are only in the app.
-* Where a lot came from and where it went is the next part of WH5, and calling back customers the last.
+* Where a lot came from and where it went is in [ADR 0161](0161-trace.md). Calling back customers is the last part of WH5.

@@ -63,6 +63,7 @@ import '../models/serial_count_unit.dart';
 import '../models/serial_scan.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
+import '../models/stock_trace.dart';
 import '../models/stock_valuation.dart';
 import '../models/transfer_arrivals.dart';
 import '../models/transfer_input.dart';
@@ -310,6 +311,12 @@ abstract class InventoryClient {
     @Body() required LotStatusInput body,
   });
 
+  /// Where a lot came from, what it was used in and who received it.
+  @GET('/api/v1/inventory/lots/{id}/trace')
+  Future<StockTrace> traceLot({
+    @Path('id') required String id,
+  });
+
   /// [locationId] - Moves from or to this location.
   ///
   /// [kind] - receipt | issue | transfer | adjustment.
@@ -547,6 +554,12 @@ abstract class InventoryClient {
   Future<SerialCountDetail> unscanSerialUnit({
     @Path('id') required String id,
     @Path('unit_id') required String unitId,
+  });
+
+  /// Where a serial unit came from, what it was built into and who received it.
+  @GET('/api/v1/inventory/serial-units/{id}/trace')
+  Future<StockTrace> traceSerialUnit({
+    @Path('id') required String id,
   });
 
   /// [q] - Searches product code, name, barcode and lot number.

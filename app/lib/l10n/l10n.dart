@@ -250,6 +250,7 @@ extension CodeLabels on AppLocalizations {
     'correction' => stockReasonCorrection,
     'reversal' => stockReasonReversal,
     'production_output' => stockReasonProductionOutput,
+    'opening_balance' => stockReasonOpeningBalance,
     _ => s,
   };
 

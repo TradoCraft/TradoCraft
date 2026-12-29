@@ -19676,4 +19676,84 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => 'Lieferanten hinzufügen';
+
+  @override
+  String get traceTitle => 'Rückverfolgung';
+
+  @override
+  String get traceCustomers => 'Kunden, die es erhalten haben';
+
+  @override
+  String get traceNoCustomers => 'Kein Kunde hat es erhalten.';
+
+  @override
+  String get traceInAndOut => 'Zu- und Abgänge';
+
+  @override
+  String get traceNoMoves => 'Es gab weder Zu- noch Abgänge.';
+
+  @override
+  String get traceMadeOf => 'Woraus es besteht';
+
+  @override
+  String get traceNoSources =>
+      'Es sind keine Teile mit Chargen- oder Seriennummer bekannt.';
+
+  @override
+  String get traceUsedIn => 'Worin es verwendet wurde';
+
+  @override
+  String get traceNoUses => 'Es wurde nirgends verwendet.';
+
+  @override
+  String get traceIn => 'Zugang';
+
+  @override
+  String get traceOut => 'Abgang';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Hergestellt mit $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Verwendet für $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'ausgebaut am $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'Hat keine Chargen oder Seriennummern und kann daher nicht weiter verfolgt werden.';
+
+  @override
+  String get traceOpenEnds =>
+      'Ein Teil ging in Produkte ohne Chargen oder Seriennummern. Wer diese erhalten hat, ist nicht bekannt.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Es ging $count-mal hinaus, ohne dass ein Kunde genannt ist, zum Beispiel für eine Reparatur.',
+      one: 'Es ging einmal hinaus, ohne dass ein Kunde genannt ist, zum Beispiel für eine Reparatur.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Einige Nummern oder Namen fehlen, weil Sie sie nicht sehen dürfen.';
+
+  @override
+  String get traceTruncated =>
+      'Das ist nicht alles: Es gibt zu viele Chargen und Einheiten, um sie zu verfolgen.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Anfangsbestand';
 }

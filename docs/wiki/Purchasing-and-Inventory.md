@@ -312,6 +312,21 @@ A lot in quarantine or blocked still counts as stock, but it cannot be reserved,
 
 **Check goods when they arrive:** click **Lots > Quarantine on arrival** and add products or suppliers (needs the right to manage inventory). Their new lots then start in quarantine. A lot you already have keeps its status when more of it arrives.
 
+### Where did a lot or serial number come from, and who has it?
+
+1. In the TradoCraft app, open the lot (**Operations > Stock > Lots**), or the serial number on the **Serial numbers** tab of the product.
+2. Click **Trace**.
+
+You see:
+
+- **Customers who received it**: also those who received something it was used in. A unit that came back is no longer counted.
+- **In and out of stock**: the receipt and supplier or the production order, and the deliveries. Click a line to open the document.
+- **What it was made of** and **What it was used in**: lots and serial numbers, step by step. Click one to see its own trace.
+
+Red text at the top means the list of customers may be too short, for example because goods went into a product without lots or serial
+numbers. Parts without a lot or serial number are not listed. A production order that used a lot lists every unit it made: which part of
+the lot went into which unit is not known.
+
 ### Stock counts
 
 Use a count to check a whole warehouse or one product.

@@ -19634,4 +19634,84 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => 'Leverancier toevoegen';
+
+  @override
+  String get traceTitle => 'Herkomst en bestemming';
+
+  @override
+  String get traceCustomers => 'Klanten die het kregen';
+
+  @override
+  String get traceNoCustomers => 'Geen enkele klant kreeg het.';
+
+  @override
+  String get traceInAndOut => 'In en uit voorraad';
+
+  @override
+  String get traceNoMoves => 'Er kwam niets binnen en er ging niets uit.';
+
+  @override
+  String get traceMadeOf => 'Waarvan het gemaakt is';
+
+  @override
+  String get traceNoSources =>
+      'Er zijn geen onderdelen met een lot- of serienummer bekend.';
+
+  @override
+  String get traceUsedIn => 'Waarin het gebruikt is';
+
+  @override
+  String get traceNoUses => 'Het is nergens in gebruikt.';
+
+  @override
+  String get traceIn => 'In voorraad';
+
+  @override
+  String get traceOut => 'Uit voorraad';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Gemaakt met $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Gebruikt voor $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'uitgenomen op $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'Heeft geen loten of serienummers en kan dus niet verder gevolgd worden.';
+
+  @override
+  String get traceOpenEnds =>
+      'Een deel ging in producten zonder loten of serienummers. Wie die kreeg, is niet bekend.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Het ging $count keer buiten zonder dat er een klant vermeld is, bijvoorbeeld voor een herstelling.',
+      one: 'Het ging één keer buiten zonder dat er een klant vermeld is, bijvoorbeeld voor een herstelling.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Sommige nummers of namen zijn weggelaten, omdat je ze niet mag zien.';
+
+  @override
+  String get traceTruncated =>
+      'Dit is niet alles: er zijn te veel loten en eenheden om te volgen.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Beginvoorraad';
 }

@@ -17597,6 +17597,70 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => _m('lotRuleSupplier', const {}) ?? this.base.lotRuleSupplier;
+
+  @override
+  String get traceTitle => _m('traceTitle', const {}) ?? this.base.traceTitle;
+
+  @override
+  String get traceCustomers => _m('traceCustomers', const {}) ?? this.base.traceCustomers;
+
+  @override
+  String get traceNoCustomers => _m('traceNoCustomers', const {}) ?? this.base.traceNoCustomers;
+
+  @override
+  String get traceInAndOut => _m('traceInAndOut', const {}) ?? this.base.traceInAndOut;
+
+  @override
+  String get traceNoMoves => _m('traceNoMoves', const {}) ?? this.base.traceNoMoves;
+
+  @override
+  String get traceMadeOf => _m('traceMadeOf', const {}) ?? this.base.traceMadeOf;
+
+  @override
+  String get traceNoSources => _m('traceNoSources', const {}) ?? this.base.traceNoSources;
+
+  @override
+  String get traceUsedIn => _m('traceUsedIn', const {}) ?? this.base.traceUsedIn;
+
+  @override
+  String get traceNoUses => _m('traceNoUses', const {}) ?? this.base.traceNoUses;
+
+  @override
+  String get traceIn => _m('traceIn', const {}) ?? this.base.traceIn;
+
+  @override
+  String get traceOut => _m('traceOut', const {}) ?? this.base.traceOut;
+
+  @override
+  String traceMadeWith(String what) =>
+      _m('traceMadeWith', {'what': what}) ?? this.base.traceMadeWith(what);
+
+  @override
+  String traceUsedFor(String what) =>
+      _m('traceUsedFor', {'what': what}) ?? this.base.traceUsedFor(what);
+
+  @override
+  String traceRemoved(String date) =>
+      _m('traceRemoved', {'date': date}) ?? this.base.traceRemoved(date);
+
+  @override
+  String get traceUntracked => _m('traceUntracked', const {}) ?? this.base.traceUntracked;
+
+  @override
+  String get traceOpenEnds => _m('traceOpenEnds', const {}) ?? this.base.traceOpenEnds;
+
+  @override
+  String traceWithoutCustomer(int count) =>
+      _m('traceWithoutCustomer', {'count': count}) ?? this.base.traceWithoutCustomer(count);
+
+  @override
+  String get traceHidden => _m('traceHidden', const {}) ?? this.base.traceHidden;
+
+  @override
+  String get traceTruncated => _m('traceTruncated', const {}) ?? this.base.traceTruncated;
+
+  @override
+  String get stockReasonOpeningBalance => _m('stockReasonOpeningBalance', const {}) ?? this.base.stockReasonOpeningBalance;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -23229,4 +23293,24 @@ const runtimeMessageKeys = <String>[
   'lotRulesNone',
   'lotRuleProduct',
   'lotRuleSupplier',
+  'traceTitle',
+  'traceCustomers',
+  'traceNoCustomers',
+  'traceInAndOut',
+  'traceNoMoves',
+  'traceMadeOf',
+  'traceNoSources',
+  'traceUsedIn',
+  'traceNoUses',
+  'traceIn',
+  'traceOut',
+  'traceMadeWith',
+  'traceUsedFor',
+  'traceRemoved',
+  'traceUntracked',
+  'traceOpenEnds',
+  'traceWithoutCustomer',
+  'traceHidden',
+  'traceTruncated',
+  'stockReasonOpeningBalance',
 ];

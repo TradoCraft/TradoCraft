@@ -716,6 +716,9 @@ String tabLabel(AppLocalizations l, WorkTab tab) {
   final uri = Uri.parse(tab.location);
   final s = uri.pathSegments;
   final last = s.isEmpty ? '' : s.last;
+  if (s.length == 4 && s.first == 'stock' && last == 'trace') {
+    return l.traceTitle;
+  }
   final short = last.length > 8 ? last.substring(0, 8) : last;
   final kind = switch (s.isEmpty ? '' : s.first) {
     'helpdesk' => l.tabTicket,
