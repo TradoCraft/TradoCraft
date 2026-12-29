@@ -54,7 +54,7 @@ pub fn MrpPage() -> impl IntoView {
                         {move ||runs.get().and_then(Result::ok).unwrap_or_default().into_iter().map(|r| {
                             let id=r.id;
                             view! {<option value=id.to_string() selected=move ||run.get()==Some(id)>
-                                {format!("{} · {} · {} proposals",r.number,r.planned_on,r.proposals)}
+                                {format!("{} · {} · {} proposals{}",r.number,r.planned_on,r.proposals,if r.automatic {" · automatic"}else{""})}
                             </option>}
                         }).collect_view()}
                     </select>

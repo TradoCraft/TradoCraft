@@ -1282,3 +1282,151 @@ async fn net_change_follows_a_supplier_that_is_retired_or_brought_back(db: PgPoo
     assert_eq!(status, StatusCode::CREATED, "{run}");
     assert_eq!(bolt(&e.proposals(PLANNER, "").await), with_supplier);
 }
+
+/// Makes the schedule due and has the worker look at it.
+async fn worker_pass(db: &PgPool) -> usize {
+    sqlx::query("UPDATE mrp.schedules SET next_run_at = now() - interval '1 minute' WHERE active")
+        .execute(db)
+        .await
+        .unwrap();
+    tradocraft_mrp::schedule::run_due(db).await.unwrap()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_worker_plans_by_the_schedule(db: PgPool) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    // Nothing is set up: the form starts with every working day at five, switched off.
+    let (status, s) = get(&e.app, PLANNER, "/mrp/schedule").await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    assert_eq!(s["active"], false);
+    assert_eq!(s["times"], json!(["05:00"]));
+    assert_eq!(worker_pass(&e.db).await, 0);
+
+    let body = json!({ "active": true, "weekdays": [5, 1, 1], "times": ["12:00", "05:00"], "horizon_days": 90 });
+    let (status, s) = put(&e.app, PLANNER, "/mrp/schedule", body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    assert_eq!(s["weekdays"], json!([1, 5]));
+    assert_eq!(s["times"], json!(["05:00", "12:00"]));
+    assert!(s["next_run_at"].is_string(), "{s}");
+    // Not before its time.
+    assert_eq!(tradocraft_mrp::schedule::run_due(&e.db).await.unwrap(), 0);
+
+    assert_eq!(worker_pass(&e.db).await, 1);
+    let open = e.proposals(PLANNER, "").await;
+    assert!(open.iter().any(|p| p["product_id"] == FRAME), "{open:?}");
+    let (_, runs) = get(&e.app, PLANNER, "/mrp/runs").await;
+    assert_eq!(runs[0]["automatic"], true, "{runs}");
+    let (_, s) = get(&e.app, PLANNER, "/mrp/schedule").await;
+    assert!(
+        s["last_run_at"].is_string() && s["last_error"].is_null(),
+        "{s}"
+    );
+    let due: bool = sqlx::query_scalar("SELECT next_run_at <= now() FROM mrp.schedules")
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    assert!(!due, "the next run is ahead");
+
+    // Later that day nothing changed: the proposals stay as they are.
+    assert_eq!(worker_pass(&e.db).await, 1);
+    let again = e.proposals(PLANNER, "").await;
+    assert_eq!(open, again);
+    // A run by hand is not automatic.
+    let (status, r) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(r["automatic"], false);
+
+    // Without the module nobody could do anything with it.
+    let module = "UPDATE core.companies SET disabled_modules = $1 WHERE id = $2::uuid";
+    for (disabled, planned) in [(vec!["production"], 0), (vec![], 1)] {
+        sqlx::query(module)
+            .bind(disabled)
+            .bind(COMPANY)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        assert_eq!(worker_pass(&e.db).await, planned);
+    }
+
+    // Switched off.
+    let mut off = body;
+    off["active"] = json!(false);
+    let (_, s) = put(&e.app, PLANNER, "/mrp/schedule", off).await;
+    assert!(s["next_run_at"].is_null(), "{s}");
+    assert_eq!(worker_pass(&e.db).await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_failed_automatic_run_is_shown_and_a_cut_off_one_done_again(db: PgPool) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    let body = json!({ "active": true, "weekdays": [1, 2, 3, 4, 5, 6, 7], "times": ["05:00"], "horizon_days": 90 });
+    let (status, s) = put(&e.app, PLANNER, "/mrp/schedule", body).await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+
+    // A frame in its own profile: the bills of materials call each other.
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "UPDATE products.products SET product_type = 'manufactured' WHERE id = '{PROFILE}';
+         INSERT INTO engineering.boms (id, product_id, revision, status, created_by)
+         VALUES ('00000000-0000-7000-8000-0000000009b1', '{PROFILE}', 1, 'active',
+                 (SELECT id FROM core.users LIMIT 1));
+         INSERT INTO engineering.bom_lines (id, bom_id, position, component_product_id, quantity)
+         VALUES ('00000000-0000-7000-8000-0000000009b2', '00000000-0000-7000-8000-0000000009b1', 1, '{FRAME}', 1);"
+    )))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(worker_pass(&e.db).await, 0);
+    let (_, s) = get(&e.app, PLANNER, "/mrp/schedule").await;
+    assert!(
+        s["last_error"]
+            .as_str()
+            .unwrap()
+            .contains("bills of materials"),
+        "{s}"
+    );
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+    // Not again until its next time.
+    assert_eq!(tradocraft_mrp::schedule::run_due(&e.db).await.unwrap(), 0);
+
+    sqlx::query("UPDATE engineering.boms SET status = 'obsolete' WHERE id = '00000000-0000-7000-8000-0000000009b1'")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    // Another worker is at it; when that one was stopped, the run is taken over.
+    for (minutes, planned) in [(5, 0), (31, 1)] {
+        sqlx::query("UPDATE mrp.schedules SET started_at = now() - make_interval(mins => $1)")
+            .bind(minutes)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        assert_eq!(worker_pass(&e.db).await, planned, "{minutes}");
+    }
+    let (_, s) = get(&e.app, PLANNER, "/mrp/schedule").await;
+    assert!(s["last_error"].is_null(), "{s}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_schedule_is_checked_and_set_by_planners_only(db: PgPool) {
+    let e = env(db).await;
+    let good = json!({ "active": true, "weekdays": [1], "times": ["05:00"], "horizon_days": 90 });
+    let (status, _) = put(&e.app, BUYER, "/mrp/schedule", good.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = get(&e.app, BUYER, "/mrp/schedule").await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = get(&e.app, TECHNICIAN, "/mrp/schedule").await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    for (field, wrong) in [
+        ("weekdays", json!([])),
+        ("weekdays", json!([0])),
+        ("times", json!([])),
+        ("times", json!(["25:00"])),
+        ("horizon_days", json!(0)),
+    ] {
+        let mut body = good.clone();
+        body[field] = wrong;
+        let (status, r) = put(&e.app, PLANNER, "/mrp/schedule", body).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{field}: {r}");
+    }
+}

@@ -279,6 +279,19 @@ async fn main() -> anyhow::Result<()> {
             }
         }
     });
+    // So do the planning runs (ADR 0108), which take a while in a company with many products. One that
+    // is cut off when the process stops rolls back and is done again after half an hour.
+    tokio::spawn({
+        let db = db.clone();
+        async move {
+            loop {
+                if let Err(e) = tradocraft_mrp::schedule::run_due(&db).await {
+                    tracing::error!(error = ?e, "planning the requirements failed");
+                }
+                tokio::time::sleep(interval).await;
+            }
+        }
+    });
     tracing::info!(seconds = interval.as_secs(), "worker started");
     let shutdown = tradocraft_core::environment::shutdown_signal();
     tokio::pin!(shutdown);

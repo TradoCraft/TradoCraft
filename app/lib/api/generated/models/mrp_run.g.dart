@@ -7,6 +7,7 @@ part of 'mrp_run.dart';
 // **************************************************************************
 
 MrpRun _$MrpRunFromJson(Map<String, dynamic> json) => MrpRun(
+  automatic: json['automatic'] as bool,
   createdAt: DateTime.parse(json['created_at'] as String),
   horizonDays: (json['horizon_days'] as num).toInt(),
   id: json['id'] as String,
@@ -16,6 +17,7 @@ MrpRun _$MrpRunFromJson(Map<String, dynamic> json) => MrpRun(
 );
 
 Map<String, dynamic> _$MrpRunToJson(MrpRun instance) => <String, dynamic>{
+  'automatic': instance.automatic,
   'created_at': instance.createdAt.toIso8601String(),
   'horizon_days': instance.horizonDays,
   'id': instance.id,

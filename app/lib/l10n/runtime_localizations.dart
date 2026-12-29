@@ -8613,6 +8613,43 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('mrpLastRun', {'number': number}) ?? this.base.mrpLastRun(number);
 
   @override
+  String get mrpAutomatic => _m('mrpAutomatic', const {}) ?? this.base.mrpAutomatic;
+
+  @override
+  String get mrpAutomaticHelp => _m('mrpAutomaticHelp', const {}) ?? this.base.mrpAutomaticHelp;
+
+  @override
+  String get mrpAutomaticActive => _m('mrpAutomaticActive', const {}) ?? this.base.mrpAutomaticActive;
+
+  @override
+  String get mrpAutomaticDays => _m('mrpAutomaticDays', const {}) ?? this.base.mrpAutomaticDays;
+
+  @override
+  String mrpAutomaticTimes(String zone) =>
+      _m('mrpAutomaticTimes', {'zone': zone}) ?? this.base.mrpAutomaticTimes(zone);
+
+  @override
+  String get mrpAutomaticAddTime => _m('mrpAutomaticAddTime', const {}) ?? this.base.mrpAutomaticAddTime;
+
+  @override
+  String get mrpAutomaticAhead => _m('mrpAutomaticAhead', const {}) ?? this.base.mrpAutomaticAhead;
+
+  @override
+  String get mrpAutomaticInvalid => _m('mrpAutomaticInvalid', const {}) ?? this.base.mrpAutomaticInvalid;
+
+  @override
+  String mrpAutomaticNext(String when) =>
+      _m('mrpAutomaticNext', {'when': when}) ?? this.base.mrpAutomaticNext(when);
+
+  @override
+  String mrpAutomaticFailed(String when, String error) =>
+      _m('mrpAutomaticFailed', {'when': when, 'error': error}) ?? this.base.mrpAutomaticFailed(when, error);
+
+  @override
+  String mrpLastRunAutomatic(String number, String when) =>
+      _m('mrpLastRunAutomatic', {'number': number, 'when': when}) ?? this.base.mrpLastRunAutomatic(number, when);
+
+  @override
   String get mrpNoRun => _m('mrpNoRun', const {}) ?? this.base.mrpNoRun;
 
   @override
@@ -20579,6 +20616,17 @@ const runtimeMessageKeys = <String>[
   'productSafetyStock',
   'productOrderMultiple',
   'mrpLastRun',
+  'mrpAutomatic',
+  'mrpAutomaticHelp',
+  'mrpAutomaticActive',
+  'mrpAutomaticDays',
+  'mrpAutomaticTimes',
+  'mrpAutomaticAddTime',
+  'mrpAutomaticAhead',
+  'mrpAutomaticInvalid',
+  'mrpAutomaticNext',
+  'mrpAutomaticFailed',
+  'mrpLastRunAutomatic',
   'mrpNoRun',
   'productionBoardTitle',
   'productionBoardLate',

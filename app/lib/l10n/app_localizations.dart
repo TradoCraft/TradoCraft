@@ -16668,6 +16668,72 @@ abstract class AppLocalizations {
   /// **'Last run: {number}'**
   String mrpLastRun(String number);
 
+  /// No description provided for @mrpAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic planning'**
+  String get mrpAutomatic;
+
+  /// No description provided for @mrpAutomaticHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The planning is then run by itself at these times. Open proposals are replaced as when you click Run planning; nothing is ordered.'**
+  String get mrpAutomaticHelp;
+
+  /// No description provided for @mrpAutomaticActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan automatically'**
+  String get mrpAutomaticActive;
+
+  /// No description provided for @mrpAutomaticDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get mrpAutomaticDays;
+
+  /// No description provided for @mrpAutomaticTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times ({zone})'**
+  String mrpAutomaticTimes(String zone);
+
+  /// No description provided for @mrpAutomaticAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time'**
+  String get mrpAutomaticAddTime;
+
+  /// No description provided for @mrpAutomaticAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'How far ahead'**
+  String get mrpAutomaticAhead;
+
+  /// No description provided for @mrpAutomaticInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one day and one time.'**
+  String get mrpAutomaticInvalid;
+
+  /// No description provided for @mrpAutomaticNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next automatic run: {when}'**
+  String mrpAutomaticNext(String when);
+
+  /// No description provided for @mrpAutomaticFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The automatic run of {when} failed: {error}'**
+  String mrpAutomaticFailed(String when, String error);
+
+  /// No description provided for @mrpLastRunAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run: {number} (automatic, {when})'**
+  String mrpLastRunAutomatic(String number, String when);
+
   /// No description provided for @mrpNoRun.
   ///
   /// In en, this message translates to:

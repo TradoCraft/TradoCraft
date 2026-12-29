@@ -10,6 +10,7 @@ part 'mrp_run.g.dart';
 @JsonSerializable()
 class MrpRun {
   const MrpRun({
+    required this.automatic,
     required this.createdAt,
     required this.horizonDays,
     required this.id,
@@ -20,6 +21,8 @@ class MrpRun {
   
   factory MrpRun.fromJson(Map<String, Object?> json) => _$MrpRunFromJson(json);
   
+  /// The worker made it by the schedule; nobody pressed the button.
+  final bool automatic;
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
   @JsonKey(name: 'horizon_days')

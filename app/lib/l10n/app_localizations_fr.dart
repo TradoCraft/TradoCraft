@@ -9422,6 +9422,48 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get mrpAutomatic => 'Planification automatique';
+
+  @override
+  String get mrpAutomaticHelp =>
+      'La planification est alors lancée d\'elle-même à ces heures. Les propositions ouvertes sont remplacées, comme lorsque vous cliquez sur Lancer la planification ; rien n\'est commandé.';
+
+  @override
+  String get mrpAutomaticActive => 'Planifier automatiquement';
+
+  @override
+  String get mrpAutomaticDays => 'Jours';
+
+  @override
+  String mrpAutomaticTimes(String zone) {
+    return 'Heures ($zone)';
+  }
+
+  @override
+  String get mrpAutomaticAddTime => 'Ajouter une heure';
+
+  @override
+  String get mrpAutomaticAhead => 'Horizon de planification';
+
+  @override
+  String get mrpAutomaticInvalid => 'Choisissez au moins un jour et une heure.';
+
+  @override
+  String mrpAutomaticNext(String when) {
+    return 'Prochain calcul automatique : $when';
+  }
+
+  @override
+  String mrpAutomaticFailed(String when, String error) {
+    return 'Le calcul automatique du $when a échoué : $error';
+  }
+
+  @override
+  String mrpLastRunAutomatic(String number, String when) {
+    return 'Dernier calcul : $number (automatique, $when)';
+  }
+
+  @override
   String get mrpNoRun => 'La planification n\'a pas encore été lancée.';
 
   @override

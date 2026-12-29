@@ -9364,6 +9364,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mrpAutomatic => 'Automatic planning';
+
+  @override
+  String get mrpAutomaticHelp =>
+      'The planning is then run by itself at these times. Open proposals are replaced as when you click Run planning; nothing is ordered.';
+
+  @override
+  String get mrpAutomaticActive => 'Plan automatically';
+
+  @override
+  String get mrpAutomaticDays => 'Days';
+
+  @override
+  String mrpAutomaticTimes(String zone) {
+    return 'Times ($zone)';
+  }
+
+  @override
+  String get mrpAutomaticAddTime => 'Add a time';
+
+  @override
+  String get mrpAutomaticAhead => 'How far ahead';
+
+  @override
+  String get mrpAutomaticInvalid => 'Choose at least one day and one time.';
+
+  @override
+  String mrpAutomaticNext(String when) {
+    return 'Next automatic run: $when';
+  }
+
+  @override
+  String mrpAutomaticFailed(String when, String error) {
+    return 'The automatic run of $when failed: $error';
+  }
+
+  @override
+  String mrpLastRunAutomatic(String number, String when) {
+    return 'Last run: $number (automatic, $when)';
+  }
+
+  @override
   String get mrpNoRun => 'No planning has been run yet.';
 
   @override

@@ -420,4 +420,20 @@ The **Planning proposals** page tells you what to buy or build so that you do no
 4. Or click **Dismiss** if you do not want it ("Proposal dismissed.").
 5. A **Reschedule** proposal appears for an order that already exists: it suggests moving its date earlier or later. Click **Reschedule** to apply it ("Order {number} rescheduled.").
 
+### How do I have the planning run by itself?
+
+You need the right to change production.
+
+1. On **Planning proposals**, click **Automatic planning** and switch on **Plan automatically**.
+2. Choose the **Days** and one or more **Times**, for example every working day at 05:00. The times are on the clock of your company.
+3. Choose **How far ahead** to plan and click **Save**. The page then shows "Next automatic run: ...".
+
+- The first run of a day looks at everything again; a later run only at what changed.
+- Each run replaces the open proposals it looks at. If you see that a proposal was replaced when you click **Create order**, use the new one in the list.
+- A proposal you dismissed comes back the next day if the goods are still needed.
+- Red text says why the last automatic run failed. The earlier proposals are then still there. Solve the cause and click **Run planning**, or wait for the next run.
+- The automatic runs are made by the background worker. See [[Audit-Trail-and-Worker-Health]] if nothing happens.
+
+### Finding proposals
+
 Filter by status with **Open**, **Converted**, **Dismissed**, **Replaced** or **All**. If the product has no preferred supplier you see "This product has no preferred supplier."
