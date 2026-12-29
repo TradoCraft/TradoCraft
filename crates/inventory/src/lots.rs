@@ -22,7 +22,7 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// SQL: whether the stock of the (left joined) lot `lot` can be promised and used. Stock without a
 /// lot can.
-pub(crate) const USABLE: &str = "(lot.id IS NULL OR (lot.status = 'available'
+pub const USABLE: &str = "(lot.id IS NULL OR (lot.status = 'available'
             AND (lot.expiry_date IS NULL OR lot.expiry_date >= current_date)))";
 
 /// SQL: whether the (left joined) lot `lot` is in quarantine or blocked.

@@ -579,6 +579,15 @@ pub async fn free_to_reserve(
     .await?)
 }
 
+/// The part of [`held_by`] that covers the need: not what is in lots that cannot be used.
+pub async fn held_usable(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    t: &ReserveTarget<'_>,
+) -> AppResult<Decimal> {
+    Ok(held_by(&mut *conn, company_id, t).await? - held_unusable(conn, company_id, t).await?)
+}
+
 /// The part of [`held_by`] in lots that cannot be used.
 async fn held_unusable(
     conn: &mut PgConnection,

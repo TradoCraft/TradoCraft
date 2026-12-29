@@ -84417,7 +84417,7 @@
           },
           "short": {
             "type": "boolean",
-            "description": "Not (fully) reserved while the order is still open: stock is short."
+            "description": "Not (fully) reserved while the order is still open: stock is short, or what is reserved is\nin a lot that cannot be used."
           },
           "tracking": {
             "type": "string",

@@ -18,9 +18,10 @@ use tradocraft_core::{
     audit, new_id, numbering, AppError, AppResult, AppState, CurrentUser, Permission,
 };
 use tradocraft_engineering::bom::active_bom_lines;
+use tradocraft_inventory::lots::USABLE;
 use tradocraft_inventory::reservations::{
-    check_whole_units, free_to_reserve, held_by, line_reservation, release_reference, set_reserved,
-    ReservePin, ReserveTarget, PRODUCTION_COMPONENT,
+    check_whole_units, free_to_reserve, held_by, held_usable, line_reservation, release_reference,
+    set_reserved, ReservePin, ReserveTarget, PRODUCTION_COMPONENT,
 };
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
@@ -57,8 +58,8 @@ pub struct ProductionComponent {
     pub scrap_quantity: Decimal,
     /// The component is itself built from a BOM: it may need a production order of its own.
     pub manufactured: bool,
-    /// Not (fully) reserved while the order is still open: stock is short.
-    #[sqlx(skip)]
+    /// Not (fully) reserved while the order is still open: stock is short, or what is reserved is
+    /// in a lot that cannot be used.
     pub short: bool,
 }
 
@@ -222,15 +223,24 @@ pub struct ListParams {
     pub offset: Option<i64>,
 }
 
-const SELECT_SUMMARY: &str = "SELECT po.id, po.number, po.product_id, p.code AS product_code, p.name AS product_name,
+/// The reserved stock that covers component `c`: not what is in a lot that cannot be used.
+fn covered() -> String {
+    format!(
+        "COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
+                   LEFT JOIN inventory.lots lot ON lot.id = r.lot_id
+                   WHERE r.reference_type = 'production_component' AND r.reference_id = c.id
+                     AND r.status = 'active' AND {USABLE}), 0)"
+    )
+}
+
+fn select_summary() -> String {
+    format!("SELECT po.id, po.number, po.product_id, p.code AS product_code, p.name AS product_name,
         p.unit, p.tracking AS product_tracking, po.quantity, po.bom_revision, po.division_id, d.name AS division_name, po.order_id,
         o.number AS order_number, o.customer_name, COALESCE(o.priority, 'normal') AS priority,
         COALESCE(o.status = 'cancelled', false) AS order_cancelled, po.status, po.planned_ready_date,
         (SELECT count(*) FROM production.order_components c
           WHERE c.production_order_id = po.id AND po.status IN ('released', 'in_progress')
-            AND c.required_quantity > COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
-                 WHERE r.reference_type = 'production_component' AND r.reference_id = c.id
-                   AND r.status = 'active'), 0)) AS short_components,
+            AND c.required_quantity > {}) AS short_components,
         (SELECT count(*) FROM production.order_operations x
           WHERE x.production_order_id = po.id) AS operation_count,
         (SELECT count(*) FROM production.order_operations x
@@ -243,21 +253,27 @@ const SELECT_SUMMARY: &str = "SELECT po.id, po.number, po.product_id, p.code AS 
      FROM production.production_orders po
      JOIN products.products p ON p.id = po.product_id
      LEFT JOIN production.divisions d ON d.id = po.division_id
-     LEFT JOIN sales.orders o ON o.id = po.order_id";
+     LEFT JOIN sales.orders o ON o.id = po.order_id", covered())
+}
 
-const SELECT_COMPONENTS: &str =
-    "SELECT c.id, c.position, c.component_product_id, p.code AS component_code,
+fn select_components() -> String {
+    format!(
+        "SELECT c.id, c.position, c.component_product_id, p.code AS component_code,
         p.name AS component_name, p.unit, p.tracking, c.required_quantity,
         COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
                   WHERE r.reference_type = 'production_component' AND r.reference_id = c.id
                     AND r.status = 'active'), 0) AS reserved_quantity,
+        c.required_quantity > {} AS short,
         c.consumed_quantity, c.scrap_quantity,
         EXISTS (SELECT 1 FROM engineering.boms b
                 WHERE b.product_id = c.component_product_id AND b.status = 'active') AS manufactured
      FROM production.order_components c
      JOIN products.products p ON p.id = c.component_product_id
      WHERE c.production_order_id = $1
-     ORDER BY c.position";
+     ORDER BY c.position",
+        covered()
+    )
+}
 
 /// The production order row that is being changed, locked until the transaction ends.
 #[derive(Debug, FromRow)]
@@ -296,7 +312,8 @@ pub(crate) async fn load_order(
 ) -> AppResult<ProductionOrder> {
     let company_id = user.company_id;
     let summary: ProductionSummary = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT_SUMMARY} WHERE po.id = $1 AND po.company_id = $2"
+        "{} WHERE po.id = $1 AND po.company_id = $2",
+        select_summary()
     )))
     .bind(id)
     .bind(company_id)
@@ -320,13 +337,14 @@ pub(crate) async fn load_order(
     .bind(id)
     .fetch_one(&mut *conn)
     .await?;
-    let mut components: Vec<ProductionComponent> = sqlx::query_as(SELECT_COMPONENTS)
-        .bind(id)
-        .fetch_all(&mut *conn)
-        .await?;
+    let mut components: Vec<ProductionComponent> =
+        sqlx::query_as(sqlx::AssertSqlSafe(select_components()))
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?;
     let open = matches!(summary.status.as_str(), "released" | "in_progress");
     for c in &mut components {
-        c.short = open && c.reserved_quantity < c.required_quantity;
+        c.short &= open;
     }
     let outputs = sqlx::query_as(
         "SELECT o.id, o.quantity, lot.lot_number, su.serial_number, o.stock_move_id
@@ -1070,7 +1088,7 @@ async fn build_component(
     let mut held = Decimal::ZERO;
     for (row, need) in rows {
         required_total += need;
-        held += held_by(
+        held += held_usable(
             &mut tx,
             user.company_id,
             &ReserveTarget {
@@ -1200,7 +1218,7 @@ async fn reserve_components(
     .fetch_all(&mut *tx)
     .await?;
     for (component_id, product_id, need) in components {
-        let held = held_by(
+        let held = held_usable(
             &mut tx,
             user.company_id,
             &ReserveTarget {
@@ -1400,11 +1418,12 @@ async fn list_orders(
     );
     let q = tradocraft_core::search::pattern(p.q.as_deref());
     let items: Vec<ProductionSummary> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT_SUMMARY} WHERE po.company_id = $1 AND {filter}
+        "{} WHERE po.company_id = $1 AND {filter}
          ORDER BY (po.status IN ('completed', 'cancelled')),
                   CASE COALESCE(o.priority, 'normal') WHEN 'expedite' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
                   po.planned_ready_date NULLS LAST, po.number
-         LIMIT $8 OFFSET $9"
+         LIMIT $8 OFFSET $9",
+        select_summary()
     )))
     .bind(user.company_id)
     .bind(&p.status)

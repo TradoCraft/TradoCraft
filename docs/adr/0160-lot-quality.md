@@ -22,11 +22,13 @@ already left out of reservations and shipments ([ADR 0019](0019-inventory-stock-
 5. **Reservations in a stopped lot stay**, as they do in an expired one, but cover nothing: the order shows what it lacks. Refusing to
    stop a lot because it is reserved would be the wrong way round, and dropping the reservations would lose the claim of an order when
    the lot is released an hour later. Reserving again takes good stock instead, as far as there is any, and gives up the same amount in
-   the lot that cannot be used. This now goes for expired lots too.
+   the lot that cannot be used. This now goes for expired lots too, and for production orders: the component shows as short, and
+   reserving again replaces it.
 6. **Quarantine on arrival**: rules for a product or a supplier. A new lot starts in quarantine when it comes in through a purchase
    order or a receipt by hand and, for a rule on the product, out of production. A lot that is known already keeps its status, also when
    more of it arrives. Lots made by a count or an import are goods that were there already, and are available.
-7. **Planning** counts a lot in quarantine, which is expected to be released, and does not count a blocked one.
+7. **Planning** counts a lot in quarantine, which is expected to be released, and does not count a blocked one. A change of the status marks the product for net-change
+   planning.
 
 ## Consequences
 * Goods without a lot, and units with a serial number, still use a quarantine location.

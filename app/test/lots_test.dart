@@ -18,6 +18,7 @@ void main() {
   late List<Json> history;
   late List<Json> rules;
   late List<Object?> sent;
+  Object? stock;
 
   setUp(() {
     status = 'available';
@@ -25,6 +26,7 @@ void main() {
     history = [];
     rules = [];
     sent = [];
+    stock = null;
   });
 
   Json lot() => {
@@ -62,7 +64,8 @@ void main() {
         'total': 1,
       },
       'GET $_base/l1': (_) => detail(),
-      'GET /api/v1/inventory/stock': (_) => {'items': <Object>[], 'total': 0},
+      'GET /api/v1/inventory/stock': (_) =>
+          stock ?? {'items': <Object>[], 'total': 0},
       'PUT $_base/l1/status': (b) {
         sent.add(b);
         if (onSet != null) return onSet();
@@ -189,6 +192,29 @@ void main() {
     await tap(tester, 'lot-confirm');
     expect(find.textContaining('changed meanwhile'), findsOneWidget);
     expect(find.widgetWithText(Chip, 'Blocked'), findsOneWidget);
+  });
+
+  testWidgets('the new status is shown when the places cannot be read', (
+    tester,
+  ) async {
+    await pump(tester, const LotScreen(id: 'l1'));
+    stock = const FakeStatus(500, {'error': 'internal', 'message': 'no'});
+    await tap(tester, 'lot-block');
+    await tester.enterText(find.byKey(const ValueKey('lot-reason')), 'rust');
+    await tap(tester, 'lot-confirm');
+    expect(find.widgetWithText(Chip, 'Blocked'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lot-block')), findsNothing);
+  });
+
+  testWidgets('the list follows a change made in another tab', (tester) async {
+    await pump(tester, const LotsPage());
+    expect(find.text('rust'), findsNothing);
+    status = 'blocked';
+    ProviderScope.containerOf(tester.element(find.byType(LotsPage)))
+        .read(lotChangesProvider.notifier)
+        .add();
+    await tester.pumpAndSettle();
+    expect(find.text('rust'), findsOneWidget);
   });
 
   testWidgets('rules are shown to everybody and removed by an administrator', (

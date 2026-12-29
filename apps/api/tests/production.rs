@@ -297,6 +297,43 @@ async fn releasing_freezes_the_bom_and_reserves_the_components(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_component_in_a_stopped_lot_is_short_until_other_stock_is_reserved(db: PgPool) {
+    let e = env(db).await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    e.stock(PROFILE, "20").await;
+    let bad = e
+        .receive(json!({ "product_id": BOLT, "quantity": "100", "lot_number": "B-1" }))
+        .await;
+    let n = id(&e.build_for_stock(FRAME, "2").await);
+    let uri = format!("/inventory/lots/{}/status", bad["lot_id"].as_str().unwrap());
+    let body = json!({ "from": "available", "to": "blocked", "reason": "cracks" });
+    let (status, r) = put(&e.app, STORES, &uri, body).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+
+    let (_, po) = get(&e.app, PLANNER, &format!("/production-orders/{n}")).await;
+    assert_eq!(po["short_components"], 1, "{po}");
+    let bolt = component(&po, "BOLT-M8");
+    assert_eq!(bolt["short"], true);
+    assert_eq!(dec(&bolt["reserved_quantity"]), q("48.96"));
+
+    e.receive(json!({ "product_id": BOLT, "quantity": "60", "lot_number": "B-2" }))
+        .await;
+    let uri = format!("/production-orders/{n}/reserve");
+    let (status, po) = post(&e.app, PLANNER, &uri, json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{po}");
+    assert_eq!(po["short_components"], 0, "{po}");
+    let body = json!({ "output": { "quantity": "2", "location_id": e.main } });
+    let (status, done) = e.complete(&n, body).await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+    assert_eq!(e.stock_of(BOLT).await, (q("111.04"), q("0")));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_short_component_is_flagged_and_reserved_when_stock_arrives(db: PgPool) {
     let e = env(db).await;
     e.stock(PROFILE, "20").await;

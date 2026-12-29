@@ -285,6 +285,18 @@ async fn a_blocked_lot_covers_no_demand_and_one_in_quarantine_does(db: PgPool) {
         let open = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
         assert_eq!(open.len(), frames, "{lot}: {open:?}");
     }
+    // Net-change planning sees it too, both ways.
+    for (lot, frames) in [("available", 0), ("blocked", 1)] {
+        sqlx::query("UPDATE inventory.lots SET status = $1")
+            .bind(lot)
+            .execute(&e.db)
+            .await
+            .unwrap();
+        let (status, run) = e.run(PLANNER, json!({ "mode": "net_change" })).await;
+        assert_eq!(status, StatusCode::CREATED, "{run}");
+        let open = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
+        assert_eq!(open.len(), frames, "net change, {lot}: {open:?}");
+    }
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

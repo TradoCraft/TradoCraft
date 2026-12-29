@@ -11,6 +11,17 @@ import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
 import 'inventory_common.dart';
 
+/// Counts the changes of a lot's status. A lot opens in a tab of its own, so the list behind it
+/// hears of a change this way.
+class LotChanges extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+final lotChangesProvider = NotifierProvider<LotChanges, int>(LotChanges.new);
+
 /// Lots with their quality (ADR 0160): in quarantine or blocked, a lot stays in stock but is not
 /// reserved, shipped or used.
 class LotsPage extends ConsumerStatefulWidget {
@@ -27,6 +38,7 @@ class _LotsPageState extends ConsumerState<LotsPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(lotChangesProvider, (_, _) => _list.currentState?.reload());
     final l = context.l10n;
     final api = ref.watch(apiProvider);
     return EntityList<Lot>(
@@ -129,22 +141,26 @@ class _LotScreenState extends ConsumerState<LotScreen> {
   Future<void> _load() async {
     final api = ref.read(apiProvider).inventory;
     try {
-      final (d, rows) = await (
-        api.getLot(id: widget.id),
-        api.listStock(lotId: widget.id, limit: 1000),
-      ).wait;
-      if (mounted) {
-        setState(() {
-          _d = d;
-          _rows = rows.items;
-          _error = null;
-        });
+      final d = await api.getLot(id: widget.id);
+      if (!mounted) return;
+      // Shown at once: the status matters, also when the places cannot be read.
+      setState(() {
+        _d = d;
+        _error = null;
+      });
+      final rows = <StockRow>[];
+      while (true) {
+        final page = await api.listStock(
+          lotId: widget.id,
+          limit: 1000,
+          offset: rows.length,
+        );
+        rows.addAll(page.items);
+        if (page.items.isEmpty || rows.length >= page.total) break;
       }
-    } on ParallelWaitError catch (e) {
-      final errors = e.errors as (AsyncError?, AsyncError?);
-      if (mounted) {
-        setState(() => _error = errorMessage((errors.$1 ?? errors.$2)!.error));
-      }
+      if (mounted) setState(() => _rows = rows);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
     }
   }
 
@@ -160,9 +176,11 @@ class _LotScreenState extends ConsumerState<LotScreen> {
       _busy = true;
       _error = null;
     });
+    // Read now: the tab can be closed while the request runs.
+    final changes = ref.read(lotChangesProvider.notifier);
     String? problem;
     try {
-      await ref
+      final d = await ref
           .read(apiProvider)
           .inventory
           .setLotStatus(
@@ -171,6 +189,8 @@ class _LotScreenState extends ConsumerState<LotScreen> {
             body: LotStatusInput(from: from, to: to, reason: reason),
           );
       _changed = true;
+      changes.add();
+      if (mounted) setState(() => _d = d);
     } catch (e) {
       problem = errorMessage(e);
     }
