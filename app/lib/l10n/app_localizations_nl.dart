@@ -14245,7 +14245,97 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutReplenishDoneBody =>
-      'Bekijk de lijst Picklocaties aanvullen één keer per dag, en de plank is gevuld voor iemand er voor niets staat. Van Maya\'s eerste e-mail tot een volle plank: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Bekijk de lijst Picklocaties aanvullen één keer per dag, en de plank is gevuld voor iemand er voor niets staat. Maar niet alleen hier zijn motoren nodig: ook het andere magazijn vraagt er. Dat is het volgende hoofdstuk.';
+
+  @override
+  String get tutTransferTitle => 'Onderweg';
+
+  @override
+  String get tutTransferSummary =>
+      'Hoed: magazijn. Stuur motoren naar het andere magazijn, en ontvang ze daar in twee keer.';
+
+  @override
+  String get tutTransferNeedsTitle => 'Motoren en twee magazijnen';
+
+  @override
+  String get tutTransferNeedsBody =>
+      'Dit hoofdstuk heeft zes motoren nodig die vrij zijn op één plaats in het magazijn MAIN, en het magazijn met wisselstukken TUT van hoofdstuk 21. Een van de twee is er (nog) niet. Rond eerst hoofdstuk 21 en 33 af.';
+
+  @override
+  String get tutTransferCreateTitle => 'Van MAIN naar TUT';
+
+  @override
+  String get tutTransferCreateBody =>
+      'Het magazijn met wisselstukken, TUT, vraagt zes motoren. Ga naar Voorraad, druk op Transfers tussen magazijnen en dan op Nieuwe transfer. Kies MAIN bij Van en TUT bij Naar, en druk op Nieuwe transfer.';
+
+  @override
+  String get tutTransferCreateHint =>
+      'Een transfer is een lijst van goederen die samen reizen. Verwacht op hoeft niet, maar met een datum toont TradoCraft welke goederen te laat zijn.';
+
+  @override
+  String get tutTransferGoodsTitle => 'Zes motoren';
+
+  @override
+  String get tutTransferGoodsBody =>
+      'Druk op Goederen toevoegen en zoek MOT-3P-055 op. Kies bij Genomen uit een plaats waar er minstens 6 liggen, vul 6 in en druk op Goederen toevoegen.';
+
+  @override
+  String get tutTransferGoodsHint =>
+      'Scannen kan ook: eerst de locatie, dan elke motor. Is het een ander aantal dan 6? Verwijder de regel met de vuilnisbak en voeg de motoren opnieuw toe.';
+
+  @override
+  String get tutTransferSendTitle => 'De bestelwagen vertrekt';
+
+  @override
+  String get tutTransferSendBody =>
+      'Druk op Verzenden, en nog eens op Verzenden. De motoren verlaten nu het magazijn.';
+
+  @override
+  String get tutTransferSendHint =>
+      'Zolang je niet verzendt, kun je alles nog wijzigen, of de transfer annuleren.';
+
+  @override
+  String get tutTransferUnderwayTitle => 'Niet hier en niet daar';
+
+  @override
+  String get tutTransferUnderwayBody =>
+      'Dit is de voorraadpagina van de motor. De motoren die je verstuurde liggen niet meer in MAIN, en nog niet in TUT. Bovenaan, bij Onderweg, zie je ze. Zo raakt er niets kwijt tussen twee gebouwen. Druk op Volgende.';
+
+  @override
+  String get tutTransferPartTitle => 'Maar vijf in de doos';
+
+  @override
+  String get tutTransferPartBody =>
+      'De bestelwagen komt aan, en je telt vijf motoren. Open de transfer, vul 5 in bij de motoren, kies MAIN bij Ontvangen in, en druk op Ontvangen.';
+
+  @override
+  String get tutTransferPartHint =>
+      'MAIN is ook de naam van een plaats in het magazijn TUT. Je kunt ook elke motor scannen: TradoCraft telt mee.';
+
+  @override
+  String get tutTransferRestTitle => 'De laatste';
+
+  @override
+  String get tutTransferRestBody =>
+      'De zesde motor is nog onderweg: TradoCraft onthoudt dat. Een dag later komt hij aan. Druk op Alles is aangekomen en dan op Ontvangen.';
+
+  @override
+  String get tutTransferRestHint =>
+      'Komt iets nooit aan? Dan schrijf je het af als verloren, met de reden. En met Terugsturen gaat het terug naar de plaats waar het vandaan kwam.';
+
+  @override
+  String get tutTransferStockTitle => 'Veilig aangekomen';
+
+  @override
+  String get tutTransferStockBody =>
+      'Op de voorraadpagina zie je de motoren die aankwamen nu in TUT/MAIN, en er is niets meer onderweg. Druk op Volgende.';
+
+  @override
+  String get tutTransferDoneTitle => 'Niets kwijt onderweg';
+
+  @override
+  String get tutTransferDoneBody =>
+      'Tussen vertrek en aankomst hebben goederen ook een plaats: onderweg. Wie ze zoekt, vindt ze. Van Maya\'s eerste e-mail tot een bestelwagen tussen twee magazijnen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

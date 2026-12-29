@@ -14181,7 +14181,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutReplenishDoneBody =>
-      'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. From Maya\'s first e-mail to a full shelf, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. But motors are not only needed here: the other warehouse asks for some too. That is the next chapter.';
+
+  @override
+  String get tutTransferTitle => 'On its way';
+
+  @override
+  String get tutTransferSummary =>
+      'Hat: warehouse. Send motors to the other warehouse, and receive them there in two parts.';
+
+  @override
+  String get tutTransferNeedsTitle => 'Motors and two warehouses';
+
+  @override
+  String get tutTransferNeedsBody =>
+      'This chapter needs six motors that are free in one place in the warehouse MAIN, and the spare parts warehouse TUT of chapter 21. One of them is not there (yet). Finish chapters 21 and 33 first.';
+
+  @override
+  String get tutTransferCreateTitle => 'From MAIN to TUT';
+
+  @override
+  String get tutTransferCreateBody =>
+      'The spare parts warehouse, TUT, asks for six motors. Go to Stock and press Transfers between warehouses, then New transfer. Choose MAIN at From and TUT at To, and press New transfer.';
+
+  @override
+  String get tutTransferCreateHint =>
+      'A transfer is a list of goods that travel together. Expected on is not required, but with a date TradoCraft shows which goods are late.';
+
+  @override
+  String get tutTransferGoodsTitle => 'Six motors';
+
+  @override
+  String get tutTransferGoodsBody =>
+      'Press Add goods and look up MOT-3P-055. Choose a place that holds at least 6 at Taken from, enter 6 and press Add goods.';
+
+  @override
+  String get tutTransferGoodsHint =>
+      'Scanning works too: first the location, then every motor. Is it another number than 6? Remove the line with the bin, and add the motors again.';
+
+  @override
+  String get tutTransferSendTitle => 'The van leaves';
+
+  @override
+  String get tutTransferSendBody =>
+      'Press Send, and Send once more. The motors leave the warehouse now.';
+
+  @override
+  String get tutTransferSendHint =>
+      'Until you send it, you can change everything, or cancel the transfer.';
+
+  @override
+  String get tutTransferUnderwayTitle => 'Neither here nor there';
+
+  @override
+  String get tutTransferUnderwayBody =>
+      'This is the stock page of the motor. The motors you sent are no longer in MAIN, and not in TUT yet. At the top, under On its way, you see them. So nothing gets lost between two buildings. Press Next.';
+
+  @override
+  String get tutTransferPartTitle => 'Only five in the box';
+
+  @override
+  String get tutTransferPartBody =>
+      'The van arrives, and you count five motors. Open the transfer, enter 5 at the motors, choose MAIN at Received in, and press Receive.';
+
+  @override
+  String get tutTransferPartHint =>
+      'MAIN is also the name of a place in the warehouse TUT. You can scan every motor too: TradoCraft counts along.';
+
+  @override
+  String get tutTransferRestTitle => 'The last one';
+
+  @override
+  String get tutTransferRestBody =>
+      'The sixth motor is still on its way: TradoCraft remembers it. A day later it arrives. Press Everything arrived and then Receive.';
+
+  @override
+  String get tutTransferRestHint =>
+      'Does something never arrive? Then you write it off as lost, with the reason. And with Send back, it returns to the place it came from.';
+
+  @override
+  String get tutTransferStockTitle => 'Safely there';
+
+  @override
+  String get tutTransferStockBody =>
+      'On the stock page you see the motors that arrived in TUT/MAIN now, and nothing is on its way any more. Press Next.';
+
+  @override
+  String get tutTransferDoneTitle => 'Nothing lost on the way';
+
+  @override
+  String get tutTransferDoneBody =>
+      'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. From Maya\'s first e-mail to a van between two warehouses, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

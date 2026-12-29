@@ -1346,8 +1346,9 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'credit', 'draft');
     await button('New credit note').click();
     await typeInto(field(page, 'Credit reason'), 'One day without the conveyor');
-    await typeInto(page.getByRole('textbox', { name: /\(pcs\)$/ }), '1');
-    await typeInto(field(page, 'Excluding VAT'), '200');
+    await typeInto(field(page, /\(pcs\)$/), '1');
+    // With the focus and no text yet, its name also has the amount it suggests.
+    await typeInto(field(page, /^Excluding VAT/), '200');
     await button('Save draft').click();
     await expectStep(page, 'credit', 'post');
     await button('Close').click();
@@ -1534,7 +1535,6 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await button('Put away').click();
     await button('Put-away rules').click();
     await button('New rule').click();
-    // Exactly: the menu also has "Product family".
     await choose(page, /^For/, /^Product$/);
     await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
     await choose(page, /^To/, 'M-01');
@@ -1618,7 +1618,54 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'replenish', 'done');
     await next(page);
-    await expect(page.getByText('Chapter The shelf is almost empty complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 35: on its way', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const dialog = page.getByRole('alertdialog');
+    const motors = async () => {
+      const rows = await request.get(`${api}/inventory/stock`, { headers, params: { q: 'MOT-3P-055' } });
+      await expect(rows).toBeOK();
+      const items = (await rows.json()).items as Array<{ location: string; on_hand: string }>;
+      return Object.fromEntries(items.map((m) => [m.location, Number(m.on_hand)]));
+    };
+    // The motors and the spare parts warehouse are there, so `needs` is skipped automatically.
+    await expectStep(page, 'transfer', 'create');
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Transfers between warehouses').click();
+    await button('New transfer').click();
+    await choose(page, /^From/, /^MAIN · /);
+    await choose(page, /^To/, /^TUT · /);
+    await dialog.getByRole('button', { name: 'New transfer', exact: true }).click();
+    await expectStep(page, 'transfer', 'goods');
+    await button('Add goods').click();
+    await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
+    await choose(page, /^Taken from/, /^MAIN\/MAIN · /);
+    await typeInto(field(page, 'Quantity'), '6');
+    await dialog.getByRole('button', { name: 'Add goods', exact: true }).click();
+    await expectStep(page, 'transfer', 'send');
+    await button('Send').click();
+    await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+    await expectStep(page, 'transfer', 'underway');
+    await takeMeThere(page);
+    expect(await motors()).toEqual({ 'MAIN/MAIN': 9, 'MAIN/M-01': 3, 'MAIN/P-01': 10 });
+    await next(page);
+    await expectStep(page, 'transfer', 'part');
+    await takeMeThere(page);
+    await typeInto(field(page, /Quantity$/), '5');
+    await choose(page, /^Received in/, /^MAIN · /);
+    await button('Receive').click();
+    await expectStep(page, 'transfer', 'rest');
+    await button('Everything arrived').click();
+    await button('Receive').click();
+    await expectStep(page, 'transfer', 'stock');
+    expect(await motors()).toEqual({ 'MAIN/MAIN': 9, 'MAIN/M-01': 3, 'MAIN/P-01': 10, 'TUT/MAIN': 6 });
+    await next(page);
+    await expectStep(page, 'transfer', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter On its way complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

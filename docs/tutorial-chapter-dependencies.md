@@ -41,6 +41,7 @@ saved-progress keys.
 | 32 · `landed` | The received goods of chapter 6 and `TUT-SUP-A` (chapter 5) | An approved transport invoice of 180 euros, spread over the two deliveries; a motor (`MOT-3P-055`) has an average cost of 122 euros |
 | 33 · `putAway` | The approved purchase order for 13 motors of chapter 26, and warehouse `MAIN` | The receiving location `IN` and the rack `M-01` in `MAIN`, a put-away rule for `MOT-3P-055`, and 13 motors in `M-01`. From here on received goods go to `IN` by default |
 | 34 · `replenish` | Free motors (`MOT-3P-055`) in a storage location of `MAIN` (chapter 33) | The picking location `P-01` with a minimum of 4 and a maximum of 10 motors, filled with 10 from `M-01`. From here on orders reserve motors from `P-01` first |
+| 35 · `transfer` | Six free motors (`MOT-3P-055`) in one location of `MAIN` (chapter 33), and the warehouse `TUT` (chapter 21) | A finished transfer from `MAIN` to `TUT`, received in two parts: six motors in `TUT/MAIN` |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

@@ -16,6 +16,7 @@ import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 /// Whether goods on their way should have arrived before today.
@@ -150,6 +151,7 @@ class _WarehouseTransfersPageState
         EntityColumn(l.stockNote, (t) => t.note, flex: 2),
       ],
       createLabel: l.transferNew,
+      createTargetId: 'transfer-new',
       onCreate: hasPermission(ref, 'inventory.write')
           ? () async {
               final created = await showDialog<String>(
@@ -311,10 +313,13 @@ class _TransferDialogState extends ConsumerState<_TransferDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('transfer-create'),
-          onPressed: _busy ? null : _create,
-          child: Text(l.transferNew),
+        TutorialTarget(
+          id: 'transfer-create',
+          child: FilledButton(
+            key: const ValueKey('transfer-create'),
+            onPressed: _busy ? null : _create,
+            child: Text(l.transferNew),
+          ),
         ),
       ],
     );
@@ -508,10 +513,13 @@ class _WarehouseTransferScreenState
               onPressed: () => Navigator.pop(context, false),
               child: Text(context.l10n.cancel),
             ),
-            FilledButton(
-              key: const ValueKey('transfer-confirm'),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(title),
+            TutorialTarget(
+              id: 'transfer-confirm',
+              child: FilledButton(
+                key: const ValueKey('transfer-confirm'),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(title),
+              ),
             ),
           ],
         ),
@@ -994,17 +1002,23 @@ class _WarehouseTransferScreenState
     VoidCallback? unlessBusy(VoidCallback f) => _busy ? null : f;
     if (_isDraft) {
       return [
-        FilledButton.icon(
-          key: const ValueKey('transfer-send'),
-          icon: const Icon(AppIcons.localShipping),
-          label: Text(l.transferSend),
-          onPressed: _d!.lines.isEmpty ? null : unlessBusy(_send),
+        TutorialTarget(
+          id: 'transfer-send',
+          child: FilledButton.icon(
+            key: const ValueKey('transfer-send'),
+            icon: const Icon(AppIcons.localShipping),
+            label: Text(l.transferSend),
+            onPressed: _d!.lines.isEmpty ? null : unlessBusy(_send),
+          ),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('transfer-add'),
-          icon: const Icon(AppIcons.add),
-          label: Text(l.transferAdd),
-          onPressed: unlessBusy(_addByHand),
+        TutorialTarget(
+          id: 'transfer-add',
+          child: OutlinedButton.icon(
+            key: const ValueKey('transfer-add'),
+            icon: const Icon(AppIcons.add),
+            label: Text(l.transferAdd),
+            onPressed: unlessBusy(_addByHand),
+          ),
         ),
         TextButton(
           onPressed: unlessBusy(_cancel),
@@ -1025,17 +1039,23 @@ class _WarehouseTransferScreenState
       ];
     }
     return [
-      FilledButton.icon(
-        key: const ValueKey('transfer-receive'),
-        icon: const Icon(AppIcons.moveToInbox),
-        label: Text(l.stockReceive),
-        onPressed: unlessBusy(_receive),
+      TutorialTarget(
+        id: 'transfer-receive',
+        child: FilledButton.icon(
+          key: const ValueKey('transfer-receive'),
+          icon: const Icon(AppIcons.moveToInbox),
+          label: Text(l.stockReceive),
+          onPressed: unlessBusy(_receive),
+        ),
       ),
-      OutlinedButton.icon(
-        key: const ValueKey('transfer-all'),
-        icon: const Icon(AppIcons.checkCircle),
-        label: Text(l.transferEverything),
-        onPressed: unlessBusy(_fillAll),
+      TutorialTarget(
+        id: 'transfer-all',
+        child: OutlinedButton.icon(
+          key: const ValueKey('transfer-all'),
+          icon: const Icon(AppIcons.checkCircle),
+          label: Text(l.transferEverything),
+          onPressed: unlessBusy(_fillAll),
+        ),
       ),
       TextButton(
         key: const ValueKey('transfer-return'),
@@ -1345,10 +1365,13 @@ class _GoodsDialogState extends ConsumerState<_GoodsDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('goods-add'),
-          onPressed: _done,
-          child: Text(l.transferAdd),
+        TutorialTarget(
+          id: 'goods-add',
+          child: FilledButton(
+            key: const ValueKey('goods-add'),
+            onPressed: _done,
+            child: Text(l.transferAdd),
+          ),
         ),
       ],
     );

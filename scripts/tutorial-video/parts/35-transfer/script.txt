@@ -1,0 +1,9 @@
+hook | Six motors leave one warehouse, and five arrive at the other. Where is the last one? In part thirty-five, you always know.
+create | The spare parts warehouse asks for six motors. Go to Stock, then Transfers between warehouses, and make a new transfer: from the main warehouse to the spare parts.
+goods | Press Add goods. Look up the motor, choose where you take it from, and enter six.
+send | Press Send, and confirm. The motors leave the warehouse now.
+underway | Look at the stock of the motor. The six you sent are no longer here, and not there yet. They are on their way.
+part | The van arrives, and you count five. Open the transfer, enter five, choose where you put them, and press Receive.
+rest | TradoCraft remembers the sixth. A day later it arrives. Press Everything arrived, and Receive.
+stock | All six motors are now in the spare parts warehouse, and nothing is on its way any more.
+close | Between two warehouses, goods have a place too, so nothing gets lost on the road. You have now seen the whole company at work. Enjoy TradoCraft.

@@ -12800,6 +12800,81 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutReplenishDoneBody => _m('tutReplenishDoneBody', const {}) ?? this.base.tutReplenishDoneBody;
 
   @override
+  String get tutTransferTitle => _m('tutTransferTitle', const {}) ?? this.base.tutTransferTitle;
+
+  @override
+  String get tutTransferSummary => _m('tutTransferSummary', const {}) ?? this.base.tutTransferSummary;
+
+  @override
+  String get tutTransferNeedsTitle => _m('tutTransferNeedsTitle', const {}) ?? this.base.tutTransferNeedsTitle;
+
+  @override
+  String get tutTransferNeedsBody => _m('tutTransferNeedsBody', const {}) ?? this.base.tutTransferNeedsBody;
+
+  @override
+  String get tutTransferCreateTitle => _m('tutTransferCreateTitle', const {}) ?? this.base.tutTransferCreateTitle;
+
+  @override
+  String get tutTransferCreateBody => _m('tutTransferCreateBody', const {}) ?? this.base.tutTransferCreateBody;
+
+  @override
+  String get tutTransferCreateHint => _m('tutTransferCreateHint', const {}) ?? this.base.tutTransferCreateHint;
+
+  @override
+  String get tutTransferGoodsTitle => _m('tutTransferGoodsTitle', const {}) ?? this.base.tutTransferGoodsTitle;
+
+  @override
+  String get tutTransferGoodsBody => _m('tutTransferGoodsBody', const {}) ?? this.base.tutTransferGoodsBody;
+
+  @override
+  String get tutTransferGoodsHint => _m('tutTransferGoodsHint', const {}) ?? this.base.tutTransferGoodsHint;
+
+  @override
+  String get tutTransferSendTitle => _m('tutTransferSendTitle', const {}) ?? this.base.tutTransferSendTitle;
+
+  @override
+  String get tutTransferSendBody => _m('tutTransferSendBody', const {}) ?? this.base.tutTransferSendBody;
+
+  @override
+  String get tutTransferSendHint => _m('tutTransferSendHint', const {}) ?? this.base.tutTransferSendHint;
+
+  @override
+  String get tutTransferUnderwayTitle => _m('tutTransferUnderwayTitle', const {}) ?? this.base.tutTransferUnderwayTitle;
+
+  @override
+  String get tutTransferUnderwayBody => _m('tutTransferUnderwayBody', const {}) ?? this.base.tutTransferUnderwayBody;
+
+  @override
+  String get tutTransferPartTitle => _m('tutTransferPartTitle', const {}) ?? this.base.tutTransferPartTitle;
+
+  @override
+  String get tutTransferPartBody => _m('tutTransferPartBody', const {}) ?? this.base.tutTransferPartBody;
+
+  @override
+  String get tutTransferPartHint => _m('tutTransferPartHint', const {}) ?? this.base.tutTransferPartHint;
+
+  @override
+  String get tutTransferRestTitle => _m('tutTransferRestTitle', const {}) ?? this.base.tutTransferRestTitle;
+
+  @override
+  String get tutTransferRestBody => _m('tutTransferRestBody', const {}) ?? this.base.tutTransferRestBody;
+
+  @override
+  String get tutTransferRestHint => _m('tutTransferRestHint', const {}) ?? this.base.tutTransferRestHint;
+
+  @override
+  String get tutTransferStockTitle => _m('tutTransferStockTitle', const {}) ?? this.base.tutTransferStockTitle;
+
+  @override
+  String get tutTransferStockBody => _m('tutTransferStockBody', const {}) ?? this.base.tutTransferStockBody;
+
+  @override
+  String get tutTransferDoneTitle => _m('tutTransferDoneTitle', const {}) ?? this.base.tutTransferDoneTitle;
+
+  @override
+  String get tutTransferDoneBody => _m('tutTransferDoneBody', const {}) ?? this.base.tutTransferDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -21966,6 +22041,31 @@ const runtimeMessageKeys = <String>[
   'tutReplenishStockBody',
   'tutReplenishDoneTitle',
   'tutReplenishDoneBody',
+  'tutTransferTitle',
+  'tutTransferSummary',
+  'tutTransferNeedsTitle',
+  'tutTransferNeedsBody',
+  'tutTransferCreateTitle',
+  'tutTransferCreateBody',
+  'tutTransferCreateHint',
+  'tutTransferGoodsTitle',
+  'tutTransferGoodsBody',
+  'tutTransferGoodsHint',
+  'tutTransferSendTitle',
+  'tutTransferSendBody',
+  'tutTransferSendHint',
+  'tutTransferUnderwayTitle',
+  'tutTransferUnderwayBody',
+  'tutTransferPartTitle',
+  'tutTransferPartBody',
+  'tutTransferPartHint',
+  'tutTransferRestTitle',
+  'tutTransferRestBody',
+  'tutTransferRestHint',
+  'tutTransferStockTitle',
+  'tutTransferStockBody',
+  'tutTransferDoneTitle',
+  'tutTransferDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

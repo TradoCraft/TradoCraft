@@ -184,6 +184,10 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-four: the shelf is almost empty](docs/media/tutorial-part-34-replenish.jpg)](docs/media/tradocraft-tutorial-part-thirty-four-the-shelf-is-almost-empty.mp4)
 
+**Tutorial, part thirty-five: on its way** (1:05): send six motors to the other warehouse, see them on their way, and receive them there in two parts.
+
+[![TradoCraft tutorial part thirty-five: on its way](docs/media/tutorial-part-35-transfer.jpg)](docs/media/tradocraft-tutorial-part-thirty-five-on-its-way.mp4)
+
 ## Repository layout
 
 ```

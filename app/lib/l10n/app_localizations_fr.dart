@@ -14269,7 +14269,97 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutReplenishDoneBody =>
-      'Regardez une fois par jour la liste Réapprovisionner les emplacements de prélèvement, et l\'étagère est remplie avant que quelqu\'un s\'y rende pour rien. Du premier e-mail de Maya à une étagère pleine : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Regardez une fois par jour la liste Réapprovisionner les emplacements de prélèvement, et l\'étagère est remplie avant que quelqu\'un s\'y rende pour rien. Mais on n\'a pas besoin de moteurs seulement ici : l\'autre entrepôt en demande aussi. C\'est le chapitre suivant.';
+
+  @override
+  String get tutTransferTitle => 'En route';
+
+  @override
+  String get tutTransferSummary =>
+      'Casquette : entrepôt. Envoyez des moteurs à l\'autre entrepôt, et réceptionnez-les là-bas en deux fois.';
+
+  @override
+  String get tutTransferNeedsTitle => 'Des moteurs et deux entrepôts';
+
+  @override
+  String get tutTransferNeedsBody =>
+      'Ce chapitre a besoin de six moteurs libres à un même endroit de l\'entrepôt MAIN, et de l\'entrepôt de pièces détachées TUT du chapitre 21. L\'un des deux manque (encore). Terminez d\'abord les chapitres 21 et 33.';
+
+  @override
+  String get tutTransferCreateTitle => 'De MAIN à TUT';
+
+  @override
+  String get tutTransferCreateBody =>
+      'L\'entrepôt de pièces détachées, TUT, demande six moteurs. Allez dans Stock, appuyez sur Transferts entre entrepôts puis sur Nouveau transfert. Choisissez MAIN sous De et TUT sous Vers, et appuyez sur Nouveau transfert.';
+
+  @override
+  String get tutTransferCreateHint =>
+      'Un transfert est une liste de marchandises qui voyagent ensemble. Attendu le n\'est pas obligatoire, mais avec une date TradoCraft montre quelles marchandises sont en retard.';
+
+  @override
+  String get tutTransferGoodsTitle => 'Six moteurs';
+
+  @override
+  String get tutTransferGoodsBody =>
+      'Appuyez sur Ajouter des marchandises et cherchez MOT-3P-055. Sous Pris dans, choisissez un emplacement qui en contient au moins 6, saisissez 6 et appuyez sur Ajouter des marchandises.';
+
+  @override
+  String get tutTransferGoodsHint =>
+      'Vous pouvez aussi scanner : d\'abord l\'emplacement, puis chaque moteur. Le nombre n\'est pas 6 ? Supprimez la ligne avec la corbeille et ajoutez les moteurs à nouveau.';
+
+  @override
+  String get tutTransferSendTitle => 'La camionnette part';
+
+  @override
+  String get tutTransferSendBody =>
+      'Appuyez sur Envoyer, et encore une fois sur Envoyer. Les moteurs quittent maintenant l\'entrepôt.';
+
+  @override
+  String get tutTransferSendHint =>
+      'Tant que vous ne l\'envoyez pas, vous pouvez tout changer, ou annuler le transfert.';
+
+  @override
+  String get tutTransferUnderwayTitle => 'Ni ici, ni là-bas';
+
+  @override
+  String get tutTransferUnderwayBody =>
+      'Voici la page de stock du moteur. Les moteurs envoyés ne sont plus à MAIN, et pas encore à TUT. En haut, sous En route, vous les voyez. Ainsi, rien ne se perd entre deux bâtiments. Appuyez sur Suivant.';
+
+  @override
+  String get tutTransferPartTitle => 'Seulement cinq dans la boîte';
+
+  @override
+  String get tutTransferPartBody =>
+      'La camionnette arrive, et vous comptez cinq moteurs. Ouvrez le transfert, saisissez 5 pour les moteurs, choisissez MAIN sous Reçu dans, et appuyez sur Réceptionner.';
+
+  @override
+  String get tutTransferPartHint =>
+      'MAIN est aussi le nom d\'un emplacement dans l\'entrepôt TUT. Vous pouvez aussi scanner chaque moteur : TradoCraft compte avec vous.';
+
+  @override
+  String get tutTransferRestTitle => 'Le dernier';
+
+  @override
+  String get tutTransferRestBody =>
+      'Le sixième moteur est encore en route : TradoCraft s\'en souvient. Un jour plus tard, il arrive. Appuyez sur Tout est arrivé, puis sur Réceptionner.';
+
+  @override
+  String get tutTransferRestHint =>
+      'Quelque chose n\'arrive jamais ? Alors vous le déclarez perdu, avec la raison. Et avec Renvoyer, cela retourne à l\'emplacement d\'origine.';
+
+  @override
+  String get tutTransferStockTitle => 'Bien arrivés';
+
+  @override
+  String get tutTransferStockBody =>
+      'Sur la page de stock, vous voyez maintenant les moteurs arrivés dans TUT/MAIN, et plus rien n\'est en route. Appuyez sur Suivant.';
+
+  @override
+  String get tutTransferDoneTitle => 'Rien ne se perd en route';
+
+  @override
+  String get tutTransferDoneBody =>
+      'Entre le départ et l\'arrivée, la marchandise a aussi une place : en route. Qui la cherche la trouve. Du premier e-mail de Maya à une camionnette entre deux entrepôts : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

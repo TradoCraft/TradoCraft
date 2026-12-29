@@ -14278,7 +14278,97 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutReplenishDoneBody =>
-      'Sehen Sie einmal am Tag in die Liste Kommissionierplätze auffüllen, und das Fach ist gefüllt, bevor jemand umsonst davor steht. Von Mayas erster E-Mail bis zum vollen Fach: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Sehen Sie einmal am Tag in die Liste Kommissionierplätze auffüllen, und das Fach ist gefüllt, bevor jemand umsonst davor steht. Aber nicht nur hier werden Motoren gebraucht: Auch das andere Lager bittet um einige. Das ist das nächste Kapitel.';
+
+  @override
+  String get tutTransferTitle => 'Unterwegs';
+
+  @override
+  String get tutTransferSummary =>
+      'Hut: Lager. Schicken Sie Motoren in das andere Lager, und nehmen Sie sie dort in zwei Teilen an.';
+
+  @override
+  String get tutTransferNeedsTitle => 'Motoren und zwei Lager';
+
+  @override
+  String get tutTransferNeedsBody =>
+      'Dieses Kapitel braucht sechs Motoren, die an einem Platz im Lager MAIN frei sind, und das Ersatzteillager TUT aus Kapitel 21. Eines davon gibt es (noch) nicht. Schließen Sie zuerst die Kapitel 21 und 33 ab.';
+
+  @override
+  String get tutTransferCreateTitle => 'Von MAIN nach TUT';
+
+  @override
+  String get tutTransferCreateBody =>
+      'Das Ersatzteillager TUT bittet um sechs Motoren. Gehen Sie zu Lager, drücken Sie Umlagerungen zwischen Lagern und dann Neue Umlagerung. Wählen Sie MAIN bei Von und TUT bei Nach, und drücken Sie Neue Umlagerung.';
+
+  @override
+  String get tutTransferCreateHint =>
+      'Eine Umlagerung ist eine Liste von Ware, die zusammen reist. Erwartet am ist keine Pflicht, aber mit einem Datum zeigt TradoCraft, welche Ware sich verspätet.';
+
+  @override
+  String get tutTransferGoodsTitle => 'Sechs Motoren';
+
+  @override
+  String get tutTransferGoodsBody =>
+      'Drücken Sie Ware hinzufügen und suchen Sie MOT-3P-055. Wählen Sie bei Entnommen aus einen Platz mit mindestens 6 Stück, geben Sie 6 ein und drücken Sie Ware hinzufügen.';
+
+  @override
+  String get tutTransferGoodsHint =>
+      'Scannen geht auch: zuerst den Lagerplatz, dann jeden Motor. Ist es eine andere Zahl als 6? Entfernen Sie die Zeile mit dem Papierkorb und fügen Sie die Motoren neu hinzu.';
+
+  @override
+  String get tutTransferSendTitle => 'Der Lieferwagen fährt ab';
+
+  @override
+  String get tutTransferSendBody =>
+      'Drücken Sie Versenden, und noch einmal Versenden. Die Motoren verlassen jetzt das Lager.';
+
+  @override
+  String get tutTransferSendHint =>
+      'Solange Sie nicht versenden, können Sie alles ändern oder die Umlagerung stornieren.';
+
+  @override
+  String get tutTransferUnderwayTitle => 'Weder hier noch dort';
+
+  @override
+  String get tutTransferUnderwayBody =>
+      'Das ist die Bestandsseite des Motors. Die verschickten Motoren sind nicht mehr in MAIN und noch nicht in TUT. Oben, bei Unterwegs, sehen Sie sie. So geht zwischen zwei Gebäuden nichts verloren. Drücken Sie Weiter.';
+
+  @override
+  String get tutTransferPartTitle => 'Nur fünf im Karton';
+
+  @override
+  String get tutTransferPartBody =>
+      'Der Lieferwagen kommt an, und Sie zählen fünf Motoren. Öffnen Sie die Umlagerung, geben Sie bei den Motoren 5 ein, wählen Sie MAIN bei Empfangen in, und drücken Sie Wareneingang.';
+
+  @override
+  String get tutTransferPartHint =>
+      'MAIN heißt auch ein Platz im Lager TUT. Sie können auch jeden Motor scannen: TradoCraft zählt mit.';
+
+  @override
+  String get tutTransferRestTitle => 'Der letzte';
+
+  @override
+  String get tutTransferRestBody =>
+      'Der sechste Motor ist noch unterwegs: TradoCraft merkt sich das. Einen Tag später kommt er an. Drücken Sie Alles ist angekommen und dann Wareneingang.';
+
+  @override
+  String get tutTransferRestHint =>
+      'Etwas kommt nie an? Dann buchen Sie es mit dem Grund als verloren aus. Und mit Zurückschicken geht es an den Platz zurück, von dem es kam.';
+
+  @override
+  String get tutTransferStockTitle => 'Sicher angekommen';
+
+  @override
+  String get tutTransferStockBody =>
+      'Auf der Bestandsseite sehen Sie die angekommenen Motoren jetzt in TUT/MAIN, und nichts ist mehr unterwegs. Drücken Sie Weiter.';
+
+  @override
+  String get tutTransferDoneTitle => 'Unterwegs geht nichts verloren';
+
+  @override
+  String get tutTransferDoneBody =>
+      'Zwischen Abfahrt und Ankunft hat Ware auch einen Platz: unterwegs. Wer sie sucht, findet sie. Von Mayas erster E-Mail bis zum Lieferwagen zwischen zwei Lagern: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

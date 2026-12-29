@@ -24765,8 +24765,158 @@ abstract class AppLocalizations {
   /// No description provided for @tutReplenishDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. From Maya\'s first e-mail to a full shelf, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. But motors are not only needed here: the other warehouse asks for some too. That is the next chapter.'**
   String get tutReplenishDoneBody;
+
+  /// No description provided for @tutTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way'**
+  String get tutTransferTitle;
+
+  /// No description provided for @tutTransferSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: warehouse. Send motors to the other warehouse, and receive them there in two parts.'**
+  String get tutTransferSummary;
+
+  /// No description provided for @tutTransferNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motors and two warehouses'**
+  String get tutTransferNeedsTitle;
+
+  /// No description provided for @tutTransferNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs six motors that are free in one place in the warehouse MAIN, and the spare parts warehouse TUT of chapter 21. One of them is not there (yet). Finish chapters 21 and 33 first.'**
+  String get tutTransferNeedsBody;
+
+  /// No description provided for @tutTransferCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From MAIN to TUT'**
+  String get tutTransferCreateTitle;
+
+  /// No description provided for @tutTransferCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The spare parts warehouse, TUT, asks for six motors. Go to Stock and press Transfers between warehouses, then New transfer. Choose MAIN at From and TUT at To, and press New transfer.'**
+  String get tutTransferCreateBody;
+
+  /// No description provided for @tutTransferCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer is a list of goods that travel together. Expected on is not required, but with a date TradoCraft shows which goods are late.'**
+  String get tutTransferCreateHint;
+
+  /// No description provided for @tutTransferGoodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Six motors'**
+  String get tutTransferGoodsTitle;
+
+  /// No description provided for @tutTransferGoodsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Add goods and look up MOT-3P-055. Choose a place that holds at least 6 at Taken from, enter 6 and press Add goods.'**
+  String get tutTransferGoodsBody;
+
+  /// No description provided for @tutTransferGoodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning works too: first the location, then every motor. Is it another number than 6? Remove the line with the bin, and add the motors again.'**
+  String get tutTransferGoodsHint;
+
+  /// No description provided for @tutTransferSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The van leaves'**
+  String get tutTransferSendTitle;
+
+  /// No description provided for @tutTransferSendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Send, and Send once more. The motors leave the warehouse now.'**
+  String get tutTransferSendBody;
+
+  /// No description provided for @tutTransferSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Until you send it, you can change everything, or cancel the transfer.'**
+  String get tutTransferSendHint;
+
+  /// No description provided for @tutTransferUnderwayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither here nor there'**
+  String get tutTransferUnderwayTitle;
+
+  /// No description provided for @tutTransferUnderwayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the stock page of the motor. The motors you sent are no longer in MAIN, and not in TUT yet. At the top, under On its way, you see them. So nothing gets lost between two buildings. Press Next.'**
+  String get tutTransferUnderwayBody;
+
+  /// No description provided for @tutTransferPartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only five in the box'**
+  String get tutTransferPartTitle;
+
+  /// No description provided for @tutTransferPartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The van arrives, and you count five motors. Open the transfer, enter 5 at the motors, choose MAIN at Received in, and press Receive.'**
+  String get tutTransferPartBody;
+
+  /// No description provided for @tutTransferPartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'MAIN is also the name of a place in the warehouse TUT. You can scan every motor too: TradoCraft counts along.'**
+  String get tutTransferPartHint;
+
+  /// No description provided for @tutTransferRestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The last one'**
+  String get tutTransferRestTitle;
+
+  /// No description provided for @tutTransferRestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sixth motor is still on its way: TradoCraft remembers it. A day later it arrives. Press Everything arrived and then Receive.'**
+  String get tutTransferRestBody;
+
+  /// No description provided for @tutTransferRestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Does something never arrive? Then you write it off as lost, with the reason. And with Send back, it returns to the place it came from.'**
+  String get tutTransferRestHint;
+
+  /// No description provided for @tutTransferStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safely there'**
+  String get tutTransferStockTitle;
+
+  /// No description provided for @tutTransferStockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the stock page you see the motors that arrived in TUT/MAIN now, and nothing is on its way any more. Press Next.'**
+  String get tutTransferStockBody;
+
+  /// No description provided for @tutTransferDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing lost on the way'**
+  String get tutTransferDoneTitle;
+
+  /// No description provided for @tutTransferDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. From Maya\'s first e-mail to a van between two warehouses, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutTransferDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
