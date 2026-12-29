@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -1641,6 +1642,47 @@ void main() {
       await send(c, 'GET', '$base/t1', null);
       expect(step(c), 'underway');
     });
+
+    // The transfer left already. The check of `send` is under way while [method] is called on
+    // [path], and the check that follows on that call fails.
+    for (final (method, path, lateAnswer, after) in [
+      ('GET', '', true, 'underway'),
+      ('GET', '', false, 'underway'),
+      // Something changed: the earlier answer may be wrong now.
+      ('POST', '/receive', true, 'send'),
+      ('POST', '/receive', false, 'send'),
+    ]) {
+      test('a failed check after $method, the answer before it '
+          '${lateAnswer ? 'comes later' : 'came first'}: $after', () async {
+        saved = transfer('in_transit');
+        final entry = Completer<Object?>();
+        final recheck = Completer<Object?>();
+        // `create` and `goods` read it first; the screen's own call has an answer at once.
+        final answers = [
+          saved,
+          saved,
+          entry.future,
+          if (method == 'GET') saved,
+          recheck.future,
+        ];
+        final fake = http();
+        fake.routes['GET /api/v1$base/t1'] = (_) =>
+            answers.isEmpty ? saved : answers.removeAt(0);
+        final c = _boot(fake, active: 'transfer');
+        await start(c);
+        expect(step(c), 'send');
+        await send(c, method, '$base/t1$path', transfer('in_transit'));
+        expect(answers, isEmpty, reason: 'both checks are under way');
+        void fail() => recheck.complete(const FakeStatus(503, {}));
+        void answer() => entry.complete(saved);
+        for (final next in lateAnswer ? [fail, answer] : [answer, fail]) {
+          expect(step(c), 'send');
+          next();
+          await pumpEventQueue(times: 200);
+        }
+        expect(step(c), after);
+      });
+    }
 
     test(
       'does not take up a cancelled transfer, or one without motors',

@@ -252,8 +252,17 @@ class TutorialController extends Notifier<TutorialState> {
   late Future<void> _ready;
   int _gen = 0;
 
-  /// Counts the probes started; only the newest one may apply its answer.
+  /// Counts the probes started; the newest one that gets an answer decides.
   int _probeSeq = 0;
+
+  /// Probes from before this one do not count any more: something changed since.
+  int _probeFloor = 0;
+
+  /// The probes that wait for an answer.
+  final _probesUnderWay = <int>{};
+
+  /// The newest answer since [_probeFloor]; without values when the step was not done.
+  ({int seq, Map<String, String>? captured})? _probeAnswer;
 
   /// Completes when the stored progress has been read (for tests).
   Future<void> get ready => _ready;
@@ -446,16 +455,29 @@ class TutorialController extends Notifier<TutorialState> {
     if (probe && p != null) unawaited(_runProbe(s, p, _gen));
   }
 
-  Future<void> _runProbe(MissionStep s, Probe p, int gen) async {
+  /// Asks whether the step is done. An earlier answer still counts when nothing [changed] since
+  /// and this probe fails.
+  Future<void> _runProbe(
+    MissionStep s,
+    Probe p,
+    int gen, {
+    bool changed = true,
+  }) async {
     if (_assistOwnsStep) return;
-    // A newer probe (entry or recheck) supersedes this one: the newest state wins.
     final seq = ++_probeSeq;
+    if (changed) {
+      _probeFloor = seq;
+      _probeAnswer = null;
+    }
+    // The newest state wins.
     bool stale() =>
         !ref.mounted ||
         gen != _gen ||
         step != s ||
         !state.running ||
-        seq != _probeSeq;
+        seq < _probeFloor ||
+        seq < (_probeAnswer?.seq ?? 0);
+    _probesUnderWay.add(seq);
     try {
       final captured = await _probeCompletion(
         ref.read(dioProvider),
@@ -463,10 +485,17 @@ class TutorialController extends Notifier<TutorialState> {
         state.context,
         stale,
       );
-      if (!stale() && captured != null) _complete(captured);
+      if (!stale()) _probeAnswer = (seq: seq, captured: captured);
     } catch (_) {
       // A failed probe only means "not known to be done".
+    } finally {
+      _probesUnderWay.remove(seq);
     }
+    if (stale()) return;
+    final answer = _probeAnswer;
+    // A newer probe may still say something else.
+    if (answer == null || _probesUnderWay.any((n) => n > answer.seq)) return;
+    if (answer.captured case final captured?) _complete(captured);
   }
 
   Future<Map<String, String>?> _probeCompletion(
@@ -530,7 +559,7 @@ class TutorialController extends Notifier<TutorialState> {
     // running); probe GETs are never mutations, so they cannot trigger this again.
     final p = s.probe;
     if (p != null && s.recheckOn.any((t) => t.matches(e, state.context))) {
-      unawaited(_runProbe(s, p, _gen));
+      unawaited(_runProbe(s, p, _gen, changed: e.method != 'GET'));
     }
   }
 
@@ -716,7 +745,8 @@ class TutorialController extends Notifier<TutorialState> {
     final missionId = state.activeId!;
     _actionOwner = owner;
     _actionKey = _stepKey;
-    _probeSeq++;
+    _probeFloor = ++_probeSeq;
+    _probeAnswer = null;
     _set(state.copyWith(actionBusy: true, actionError: null));
     bool stale() => !ref.mounted || gen != _gen || _actionOwner != owner;
     Map<String, String>? captured;
