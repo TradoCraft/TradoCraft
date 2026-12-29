@@ -1627,8 +1627,15 @@ test('chapter 11 (standalone): custom product properties', async ({ page, reques
     for (let i = 0; i < 14; i++) {
       await page.getByRole('button', { name: 'Skip chapter' }).first().click();
     }
-    await page.mouse.wheel(0, 3000);
-    const start = page.getByRole('button', { name: 'Start', exact: true }).last();
+    // Skipped chapters keep a Start button of their own.
+    const start = page
+      .getByRole('group', { name: /^Custom product properties, / })
+      .getByRole('button', { name: 'Start', exact: true });
+    // Only what is near the screen is in the tree: go down in small steps, not past the chapter.
+    await expect(async () => {
+      if ((await start.count()) === 0) await page.mouse.wheel(0, 300);
+      await expect(start).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 20_000 });
     await start.scrollIntoViewIfNeeded();
     await start.click();
 
