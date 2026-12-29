@@ -68,7 +68,7 @@ v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
 - ADR 0016 states that a portal contact with customer scope may confirm a colleague's order (#256).
 
 **Still partly delivered**
-- ADR 0105 and 0107: the Flutter app has no supplier order days, supplier closures or line delivery dates.
+- [ADR 0107](adr/0107-sales-order-line-delivery-dates.md): the app enters a delivery date per quotation and order line; the web UI keeps these dates but cannot enter or show them yet.
 - [ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md): net-change runs and automatic runs by
   the worker are built. So are demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)), with a page in the app; the web UI shows them on proposals only.
 

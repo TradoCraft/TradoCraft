@@ -20083,4 +20083,32 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recallReopen => 'Opnieuw openen';
+
+  @override
+  String get lineDeliveryDate => 'Leverdatum';
+
+  @override
+  String get lineDeliveryAsOrder => 'Zoals de order';
+
+  @override
+  String lineDeliveryOn(String date) {
+    return 'Levering $date';
+  }
+
+  @override
+  String get lineDeliveryClear => 'De datum van de order gebruiken';
+
+  @override
+  String get purchOrderDays => 'Besteldagen';
+
+  @override
+  String get purchOrderDaysHelp =>
+      'De planning bestelt alleen op deze dagen bij deze leverancier en telt de levertijd in deze dagen.';
+
+  @override
+  String get purchOrderDaysRequired => 'Kies minstens één besteldag.';
+
+  @override
+  String get purchClosuresHelp =>
+      'Op deze dagen neemt de leverancier geen bestellingen aan en levert die niets. De planning houdt er rekening mee.';
 }

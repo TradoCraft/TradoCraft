@@ -302,6 +302,17 @@ extension CodeLabels on AppLocalizations {
     _ => s,
   };
 
+  /// The name of a weekday: 1 (Monday) to 7 (Sunday).
+  String weekdayName(int day) => switch (day) {
+    1 => weekdayMonday,
+    2 => weekdayTuesday,
+    3 => weekdayWednesday,
+    4 => weekdayThursday,
+    5 => weekdayFriday,
+    6 => weekdaySaturday,
+    _ => weekdaySunday,
+  };
+
   String closureKind(String s) => switch (s) {
     'holiday' => closureKindHoliday,
     'collective_leave' => closureKindCollectiveLeave,

@@ -17976,6 +17976,31 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get recallReopen => _m('recallReopen', const {}) ?? this.base.recallReopen;
+
+  @override
+  String get lineDeliveryDate => _m('lineDeliveryDate', const {}) ?? this.base.lineDeliveryDate;
+
+  @override
+  String get lineDeliveryAsOrder => _m('lineDeliveryAsOrder', const {}) ?? this.base.lineDeliveryAsOrder;
+
+  @override
+  String lineDeliveryOn(String date) =>
+      _m('lineDeliveryOn', {'date': date}) ?? this.base.lineDeliveryOn(date);
+
+  @override
+  String get lineDeliveryClear => _m('lineDeliveryClear', const {}) ?? this.base.lineDeliveryClear;
+
+  @override
+  String get purchOrderDays => _m('purchOrderDays', const {}) ?? this.base.purchOrderDays;
+
+  @override
+  String get purchOrderDaysHelp => _m('purchOrderDaysHelp', const {}) ?? this.base.purchOrderDaysHelp;
+
+  @override
+  String get purchOrderDaysRequired => _m('purchOrderDaysRequired', const {}) ?? this.base.purchOrderDaysRequired;
+
+  @override
+  String get purchClosuresHelp => _m('purchClosuresHelp', const {}) ?? this.base.purchClosuresHelp;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -23729,4 +23754,12 @@ const runtimeMessageKeys = <String>[
   'recallNoDocument',
   'recallClose',
   'recallReopen',
+  'lineDeliveryDate',
+  'lineDeliveryAsOrder',
+  'lineDeliveryOn',
+  'lineDeliveryClear',
+  'purchOrderDays',
+  'purchOrderDaysHelp',
+  'purchOrderDaysRequired',
+  'purchClosuresHelp',
 ];

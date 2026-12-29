@@ -21,6 +21,14 @@ Open **Back office > Purchasing**. The page has two parts: **Suppliers** and **P
 2. Fill in the **Code** and the **Name** (the name is required), and as needed **Country** (two letters), **Currency** (three letters, for example EUR), **Payment terms** (in days), **VAT number**, **Contact person**, **E-mail**, **Phone** and **Notes**.
 3. Click **Save**.
 
+### When does a supplier take orders, and when is it closed?
+
+Open the supplier. **Order days** shows the weekdays on which it takes orders; click **Edit** to change them. A new supplier takes orders from Monday to Friday.
+
+Under **Closed days**, click **Add closure** and choose the first and the last day, for example of the summer holidays. Both days are included. Past periods are hidden until you switch on **Show past closures**. You need the right to change purchasing data.
+
+The planning proposes to order on order days only, counts the lead time in those days and never expects goods while the supplier is closed.
+
 ### How do I keep a supplier's price list?
 
 A supplier's price list says what you can buy from them and for how much.

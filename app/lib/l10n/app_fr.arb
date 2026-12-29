@@ -6381,5 +6381,13 @@
   "recallMailHelp": "Ceci est envoyé à chaque client du rappel qui n’est pas encore traité, même s’il s’est désabonné des envois. N’écrivez que sur le rappel. Le champ goods énumère ce que chaque client a reçu.",
   "recallNoDocument": "Pas de PDF",
   "recallClose": "Clôturer le rappel",
-  "recallReopen": "Rouvrir"
+  "recallReopen": "Rouvrir",
+  "lineDeliveryDate": "Date de livraison",
+  "lineDeliveryAsOrder": "Comme la commande",
+  "lineDeliveryOn": "Livraison {date}",
+  "lineDeliveryClear": "Utiliser la date de la commande",
+  "purchOrderDays": "Jours de commande",
+  "purchOrderDaysHelp": "La planification ne commande chez ce fournisseur que ces jours-là et compte le délai de livraison dans ces jours.",
+  "purchOrderDaysRequired": "Choisissez au moins un jour de commande.",
+  "purchClosuresHelp": "Ces jours-là, le fournisseur ne prend pas de commandes et ne livre rien. La planification en tient compte."
 }

@@ -20126,4 +20126,33 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recallReopen => 'Wieder öffnen';
+
+  @override
+  String get lineDeliveryDate => 'Liefertermin';
+
+  @override
+  String get lineDeliveryAsOrder => 'Wie der Auftrag';
+
+  @override
+  String lineDeliveryOn(String date) {
+    return 'Lieferung $date';
+  }
+
+  @override
+  String get lineDeliveryClear => 'Termin des Auftrags verwenden';
+
+  @override
+  String get purchOrderDays => 'Bestelltage';
+
+  @override
+  String get purchOrderDaysHelp =>
+      'Die Planung bestellt bei diesem Lieferanten nur an diesen Tagen und zählt die Lieferzeit in diesen Tagen.';
+
+  @override
+  String get purchOrderDaysRequired =>
+      'Wählen Sie mindestens einen Bestelltag.';
+
+  @override
+  String get purchClosuresHelp =>
+      'An diesen Tagen nimmt der Lieferant keine Bestellungen an und liefert nichts. Die Planung berücksichtigt das.';
 }

@@ -97,7 +97,7 @@ pub struct QuotationLineInput {
     #[serde(default)]
     pub add_options: bool,
     /// Optional requested/promised delivery date for this line (ADR 0107).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     #[schema(required = false)]
     pub delivery_date: Option<NaiveDate>,
 }

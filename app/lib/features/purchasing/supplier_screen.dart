@@ -13,6 +13,7 @@ import '../../shared/format.dart';
 import '../../shared/record_history.dart';
 import '../tutorial/controller.dart';
 import '../tutorial/targets.dart';
+import 'supplier_closures.dart';
 import 'supplier_form.dart';
 import 'supplier_price_dialog.dart';
 import 'supplier_price_sets_dialog.dart';
@@ -257,6 +258,10 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                 setState(() => _draft!.active = v);
                 _form.markDirty();
               },
+              onOrderDaysChanged: () {
+                setState(() {});
+                _form.markDirty();
+              },
             )
           else
             _Facts(supplier: s),
@@ -265,6 +270,8 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             recordId: widget.id,
             dirty: _fieldsDirty,
           ),
+          const Divider(height: 32),
+          SupplierClosures(supplierId: widget.id, canWrite: canWrite),
           const Divider(height: 32),
           Row(
             children: [
@@ -322,6 +329,10 @@ class _Facts extends StatelessWidget {
         InfoItem(l.contactPerson, s.contactPerson),
         InfoItem(l.email, s.email),
         InfoItem(l.phone, s.phone),
+        InfoItem(
+          l.purchOrderDays,
+          [for (final d in s.orderWeekdays) l.weekdayName(d)].join(', '),
+        ),
         InfoItem(l.notes, s.notes),
       ],
     );

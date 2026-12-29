@@ -52,6 +52,12 @@ Each line has two remarks:
 
 Next to each remark field there is a button for **Earlier remarks**. It shows what was written before for this product, in three tabs: this customer, this language, all. Click an entry to use it.
 
+### A line has to be delivered earlier or later than the rest
+
+On a draft quotation, open the remarks of the line and choose the **Delivery date**. On a draft order, click **Edit** and choose it in the line itself. The date goes along when the quotation becomes an order.
+
+A line without a date of its own follows the order: its promised date, or else its order date. The cross next to a date takes it away again. The planning buys and builds for each line on its own date. The date is not printed on the quotation or the order confirmation.
+
 ### How do I send a quotation (PDF)?
 
 1. On a **draft** quotation click **PDF** to create the document in the customer's language. Download it.
