@@ -7,6 +7,7 @@ import '../../app/workspace.dart' show TabScope;
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import 'recalls_page.dart' show mayRecall, startRecall;
 
@@ -247,15 +248,18 @@ class _TraceScreenState extends ConsumerState<TraceScreen> {
               alignment: AlignmentDirectional.centerStart,
               child: Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton.icon(
-                  key: const ValueKey('trace-recall'),
-                  icon: const Icon(AppIcons.undo),
-                  label: Text(l.recallStart),
-                  onPressed: () => startRecall(
-                    context,
-                    ref,
-                    serial: widget.serial,
-                    id: widget.id,
+                child: TutorialTarget(
+                  id: 'trace-recall',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('trace-recall'),
+                    icon: const Icon(AppIcons.undo),
+                    label: Text(l.recallStart),
+                    onPressed: () => startRecall(
+                      context,
+                      ref,
+                      serial: widget.serial,
+                      id: widget.id,
+                    ),
                   ),
                 ),
               ),

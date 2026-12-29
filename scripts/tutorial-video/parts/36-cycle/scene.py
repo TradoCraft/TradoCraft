@@ -1,5 +1,5 @@
 PART='thirty-six'; TITLE='Count a little every day'; SUB='Chapter 36: stock that stays right all year'; HAT='Your hat: warehouse'
-ENDLINE='Tutorial, part thirty-six: count a little every day'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part thirty-six: count a little every day'; NEXT='Next: call back a bad lot'
 ITEMS=[
  P('o_plan','No more counting day','Stock counts > Planned counts','S.plan.start+0.5','S.classes.start-0.1',center=True),
  P('o_classes','A, B and C','most often where the money is','S.classes.start+0.5','S.now.start-0.1',center=True),

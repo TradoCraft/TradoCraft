@@ -10,4 +10,6 @@ trap 'stop_servers; kill $XVFB_PID' EXIT
 rm -f "$VIDEO_WORK/state-next.json" "$VIDEO_WORK/marks.json"
 db "drop database if exists ${E2E_DB_NAME} with (force)"; db "create database ${E2E_DB_NAME} template ${E2E_DB_NAME}_start"
 start_servers
+# A part with a file named "worker" is filmed with the background worker, which sends the mail (to files).
+if [ -e "$VIDEO_PART/worker" ]; then start_worker; fi
 cd "$ROOT/e2e" && npx playwright test -c "$HERE/playwright.record.config.ts" --trace off

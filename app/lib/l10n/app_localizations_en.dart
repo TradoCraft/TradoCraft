@@ -14354,7 +14354,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCycleDoneBody =>
-      'A little counting every day, and most often where the money is: so the stock stays right all year. From Maya\'s first e-mail to the motor behind the box, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'A little counting every day, and most often where the money is: so the stock stays right all year. In the next chapter a supplier calls with bad news about goods you already sold.';
+
+  @override
+  String get tutRecallTitle => 'Call back a bad lot';
+
+  @override
+  String get tutRecallSummary =>
+      'A lot turns out to be bad: block it, see which customers have it, and reach every one of them.';
+
+  @override
+  String get tutRecallGoodsTitle => 'Bad news about a lot';
+
+  @override
+  String get tutRecallGoodsBody =>
+      'Voltaic calls. The light sensors of lot LS-2024-07 stop working when they get warm. Some of them were already sold. The button below puts those sensors in TradoCraft: 20 came in, 6 went to Brightwheel and 4 to Alpha Installaties.';
+
+  @override
+  String get tutRecallGoodsHint =>
+      'The button makes the product TUT-SENSOR, which is kept by lot, and puts a lot of it in the warehouse TUT. A lot is a group of goods that were made together and share one number. Then it ships two orders.';
+
+  @override
+  String get tutRecallGoodsAction => 'Prepare the sensors';
+
+  @override
+  String get tutRecallOpenTitle => 'Find the lot';
+
+  @override
+  String get tutRecallOpenBody =>
+      'Go to Stock and press Lots. Open the lot LS-2024-07. You see that 10 sensors are left.';
+
+  @override
+  String get tutRecallOpenHint =>
+      'Do you not see it? Type LS-2024 in the search field.';
+
+  @override
+  String get tutRecallBlockTitle => 'Stop it first';
+
+  @override
+  String get tutRecallBlockBody =>
+      'Nobody may ship the 10 sensors that are left. Press Block, type Fails when warm as the reason, and press Block again.';
+
+  @override
+  String get tutRecallBlockHint =>
+      'A blocked lot cannot be reserved, shipped or used, wherever it lies. Only a stock administrator can release it again.';
+
+  @override
+  String get tutRecallTraceTitle => 'Who has the others?';
+
+  @override
+  String get tutRecallTraceBody =>
+      'Press Trace. TradoCraft follows the lot: what came in, what went out, and which customers received it. You see Alpha Installaties and Brightwheel. Press Next.';
+
+  @override
+  String get tutRecallTraceHint =>
+      'Were the sensors built into something with its own lot or serial number? Then the trace goes on from there, to who has that. If somebody may be missing, it says so.';
+
+  @override
+  String get tutRecallCallTitle => 'Call them back';
+
+  @override
+  String get tutRecallCallBody =>
+      'Press Call back on this page. Type Fails when warm as the reason and press Call back again. TradoCraft makes a recall, with both customers and what each of them received.';
+
+  @override
+  String get tutRecallCallHint =>
+      'A recall keeps this list, so that nobody is forgotten. One serial number can be called back in the same way.';
+
+  @override
+  String get tutRecallPhoneTitle => 'Alpha is on the phone';
+
+  @override
+  String get tutRecallPhoneBody =>
+      'You call Alpha Installaties, and they send their 4 sensors back today. Press the pencil next to Alpha Installaties. Type Called, sends them back as the note, switch on Dealt with, and save.';
+
+  @override
+  String get tutRecallPhoneHint =>
+      'Did you mark Brightwheel instead? Press the pencil next to Brightwheel and switch Dealt with off again.';
+
+  @override
+  String get tutRecallWriteTitle => 'A mail to the others';
+
+  @override
+  String tutRecallWriteBody(String goods) {
+    return 'Brightwheel does not answer the phone. Press Write to the customers. As the subject, type Please send back your sensors. As the message, type You received: $goods and press Save and preview.';
+  }
+
+  @override
+  String tutRecallWriteHint(String goods) {
+    return 'TradoCraft replaces $goods by what each customer received. Does the preview say that something is missing? Brightwheel gets the text in its own language, so choose that at Language first.';
+  }
+
+  @override
+  String get tutRecallSendTitle => 'Read it, then send it';
+
+  @override
+  String get tutRecallSendBody =>
+      'Open Brightwheel in the preview: there are the 6 sensors, with their lot and delivery note. Alpha is not in the list, because it was dealt with. Press Confirm mailing and then Queue mailing.';
+
+  @override
+  String get tutRecallSendHint =>
+      'Nothing really leaves this practice environment. A recall also goes to customers who unsubscribed from mailings, because they have to know.';
+
+  @override
+  String get tutRecallAnswerTitle => 'Brightwheel answers';
+
+  @override
+  String get tutRecallAnswerBody =>
+      'Brightwheel sends the sensors back too. A sent mail does not say that, so you do. Go back to the recall, press the pencil next to Brightwheel, switch on Dealt with, and save.';
+
+  @override
+  String get tutRecallAnswerHint =>
+      'The recall shows for every customer whether the mail was sent, and what was agreed.';
+
+  @override
+  String get tutRecallCloseTitle => 'Everybody was reached';
+
+  @override
+  String get tutRecallCloseBody =>
+      '2 of 2 dealt with. Only now can you press Close the recall.';
+
+  @override
+  String get tutRecallCloseHint =>
+      'As long as one customer waits, the recall cannot be closed. Does it say that the mail to Brightwheel was not sent? This practice environment does not send mails by itself, and TradoCraft stops a waiting mail to a customer who was dealt with.';
+
+  @override
+  String get tutRecallDoneTitle => 'Nobody was forgotten';
+
+  @override
+  String get tutRecallDoneBody =>
+      'From a phone call to two customers who know what to do, in a few minutes. From Maya\'s first e-mail to the sensors that came back, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

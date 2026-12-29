@@ -12944,6 +12944,113 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutCycleDoneBody => _m('tutCycleDoneBody', const {}) ?? this.base.tutCycleDoneBody;
 
   @override
+  String get tutRecallTitle => _m('tutRecallTitle', const {}) ?? this.base.tutRecallTitle;
+
+  @override
+  String get tutRecallSummary => _m('tutRecallSummary', const {}) ?? this.base.tutRecallSummary;
+
+  @override
+  String get tutRecallGoodsTitle => _m('tutRecallGoodsTitle', const {}) ?? this.base.tutRecallGoodsTitle;
+
+  @override
+  String get tutRecallGoodsBody => _m('tutRecallGoodsBody', const {}) ?? this.base.tutRecallGoodsBody;
+
+  @override
+  String get tutRecallGoodsHint => _m('tutRecallGoodsHint', const {}) ?? this.base.tutRecallGoodsHint;
+
+  @override
+  String get tutRecallGoodsAction => _m('tutRecallGoodsAction', const {}) ?? this.base.tutRecallGoodsAction;
+
+  @override
+  String get tutRecallOpenTitle => _m('tutRecallOpenTitle', const {}) ?? this.base.tutRecallOpenTitle;
+
+  @override
+  String get tutRecallOpenBody => _m('tutRecallOpenBody', const {}) ?? this.base.tutRecallOpenBody;
+
+  @override
+  String get tutRecallOpenHint => _m('tutRecallOpenHint', const {}) ?? this.base.tutRecallOpenHint;
+
+  @override
+  String get tutRecallBlockTitle => _m('tutRecallBlockTitle', const {}) ?? this.base.tutRecallBlockTitle;
+
+  @override
+  String get tutRecallBlockBody => _m('tutRecallBlockBody', const {}) ?? this.base.tutRecallBlockBody;
+
+  @override
+  String get tutRecallBlockHint => _m('tutRecallBlockHint', const {}) ?? this.base.tutRecallBlockHint;
+
+  @override
+  String get tutRecallTraceTitle => _m('tutRecallTraceTitle', const {}) ?? this.base.tutRecallTraceTitle;
+
+  @override
+  String get tutRecallTraceBody => _m('tutRecallTraceBody', const {}) ?? this.base.tutRecallTraceBody;
+
+  @override
+  String get tutRecallTraceHint => _m('tutRecallTraceHint', const {}) ?? this.base.tutRecallTraceHint;
+
+  @override
+  String get tutRecallCallTitle => _m('tutRecallCallTitle', const {}) ?? this.base.tutRecallCallTitle;
+
+  @override
+  String get tutRecallCallBody => _m('tutRecallCallBody', const {}) ?? this.base.tutRecallCallBody;
+
+  @override
+  String get tutRecallCallHint => _m('tutRecallCallHint', const {}) ?? this.base.tutRecallCallHint;
+
+  @override
+  String get tutRecallPhoneTitle => _m('tutRecallPhoneTitle', const {}) ?? this.base.tutRecallPhoneTitle;
+
+  @override
+  String get tutRecallPhoneBody => _m('tutRecallPhoneBody', const {}) ?? this.base.tutRecallPhoneBody;
+
+  @override
+  String get tutRecallPhoneHint => _m('tutRecallPhoneHint', const {}) ?? this.base.tutRecallPhoneHint;
+
+  @override
+  String get tutRecallWriteTitle => _m('tutRecallWriteTitle', const {}) ?? this.base.tutRecallWriteTitle;
+
+  @override
+  String tutRecallWriteBody(String goods) =>
+      _m('tutRecallWriteBody', {'goods': goods}) ?? this.base.tutRecallWriteBody(goods);
+
+  @override
+  String tutRecallWriteHint(String goods) =>
+      _m('tutRecallWriteHint', {'goods': goods}) ?? this.base.tutRecallWriteHint(goods);
+
+  @override
+  String get tutRecallSendTitle => _m('tutRecallSendTitle', const {}) ?? this.base.tutRecallSendTitle;
+
+  @override
+  String get tutRecallSendBody => _m('tutRecallSendBody', const {}) ?? this.base.tutRecallSendBody;
+
+  @override
+  String get tutRecallSendHint => _m('tutRecallSendHint', const {}) ?? this.base.tutRecallSendHint;
+
+  @override
+  String get tutRecallAnswerTitle => _m('tutRecallAnswerTitle', const {}) ?? this.base.tutRecallAnswerTitle;
+
+  @override
+  String get tutRecallAnswerBody => _m('tutRecallAnswerBody', const {}) ?? this.base.tutRecallAnswerBody;
+
+  @override
+  String get tutRecallAnswerHint => _m('tutRecallAnswerHint', const {}) ?? this.base.tutRecallAnswerHint;
+
+  @override
+  String get tutRecallCloseTitle => _m('tutRecallCloseTitle', const {}) ?? this.base.tutRecallCloseTitle;
+
+  @override
+  String get tutRecallCloseBody => _m('tutRecallCloseBody', const {}) ?? this.base.tutRecallCloseBody;
+
+  @override
+  String get tutRecallCloseHint => _m('tutRecallCloseHint', const {}) ?? this.base.tutRecallCloseHint;
+
+  @override
+  String get tutRecallDoneTitle => _m('tutRecallDoneTitle', const {}) ?? this.base.tutRecallDoneTitle;
+
+  @override
+  String get tutRecallDoneBody => _m('tutRecallDoneBody', const {}) ?? this.base.tutRecallDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22158,6 +22265,41 @@ const runtimeMessageKeys = <String>[
   'tutCycleAccuracyBody',
   'tutCycleDoneTitle',
   'tutCycleDoneBody',
+  'tutRecallTitle',
+  'tutRecallSummary',
+  'tutRecallGoodsTitle',
+  'tutRecallGoodsBody',
+  'tutRecallGoodsHint',
+  'tutRecallGoodsAction',
+  'tutRecallOpenTitle',
+  'tutRecallOpenBody',
+  'tutRecallOpenHint',
+  'tutRecallBlockTitle',
+  'tutRecallBlockBody',
+  'tutRecallBlockHint',
+  'tutRecallTraceTitle',
+  'tutRecallTraceBody',
+  'tutRecallTraceHint',
+  'tutRecallCallTitle',
+  'tutRecallCallBody',
+  'tutRecallCallHint',
+  'tutRecallPhoneTitle',
+  'tutRecallPhoneBody',
+  'tutRecallPhoneHint',
+  'tutRecallWriteTitle',
+  'tutRecallWriteBody',
+  'tutRecallWriteHint',
+  'tutRecallSendTitle',
+  'tutRecallSendBody',
+  'tutRecallSendHint',
+  'tutRecallAnswerTitle',
+  'tutRecallAnswerBody',
+  'tutRecallAnswerHint',
+  'tutRecallCloseTitle',
+  'tutRecallCloseBody',
+  'tutRecallCloseHint',
+  'tutRecallDoneTitle',
+  'tutRecallDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

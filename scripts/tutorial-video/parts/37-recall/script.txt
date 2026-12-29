@@ -1,0 +1,10 @@
+hook | A supplier calls: the light sensors of one lot fail when they get warm. And some were already sold. In part thirty-seven, you call them back.
+goods | One button puts the sensors in TradoCraft. Go to Stock, then Lots, and open the lot. Ten sensors are left.
+block | Stop those first. Press Block and give the reason. Now nobody can ship them.
+trace | Who has the others? Press Trace. TradoCraft follows the lot to two customers: Alpha and Brightwheel.
+call | Press Call back. The recall lists both customers, and what each of them received.
+phone | You reach Alpha by phone. Press the pencil, write down what you agreed, and switch on Dealt with.
+write | Brightwheel doesn't answer, so write a mail. TradoCraft fills in what they received. Press Save and preview.
+send | Read it first: six sensors, with their lot and delivery note. Then confirm the mailing.
+finish | Brightwheel sends them back too. Mark them as dealt with, and only then can you close the recall.
+close | Nobody was forgotten. You have now seen the whole company at work. Enjoy TradoCraft.

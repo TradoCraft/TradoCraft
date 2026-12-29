@@ -43,6 +43,7 @@ saved-progress keys.
 | 34 · `replenish` | Free motors (`MOT-3P-055`) in a storage location of `MAIN` (chapter 33) | The picking location `P-01` with a minimum of 4 and a maximum of 10 motors, filled with 10 from `M-01`. From here on orders reserve motors from `P-01` first |
 | 35 · `transfer` | Six free motors (`MOT-3P-055`) in one location of `MAIN` (chapter 33), and the warehouse `TUT` (chapter 21) | A finished transfer from `MAIN` to `TUT`, received in two parts: six motors in `TUT/MAIN` |
 | 36 · `cycle` | Motors (`MOT-3P-055`) in `MAIN` (chapter 33). The figures in the texts come from the whole story: use since chapter 5, and the count of chapter 20 | A count plan for `MAIN` with classes A, B and C, and a posted planned count in which the motors were counted twice |
+| 37 · `recall` | Brightwheel (`TUT-CUST`, chapter 10) with an e-mail address, and the demo customer `C0001`. Its first button makes the rest through the API: the product `TUT-SENSOR`, 20 of its lot `LS-2024-07` in warehouse `TUT`, and the shipped orders `TUT-RECALL-1` and `TUT-RECALL-2` | The blocked lot `LS-2024-07`, and a closed recall with two customers, one of whom got a mail |
 
 The production chapters also depend on the relevant production setup and permissions.
 The existing full story uses the development admin as the learner. Selecting a path

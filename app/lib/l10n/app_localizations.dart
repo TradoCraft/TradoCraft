@@ -25053,8 +25053,218 @@ abstract class AppLocalizations {
   /// No description provided for @tutCycleDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'A little counting every day, and most often where the money is: so the stock stays right all year. From Maya\'s first e-mail to the motor behind the box, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'A little counting every day, and most often where the money is: so the stock stays right all year. In the next chapter a supplier calls with bad news about goods you already sold.'**
   String get tutCycleDoneBody;
+
+  /// No description provided for @tutRecallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call back a bad lot'**
+  String get tutRecallTitle;
+
+  /// No description provided for @tutRecallSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'A lot turns out to be bad: block it, see which customers have it, and reach every one of them.'**
+  String get tutRecallSummary;
+
+  /// No description provided for @tutRecallGoodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad news about a lot'**
+  String get tutRecallGoodsTitle;
+
+  /// No description provided for @tutRecallGoodsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltaic calls. The light sensors of lot LS-2024-07 stop working when they get warm. Some of them were already sold. The button below puts those sensors in TradoCraft: 20 came in, 6 went to Brightwheel and 4 to Alpha Installaties.'**
+  String get tutRecallGoodsBody;
+
+  /// No description provided for @tutRecallGoodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button makes the product TUT-SENSOR, which is kept by lot, and puts a lot of it in the warehouse TUT. A lot is a group of goods that were made together and share one number. Then it ships two orders.'**
+  String get tutRecallGoodsHint;
+
+  /// No description provided for @tutRecallGoodsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare the sensors'**
+  String get tutRecallGoodsAction;
+
+  /// No description provided for @tutRecallOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the lot'**
+  String get tutRecallOpenTitle;
+
+  /// No description provided for @tutRecallOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Stock and press Lots. Open the lot LS-2024-07. You see that 10 sensors are left.'**
+  String get tutRecallOpenBody;
+
+  /// No description provided for @tutRecallOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you not see it? Type LS-2024 in the search field.'**
+  String get tutRecallOpenHint;
+
+  /// No description provided for @tutRecallBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop it first'**
+  String get tutRecallBlockTitle;
+
+  /// No description provided for @tutRecallBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody may ship the 10 sensors that are left. Press Block, type Fails when warm as the reason, and press Block again.'**
+  String get tutRecallBlockBody;
+
+  /// No description provided for @tutRecallBlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A blocked lot cannot be reserved, shipped or used, wherever it lies. Only a stock administrator can release it again.'**
+  String get tutRecallBlockHint;
+
+  /// No description provided for @tutRecallTraceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who has the others?'**
+  String get tutRecallTraceTitle;
+
+  /// No description provided for @tutRecallTraceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Trace. TradoCraft follows the lot: what came in, what went out, and which customers received it. You see Alpha Installaties and Brightwheel. Press Next.'**
+  String get tutRecallTraceBody;
+
+  /// No description provided for @tutRecallTraceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Were the sensors built into something with its own lot or serial number? Then the trace goes on from there, to who has that. If somebody may be missing, it says so.'**
+  String get tutRecallTraceHint;
+
+  /// No description provided for @tutRecallCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call them back'**
+  String get tutRecallCallTitle;
+
+  /// No description provided for @tutRecallCallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Call back on this page. Type Fails when warm as the reason and press Call back again. TradoCraft makes a recall, with both customers and what each of them received.'**
+  String get tutRecallCallBody;
+
+  /// No description provided for @tutRecallCallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A recall keeps this list, so that nobody is forgotten. One serial number can be called back in the same way.'**
+  String get tutRecallCallHint;
+
+  /// No description provided for @tutRecallPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alpha is on the phone'**
+  String get tutRecallPhoneTitle;
+
+  /// No description provided for @tutRecallPhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You call Alpha Installaties, and they send their 4 sensors back today. Press the pencil next to Alpha Installaties. Type Called, sends them back as the note, switch on Dealt with, and save.'**
+  String get tutRecallPhoneBody;
+
+  /// No description provided for @tutRecallPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you mark Brightwheel instead? Press the pencil next to Brightwheel and switch Dealt with off again.'**
+  String get tutRecallPhoneHint;
+
+  /// No description provided for @tutRecallWriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A mail to the others'**
+  String get tutRecallWriteTitle;
+
+  /// No description provided for @tutRecallWriteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel does not answer the phone. Press Write to the customers. As the subject, type Please send back your sensors. As the message, type You received: {goods} and press Save and preview.'**
+  String tutRecallWriteBody(String goods);
+
+  /// No description provided for @tutRecallWriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft replaces {goods} by what each customer received. Does the preview say that something is missing? Brightwheel gets the text in its own language, so choose that at Language first.'**
+  String tutRecallWriteHint(String goods);
+
+  /// No description provided for @tutRecallSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it, then send it'**
+  String get tutRecallSendTitle;
+
+  /// No description provided for @tutRecallSendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Brightwheel in the preview: there are the 6 sensors, with their lot and delivery note. Alpha is not in the list, because it was dealt with. Press Confirm mailing and then Queue mailing.'**
+  String get tutRecallSendBody;
+
+  /// No description provided for @tutRecallSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing really leaves this practice environment. A recall also goes to customers who unsubscribed from mailings, because they have to know.'**
+  String get tutRecallSendHint;
+
+  /// No description provided for @tutRecallAnswerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel answers'**
+  String get tutRecallAnswerTitle;
+
+  /// No description provided for @tutRecallAnswerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel sends the sensors back too. A sent mail does not say that, so you do. Go back to the recall, press the pencil next to Brightwheel, switch on Dealt with, and save.'**
+  String get tutRecallAnswerBody;
+
+  /// No description provided for @tutRecallAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The recall shows for every customer whether the mail was sent, and what was agreed.'**
+  String get tutRecallAnswerHint;
+
+  /// No description provided for @tutRecallCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody was reached'**
+  String get tutRecallCloseTitle;
+
+  /// No description provided for @tutRecallCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'2 of 2 dealt with. Only now can you press Close the recall.'**
+  String get tutRecallCloseBody;
+
+  /// No description provided for @tutRecallCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As long as one customer waits, the recall cannot be closed. Does it say that the mail to Brightwheel was not sent? This practice environment does not send mails by itself, and TradoCraft stops a waiting mail to a customer who was dealt with.'**
+  String get tutRecallCloseHint;
+
+  /// No description provided for @tutRecallDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody was forgotten'**
+  String get tutRecallDoneTitle;
+
+  /// No description provided for @tutRecallDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From a phone call to two customers who know what to do, in a few minutes. From Maya\'s first e-mail to the sensors that came back, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutRecallDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
