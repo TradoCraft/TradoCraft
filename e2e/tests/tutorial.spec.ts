@@ -1752,7 +1752,12 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await button('Save and preview').click();
     await expectStep(page, 'recall', 'send');
     await page.getByRole('button', { name: /^Brightwheel Logistics BV/ }).click();
-    await seen(page, 'TUT-SENSOR Light sensor · LS-2024-07 · 6 pcs');
+    // The text can be selected, so it is not in the semantics tree: ask the server for the same preview.
+    const recalls = await (await request.get(`${api}/inventory/recalls?q=LS-2024-07`, { headers })).json();
+    const preview = await request.get(`${api}/customers/mail-merge?recall_id=${recalls.items[0].id}`, { headers });
+    const { audience } = await preview.json();
+    expect(audience).toHaveLength(1);
+    expect(audience[0].body).toContain('TUT-SENSOR Light sensor · LS-2024-07 · 6 pcs');
     await button('Confirm mailing').click();
     await dialog.getByRole('button', { name: 'Queue mailing', exact: true }).click();
     await expectStep(page, 'recall', 'answer');
