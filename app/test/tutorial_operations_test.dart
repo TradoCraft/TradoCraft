@@ -1244,7 +1244,8 @@ void main() {
       'GET /api/v1/inventory/stock': (_) => {'items': stored},
       'GET /api/v1/inventory/put-away': (_) => {
         'lines': [
-          {'product_code': 'MOT-3P-055'},
+          if (stored.isEmpty)
+            {'product_code': 'MOT-3P-055', 'product_id': 'm1'},
         ],
       },
       'GET /api/v1/inventory/scan': (_) => {
@@ -1274,15 +1275,20 @@ void main() {
     places = {...places, 'M-01': 'storage'};
     await send(c, 'GET', '/inventory/warehouses', null);
     expect(step(c), 'receiving');
-    places = {...places, 'IN': 'receiving'};
+    places = {'IN': 'receiving', 'M-01': 'receiving'};
+    await send(c, 'GET', '/inventory/warehouses', null);
+    expect(step(c), 'receiving', reason: 'no rule can send goods to M-01');
+    places = {...places, 'M-01': 'storage'};
     await send(c, 'GET', '/inventory/warehouses', null);
     expect(step(c), 'rule');
     const rules = '/inventory/put-away/rules';
-    await send(c, 'POST', rules, {
-      'product_code': 'MOT-3P-055',
-      'location': 'MAIN/MAIN',
-    });
-    expect(step(c), 'rule', reason: 'another place');
+    for (final other in ['MAIN/MAIN', 'TUT/M-01']) {
+      await send(c, 'POST', rules, {
+        'product_code': 'MOT-3P-055',
+        'location': other,
+      });
+      expect(step(c), 'rule', reason: other);
+    }
     await send(c, 'POST', rules, {
       'product_code': 'MOT-3P-055',
       'location': 'MAIN/M-01',
@@ -1324,7 +1330,8 @@ void main() {
       'GET /api/v1/inventory/stock': (_) => {'items': stored},
       'GET /api/v1/inventory/put-away': (_) => {
         'lines': [
-          {'product_code': 'MOT-3P-055'},
+          if (stored.isEmpty)
+            {'product_code': 'MOT-3P-055', 'product_id': 'm1'},
         ],
       },
       'POST /api/v1/inventory/put-away': (_) {
@@ -1332,7 +1339,8 @@ void main() {
           {
             'product_id': 'm1',
             'product_code': 'MOT-3P-055',
-            'location': 'MAIN/M-01',
+            // Another place than the rack is fine too.
+            'location': 'MAIN/MAIN',
             'on_hand': '13.0000',
           },
         ];

@@ -20,8 +20,10 @@ Map? _place(Object? json, String code) =>
 bool _hasPlaces(Object? json, MissionContext _) =>
     _place(json, _arrivals) != null && _place(json, _rack) != null;
 
+/// Goods arrive in the one place and are kept in the other: a rule sends them nowhere else.
 bool _receives(Object? json, MissionContext _) =>
-    _place(json, _arrivals)?['purpose'] == 'receiving';
+    _place(json, _arrivals)?['purpose'] == 'receiving' &&
+    const {'storage', 'picking'}.contains(_place(json, _rack)?['purpose']);
 
 Map<String, String> _mainId(Object? json) => {
   'mainId': '${_main(json)?['id']}',
@@ -51,7 +53,7 @@ MissionStep _warehouses(
 bool _isMotorRule(Object? rule) =>
     rule is Map &&
     rule['product_code'] == _motor &&
-    '${rule['location']}'.split('/').last == _rack;
+    rule['location'] == 'MAIN/$_rack';
 
 Iterable<Map> _boughtMotors(Object? proposals) =>
     tutorialRecords(proposals)
@@ -68,6 +70,19 @@ Map? _motorOrder(Object? orders) => tutorialRecords(orders)
       }.contains(o['status']),
     )
     .firstOrNull;
+
+/// The motors in the list of what still has to be put away.
+Map? _waiting(Object? json) =>
+    tutorialRecords(json is Map ? json['lines'] : null)
+        .where((l) => l['product_code'] == _motor)
+        .firstOrNull;
+
+/// No motors wait any more: they were put away, in their rack or in another place.
+final _putAway = Probe(
+  '/api/v1/inventory/put-away',
+  query: const {'warehouse_id': '{mainId}'},
+  done: (json, _) => json is Map && _waiting(json) == null,
+);
 
 /// Motors in their rack: whoever has them there is past the scanning.
 final _inRack = Probe(
@@ -165,11 +180,9 @@ final putAwayMission = Mission(
       completion: OnApi(
         'GET',
         '/inventory/put-away',
-        predicate: (json, _) =>
-            json is Map &&
-            tutorialRecords(json['lines'])
-                .any((l) => l['product_code'] == _motor),
+        predicate: (json, _) => _waiting(json) != null,
       ),
+      capture: (json) => _motorId(_waiting(json)),
       probe: _inRack,
     ),
     MissionStep(
@@ -186,7 +199,7 @@ final putAwayMission = Mission(
               json['matches'],
             ).any((m) => m['kind'] == 'product' && m['product_code'] == _motor),
       ),
-      probe: _inRack,
+      probe: _putAway,
       // Everything can be done by hand too, without a scan.
       recheckOn: const [OnApi('POST', '/inventory/put-away')],
     ),
@@ -201,7 +214,7 @@ final putAwayMission = Mission(
         predicate: (json, _) => json is Map && json['product_code'] == _motor,
       ),
       capture: _motorId,
-      probe: _inRack,
+      probe: _putAway,
     ),
     const MissionStep(id: 'stock', route: '/stock/products/{motorId}'),
     const MissionStep(id: 'done'),
