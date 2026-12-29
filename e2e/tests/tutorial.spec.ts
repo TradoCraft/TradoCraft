@@ -1347,7 +1347,8 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await button('New credit note').click();
     await typeInto(field(page, 'Credit reason'), 'One day without the conveyor');
     await typeInto(page.getByRole('textbox', { name: /\(pcs\)$/ }), '1');
-    await typeInto(field(page, 'Excluding VAT'), '200');
+    // With the focus and no text yet, its name also has the amount it suggests.
+    await typeInto(page.getByRole('textbox', { name: /^Excluding VAT/ }), '200');
     await button('Save draft').click();
     await expectStep(page, 'credit', 'post');
     await button('Close').click();
