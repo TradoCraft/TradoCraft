@@ -67,5 +67,5 @@ test('chapter 35: on its way', async () => {
     await press('Next');
     await expectStep(page, 'transfer', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

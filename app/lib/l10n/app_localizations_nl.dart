@@ -14335,7 +14335,90 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutTransferDoneBody =>
-      'Tussen vertrek en aankomst hebben goederen ook een plaats: onderweg. Wie ze zoekt, vindt ze. Van Maya\'s eerste e-mail tot een bestelwagen tussen twee magazijnen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Tussen vertrek en aankomst hebben goederen ook een plaats: onderweg. Wie ze zoekt, vindt ze. Maar ligt wat het systeem zegt ook echt in het rek? Dat zie je in het volgende hoofdstuk.';
+
+  @override
+  String get tutCycleTitle => 'Elke dag een beetje tellen';
+
+  @override
+  String get tutCycleSummary =>
+      'Laat TradoCraft de tellingen plannen, tel een fout aantal twee keer, en zie hoe nauwkeurig de voorraad is.';
+
+  @override
+  String get tutCycleNeedsTitle => 'Eerst: motoren in MAIN';
+
+  @override
+  String get tutCycleNeedsBody =>
+      'Dit hoofdstuk heeft motoren nodig in het magazijn MAIN. Die zijn er (nog) niet. Werk eerst hoofdstuk 33 af.';
+
+  @override
+  String get tutCyclePlanTitle => 'Geen teldag meer';
+
+  @override
+  String get tutCyclePlanBody =>
+      'Eén keer per jaar het hele magazijn tellen legt al het werk stil. Elke dag een beetje is beter. Ga naar Voorraad en druk op Inventarisaties, dan op Geplande tellingen en Instellingen. Kijk of de schakelaar bovenaan aan staat en of er 5 staat bij % van de voorraad, en sla op.';
+
+  @override
+  String get tutCyclePlanHint =>
+      'Zie je een ander magazijn? Kies dan eerst bovenaan MAIN. De instellingen zeggen hoe vaak elke klasse geteld wordt, en vanaf welk verschil iets opnieuw geteld wordt.';
+
+  @override
+  String get tutCycleClassesTitle => 'A, B en C';
+
+  @override
+  String get tutCycleClassesBody =>
+      'TradoCraft maakte drie klassen, volgens de waarde van wat verbruikt werd. In klasse A zitten de motoren en de transportbanden: het meeste geld, dus elke 30 dagen geteld. De aandrijvingen zijn B. De PLC is C: één keer per jaar is genoeg. Druk op Volgende.';
+
+  @override
+  String get tutCycleClassesHint =>
+      'Je kunt de klasse van een product ook zelf kiezen, in de lijst op deze pagina.';
+
+  @override
+  String get tutCycleNowTitle => 'De telling van vandaag';
+
+  @override
+  String get tutCycleNowBody =>
+      'Vanaf nu kijkt TradoCraft elke werkdag wat er geteld moet worden, en maakt daar een telling van. Je hoeft daar niet op te wachten: druk op Nu een telling maken.';
+
+  @override
+  String get tutCycleNowHint =>
+      'Op de lijst staat iets van elke klasse die aan de beurt is. De volgende geplande telling komt pas als deze geboekt is.';
+
+  @override
+  String get tutCycleFirstTitle => 'Twee motoren?';
+
+  @override
+  String get tutCycleFirstBody =>
+      'In het rek zie je maar 2 motoren. Vul 2 in bij de motoren. Vul bij de andere producten het aantal onder Verwacht in. Druk dan op Nakijken.';
+
+  @override
+  String get tutCycleFirstHint =>
+      'Verschillen 2 motoren niet van wat verwacht wordt? Vul dan een aantal in dat duidelijk te laag is. Collega\'s die geen voorraadbeheerder zijn, zien niet wat er verwacht wordt, dus zij moeten echt tellen.';
+
+  @override
+  String get tutCycleSecondTitle => 'Opnieuw tellen';
+
+  @override
+  String get tutCycleSecondBody =>
+      'Dat verschilt te veel, dus TradoCraft vraagt een tweede telling. Je kijkt achter de doos, en daar staat de derde motor. Vul bij de motoren het verwachte aantal in, druk op Inventarisatie boeken en bevestig.';
+
+  @override
+  String get tutCycleSecondHint =>
+      'De tweede telling geldt. Is er nog altijd een verschil? Dan corrigeert het boeken de voorraad.';
+
+  @override
+  String get tutCycleAccuracyTitle => 'Hoe nauwkeurig is de voorraad?';
+
+  @override
+  String get tutCycleAccuracyBody =>
+      'Ga terug naar Inventarisaties en druk op Nauwkeurigheid van de voorraad. Hier zie je hoeveel van de getelde lijnen juist waren. De motoren tellen als juist, dankzij de tweede telling. Onderaan staat de transportband die in hoofdstuk 20 ontbrak. Druk op Volgende.';
+
+  @override
+  String get tutCycleDoneTitle => 'Voorraad waar je op kunt rekenen';
+
+  @override
+  String get tutCycleDoneBody =>
+      'Elke dag een beetje tellen, en het vaakst waar het geld zit: zo blijft de voorraad het hele jaar juist. Van Maya\'s eerste e-mail tot de motor achter de doos: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

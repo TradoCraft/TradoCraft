@@ -24915,8 +24915,146 @@ abstract class AppLocalizations {
   /// No description provided for @tutTransferDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. From Maya\'s first e-mail to a van between two warehouses, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. But is what the system says really on the shelf? You find out in the next chapter.'**
   String get tutTransferDoneBody;
+
+  /// No description provided for @tutCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count a little every day'**
+  String get tutCycleTitle;
+
+  /// No description provided for @tutCycleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Let TradoCraft plan the counts, count a wrong number twice, and see how accurate the stock is.'**
+  String get tutCycleSummary;
+
+  /// No description provided for @tutCycleNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First: motors in MAIN'**
+  String get tutCycleNeedsTitle;
+
+  /// No description provided for @tutCycleNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs motors in the warehouse MAIN. They are not there (yet). Finish chapter 33 first.'**
+  String get tutCycleNeedsBody;
+
+  /// No description provided for @tutCyclePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No more counting day'**
+  String get tutCyclePlanTitle;
+
+  /// No description provided for @tutCyclePlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. See that the switch at the top is on and that 5 is filled in at % of the stock, and save.'**
+  String get tutCyclePlanBody;
+
+  /// No description provided for @tutCyclePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you see another warehouse? Choose MAIN at the top first. The settings say how often each class is counted, and from which difference something is counted again.'**
+  String get tutCyclePlanHint;
+
+  /// No description provided for @tutCycleClassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A, B and C'**
+  String get tutCycleClassesTitle;
+
+  /// No description provided for @tutCycleClassesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft made three classes, by the value of what was used. Class A holds the motors and the conveyors: most of the money, so counted every 30 days. The drives are B. The PLC is C: once a year is enough. Press Next.'**
+  String get tutCycleClassesBody;
+
+  /// No description provided for @tutCycleClassesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also choose the class of a product yourself, in the list on this page.'**
+  String get tutCycleClassesHint;
+
+  /// No description provided for @tutCycleNowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The count of today'**
+  String get tutCycleNowTitle;
+
+  /// No description provided for @tutCycleNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on TradoCraft looks every working day at what has to be counted, and makes a count of it. You do not have to wait for that: press Make a count now.'**
+  String get tutCycleNowBody;
+
+  /// No description provided for @tutCycleNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The list has something of every class that is due. The next planned count only comes when this one is posted.'**
+  String get tutCycleNowHint;
+
+  /// No description provided for @tutCycleFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two motors?'**
+  String get tutCycleFirstTitle;
+
+  /// No description provided for @tutCycleFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In the rack you see only 2 motors. Type 2 at the motors. At the other products, type the number under Expected. Then press Check.'**
+  String get tutCycleFirstBody;
+
+  /// No description provided for @tutCycleFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do 2 motors not differ from what is expected? Then type a number that is clearly too low. Colleagues who are not stock administrators do not see what is expected, so they really have to count.'**
+  String get tutCycleFirstHint;
+
+  /// No description provided for @tutCycleSecondTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again'**
+  String get tutCycleSecondTitle;
+
+  /// No description provided for @tutCycleSecondBody.
+  ///
+  /// In en, this message translates to:
+  /// **'That differs too much, so TradoCraft asks for a second count. You look behind the box, and there is the third motor. Type the number that is expected at the motors, press Post count, and confirm.'**
+  String get tutCycleSecondBody;
+
+  /// No description provided for @tutCycleSecondHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The second count stands. Is there still a difference? Then posting corrects the stock.'**
+  String get tutCycleSecondHint;
+
+  /// No description provided for @tutCycleAccuracyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How accurate is the stock?'**
+  String get tutCycleAccuracyTitle;
+
+  /// No description provided for @tutCycleAccuracyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Stock counts and press Stock accuracy. Here you see how many of the counted lines were right. The motors count as right, because of the second count. At the bottom is the conveyor that was missing in chapter 20. Press Next.'**
+  String get tutCycleAccuracyBody;
+
+  /// No description provided for @tutCycleDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock you can trust'**
+  String get tutCycleDoneTitle;
+
+  /// No description provided for @tutCycleDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A little counting every day, and most often where the money is: so the stock stays right all year. From Maya\'s first e-mail to the motor behind the box, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutCycleDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

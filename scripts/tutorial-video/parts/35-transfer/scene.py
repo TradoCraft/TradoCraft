@@ -1,5 +1,5 @@
 PART='thirty-five'; TITLE='On its way'; SUB='Chapter 35: send goods to the other warehouse'; HAT='Your hat: warehouse'
-ENDLINE='Tutorial, part thirty-five: on its way'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part thirty-five: on its way'; NEXT='Next: count a little every day'
 ITEMS=[
  P('o_create','From MAIN to TUT','Stock > Transfers between warehouses','S.create.start+0.5','S.goods.start-0.1',center=True),
  P('o_goods','Six motors','Add goods','S.goods.start+0.5','S.send.start-0.1',center=True),

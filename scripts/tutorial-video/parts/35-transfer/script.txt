@@ -6,4 +6,4 @@ underway | Look at the stock of the motor. The six you sent are no longer here, 
 part | The van arrives, and you count five. Open the transfer, enter five, choose where you put them, and press Receive.
 rest | TradoCraft remembers the sixth. A day later it arrives. Press Everything arrived, and Receive.
 stock | All six motors are now in the spare parts warehouse, and nothing is on its way any more.
-close | Between two warehouses, goods have a place too, so nothing gets lost on the road. You have now seen the whole company at work. Enjoy TradoCraft.
+close | Between two warehouses, goods have a place too, so nothing gets lost on the road. But is what the system says really on the shelf? Next, you find out.
