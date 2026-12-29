@@ -14346,7 +14346,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCyclePlanBody =>
-      'Einmal im Jahr das ganze Lager zu zählen, hält alle Arbeit auf. Jeden Tag ein wenig ist besser. Gehen Sie zu Lager und drücken Sie Inventuren, dann Geplante Zählungen und Einstellungen. Lassen Sie alles, wie es ist, und speichern Sie.';
+      'Einmal im Jahr das ganze Lager zu zählen, hält alle Arbeit auf. Jeden Tag ein wenig ist besser. Gehen Sie zu Lager und drücken Sie Inventuren, dann Geplante Zählungen und Einstellungen. Prüfen Sie, dass der Schalter oben an ist und bei % des Bestands 5 steht, und speichern Sie.';
 
   @override
   String get tutCyclePlanHint =>
@@ -14368,11 +14368,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCycleNowBody =>
-      'Ab jetzt liegt an jedem Arbeitstag eine Zählung bereit. Sie müssen nicht darauf warten: Drücken Sie Jetzt eine Zählung anlegen.';
+      'Ab jetzt schaut TradoCraft an jedem Arbeitstag, was gezählt werden muss, und legt dafür eine Zählung an. Sie müssen nicht darauf warten: Drücken Sie Jetzt eine Zählung anlegen.';
 
   @override
   String get tutCycleNowHint =>
-      'Jede Klasse bekommt ihren Anteil, also steht von jeder Klasse etwas auf der Liste.';
+      'Auf der Liste steht etwas von jeder Klasse, die an der Reihe ist. Die nächste geplante Zählung kommt erst, wenn diese gebucht ist.';
 
   @override
   String get tutCycleFirstTitle => 'Zwei Motoren?';

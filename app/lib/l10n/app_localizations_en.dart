@@ -14250,7 +14250,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCyclePlanBody =>
-      'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. Leave everything as it is and save.';
+      'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. See that the switch at the top is on and that 5 is filled in at % of the stock, and save.';
 
   @override
   String get tutCyclePlanHint =>
@@ -14272,11 +14272,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutCycleNowBody =>
-      'From now on a count is ready every working day. You do not have to wait for it: press Make a count now.';
+      'From now on TradoCraft looks every working day at what has to be counted, and makes a count of it. You do not have to wait for that: press Make a count now.';
 
   @override
   String get tutCycleNowHint =>
-      'Every class gets its share, so something of each class is on the list.';
+      'The list has something of every class that is due. The next planned count only comes when this one is posted.';
 
   @override
   String get tutCycleFirstTitle => 'Two motors?';

@@ -14313,7 +14313,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCyclePlanBody =>
-      'Contar todo el almacén una vez al año detiene todo el trabajo. Un poco cada día es mejor. Vaya a Existencias y pulse Inventarios, luego Recuentos planificados y Ajustes. Deje todo como está y guarde.';
+      'Contar todo el almacén una vez al año detiene todo el trabajo. Un poco cada día es mejor. Vaya a Existencias y pulse Inventarios, luego Recuentos planificados y Ajustes. Compruebe que el interruptor de arriba está activado y que pone 5 en % del stock, y guarde.';
 
   @override
   String get tutCyclePlanHint =>
@@ -14335,11 +14335,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCycleNowBody =>
-      'A partir de ahora hay un recuento listo cada día laborable. No tiene que esperarlo: pulse Crear un recuento ahora.';
+      'A partir de ahora, TradoCraft mira cada día laborable qué hay que contar y crea un recuento con ello. No tiene que esperar: pulse Crear un recuento ahora.';
 
   @override
   String get tutCycleNowHint =>
-      'Cada clase recibe su parte, así que en la lista hay algo de cada clase.';
+      'En la lista hay algo de cada clase a la que le toca. El siguiente recuento planificado solo llega cuando este está contabilizado.';
 
   @override
   String get tutCycleFirstTitle => '¿Dos motores?';

@@ -1744,7 +1744,8 @@ void main() {
       ],
     };
 
-    FakeHttp http() => FakeHttp({
+    late FakeHttp fake;
+    FakeHttp http() => fake = FakeHttp({
       'GET /api/v1/inventory/warehouses': (_) => [
         main({'MAIN': 'storage'})..['active'] = true,
       ],
@@ -1757,10 +1758,33 @@ void main() {
           },
         ],
       },
-      'GET /api/v1$plans': (_) => plan ?? {'configured': false},
+      'GET /api/v1$plans': (_) => {
+        ...?plan,
+        'configured': plan != null,
+        'open_count_id': all
+            .where(
+              (c) =>
+                  c['planned'] == true &&
+                  c['warehouse_id'] == 'w1' &&
+                  c['status'] == 'counting',
+            )
+            .firstOrNull?['id'],
+      },
       'PUT /api/v1$plans': (sent) => sent,
       'POST /api/v1$plans/counts': (sent) => sent,
-      'GET /api/v1$counts': (_) => {'items': all},
+      // As the server does: of the warehouse that is asked for, with the status that is asked for.
+      'GET /api/v1$counts': (_) {
+        final asked = Uri.parse(fake.requests.last.split(' ').last)
+            .queryParameters;
+        return {
+          'items': [
+            for (final c in all)
+              if (c['warehouse_id'] == asked['warehouse_id'] &&
+                  c['status'] == asked['status'])
+                c,
+          ],
+        };
+      },
       'GET /api/v1$counts/c1': (_) => open,
       for (final action in ['check', 'post'])
         'POST /api/v1$counts/c1/$action': (sent) => sent,
@@ -1842,6 +1866,32 @@ void main() {
       open = detail('posted', again: true);
       await send(c, 'GET', '$counts/c1', null);
       expect(step(c), 'accuracy');
+    });
+
+    test('takes the last posted count when none is open', () async {
+      plan = planned();
+      all = [
+        count('posted', id: 'x1', byPlan: false),
+        count('posted', id: 'x2', warehouse: 'w2'),
+        count('posted'),
+      ];
+      open = detail('posted', again: true);
+      final c = await begin();
+      await next(c);
+      expect(c.read(tutorialProvider).values['countId'], 'c1');
+      expect(step(c), 'accuracy');
+    });
+
+    test('goes on when the answer to a new count got lost', () async {
+      plan = planned();
+      final c = await begin();
+      await next(c);
+      expect(step(c), 'now');
+      // The count is made; the page then loads the plan again.
+      all = [count('counting')];
+      open = detail('counting');
+      await send(c, 'GET', plans, null);
+      expect(step(c), 'first');
     });
 
     test('goes on when a right count is posted at once', () async {

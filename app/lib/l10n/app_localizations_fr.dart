@@ -14338,7 +14338,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutCyclePlanBody =>
-      'Compter tout l\'entrepôt une fois par an arrête tout le travail. Un peu chaque jour, c\'est mieux. Allez dans Stock et appuyez sur Inventaires, puis sur Comptages planifiés et Paramètres. Laissez tout tel quel et enregistrez.';
+      'Compter tout l\'entrepôt une fois par an arrête tout le travail. Un peu chaque jour, c\'est mieux. Allez dans Stock et appuyez sur Inventaires, puis sur Comptages planifiés et Paramètres. Vérifiez que l\'interrupteur en haut est activé et que 5 est indiqué sous % du stock, puis enregistrez.';
 
   @override
   String get tutCyclePlanHint =>
@@ -14360,11 +14360,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutCycleNowBody =>
-      'Désormais, un comptage est prêt chaque jour ouvrable. Inutile de l\'attendre : appuyez sur Créer un comptage maintenant.';
+      'Désormais, TradoCraft regarde chaque jour ouvrable ce qu\'il faut compter, et en fait un comptage. Inutile d\'attendre : appuyez sur Créer un comptage maintenant.';
 
   @override
   String get tutCycleNowHint =>
-      'Chaque classe reçoit sa part, donc il y a un peu de chaque classe sur la liste.';
+      'La liste contient quelque chose de chaque classe dont c\'est le tour. Le prochain comptage planifié ne vient que quand celui-ci est comptabilisé.';
 
   @override
   String get tutCycleFirstTitle => 'Deux moteurs ?';

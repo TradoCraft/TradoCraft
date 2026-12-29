@@ -24885,7 +24885,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutCyclePlanBody.
   ///
   /// In en, this message translates to:
-  /// **'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. Leave everything as it is and save.'**
+  /// **'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. See that the switch at the top is on and that 5 is filled in at % of the stock, and save.'**
   String get tutCyclePlanBody;
 
   /// No description provided for @tutCyclePlanHint.
@@ -24921,13 +24921,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutCycleNowBody.
   ///
   /// In en, this message translates to:
-  /// **'From now on a count is ready every working day. You do not have to wait for it: press Make a count now.'**
+  /// **'From now on TradoCraft looks every working day at what has to be counted, and makes a count of it. You do not have to wait for that: press Make a count now.'**
   String get tutCycleNowBody;
 
   /// No description provided for @tutCycleNowHint.
   ///
   /// In en, this message translates to:
-  /// **'Every class gets its share, so something of each class is on the list.'**
+  /// **'The list has something of every class that is due. The next planned count only comes when this one is posted.'**
   String get tutCycleNowHint;
 
   /// No description provided for @tutCycleFirstTitle.

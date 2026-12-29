@@ -23,14 +23,16 @@ bool _planned(Object? plan, MissionContext _) =>
     plan['active'] == true &&
     plan['tolerance_percent'] != null;
 
-/// The planned count of the warehouse: the open one, else the last one that was posted.
-Map? _count(Object? page, MissionContext ctx) {
-  final ours = tutorialRecords(page is Map ? page['items'] : null).where(
-    (c) =>
-        c['planned'] == true && c['warehouse_id'] == ctx.values['warehouseId'],
-  );
-  return ours.where((c) => c['status'] == 'counting').firstOrNull ??
-      ours.where((c) => c['status'] == 'posted').firstOrNull;
+/// The planned count of the warehouse in [details]: the open one of the plan, or a page of posted
+/// counts, of which the last planned one counts.
+Map? _count(Object? details) {
+  for (final d in tutorialRecords(details)) {
+    if (d['count'] case final Map open) return open;
+    return tutorialRecords(d['items'])
+        .where((c) => c['planned'] == true && c['status'] == 'posted')
+        .firstOrNull;
+  }
+  return null;
 }
 
 bool _posted(Object? detail, [MissionContext? _]) =>
@@ -105,11 +107,19 @@ final cycleMission = Mission(
             '${json is Map && json['count'] is Map ? (json['count'] as Map)['id'] : null}',
       },
       probe: Probe(
-        '/api/v1/inventory/counts',
-        query: const {'limit': 100},
-        done: (json, ctx) => _count(json, ctx) != null,
-        capture: (json, ctx) => {'countId': '${_count(json, ctx)?['id']}'},
+        '/api/v1$_path',
+        expand: (plan, ctx) => [
+          if (plan is Map && plan['open_count_id'] != null)
+            '/api/v1/inventory/counts/${plan['open_count_id']}'
+          else
+            '/api/v1/inventory/counts?status=posted&limit=200'
+                '&warehouse_id=${ctx.values['warehouseId']}',
+        ],
+        done: (json, _) => _count(json) != null,
+        capture: (json, _) => {'countId': '${_count(json)?['id']}'},
       ),
+      // The count may be there already, for instance when the answer got lost.
+      recheckOn: const [OnApi('GET', _path)],
     ),
     _onCount(
       'first',

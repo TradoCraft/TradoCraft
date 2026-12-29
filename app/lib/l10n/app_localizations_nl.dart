@@ -14314,7 +14314,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCyclePlanBody =>
-      'Eén keer per jaar het hele magazijn tellen legt al het werk stil. Elke dag een beetje is beter. Ga naar Voorraad en druk op Inventarisaties, dan op Geplande tellingen en Instellingen. Laat alles zoals het is en sla op.';
+      'Eén keer per jaar het hele magazijn tellen legt al het werk stil. Elke dag een beetje is beter. Ga naar Voorraad en druk op Inventarisaties, dan op Geplande tellingen en Instellingen. Kijk of de schakelaar bovenaan aan staat en of er 5 staat bij % van de voorraad, en sla op.';
 
   @override
   String get tutCyclePlanHint =>
@@ -14336,11 +14336,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCycleNowBody =>
-      'Vanaf nu staat er elke werkdag een telling klaar. Je hoeft er niet op te wachten: druk op Nu een telling maken.';
+      'Vanaf nu kijkt TradoCraft elke werkdag wat er geteld moet worden, en maakt daar een telling van. Je hoeft daar niet op te wachten: druk op Nu een telling maken.';
 
   @override
   String get tutCycleNowHint =>
-      'Elke klasse krijgt haar deel, dus er staat van elke klasse iets op de lijst.';
+      'Op de lijst staat iets van elke klasse die aan de beurt is. De volgende geplande telling komt pas als deze geboekt is.';
 
   @override
   String get tutCycleFirstTitle => 'Twee motoren?';
