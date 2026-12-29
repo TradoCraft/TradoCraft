@@ -99,6 +99,10 @@ void main() {
       'PUT $_uri/status': (_) =>
           detail = {...detail, 'recall': recall(status: 'closed', handled: 1)},
       'POST /api/v1/inventory/recalls': (_) => detail,
+      'GET /api/v1/inventory/recalls': (_) => {
+        'items': [recall()],
+        'total': 1,
+      },
       'GET /api/v1/kb/documents': (_) => <Object>[],
       'GET $_merge/history': (_) => [
         {
@@ -200,6 +204,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the list hears of a change made in another tab', (tester) async {
+    await pump(tester, screen: const RecallsPage());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RecallsPage)),
+    );
+    int loads() =>
+        http.requests.where((r) => r == 'GET /api/v1/inventory/recalls').length;
+    final before = loads();
+    container.read(recallChangesProvider.notifier).add();
+    await tester.pumpAndSettle();
+    expect(loads(), before + 1);
+  });
+
   testWidgets('customers found since keep it open', (tester) async {
     detail = {
       ...detail,
@@ -263,6 +280,7 @@ void main() {
     await pump(tester, screen: const MailMergePage(recallId: 'r1'));
     expect(key('mail-merge-opt-outs'), findsNothing);
     expect(find.textContaining('{{goods}}'), findsOneWidget);
+    expect(find.text('RCL-2026-00001 · BOLT B-1'), findsOneWidget);
     expect(find.textContaining('Name c1 · Earlier'), findsOneWidget);
     await tester.enterText(key('subject-en'), 'Recall');
     await tester.enterText(key('body-en'), 'Stop using it');

@@ -14,6 +14,19 @@ import 'inventory_common.dart';
 import 'lots_page.dart' show ReasonDialog;
 import 'trace_screen.dart' show traceLocation;
 
+/// Counts the changes of recalls. A recall opens in a tab of its own, so the list behind it hears of
+/// a change this way.
+class RecallChanges extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+final recallChangesProvider = NotifierProvider<RecallChanges, int>(
+  RecallChanges.new,
+);
+
 /// Whether the user may start and change recalls: the list of customers is part of one.
 bool mayRecall(WidgetRef ref) =>
     hasPermission(ref, 'inventory.write') &&
@@ -30,6 +43,7 @@ Future<void> startRecall(
   required String id,
 }) async {
   final api = ref.read(apiProvider).inventory;
+  final changes = ref.read(recallChangesProvider.notifier);
   final reason = await showDialog<String>(
     context: context,
     builder: (context) =>
@@ -45,6 +59,7 @@ Future<void> startRecall(
         reason: reason,
       ),
     );
+    changes.add();
   });
   if (d != null && context.mounted) {
     context.push('/stock/recalls/${d!.recall.id}');
@@ -65,6 +80,7 @@ class _RecallsPageState extends ConsumerState<RecallsPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(recallChangesProvider, (_, _) => _list.currentState?.reload());
     final l = context.l10n;
     final api = ref.watch(apiProvider);
     return EntityList<Recall>(
@@ -141,6 +157,16 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
   Future<void> _reload() => _run((api) => api.getRecall(id: widget.id));
 
   /// Every action answers with the recall as it is afterwards.
+  Future<void> _change(Future<RecallDetail> Function(InventoryClient) act) {
+    // Read now: the tab can be closed while the request runs.
+    final changes = ref.read(recallChangesProvider.notifier);
+    return _run((api) async {
+      final d = await act(api);
+      changes.add();
+      return d;
+    });
+  }
+
   Future<void> _run(Future<RecallDetail> Function(InventoryClient) act) async {
     final api = ref.read(apiProvider).inventory;
     if (mounted) {
@@ -167,7 +193,7 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
       builder: (_) => const _AddCustomerDialog(),
     );
     if (input != null) {
-      await _run((api) => api.addRecallCustomer(id: widget.id, body: input));
+      await _change((api) => api.addRecallCustomer(id: widget.id, body: input));
     }
   }
 
@@ -177,7 +203,7 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
       builder: (_) => _CustomerDialog(customer: c),
     );
     if (input != null) {
-      await _run(
+      await _change(
         (api) => api.updateRecallCustomer(
           id: widget.id,
           customerId: c.customerId,
@@ -381,7 +407,7 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                   key: const ValueKey('recall-refresh'),
                   onPressed: _busy
                       ? null
-                      : () => _run((api) => api.refreshRecall(id: r.id)),
+                      : () => _change((api) => api.refreshRecall(id: r.id)),
                   child: Text(l.recallRefresh),
                 ),
                 OutlinedButton.icon(
@@ -398,7 +424,7 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                   onPressed:
                       _busy || (open && (waiting > 0 || d.newCustomers > 0))
                       ? null
-                      : () => _run(
+                      : () => _change(
                           (api) => api.setRecallStatus(
                             id: r.id,
                             body: RecallStatusInput(

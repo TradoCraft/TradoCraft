@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
+import '../../app/workspace.dart' show TabScope;
 import '../../l10n/l10n.dart';
 import '../../shared/file_export.dart';
 import 'mailing_opt_outs_dialog.dart';
@@ -39,6 +40,9 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
   List<int> _revisions = [];
   List<dynamic> _audience = [];
   List<dynamic> _history = [];
+
+  /// Which recall this is about: its number and the lot or serial number.
+  String? _recallName;
   String? _approvalId;
   String? _document;
   int? _revision;
@@ -67,6 +71,14 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
     try {
       final api = ref.read(apiProvider);
       final dio = ref.read(dioProvider);
+      if (widget.recallId case final id?) {
+        final r = (await api.inventory.getRecall(id: id)).recall;
+        if (!mounted) return;
+        TabScope.reportTitle(context, '${context.l10n.mailMerge} ${r.number}');
+        setState(
+          () => _recallName = '${r.number} · ${r.productCode} ${r.itemNumber}',
+        );
+      }
       final documents = await api.kb.listKbDocuments(customerShareable: true);
       final response = await dio.get<Map<String, dynamic>>(
         _path,
@@ -295,6 +307,8 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
         children: [
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Text(_error!),
+          if (_recallName != null)
+            Text(_recallName!, style: Theme.of(context).textTheme.titleLarge),
           if (_recall) Text(l.recallMailHelp),
           DropdownButtonFormField<String?>(
             key: ValueKey(_document),

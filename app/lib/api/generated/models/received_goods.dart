@@ -17,14 +17,19 @@ class ReceivedGoods {
     required this.quantity,
     required this.unit,
     this.documentNumber,
+    this.documentType,
     this.shippedAt,
   });
   
   factory ReceivedGoods.fromJson(Map<String, Object?> json) => _$ReceivedGoodsFromJson(json);
   
-  /// The delivery note or order, when there is one.
+  /// The delivery note or order, when there is one that the user may see.
   @JsonKey(includeIfNull: false,name: 'document_number')
   final String? documentNumber;
+
+  /// delivery_note | sales_order
+  @JsonKey(includeIfNull: false,name: 'document_type')
+  final String? documentType;
 
   /// lot | serial
   final String kind;

@@ -89062,7 +89062,14 @@
               "string",
               "null"
             ],
-            "description": "The delivery note or order, when there is one."
+            "description": "The delivery note or order, when there is one that the user may see."
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "delivery_note | sales_order"
           },
           "kind": {
             "type": "string",

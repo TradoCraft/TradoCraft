@@ -15,6 +15,7 @@ ReceivedGoods _$ReceivedGoodsFromJson(Map<String, dynamic> json) =>
       quantity: json['quantity'] as String,
       unit: json['unit'] as String,
       documentNumber: json['document_number'] as String?,
+      documentType: json['document_type'] as String?,
       shippedAt: json['shipped_at'] == null
           ? null
           : DateTime.parse(json['shipped_at'] as String),
@@ -23,6 +24,7 @@ ReceivedGoods _$ReceivedGoodsFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ReceivedGoodsToJson(ReceivedGoods instance) =>
     <String, dynamic>{
       'document_number': ?instance.documentNumber,
+      'document_type': ?instance.documentType,
       'kind': instance.kind,
       'number': instance.number,
       'product_code': instance.productCode,

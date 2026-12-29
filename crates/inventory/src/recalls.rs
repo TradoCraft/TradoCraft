@@ -16,7 +16,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::trace::{full_trace, FullTrace, ReceivedGoods};
+use crate::trace::{full_trace, may_see, FullTrace, ReceivedGoods};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -181,9 +181,11 @@ async fn trace_of(
     }
 }
 
-async fn detail(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<RecallDetail> {
+/// The recall as `user` may see it: all customers, but no numbers of documents they may not read.
+async fn detail(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResult<RecallDetail> {
+    let company_id = user.company_id;
     let recall = load(&mut *conn, company_id, id).await?;
-    let customers: Vec<RecallCustomer> = sqlx::query_as(
+    let mut customers: Vec<RecallCustomer> = sqlx::query_as(
         "SELECT c.customer_id, k.name AS customer_name, c.from_trace, c.goods, c.note,
                 u.display_name AS handled_by_name, c.handled_at,
                 mail.delivery AS mail, mail.delivery_error AS mail_error, mail.confirmed_at AS mailed_at
@@ -203,6 +205,11 @@ async fn detail(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResul
     .bind(id)
     .fetch_all(&mut *conn)
     .await?;
+    for g in customers.iter_mut().flat_map(|c| c.goods.0.iter_mut()) {
+        if !may_see(user, g.document_type.as_deref()) {
+            g.document_number = None;
+        }
+    }
     let found = trace_of(conn, company_id, recall.lot_id, recall.serial_unit_id).await?;
     let new_customers = found
         .goods
@@ -319,7 +326,7 @@ async fn get_recall(
 ) -> AppResult<Json<RecallDetail>> {
     may_read(&user)?;
     let mut conn = state.db.acquire().await?;
-    Ok(Json(detail(&mut conn, user.company_id, id).await?))
+    Ok(Json(detail(&mut conn, &user, id).await?))
 }
 
 /// Starts a recall of a lot or serial unit with the customers its trace finds. The lot itself is
@@ -371,7 +378,7 @@ async fn create_recall(
         serde_json::json!({ "number": number, "reason": reason, "customers": customers }),
     )
     .await?;
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))
 }
@@ -400,7 +407,7 @@ async fn refresh_recall(
         )
         .await?;
     }
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(d))
 }
@@ -450,9 +457,35 @@ async fn add_recall_customer(
         serde_json::json!({ "customer_id": input.customer_id }),
     )
     .await?;
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(d))
+}
+
+/// Stops mail about the recall to a customer that the worker has not picked up yet. It stays in the
+/// history as failed, with the reason; what is being sent right now (row locked) is skipped.
+async fn cancel_mail(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    recall: Uuid,
+    customer: Uuid,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE core.mail_outbox SET delivery = 'failed',
+                delivery_error = 'not sent: the customer was dealt with'
+         WHERE id IN (
+            SELECT o.id FROM core.mail_outbox o
+            JOIN crm.mailing_deliveries d ON d.outbox_id = o.id
+            JOIN crm.mailings m ON m.id = d.mailing_id AND m.company_id = o.company_id
+            WHERE o.company_id = $1 AND o.delivery = 'queued' AND m.recall_id = $2 AND d.customer_id = $3
+            FOR UPDATE OF o SKIP LOCKED)",
+    )
+    .bind(company_id)
+    .bind(recall)
+    .bind(customer)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Notes what was agreed with a customer, and whether that settles it.
@@ -487,6 +520,9 @@ async fn update_recall_customer(
     if changed.rows_affected() == 0 {
         return Err(AppError::NotFound("customer of the recall"));
     }
+    if input.handled {
+        cancel_mail(&mut tx, user.company_id, id, customer_id).await?;
+    }
     audit::record(
         &mut tx,
         &user,
@@ -496,7 +532,7 @@ async fn update_recall_customer(
         serde_json::json!({ "customer_id": customer_id, "handled": input.handled, "note": input.note.trim() }),
     )
     .await?;
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(d))
 }
@@ -515,7 +551,7 @@ async fn set_recall_status(
     let mut tx = state.db.begin().await?;
     let action = if input.status == RecallStatus::Closed {
         lock_open(&mut tx, user.company_id, id).await?;
-        let now = detail(&mut tx, user.company_id, id).await?;
+        let now = detail(&mut tx, &user, id).await?;
         let waiting = now.recall.customer_count - now.recall.handled_count;
         if waiting > 0 || now.new_customers > 0 {
             return Err(AppError::Conflict(format!(
@@ -536,7 +572,7 @@ async fn set_recall_status(
     } else {
         let recall = load(&mut tx, user.company_id, id).await?;
         if recall.status == "open" {
-            return Ok(Json(detail(&mut tx, user.company_id, id).await?));
+            return Ok(Json(detail(&mut tx, &user, id).await?));
         }
         // Two recalls of the same goods would each keep half of what was agreed.
         let other: bool = sqlx::query_scalar(
@@ -566,7 +602,7 @@ async fn set_recall_status(
         "reopened"
     };
     audit::record(&mut tx, &user, "recall", id, action, serde_json::json!({})).await?;
-    let d = detail(&mut tx, user.company_id, id).await?;
+    let d = detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(d))
 }

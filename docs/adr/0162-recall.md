@@ -17,7 +17,8 @@ and never to who unsubscribed ([ADR 0099](0099-mail-merge-opt-out-and-unsubscrib
 3. **It is over when everybody was dealt with.** A recall with a customer who is waiting, or whom the trace finds and the list does not have,
    cannot be closed. A closed recall does not change; it can be opened again.
 4. **What may be missing is said**, as on the trace: goods in products without lots, goods that went out without a customer, too many to follow.
-5. **Who starts a recall sees the whole list of customers**, so the trace behind it leaves nothing out. Reading needs `inventory.read` and
+5. **Who starts a recall sees the whole list of customers**, so the trace behind it leaves no customer out. Numbers of delivery notes
+   and orders are only shown to who may read those documents, also in the text of the mail. Reading needs `inventory.read` and
    `customers.read`, changing `inventory.write` and `customers.read`.
 6. **The mail merge writes to the recall.** With `recall_id` its endpoints use a draft of its own per recall, and the customers of that recall who
    were not dealt with. The rest stays: a message per language, a preview, a confirmation that refuses when something changed, and the right
@@ -25,6 +26,7 @@ and never to who unsubscribed ([ADR 0099](0099-mail-merge-opt-out-and-unsubscrib
 7. **A recall is no mailing.** It goes to customers who unsubscribed, who are not active or have no commercial terms, carries no unsubscribe link
    (so the company needs no portal address), and is not stopped when somebody unsubscribes. Two customers with one address each get their mail. The page says that only the recall may be written about; the software cannot check that.
 8. **The recall shows the last mail per customer**: queued, sent or failed, with the error. Its history has what every colleague sent about it.
+   Marking a customer as dealt with stops mail to them that is still queued.
 9. **The lot is not blocked by it.** That is a decision of its own ([ADR 0160](0160-lot-quality.md)); the recall warns while the lot is still available.
 
 ## Consequences

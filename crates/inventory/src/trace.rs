@@ -365,6 +365,17 @@ async fn events(
     Ok(by_item)
 }
 
+/// Whether the user may see documents of a type, and so their numbers.
+pub(crate) fn may_see(user: &CurrentUser, document_type: Option<&str>) -> bool {
+    match document_type {
+        Some("goods_receipt") => user.can(Permission::PurchasingRead),
+        Some("production_order") => user.can(Permission::ProductionRead),
+        Some("delivery_note") => user.can(Permission::DeliveryRead),
+        Some("sales_order") => user.can(Permission::OrdersRead),
+        _ => true,
+    }
+}
+
 /// Leaves out what the user may not see. Returns whether anything was.
 fn hide(user: &CurrentUser, items: &mut [&mut StockTraceItem]) -> bool {
     let mut hidden = false;
@@ -381,14 +392,7 @@ fn hide(user: &CurrentUser, items: &mut [&mut StockTraceItem]) -> bool {
             }
         }
         for e in &mut item.events {
-            let may_see = match e.document_type.as_deref() {
-                Some("goods_receipt") => user.can(Permission::PurchasingRead),
-                Some("production_order") => user.can(Permission::ProductionRead),
-                Some("delivery_note") => user.can(Permission::DeliveryRead),
-                Some("sales_order") => user.can(Permission::OrdersRead),
-                _ => true,
-            };
-            if !may_see {
+            if !may_see(user, e.document_type.as_deref()) {
                 (e.document_id, e.document_number) = (None, None);
                 (e.supplier_id, e.supplier_name) = (None, None);
                 hidden = true;
@@ -414,7 +418,9 @@ pub struct ReceivedGoods {
     #[schema(value_type = String)]
     pub quantity: Decimal,
     pub unit: String,
-    /// The delivery note or order, when there is one.
+    /// delivery_note | sales_order
+    pub document_type: Option<String>,
+    /// The delivery note or order, when there is one that the user may see.
     pub document_number: Option<String>,
     pub shipped_at: Option<DateTime<Utc>>,
 }
@@ -451,6 +457,7 @@ fn receivers<'a>(items: impl Iterator<Item = &'a StockTraceItem>) -> Vec<Receive
                 number: item.number.clone(),
                 quantity: event.map_or(Decimal::ONE, |e| e.quantity),
                 unit: item.unit.clone(),
+                document_type: event.and_then(|e| e.document_type.clone()),
                 document_number: event.and_then(|e| e.document_number.clone()),
                 shipped_at: event.map(|e| e.at),
             },
@@ -462,7 +469,13 @@ fn receivers<'a>(items: impl Iterator<Item = &'a StockTraceItem>) -> Vec<Receive
                 && !item.events.is_empty();
             if issued || matches!(item.status.as_str(), "delivered" | "installed") {
                 let customer = item.customer_id.zip(item.customer_name.clone());
-                received.push(went(shipped.next_back(), customer));
+                // Handed on since, the unit was not shipped to who has it now.
+                let shipment = shipped.next_back().filter(|e| {
+                    customer.is_none()
+                        || e.customer_id.is_none()
+                        || e.customer_id == item.customer_id
+                });
+                received.push(went(shipment, customer));
             }
         } else {
             received.extend(shipped.map(|e| went(Some(e), None)));

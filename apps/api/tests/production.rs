@@ -2262,6 +2262,21 @@ async fn a_recall_lists_the_customers_until_each_was_dealt_with(db: PgPool) {
 
     let (_, page) = get(&e.app, ADMIN, &format!("{RECALLS}?status=closed&q=b-1")).await;
     assert_eq!(page["total"], 1, "{page}");
+    // Who may not read delivery notes sees the customers, but not the numbers of the notes.
+    sqlx::query("UPDATE core.companies SET disabled_modules = array_append(disabled_modules, 'delivery') WHERE id = $1::uuid")
+        .bind(COMPANY)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (_, d) = get(&e.app, ADMIN, &uri).await;
+    let alpha = d["customers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["customer_id"] == ALPHA)
+        .unwrap();
+    assert_eq!(dec(&alpha["goods"][0]["quantity"]), q("30"), "{alpha}");
+    assert!(alpha["goods"][0]["document_number"].is_null(), "{alpha}");
     // Another company does not see it.
     sqlx::raw_sql("INSERT INTO core.companies (id, name) VALUES ('00000000-0000-7000-8000-0000000000fe', 'Other');
         UPDATE core.user_companies SET company_id = '00000000-0000-7000-8000-0000000000fe', roles = '{admin}'
@@ -2365,6 +2380,17 @@ async fn a_recall_mail_reaches_who_was_not_dealt_with_even_when_unsubscribed(db:
         .find(|c| c["customer_id"] == ALPHA)
         .unwrap();
     assert_eq!(alpha["mail"], "queued", "{alpha}");
+    // Dealt with before the worker came by: that mail is not sent any more.
+    let settle = format!("{uri}/customers/{ALPHA}");
+    let (_, d) = put(&e.app, ADMIN, &settle, json!({ "handled": true })).await;
+    let alpha = d["customers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["customer_id"] == ALPHA)
+        .unwrap();
+    assert_eq!(alpha["mail"], "failed", "{alpha}");
+    assert_eq!(count(&e.db, SENT).await, 0);
     // It is in the history of the recall, not in that of the mailings.
     let (_, h) = get(
         &e.app,
@@ -2376,4 +2402,56 @@ async fn a_recall_mail_reaches_who_was_not_dealt_with_even_when_unsubscribed(db:
     assert!(h[0]["document_id"].is_null());
     let (_, h) = get(&e.app, ADMIN, "/customers/mail-merge/history").await;
     assert_eq!(h, json!([]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_recall_of_a_unit_that_was_handed_on_names_no_shipment(db: PgPool) {
+    let e = env(db).await;
+    let m = e
+        .receive(json!({ "product_id": PUMP, "quantity": "1", "serial_number": "P-9" }))
+        .await;
+    let unit = m["serial_unit_id"].as_str().unwrap();
+    let (_, line) = e.order(PUMP, "1").await;
+    let (status, r) = put(
+        &e.app,
+        STORES,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        json!({ "quantity": "1" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let body = json!({ "id": uid(), "product_id": PUMP, "quantity": "1", "location_id": e.main,
+        "serial_unit_id": unit, "reason": "shipment", "customer_id": ALPHA, "consume_reservation_line": line });
+    ok(&e.app, STORES, "/inventory/issues", body).await;
+    let body = json!({ "serial_unit_id": unit, "reason": "Cracks" });
+    let d = ok(&e.app, ADMIN, "/inventory/recalls", body).await;
+    assert_eq!(d["customers"][0]["customer_id"], ALPHA, "{d}");
+    assert!(
+        d["customers"][0]["goods"][0]["shipped_at"].is_string(),
+        "{d}"
+    );
+
+    // Alpha sold it on.
+    sqlx::query("INSERT INTO crm.customers (id, code, name) VALUES ($1::uuid, 'BETA', 'Beta')")
+        .bind(BETA)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE engineering.serial_units SET customer_id = $1::uuid WHERE id = $2::uuid")
+        .bind(BETA)
+        .bind(unit)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let uri = format!("/inventory/recalls/{}/refresh", id(&d["recall"]));
+    let d = ok(&e.app, ADMIN, &uri, json!({})).await;
+    let beta = d["customers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["customer_id"] == BETA)
+        .unwrap();
+    assert_eq!(beta["goods"][0]["number"], "P-9");
+    assert!(beta["goods"][0]["document_number"].is_null(), "{beta}");
+    assert!(beta["goods"][0]["shipped_at"].is_null(), "{beta}");
 }

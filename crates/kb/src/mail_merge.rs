@@ -65,6 +65,7 @@ struct Goods {
     number: String,
     quantity: rust_decimal::Decimal,
     unit: String,
+    document_type: Option<String>,
     document_number: Option<String>,
     shipped_at: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -120,7 +121,8 @@ fn require_open(recall: &RecallInfo) -> AppResult<()> {
 }
 
 /// The goods as lines of a mail. Only codes, names and numbers: it has to work in any language.
-fn goods_lines(goods: &[Goods]) -> String {
+/// Without the numbers of documents the sender may not see, as in the recall itself.
+fn goods_lines(user: &CurrentUser, goods: &[Goods]) -> String {
     let lines: Vec<String> = goods
         .iter()
         .map(|g| {
@@ -129,7 +131,12 @@ fn goods_lines(goods: &[Goods]) -> String {
                 g.number.clone(),
                 format!("{} {}", g.quantity.normalize(), g.unit),
             ];
-            parts.extend(g.document_number.clone());
+            let may_see = match g.document_type.as_deref() {
+                Some("delivery_note") => user.can(Permission::DeliveryRead),
+                Some("sales_order") => user.can(Permission::OrdersRead),
+                _ => true,
+            };
+            parts.extend(g.document_number.clone().filter(|_| may_see));
             parts.extend(g.shipped_at.map(|at| at.format("%Y-%m-%d").to_string()));
             parts.join(" \u{b7} ")
         })
@@ -431,7 +438,7 @@ async fn build_preview(
         }
         let name = selected.map_or(customer.name.as_str(), |c| c.name.as_str());
         let goods = recall.as_ref().map(|r| match &customer.goods {
-            Some(goods) if !goods.0.is_empty() => goods_lines(&goods.0),
+            Some(goods) if !goods.0.is_empty() => goods_lines(user, &goods.0),
             _ => r.goods.clone(),
         });
         // A subject is one line, so the goods only go in the body.
