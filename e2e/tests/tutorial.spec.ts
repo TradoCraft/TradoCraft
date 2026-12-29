@@ -1649,6 +1649,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await button('Send').click();
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
     await expectStep(page, 'transfer', 'underway');
+    await takeMeThere(page);
     expect(await motors()).toEqual({ 'MAIN/MAIN': 9, 'MAIN/M-01': 3, 'MAIN/P-01': 10 });
     await next(page);
     await expectStep(page, 'transfer', 'part');
