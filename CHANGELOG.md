@@ -84,6 +84,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   the year will do. In all five languages.
 - Tutorial: the chapter **What did it really cost?**: spread the bill for the transport over the goods it brought,
   and see the new cost price under **Stock value**. In all five languages.
+- Tutorial: the chapter **Where do the goods go?**: a receiving location, a rack and a put-away rule for the motors, which then
+  arrive and are put away by scanning. In all five languages.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
 - Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small

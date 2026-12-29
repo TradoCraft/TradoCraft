@@ -14000,11 +14000,116 @@ class AppLocalizationsNl extends AppLocalizations {
       'Onder Kostprijs zie je alles wat de kostprijs veranderd heeft, het nieuwste eerst. Bijkomende kosten, van je factuur TUT-INV-004, brachten de gemiddelde kostprijs van 120 naar 122 euro. Druk op Volgende.';
 
   @override
-  String get tutLandedDoneTitle => 'Het einde van het verhaal';
+  String get tutLandedDoneTitle => 'De hele prijs';
 
   @override
   String get tutLandedDoneBody =>
-      'De prijs op de order is niet de hele prijs, en nu weet je waar je de rest ziet. Van Maya\'s eerste e-mail tot de laatste euro transport: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'De prijs op de order is niet de hele prijs, en nu weet je waar je de rest ziet. Nu is het magazijn aan de beurt: de motoren die je in hoofdstuk 26 bestelde, zijn onderweg.';
+
+  @override
+  String get tutPutAwayTitle => 'Waar gaan de goederen heen?';
+
+  @override
+  String get tutPutAwaySummary =>
+      'Hoed: magazijn. Ontvang de motoren aan de deur en laat een regel zeggen in welk rek ze horen.';
+
+  @override
+  String get tutPutAwayNeedsTitle => 'Eerst hoofdstuk 26';
+
+  @override
+  String get tutPutAwayNeedsBody =>
+      'Dit hoofdstuk heeft de motoren nodig die je in hoofdstuk 26 bestelde, en daar is (nog) geen goedgekeurde order voor. Rond eerst hoofdstuk 26 af.';
+
+  @override
+  String get tutPutAwayPlacesTitle => 'Een deur en een rek';
+
+  @override
+  String get tutPutAwayPlacesBody =>
+      'Tot nu toe lag alles op één grote plaats: MAIN. Ga naar Voorraad en druk op Magazijnen. Druk bij het magazijn MAIN op het icoon Nieuwe locatie en maak de locatie IN. Doe dat nog eens voor M-01, het rek voor de motoren.';
+
+  @override
+  String get tutPutAwayPlacesHint =>
+      'De code moet precies IN en M-01 zijn: de volgende stappen gebruiken ze. Elke locatie krijgt haar eigen barcode, die je als etiket kunt afdrukken.';
+
+  @override
+  String get tutPutAwayReceivingTitle => 'Hier komen goederen binnen';
+
+  @override
+  String get tutPutAwayReceivingBody =>
+      'Druk op de locatie IN. Kies Ontvangst als Type en sla op. TradoCraft weet nu dat goederen daar binnenkomen en nog ingeslagen moeten worden.';
+
+  @override
+  String get tutPutAwayReceivingHint =>
+      'M-01 blijft Opslag: daar bewaar je goederen.';
+
+  @override
+  String get tutPutAwayRuleTitle => 'Motoren gaan naar M-01';
+
+  @override
+  String get tutPutAwayRuleBody =>
+      'Ga terug naar Voorraad, druk op Inslag en dan op Inslagregels. Druk op Nieuwe regel. Kies Product bij Voor, zoek MOT-3P-055 op, kies M-01 bij Naar en sla op.';
+
+  @override
+  String get tutPutAwayRuleHint =>
+      'Een regel kan ook voor een hele productfamilie gelden, of voor alles. De regel voor het product gaat voor. Zie je een ander magazijn? Kies bovenaan MAIN.';
+
+  @override
+  String get tutPutAwayReceiveTitle => 'De motoren zijn er';
+
+  @override
+  String get tutPutAwayReceiveBody =>
+      'De vrachtwagen staat aan de deur met de 13 motoren van hoofdstuk 26. Open de inkooporder, druk op Goederen ontvangen en kijk naar de bestemming: TradoCraft koos al IN. Druk nog eens op Goederen ontvangen.';
+
+  @override
+  String get tutPutAwayReceiveHint =>
+      'Is de bestemming leeg, kies dan MAIN/IN. TradoCraft kiest ze alleen zelf als er één ontvangstlocatie is.';
+
+  @override
+  String get tutPutAwayListTitle => 'Wat moet nog ingeslagen worden?';
+
+  @override
+  String get tutPutAwayListBody =>
+      'Ga naar Voorraad en druk op Inslag. Daar zijn de motoren: ze staan in IN, en de regel zegt dat ze naar M-01 gaan.';
+
+  @override
+  String get tutPutAwayListHint =>
+      'Staat er niets? Dan zijn de motoren op een andere locatie ontvangen. Zet ze met Verplaatsen op de voorraadpagina van de motor in IN, en open Inslag opnieuw.';
+
+  @override
+  String get tutPutAwayGoodsTitle => 'Scan de motoren';
+
+  @override
+  String get tutPutAwayGoodsBody =>
+      'Neem de motoren en scan er één: typ MOT-3P-055 in het scanveld en druk op Enter. TradoCraft zegt waar je heen moet.';
+
+  @override
+  String get tutPutAwayGoodsHint =>
+      'Je kunt de motoren ook in de lijst aanklikken. Sla je er minder in, pas dan het aantal aan.';
+
+  @override
+  String get tutPutAwayRackTitle => 'Scan het rek';
+
+  @override
+  String get tutPutAwayRackBody =>
+      'Je staat voor M-01. Scan het etiket: typ MAIN-M-01 en druk op Enter. Daarmee is de verplaatsing geboekt, je hoeft verder niets in te drukken.';
+
+  @override
+  String get tutPutAwayRackHint =>
+      'Is het rek vol? Scan een ander. TradoCraft toont het eerst, en boekt als je het een tweede keer scant.';
+
+  @override
+  String get tutPutAwayStockTitle => 'Iedereen vindt ze terug';
+
+  @override
+  String get tutPutAwayStockBody =>
+      'Dit is de voorraadpagina van de motor. Bij Voorraad per locatie zie je welke motoren in M-01 liggen, en welke nog in MAIN. Druk op Volgende.';
+
+  @override
+  String get tutPutAwayDoneTitle => 'Alles op zijn plaats';
+
+  @override
+  String get tutPutAwayDoneBody =>
+      'Niemand hoeft te onthouden waar de motoren heen gaan: de regel weet het. Van Maya\'s eerste e-mail tot de laatste motor in zijn rek: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

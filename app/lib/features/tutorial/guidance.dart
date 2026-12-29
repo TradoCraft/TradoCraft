@@ -26,6 +26,9 @@ String? tutorialMenuPath(
       l.finSupplierInvoices,
     (_, _) when route == '/stock/warehouses' => l.stockWarehouses,
     (_, _) when route == '/stock/value' => l.stockValueTitle,
+    (_, _) when route == '/stock/put-away' => l.putAwayTitle,
+    (_, _) when route == '/stock/put-away/rules' =>
+      '${l.putAwayTitle} › ${l.putAwayRules}',
     ('landed', 'value') => l.stockValueTitle,
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,

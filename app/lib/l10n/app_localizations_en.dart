@@ -13936,11 +13936,116 @@ class AppLocalizationsEn extends AppLocalizations {
       'Under Cost price you see everything that changed it, the newest first. Extra costs, from your invoice TUT-INV-004, took the average cost from 120 to 122 euros. Press Next.';
 
   @override
-  String get tutLandedDoneTitle => 'The end of the story';
+  String get tutLandedDoneTitle => 'The whole price';
 
   @override
   String get tutLandedDoneBody =>
-      'The price on the order is not the whole price, and now you know where to see the rest. From Maya\'s first e-mail to the last euro of transport: you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'The price on the order is not the whole price, and now you know where to see the rest. Next comes the warehouse: the motors you ordered in chapter 26 are on their way.';
+
+  @override
+  String get tutPutAwayTitle => 'Where do the goods go?';
+
+  @override
+  String get tutPutAwaySummary =>
+      'Hat: warehouse. Receive the motors at the door, and let a rule say which rack they belong in.';
+
+  @override
+  String get tutPutAwayNeedsTitle => 'Chapter 26 first';
+
+  @override
+  String get tutPutAwayNeedsBody =>
+      'This chapter needs the motors you ordered in chapter 26, and there is no approved order for them (yet). Finish chapter 26 first.';
+
+  @override
+  String get tutPutAwayPlacesTitle => 'A door and a rack';
+
+  @override
+  String get tutPutAwayPlacesBody =>
+      'Until now everything lay in one big place: MAIN. Go to Stock and press Warehouses. At the warehouse MAIN, press the New location icon and make the location IN. Do it once more for M-01, the rack for the motors.';
+
+  @override
+  String get tutPutAwayPlacesHint =>
+      'The code has to be exactly IN and M-01: the next steps use them. Each location gets its own barcode, which you can print as a label.';
+
+  @override
+  String get tutPutAwayReceivingTitle => 'Goods arrive here';
+
+  @override
+  String get tutPutAwayReceivingBody =>
+      'Press the location IN. Choose Receiving as its Type and save. TradoCraft now knows that goods come in there, and still have to be put away.';
+
+  @override
+  String get tutPutAwayReceivingHint =>
+      'M-01 stays Storage: that is where goods are kept.';
+
+  @override
+  String get tutPutAwayRuleTitle => 'Motors go to M-01';
+
+  @override
+  String get tutPutAwayRuleBody =>
+      'Go back to Stock, press Put away and then Put-away rules. Press New rule. Choose Product at For, look up MOT-3P-055, choose M-01 at To, and save.';
+
+  @override
+  String get tutPutAwayRuleHint =>
+      'A rule can also be for a whole product family, or for everything. The rule for the product goes first. Do you see another warehouse? Choose MAIN at the top.';
+
+  @override
+  String get tutPutAwayReceiveTitle => 'The motors are here';
+
+  @override
+  String get tutPutAwayReceiveBody =>
+      'The truck is at the door with the 13 motors of chapter 26. Open the purchase order, press Receive goods, and look at the destination: TradoCraft already chose IN. Press Receive goods again.';
+
+  @override
+  String get tutPutAwayReceiveHint =>
+      'If the destination is empty, choose MAIN/IN. TradoCraft only chooses it when there is one receiving location.';
+
+  @override
+  String get tutPutAwayListTitle => 'What still has to be put away?';
+
+  @override
+  String get tutPutAwayListBody =>
+      'Go to Stock and press Put away. There are the motors: they stand in IN, and the rule says they go to M-01.';
+
+  @override
+  String get tutPutAwayListHint =>
+      'Nothing there? Then the motors were received at another location. Move them to IN with Transfer on the stock page of the motor, and open Put away again.';
+
+  @override
+  String get tutPutAwayGoodsTitle => 'Scan the motors';
+
+  @override
+  String get tutPutAwayGoodsBody =>
+      'Pick up the motors and scan one: type MOT-3P-055 in the scan field and press Enter. TradoCraft tells you where to go.';
+
+  @override
+  String get tutPutAwayGoodsHint =>
+      'You can also press the motors in the list. If you put away less, change the quantity.';
+
+  @override
+  String get tutPutAwayRackTitle => 'Scan the rack';
+
+  @override
+  String get tutPutAwayRackBody =>
+      'You stand in front of M-01. Scan its label: type MAIN-M-01 and press Enter. That books the move, so you do not have to press anything else.';
+
+  @override
+  String get tutPutAwayRackHint =>
+      'Is the rack full? Scan another one. TradoCraft shows it first, and books it when you scan it a second time.';
+
+  @override
+  String get tutPutAwayStockTitle => 'Everyone can find them';
+
+  @override
+  String get tutPutAwayStockBody =>
+      'This is the stock page of the motor. Under Stock by location you see which motors are in M-01, and which ones still lie in MAIN. Press Next.';
+
+  @override
+  String get tutPutAwayDoneTitle => 'Everything in its place';
+
+  @override
+  String get tutPutAwayDoneBody =>
+      'Nobody has to remember where the motors go: the rule knows. From Maya\'s first e-mail to the last motor in its rack, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

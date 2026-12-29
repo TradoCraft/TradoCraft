@@ -7,4 +7,4 @@ result | What is still in your warehouse is now worth more. For the goods that a
 value | So what is it all worth? Go to Stock, and press Stock value. Here you see what the goods in your warehouse cost, per product and in total.
 motor | The motor is on top. It now costs one hundred and twenty-two euros, not one hundred and twenty. Press it to see why.
 why | Here is everything that changed the cost price. The newest is on top: the transport took the average from one hundred and twenty to one hundred and twenty-two euros.
-close | The price on the order is not the whole price. Now you know where to see the rest, and you have seen the whole company at work. Enjoy TradoCraft.
+close | The price on the order is not the whole price, and now you know where to see the rest. Next comes the warehouse: the motors you ordered are on their way.

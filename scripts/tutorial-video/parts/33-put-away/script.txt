@@ -1,0 +1,10 @@
+hook | A truck with thirteen motors stops at your door. Where do they go? In part thirty-three, nobody has to remember that.
+places | Until now, everything lay in one big place. Go to Stock, and then Warehouses. Make two new locations: IN, for the door, and M zero one, a rack for the motors.
+receiving | Press the location IN, and choose Receiving as its type. Goods that come in there still have to be put away.
+rule | Now the rule. Go to Put away, then Put-away rules, and make a new one. For the motor, to rack M zero one.
+receive | The motors are here. Open the purchase order of chapter twenty-six, and press Receive goods. TradoCraft already chose the location IN. Press Receive goods again.
+list | Open Put away. There are the motors: thirteen pieces, from the door to the rack.
+goods | Pick them up and scan one. No scanner? Type the code, and press Enter. TradoCraft tells you where to go.
+rack | Now scan the label of the rack. That books the move, and the list is empty.
+stock | And this is what everyone sees: thirteen motors in the rack, and fifteen in the old place.
+close | Everything is in its place, and the rule remembers it for you. You have now seen the whole company at work. Enjoy TradoCraft.

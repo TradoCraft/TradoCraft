@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 final _rulesProvider = FutureProvider.autoDispose
@@ -93,11 +94,14 @@ class _PutAwayRulesPageState extends ConsumerState<PutAwayRulesPage> {
                   onChanged: (v) => setState(() => _warehouse = v),
                 ),
               if (canAdmin && w != null)
-                FilledButton.icon(
-                  key: const ValueKey('rule-new'),
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.putAwayNewRule),
-                  onPressed: () => _edit(w, null),
+                TutorialTarget(
+                  id: 'rule-new',
+                  child: FilledButton.icon(
+                    key: const ValueKey('rule-new'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.putAwayNewRule),
+                    onPressed: () => _edit(w, null),
+                  ),
                 ),
             ],
           ),
@@ -368,10 +372,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('rule-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'rule-save',
+            child: FilledButton(
+              key: const ValueKey('rule-save'),
+              onPressed: _saving ? null : _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),

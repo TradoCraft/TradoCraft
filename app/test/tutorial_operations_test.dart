@@ -1207,4 +1207,174 @@ void main() {
     await start(c);
     expect(step(c), 'needs');
   });
+
+  Map<String, Object?> main(Map<String, String> places) => {
+    'id': 'w1',
+    'code': 'MAIN',
+    'locations': [
+      for (final p in places.entries)
+        {'id': p.key, 'code': p.key, 'active': true, 'purpose': p.value},
+    ],
+  };
+
+  test('chapter 33: the motors go through the door to their rack', () async {
+    var places = {'MAIN': 'storage'};
+    var stored = <Map<String, Object?>>[];
+    final http = FakeHttp({
+      'GET /api/v1/mrp/proposals': (_) => [
+        {
+          'kind': 'purchase',
+          'product_code': 'VFD-3P-055',
+          'converted_to': 'po1',
+        },
+        {
+          'kind': 'purchase',
+          'product_code': 'MOT-3P-055',
+          'converted_to': 'po2',
+        },
+      ],
+      'GET /api/v1/purchase-orders/po2': (_) => {
+        'id': 'po2',
+        'status': 'approved',
+      },
+      'POST /api/v1/purchase-orders/po2/receipts': (_) => {'id': 'r1'},
+      'GET /api/v1/inventory/warehouses': (_) => [main(places)],
+      'GET /api/v1/inventory/put-away/rules': (_) => <Object>[],
+      'POST /api/v1/inventory/put-away/rules': (b) => b,
+      'GET /api/v1/inventory/stock': (_) => {'items': stored},
+      'GET /api/v1/inventory/put-away': (_) => {
+        'lines': [
+          if (stored.isEmpty)
+            {'product_code': 'MOT-3P-055', 'product_id': 'm1'},
+        ],
+      },
+      'GET /api/v1/inventory/scan': (_) => {
+        'matches': [
+          {'kind': 'product', 'product_code': 'MOT-3P-055'},
+        ],
+      },
+      'POST /api/v1/inventory/put-away': (b) {
+        stored = [
+          {
+            'product_id': 'm1',
+            'product_code': 'MOT-3P-055',
+            'location': 'MAIN/M-01',
+            'on_hand': '13.0000',
+          },
+        ];
+        return {'product_code': 'MOT-3P-055', 'product_id': 'm1'};
+      },
+    });
+    final c = _boot(http, active: 'putAway');
+    await start(c);
+    expect(step(c), 'places');
+    expect(c.read(tutorialProvider).values['motorPoId'], 'po2');
+    places = {...places, 'IN': 'storage'};
+    await send(c, 'GET', '/inventory/warehouses', null);
+    expect(step(c), 'places', reason: 'the rack is still missing');
+    places = {...places, 'M-01': 'storage'};
+    await send(c, 'GET', '/inventory/warehouses', null);
+    expect(step(c), 'receiving');
+    places = {'IN': 'receiving', 'M-01': 'receiving'};
+    await send(c, 'GET', '/inventory/warehouses', null);
+    expect(step(c), 'receiving', reason: 'no rule can send goods to M-01');
+    places = {...places, 'M-01': 'storage'};
+    await send(c, 'GET', '/inventory/warehouses', null);
+    expect(step(c), 'rule');
+    const rules = '/inventory/put-away/rules';
+    for (final other in ['MAIN/MAIN', 'TUT/M-01']) {
+      await send(c, 'POST', rules, {
+        'product_code': 'MOT-3P-055',
+        'location': other,
+      });
+      expect(step(c), 'rule', reason: other);
+    }
+    await send(c, 'POST', rules, {
+      'product_code': 'MOT-3P-055',
+      'location': 'MAIN/M-01',
+    });
+    expect(step(c), 'receive');
+    await send(c, 'POST', '/purchase-orders/po2/receipts', <String, Object>{});
+    expect(step(c), 'list');
+    await send(c, 'GET', '/inventory/put-away', null);
+    expect(step(c), 'goods');
+    await send(c, 'GET', '/inventory/scan', null);
+    expect(step(c), 'rack');
+    await send(c, 'POST', '/inventory/put-away', <String, Object>{});
+    expect(step(c), 'stock');
+    expect(c.read(tutorialProvider).values['motorId'], 'm1');
+    c.read(tutorialProvider.notifier).next();
+    expect(step(c), 'done');
+  });
+
+  test('chapter 33 can be done without a scan, and goes on later', () async {
+    var stored = <Map<String, Object?>>[];
+    final http = FakeHttp({
+      'GET /api/v1/mrp/proposals': (_) => [
+        {
+          'kind': 'purchase',
+          'product_code': 'MOT-3P-055',
+          'converted_to': 'po2',
+        },
+      ],
+      'GET /api/v1/purchase-orders/po2': (_) => {
+        'id': 'po2',
+        'status': 'received',
+      },
+      'GET /api/v1/inventory/warehouses': (_) => [
+        main({'IN': 'receiving', 'M-01': 'storage'}),
+      ],
+      'GET /api/v1/inventory/put-away/rules': (_) => [
+        {'product_code': 'MOT-3P-055', 'location': 'MAIN/M-01'},
+      ],
+      'GET /api/v1/inventory/stock': (_) => {'items': stored},
+      'GET /api/v1/inventory/put-away': (_) => {
+        'lines': [
+          if (stored.isEmpty)
+            {'product_code': 'MOT-3P-055', 'product_id': 'm1'},
+        ],
+      },
+      'POST /api/v1/inventory/put-away': (_) {
+        stored = [
+          {
+            'product_id': 'm1',
+            'product_code': 'MOT-3P-055',
+            // Another place than the rack is fine too.
+            'location': 'MAIN/MAIN',
+            'on_hand': '13.0000',
+          },
+        ];
+        return {'product_code': 'MOT-3P-055', 'product_id': 'm1'};
+      },
+    });
+    final c = _boot(http, active: 'putAway');
+    await start(c);
+    expect(step(c), 'list', reason: 'everything before it was done earlier');
+    await send(c, 'GET', '/inventory/put-away', null);
+    expect(step(c), 'goods');
+    await send(c, 'POST', '/inventory/put-away', <String, Object>{});
+    expect(step(c), 'stock');
+    expect(c.read(tutorialProvider).values['motorId'], 'm1');
+  });
+
+  test('chapter 33 needs the approved order of chapter 26', () async {
+    final c = _boot(
+      FakeHttp({
+        'GET /api/v1/mrp/proposals': (_) => [
+          {
+            'kind': 'purchase',
+            'product_code': 'MOT-3P-055',
+            'converted_to': 'po2',
+          },
+        ],
+        'GET /api/v1/purchase-orders/po2': (_) => {
+          'id': 'po2',
+          'status': 'draft',
+        },
+      }),
+      active: 'putAway',
+    );
+    await start(c);
+    expect(step(c), 'needs');
+  });
 }
