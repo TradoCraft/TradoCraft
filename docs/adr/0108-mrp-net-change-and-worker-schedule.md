@@ -39,11 +39,12 @@ company planning lock longer than necessary.
      starts, so that midnight in UTC is no second start of a day. The worker has nobody's rights to
      check, so the run and its audit event have no user; `automatic` tells such a run apart.
    - The worker plans in a task of its own, next to the imports, so that a long run does not hold up
-     the mail. It claims a schedule and renews the claim every minute while it is at it, so that no other
-     worker makes the same run. A run cut off when the worker stops is rolled back and done again after
-     10 minutes.
-   - The next run follows when the company changes its time zone. It is computed from now: a worker that was away plans once, not once for every run it
-     missed. A run that fails leaves the open proposals as they were and waits for its next time.
+     the mail. It claims a schedule and renews the claim every minute while it is at it, so that no
+     other worker makes the same run; one that lost its claim all the same does not keep its run. A
+     run cut off when the worker stops is rolled back and done again after 10 minutes.
+   - The next run follows when the company changes its time zone. It is computed from now: a worker
+     that was away plans once, not once for every run it missed. A run that fails leaves the open
+     proposals as they were and waits for its next time.
    - Nothing is planned while the production module is switched off for the company.
 
 **Consequences.**

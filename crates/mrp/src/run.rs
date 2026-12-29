@@ -16,7 +16,7 @@ use crate::engine::{
     plan, BomUse, Flow, Item, OpenOrder, Peg, PegKind, PlanError, Proposal, ProposalKind, Reason,
     RoutingOp, Settings, Supply, TargetOrderKind, DEFAULT_RESCHEDULE_TOLERANCE_DAYS,
 };
-use crate::schedule::zone;
+use crate::schedule::{hold_claim, zone};
 use tradocraft_production::schedule::Calendar;
 use tradocraft_purchasing::suppliers::{
     load_calendars as load_supplier_calendars, SupplierCalendar,
@@ -165,22 +165,27 @@ pub(crate) async fn run_automatic(
     pool: &PgPool,
     company: Uuid,
     horizon_days: i32,
+    claim: Uuid,
 ) -> AppResult<RunOutcome> {
-    let planner = Planner::Worker(company);
+    let planner = Planner::Worker { company, claim };
     plan_company(pool, planner, horizon_days, RunMode::NetChange).await
 }
 
 /// Who runs the planning.
 enum Planner {
     User(CurrentUser),
-    Worker(Uuid),
+    /// With its claim on the schedule: the run counts only while it holds that.
+    Worker {
+        company: Uuid,
+        claim: Uuid,
+    },
 }
 
 impl Planner {
     fn company(&self) -> Uuid {
         match self {
             Self::User(u) => u.company_id,
-            Self::Worker(company) => *company,
+            Self::Worker { company, .. } => *company,
         }
     }
 }
@@ -209,7 +214,20 @@ async fn plan_company(
                 .execute(&mut *tx)
                 .await?;
             let outcome = run(&mut tx, &planner, horizon_days, mode, today).await?;
-            tx.commit().await?;
+            if let Planner::Worker { company, claim } = planner {
+                // In a transaction of its own: this one reads the schedule as it was when the
+                // planning started. The lock keeps the claim from being taken until the commit.
+                let mut held = pool.begin().await?;
+                if !hold_claim(&mut held, company, claim).await? {
+                    return Err(AppError::Conflict(
+                        "another worker took over this planning run".into(),
+                    ));
+                }
+                tx.commit().await?;
+                held.rollback().await?;
+            } else {
+                tx.commit().await?;
+            }
             Ok::<_, AppError>(outcome)
         }
         .await;
@@ -372,7 +390,7 @@ async fn run(
     .bind(horizon_days)
     .bind(match planner {
         Planner::User(u) => Some(u.user_id),
-        Planner::Worker(_) => None,
+        Planner::Worker { .. } => None,
     })
     .bind(proposals.len() as i32)
     .bind(mode.as_str())
@@ -387,7 +405,7 @@ async fn run(
     });
     match planner {
         Planner::User(u) => audit::record(conn, u, "mrp_run", run_id, "run", data).await?,
-        Planner::Worker(_) => {
+        Planner::Worker { .. } => {
             audit::record_system(conn, company, "mrp_run", run_id, "run", data).await?
         }
     }

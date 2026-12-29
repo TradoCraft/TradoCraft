@@ -340,7 +340,7 @@ async fn run_claimed(
     horizon_days: i32,
     claim: Uuid,
 ) -> AppResult<RunOutcome> {
-    let run = run_automatic(db, company, horizon_days);
+    let run = run_automatic(db, company, horizon_days, claim);
     tokio::pin!(run);
     loop {
         tokio::select! {
@@ -360,6 +360,22 @@ async fn run_claimed(
             }
         }
     }
+}
+
+/// Whether the claim still stands; if so, nobody can take it until the transaction ends.
+pub(crate) async fn hold_claim(
+    conn: &mut PgConnection,
+    company: Uuid,
+    claim: Uuid,
+) -> AppResult<bool> {
+    let held: Option<Uuid> = sqlx::query_scalar(
+        "SELECT company_id FROM mrp.schedules WHERE company_id = $1 AND claim = $2 FOR SHARE",
+    )
+    .bind(company)
+    .bind(claim)
+    .fetch_optional(conn)
+    .await?;
+    Ok(held.is_some())
 }
 
 /// Notes how the run went and when the next one is, by the schedule as it is now: it may have been

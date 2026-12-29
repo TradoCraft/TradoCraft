@@ -1481,7 +1481,7 @@ async fn the_next_run_follows_the_time_zone_of_the_company(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn a_run_that_was_taken_over_leaves_the_claim_of_the_other_worker(db: PgPool) {
+async fn a_run_that_was_taken_over_is_not_kept(db: PgPool) {
     let e = env(db).await;
     let body = json!({ "active": true, "weekdays": [1, 2, 3, 4, 5, 6, 7], "times": ["05:00"], "horizon_days": 90 });
     put(&e.app, PLANNER, "/mrp/schedule", body).await;
@@ -1506,7 +1506,12 @@ async fn a_run_that_was_taken_over_leaves_the_claim_of_the_other_worker(db: PgPo
         .execute(&mut *holder)
         .await
         .unwrap();
-    assert_eq!(worker.await.unwrap(), 1);
+    assert_eq!(worker.await.unwrap(), 0);
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM mrp.runs")
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    assert_eq!(runs, 0);
     let claim: Option<Uuid> = sqlx::query_scalar("SELECT claim FROM mrp.schedules")
         .fetch_one(&e.db)
         .await
