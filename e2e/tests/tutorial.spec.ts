@@ -1535,7 +1535,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await button('Put away').click();
     await button('Put-away rules').click();
     await button('New rule').click();
-    await choose(page, /^For/, 'Product');
+    await choose(page, /^For/, /^Product$/);
     await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
     await choose(page, /^To/, 'M-01');
     await button('Save').click();
