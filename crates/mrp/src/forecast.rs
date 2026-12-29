@@ -343,7 +343,7 @@ async fn create_forecasts(
         ));
     }
     lock_product(&mut tx, user.company_id, input.product_id).await?;
-    let mut ids = Vec::with_capacity(input.periods.len());
+    let mut ids = Vec::new();
     for p in &input.periods {
         check_free(&mut tx, user.company_id, input.product_id, p, None).await?;
         let id = new_id();
