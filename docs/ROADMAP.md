@@ -525,7 +525,7 @@ Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and 
 | WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Done, [ADR 0144](adr/0144-pick-pack-and-ship.md), with tutorial chapter 21; not yet tried on a dedicated handheld |
 | WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Done: location types, limits and put-away ([ADR 0154](adr/0154-location-types-and-put-away.md)), two-step transfers ([ADR 0155](adr/0155-two-step-warehouse-transfers.md)), filling picking locations ([ADR 0156](adr/0156-pick-face-replenishment.md)) |
 | WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Done: ABC classes and count planning ([ADR 0157](adr/0157-planned-cycle-counts.md)), blind counts with recounts and the accuracy report ([ADR 0158](adr/0158-blind-counts-and-accuracy.md)), counting serial numbers ([ADR 0159](adr/0159-serial-counts.md)) |
-| WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | In progress: the lot status and quarantine on arrival are done ([ADR 0160](adr/0160-lot-quality.md)); the trace report is next |
+| WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | In progress: the lot status and quarantine on arrival are done ([ADR 0160](adr/0160-lot-quality.md)), and so is the trace of a lot or serial number ([ADR 0161](adr/0161-trace.md)); the recall is next |
 
 ## Working in parallel
 

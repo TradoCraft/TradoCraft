@@ -10,6 +10,7 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
 import 'inventory_common.dart';
+import 'trace_screen.dart' show traceLocation;
 
 /// Counts the changes of a lot's status. A lot opens in a tab of its own, so the list behind it
 /// hears of a change this way.
@@ -281,6 +282,13 @@ class _LotScreenState extends ConsumerState<LotScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              OutlinedButton.icon(
+                key: const ValueKey('lot-trace'),
+                icon: const Icon(AppIcons.accountTree),
+                label: Text(l.traceTitle),
+                onPressed: () =>
+                    context.push(traceLocation(serial: false, id: lot.id)),
+              ),
               if (canAdmin && restricted)
                 FilledButton(
                   key: const ValueKey('lot-release'),

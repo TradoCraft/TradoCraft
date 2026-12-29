@@ -19763,4 +19763,84 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => 'Ajouter un fournisseur';
+
+  @override
+  String get traceTitle => 'Traçabilité';
+
+  @override
+  String get traceCustomers => 'Clients qui l’ont reçu';
+
+  @override
+  String get traceNoCustomers => 'Aucun client ne l’a reçu.';
+
+  @override
+  String get traceInAndOut => 'Entrées et sorties de stock';
+
+  @override
+  String get traceNoMoves => 'Rien n’est entré ni sorti.';
+
+  @override
+  String get traceMadeOf => 'De quoi il est fait';
+
+  @override
+  String get traceNoSources =>
+      'Aucune pièce avec un numéro de lot ou de série n’est connue.';
+
+  @override
+  String get traceUsedIn => 'Dans quoi il a été utilisé';
+
+  @override
+  String get traceNoUses => 'Il n’a été utilisé dans rien.';
+
+  @override
+  String get traceIn => 'Entrée en stock';
+
+  @override
+  String get traceOut => 'Sortie de stock';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Fait avec $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Utilisé pour $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'retiré le $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'N’a ni lot ni numéro de série et ne peut donc pas être suivi plus loin.';
+
+  @override
+  String get traceOpenEnds =>
+      'Une partie est entrée dans des produits sans lot ni numéro de série. On ne sait pas qui les a reçus.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Il est sorti $count fois sans indication de client, par exemple pour une réparation.',
+      one: 'Il est sorti une fois sans indication de client, par exemple pour une réparation.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Certains numéros ou noms sont omis, car vous ne pouvez pas les voir.';
+
+  @override
+  String get traceTruncated =>
+      'Ce n’est pas tout : il y a trop de lots et d’unités à suivre.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Stock initial';
 }

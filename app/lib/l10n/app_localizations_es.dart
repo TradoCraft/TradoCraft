@@ -19739,4 +19739,84 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => 'Añadir un proveedor';
+
+  @override
+  String get traceTitle => 'Trazabilidad';
+
+  @override
+  String get traceCustomers => 'Clientes que lo recibieron';
+
+  @override
+  String get traceNoCustomers => 'Ningún cliente lo recibió.';
+
+  @override
+  String get traceInAndOut => 'Entradas y salidas de existencias';
+
+  @override
+  String get traceNoMoves => 'No entró ni salió nada.';
+
+  @override
+  String get traceMadeOf => 'De qué está hecho';
+
+  @override
+  String get traceNoSources =>
+      'No se conocen piezas con número de lote o de serie.';
+
+  @override
+  String get traceUsedIn => 'En qué se usó';
+
+  @override
+  String get traceNoUses => 'No se usó en nada.';
+
+  @override
+  String get traceIn => 'Entrada';
+
+  @override
+  String get traceOut => 'Salida';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Hecho con $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Usado para $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'retirado el $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'No tiene lotes ni números de serie, así que no se puede seguir más allá.';
+
+  @override
+  String get traceOpenEnds =>
+      'Una parte se usó en productos sin lotes ni números de serie. No se sabe quién los recibió.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Salió $count veces sin que se indicara un cliente, por ejemplo para una reparación.',
+      one: 'Salió una vez sin que se indicara un cliente, por ejemplo para una reparación.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Se han omitido algunos números o nombres, porque no puede verlos.';
+
+  @override
+  String get traceTruncated =>
+      'Esto no es todo: hay demasiados lotes y unidades para seguirlos.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Existencias iniciales';
 }

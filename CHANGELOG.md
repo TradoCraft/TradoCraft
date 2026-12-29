@@ -17,6 +17,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **trace of a lot or serial number** (ADR 0161). Click **Trace** on a lot or serial number to see where it came from, what it was made of,
+  what it was used in and which customers received it. It says so when that list may be too short.
 - Inventory: **quality of lots** (ADR 0160). **Inventory > Lots** lists the lots. Put a lot in quarantine or block it with a reason, and it can no longer
   be reserved, shipped or used, wherever it lies. An inventory administrator releases it. New lots of chosen products or suppliers can start
   in quarantine. Reserving again on an order replaces stock in a lot that cannot be used, also an expired one, by good stock.

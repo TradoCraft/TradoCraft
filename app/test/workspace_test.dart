@@ -486,6 +486,21 @@ void main() {
       expect(ws(c).state.tabs.single.location, '/orders/a');
     });
 
+    testWidgets('a tab is called after the screen it shows', (tester) async {
+      final c = await pump(tester);
+      final id = ws(c).open('/orders/a');
+      await tester.pumpAndSettle();
+      ws(c).setTitle(id, 'Order A');
+      await tester.tap(find.text('push-a'));
+      await tester.pumpAndSettle();
+      // The new screen has not said what it is called yet.
+      expect(ws(c).state.tabs.single.title, isNull);
+      ws(c).setTitle(id, 'Trace A');
+      await tester.tap(find.text('pop-a-in'));
+      await tester.pumpAndSettle();
+      expect(ws(c).state.tabs.single.title, 'Order A');
+    });
+
     testWidgets('going back to a list closes the tab and shows the list', (
       tester,
     ) async {

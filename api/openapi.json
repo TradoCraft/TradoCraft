@@ -29039,6 +29039,48 @@
         }
       }
     },
+    "/api/v1/inventory/lots/{id}/trace": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Where a lot came from, what it was used in and who received it.",
+        "operationId": "trace_lot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTrace"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/moves": {
       "get": {
         "tags": [
@@ -30907,6 +30949,48 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-units/{id}/trace": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Where a serial unit came from, what it was built into and who received it.",
+        "operationId": "trace_serial_unit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTrace"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -93965,6 +94049,285 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "StockTrace": {
+        "type": "object",
+        "required": [
+          "item",
+          "sources",
+          "uses",
+          "customers",
+          "issues_without_customer",
+          "truncated",
+          "hidden"
+        ],
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceCustomer"
+            },
+            "description": "Who received it, or something it was used in. Units that came back are left out."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Numbers or names are left out that the user may not see."
+          },
+          "issues_without_customer": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How often these goods went out, shipped, for a repair or used by hand, without a customer\nbeing named."
+          },
+          "item": {
+            "$ref": "#/components/schemas/StockTraceItem",
+            "description": "The lot or unit the trace is of, with everything that came in and went out."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceItem"
+            },
+            "description": "What it was made of, step by step."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Not everything is shown: there are more items than can be followed."
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceItem"
+            },
+            "description": "What it was used in, step by step."
+          }
+        }
+      },
+      "StockTraceCustomer": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "StockTraceEvent": {
+        "type": "object",
+        "description": "How goods came into stock or left it. Moves of one document are added up.",
+        "required": [
+          "outgoing",
+          "reason",
+          "quantity",
+          "at",
+          "note"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The first move."
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "document_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "goods_receipt | production_order | delivery_note | sales_order | stock_count | …"
+          },
+          "note": {
+            "type": "string"
+          },
+          "outgoing": {
+            "type": "boolean",
+            "description": "Out of stock; otherwise into stock."
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The reason of the stock move, such as purchase_receipt, shipment or scrap."
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockTraceItem": {
+        "type": "object",
+        "description": "A lot, a unit, or what a production order made of a product without lots or serial numbers.",
+        "required": [
+          "id",
+          "kind",
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "number",
+          "status",
+          "level",
+          "links",
+          "events"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The customer who has the unit."
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceEvent"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The lot or serial unit; for `untracked` the production order."
+          },
+          "kind": {
+            "type": "string",
+            "description": "lot | serial | untracked (cannot be followed any further)"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Steps from the start of the trace."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceLink"
+            }
+          },
+          "number": {
+            "type": "string",
+            "description": "The lot or serial number."
+          },
+          "on_hand": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Still in our warehouses, or on its way between them. Empty for `untracked`."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "The quality of a lot (available | quarantine | blocked), or the status of a unit."
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "StockTraceLink": {
+        "type": "object",
+        "description": "How an item of a trace is connected to one that is a step closer to the start.",
+        "required": [
+          "item_id",
+          "quantity",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The item a step closer to the start."
+          },
+          "production_order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The production order that used the one to make the other. Empty for a unit that was built\nin with its serial number, and when the user may not see production orders."
+          },
+          "production_order_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "How much of the component the production order used in all."
+          },
+          "removed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The component was taken out again: the trace does not go on from here."
           }
         }
       },

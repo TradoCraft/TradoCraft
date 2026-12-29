@@ -24,6 +24,7 @@ pub mod serial_counts;
 pub mod serial_opening_balances;
 pub mod setup;
 pub mod stock;
+pub mod trace;
 pub mod transfers;
 mod valuation_file;
 
@@ -49,6 +50,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(count_plans::router())
         .merge(count_accuracy::router())
         .merge(lots::router())
+        .merge(trace::router())
         .merge(serial_counts::router())
         .merge(exchange_rates::router())
         .merge(scan::router())

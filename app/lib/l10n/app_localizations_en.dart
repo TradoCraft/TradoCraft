@@ -19633,4 +19633,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lotRuleSupplier => 'Add a supplier';
+
+  @override
+  String get traceTitle => 'Trace';
+
+  @override
+  String get traceCustomers => 'Customers who received it';
+
+  @override
+  String get traceNoCustomers => 'No customer received it.';
+
+  @override
+  String get traceInAndOut => 'In and out of stock';
+
+  @override
+  String get traceNoMoves => 'Nothing came in or went out.';
+
+  @override
+  String get traceMadeOf => 'What it was made of';
+
+  @override
+  String get traceNoSources =>
+      'No parts with a lot or serial number are known.';
+
+  @override
+  String get traceUsedIn => 'What it was used in';
+
+  @override
+  String get traceNoUses => 'It was not used in anything.';
+
+  @override
+  String get traceIn => 'Into stock';
+
+  @override
+  String get traceOut => 'Out of stock';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Made with $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Used for $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'taken out on $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'Has no lots or serial numbers, so it cannot be followed further.';
+
+  @override
+  String get traceOpenEnds =>
+      'Some of it went into products without lots or serial numbers. Who received those is not known.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'It went out $count times without a customer being named, for example for a repair.',
+      one: 'It went out once without a customer being named, for example for a repair.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Some numbers or names are left out, because you may not see them.';
+
+  @override
+  String get traceTruncated =>
+      'This is not everything: there are too many lots and units to follow.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Opening stock';
 }

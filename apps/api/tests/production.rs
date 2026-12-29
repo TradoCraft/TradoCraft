@@ -1773,3 +1773,347 @@ async fn the_output_is_booked_at_the_cost_of_its_components_and_operations(db: P
     assert_eq!(average, Some(expected));
     e.integrity_ok().await;
 }
+
+/// The items of a part of a trace: number (or product code) and level.
+fn traced(trace: &Value, part: &str) -> Vec<(String, i64)> {
+    trace[part]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            let number = i["number"].as_str().unwrap();
+            let name = if number.is_empty() {
+                &i["product_code"]
+            } else {
+                &i["number"]
+            };
+            (
+                name.as_str().unwrap().to_string(),
+                i["level"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+fn names(list: &[(&str, i64)]) -> Vec<(String, i64)> {
+    list.iter().map(|(n, l)| (n.to_string(), *l)).collect()
+}
+
+async fn ok(app: &axum::Router, user: &str, uri: &str, body: Value) -> Value {
+    let (status, r) = post(app, user, uri, body).await;
+    assert!(status.is_success(), "{uri}: {r}");
+    r
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_lot_is_traced_from_the_supplier_to_the_customer_and_back(db: PgPool) {
+    let e = env(db).await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = ANY($1::uuid[])")
+        .bind(vec![BOLT.to_string(), FRAME.to_string()])
+        .execute(&e.db)
+        .await
+        .unwrap();
+    // Bolts from a supplier, in a lot; the profile has no lots.
+    let supplier = ok(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": "Bolts Ltd", "code": "B", "country": "BE" }),
+    )
+    .await;
+    let po = ok(
+        &e.app,
+        ADMIN,
+        "/purchase-orders",
+        json!({ "supplier_id": id(&supplier),
+                "lines": [{ "product_id": BOLT, "quantity": "100", "unit_price": "0.10" }] }),
+    )
+    .await;
+    let warehouse: Uuid =
+        sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+            .bind(&e.main)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let uri = format!("/purchase-orders/{}", id(&po));
+    ok(&e.app, ADMIN, &format!("{uri}/approve"), json!({})).await;
+    ok(
+        &e.app,
+        STORES,
+        &format!("{uri}/receipts"),
+        json!({ "warehouse_id": warehouse, "location_id": e.main, "lines": [{ "po_line_id": po["lines"][0]["id"],
+                "quantity": "100", "lot_number": "BOLT-1" }] }),
+    )
+    .await;
+    e.stock(PROFILE, "20").await;
+    let mut pumps = Vec::new();
+    for s in ["P-1", "P-2", "P-3", "P-4"] {
+        let m = e
+            .receive(json!({ "product_id": PUMP, "quantity": "1", "serial_number": s }))
+            .await;
+        pumps.push(m["serial_unit_id"].as_str().unwrap().to_string());
+    }
+    let mut controllers = Vec::new();
+    for s in ["C-1", "C-2"] {
+        let m = e
+            .receive(json!({ "product_id": CTRL, "quantity": "1", "serial_number": s }))
+            .await;
+        controllers.push(m["serial_unit_id"].as_str().unwrap().to_string());
+    }
+
+    // The bolts go into a lot of frames, and with the frames into two units.
+    let frames = id(&e.build_for_stock(FRAME, "2").await);
+    let output = json!({ "quantity": "2", "location_id": e.main, "lot_number": "FRAME-1" });
+    let (status, r) = e.complete(&frames, json!({ "output": output })).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let po = e.build_for_stock(UNIT_100, "2").await;
+    let body = json!({
+        "output": { "quantity": "2", "location_id": e.main, "serial_numbers": ["U-1", "U-2"] },
+        "components": [
+            { "component_id": id(component(&po, "PUMP-05")), "serial_unit_ids": pumps },
+            { "component_id": id(component(&po, "CTRL-01")), "serial_unit_ids": controllers }] });
+    let (status, r) = e.complete(&id(&po), body).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+
+    // One unit is delivered to Alpha.
+    let (order, line) = e.order(UNIT_100, "1").await;
+    let (status, r) = put(
+        &e.app,
+        STORES,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        json!({ "quantity": "1" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (_, list) = get(&e.app, ADMIN, "/serials?q=U-1").await;
+    let unit = id(&list["items"][0]);
+    let uri = format!("/orders/{order}/deliveries");
+    let note = ok(&e.app, LOGISTICS, &uri, json!({})).await;
+    let lines = json!([{ "order_line_id": line, "quantity": "1", "location_id": e.main,
+                         "serial_unit_id": unit }]);
+    let uri = format!("/deliveries/{}", id(&note));
+    let (status, r) = put(&e.app, LOGISTICS, &uri, json!({ "lines": lines })).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let uri = format!("/deliveries/{}/ship", id(&note));
+    ok(&e.app, STORES, &uri, json!({})).await;
+
+    // Forwards from the bolts.
+    let lot: String = sqlx::query_scalar(
+        "SELECT id::text FROM inventory.lots WHERE company_id = $1::uuid AND lot_number = 'BOLT-1'",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let lot_uri = format!("/inventory/lots/{lot}/trace");
+    let (status, t) = get(&e.app, ADMIN, &lot_uri).await;
+    assert_eq!(status, StatusCode::OK, "{t}");
+    let arrival = &t["item"]["events"][0];
+    assert_eq!(arrival["reason"], "purchase_receipt", "{t}");
+    assert_eq!(arrival["supplier_name"], "Bolts Ltd");
+    assert_eq!(arrival["document_type"], "goods_receipt");
+    assert!(arrival["document_number"].is_string());
+    assert_eq!(t["sources"], json!([]));
+    // The units got bolts directly as well as through the frames: each is listed once.
+    let mut uses = traced(&t, "uses");
+    uses.sort();
+    assert_eq!(uses, names(&[("FRAME-1", 1), ("U-1", 1), ("U-2", 1)]));
+    let u1 = t["uses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["number"] == "U-1")
+        .unwrap();
+    assert_eq!(u1["links"].as_array().unwrap().len(), 2, "{u1}");
+    assert_eq!(u1["status"], "delivered");
+    assert_eq!(u1["events"][0]["document_type"], "delivery_note");
+    assert_eq!(t["customers"].as_array().unwrap().len(), 1, "{t}");
+    assert_eq!(t["customers"][0]["id"], ALPHA);
+    assert_eq!(t["issues_without_customer"], 0);
+    assert_eq!(t["truncated"], false);
+    assert_eq!(t["hidden"], false);
+
+    // Backwards from the delivered unit: its own pumps and controller, not those of the other.
+    let unit_uri = format!("/inventory/serial-units/{unit}/trace");
+    let (status, t) = get(&e.app, ADMIN, &unit_uri).await;
+    assert_eq!(status, StatusCode::OK, "{t}");
+    let mut sources = traced(&t, "sources");
+    sources.sort();
+    assert_eq!(
+        sources,
+        names(&[
+            ("BOLT-1", 1),
+            ("C-1", 1),
+            ("FRAME-1", 1),
+            ("P-1", 1),
+            ("P-2", 1)
+        ])
+    );
+    assert_eq!(t["customers"][0]["id"], ALPHA);
+
+    // A lot is no serial unit.
+    let (status, _) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/serial-units/{lot}/trace"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // A pump that is taken out is still listed, but no longer leads to the customer.
+    let (_, before) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/serial-units/{}/trace", pumps[0]),
+    )
+    .await;
+    assert_eq!(traced(&before, "uses"), names(&[("U-1", 1)]));
+    assert_eq!(before["customers"][0]["id"], ALPHA, "{before}");
+    let (status, r) = api(
+        &e.app,
+        ADMIN,
+        Method::POST,
+        &format!("/serials/{unit}/components/{}/remove", pumps[0]),
+        Some(json!({ "child_status": "scrapped" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (_, after) = get(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/serial-units/{}/trace", pumps[0]),
+    )
+    .await;
+    assert_eq!(traced(&after, "uses"), names(&[("U-1", 1)]));
+    assert!(after["uses"][0]["links"][0]["removed_at"].is_string());
+    assert_eq!(after["customers"], json!([]), "{after}");
+
+    // The unit comes back: nobody has it any more, and both moves are shown.
+    e.receive(json!({ "product_id": UNIT_100, "quantity": "1", "serial_unit_id": unit, "reason": "return" }))
+        .await;
+    let (_, t) = get(&e.app, ADMIN, &lot_uri).await;
+    assert_eq!(t["customers"], json!([]), "{t}");
+    let u1 = t["uses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["number"] == "U-1")
+        .unwrap();
+    let reasons: Vec<_> = u1["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["reason"].as_str().unwrap())
+        .collect();
+    assert_eq!(reasons, ["shipment", "return"]);
+
+    // Another company sees neither.
+    let other = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.companies (id, name) VALUES ($1, 'Other')")
+        .bind(other)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE core.user_companies SET company_id = $1, roles = '{admin}' WHERE user_id = (SELECT id FROM core.users WHERE email = $2)")
+        .bind(other)
+        .bind(STORES)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for uri in [&lot_uri, &unit_uri] {
+        let (status, _) = get(&e.app, STORES, uri).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_trace_says_where_it_ends_and_what_it_leaves_out(db: PgPool) {
+    let e = env(db).await;
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    e.stock(PROFILE, "20").await;
+    let m = e
+        .receive(json!({ "product_id": BOLT, "quantity": "100", "lot_number": "B-1" }))
+        .await;
+    let lot = m["lot_id"].as_str().unwrap().to_string();
+    // Frames without lots: the trace stops at the production order.
+    let n = id(&e.build_for_stock(FRAME, "2").await);
+    let body = json!({ "output": { "quantity": "2", "location_id": e.main } });
+    let (status, r) = e.complete(&n, body).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    // Sold by hand without a customer, once and once undone.
+    for undo in [false, true] {
+        let m = ok(
+            &e.app,
+            STORES,
+            "/inventory/issues",
+            json!({ "id": uid(), "product_id": BOLT, "quantity": "5", "location_id": e.main,
+                    "lot_id": lot, "reason": "shipment" }),
+        )
+        .await;
+        if undo {
+            let uri = format!("/inventory/moves/{}/reverse", id(&m));
+            ok(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "typo" })).await;
+        }
+    }
+    // And used for a repair, which does not say whose.
+    let body = json!({ "id": uid(), "product_id": BOLT, "quantity": "1", "location_id": e.main,
+                       "lot_id": lot, "reason": "repair_use" });
+    ok(&e.app, STORES, "/inventory/issues", body).await;
+    let m = e
+        .receive(json!({ "product_id": PUMP, "quantity": "1", "serial_number": "P-R" }))
+        .await;
+    let pump = m["serial_unit_id"].as_str().unwrap();
+    let pump_uri = format!("/inventory/serial-units/{pump}/trace");
+    for (on_hand, unnamed) in [("1", 0), ("0", 1)] {
+        let (_, t) = get(&e.app, ADMIN, &pump_uri).await;
+        assert_eq!(dec(&t["item"]["on_hand"]), q(on_hand), "{t}");
+        assert_eq!(t["issues_without_customer"], unnamed, "{t}");
+        if unnamed == 0 {
+            let body = json!({ "id": uid(), "product_id": PUMP, "quantity": "1",
+                "location_id": e.main, "serial_unit_id": pump, "reason": "repair_use" });
+            ok(&e.app, STORES, "/inventory/issues", body).await;
+        }
+    }
+    let uri = format!("/inventory/lots/{lot}/trace");
+    let (status, t) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(status, StatusCode::OK, "{t}");
+    assert_eq!(t["uses"].as_array().unwrap().len(), 1, "{t}");
+    assert_eq!(t["uses"][0]["kind"], "untracked");
+    assert_eq!(t["uses"][0]["id"], n.as_str());
+    assert!(t["uses"][0]["on_hand"].is_null());
+    assert_eq!(dec(&t["uses"][0]["links"][0]["quantity"]), q("48.96"));
+    assert_eq!(t["issues_without_customer"], 2, "{t}");
+    assert_eq!(dec(&t["item"]["on_hand"]), q("45.04"));
+
+    // Used up for an order: its customer has them, though it was not a shipment.
+    let (_, line) = e.order(BOLT, "3").await;
+    let (status, r) = put(
+        &e.app,
+        STORES,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        json!({ "quantity": "3" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let body = json!({ "id": uid(), "product_id": BOLT, "quantity": "3", "location_id": e.main,
+                       "lot_id": lot, "consume_reservation_line": line });
+    ok(&e.app, STORES, "/inventory/issues", body).await;
+    let (_, t) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(t["customers"][0]["id"], ALPHA, "{t}");
+    assert_eq!(t["issues_without_customer"], 2, "{t}");
+
+    // Without the rights to see production orders the number is left out, and that is said.
+    sqlx::query("UPDATE core.companies SET disabled_modules = array_append(disabled_modules, 'production') WHERE id = $1::uuid")
+        .bind(COMPANY)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, t) = get(&e.app, ADMIN, &uri).await;
+    assert_eq!(status, StatusCode::OK, "{t}");
+    assert_eq!(t["hidden"], true, "{t}");
+    assert!(t["uses"][0]["links"][0]["production_order_number"].is_null());
+}
