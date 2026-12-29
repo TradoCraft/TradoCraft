@@ -2755,7 +2755,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity en quarantaine';
+    return '$quantity en quarantaine ou bloqué';
   }
 
   @override
@@ -19792,4 +19792,145 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Annuler ce scan';
+
+  @override
+  String get lotsTitle => 'Lots';
+
+  @override
+  String get lotStatusAvailable => 'Disponible';
+
+  @override
+  String get lotStatusQuarantine => 'En quarantaine';
+
+  @override
+  String get lotStatusBlocked => 'Bloqué';
+
+  @override
+  String get lotToQuarantine => 'Mettre en quarantaine';
+
+  @override
+  String get lotBlock => 'Bloquer';
+
+  @override
+  String get lotRelease => 'Libérer';
+
+  @override
+  String get lotReason => 'Motif';
+
+  @override
+  String get lotReasonRequired => 'Indiquez un motif.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Ce lot compte dans le stock, mais ne peut être ni réservé, ni expédié, ni utilisé. Il peut être déplacé, compté et mis au rebut.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity est réservé dans ce lot et ne couvre rien. Réservez à nouveau sur les commandes pour prendre un autre stock.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Un administrateur des stocks peut le libérer.';
+
+  @override
+  String get lotHistory => 'Ce qui a été décidé';
+
+  @override
+  String get lotArrivedInQuarantine => 'Arrivé en quarantaine';
+
+  @override
+  String get lotRulesTitle => 'Quarantaine à la réception';
+
+  @override
+  String get lotRulesHelp =>
+      'Les nouveaux lots de ces produits et de ces fournisseurs commencent en quarantaine. Les lots existants gardent leur statut.';
+
+  @override
+  String get lotRulesNone => 'Aucun lot ne commence en quarantaine.';
+
+  @override
+  String get lotRuleProduct => 'Ajouter un produit';
+
+  @override
+  String get lotRuleSupplier => 'Ajouter un fournisseur';
+
+  @override
+  String get traceTitle => 'Traçabilité';
+
+  @override
+  String get traceCustomers => 'Clients qui l’ont reçu';
+
+  @override
+  String get traceNoCustomers => 'Aucun client ne l’a reçu.';
+
+  @override
+  String get traceInAndOut => 'Entrées et sorties de stock';
+
+  @override
+  String get traceNoMoves => 'Rien n’est entré ni sorti.';
+
+  @override
+  String get traceMadeOf => 'De quoi il est fait';
+
+  @override
+  String get traceNoSources =>
+      'Aucune pièce avec un numéro de lot ou de série n’est connue.';
+
+  @override
+  String get traceUsedIn => 'Dans quoi il a été utilisé';
+
+  @override
+  String get traceNoUses => 'Il n’a été utilisé dans rien.';
+
+  @override
+  String get traceIn => 'Entrée en stock';
+
+  @override
+  String get traceOut => 'Sortie de stock';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Fait avec $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Utilisé pour $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'retiré le $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'N’a ni lot ni numéro de série et ne peut donc pas être suivi plus loin.';
+
+  @override
+  String get traceOpenEnds =>
+      'Une partie est entrée dans des produits sans lot ni numéro de série. On ne sait pas qui les a reçus.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Il est sorti $count fois sans indication de client, par exemple pour une réparation.',
+      one: 'Il est sorti une fois sans indication de client, par exemple pour une réparation.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Certains numéros ou noms sont omis, car vous ne pouvez pas les voir.';
+
+  @override
+  String get traceTruncated =>
+      'Ce n’est pas tout : il y a trop de lots et d’unités à suivre.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Stock initial';
 }

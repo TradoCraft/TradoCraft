@@ -17692,6 +17692,128 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get serialUnscan => _m('serialUnscan', const {}) ?? this.base.serialUnscan;
+
+  @override
+  String get lotsTitle => _m('lotsTitle', const {}) ?? this.base.lotsTitle;
+
+  @override
+  String get lotStatusAvailable => _m('lotStatusAvailable', const {}) ?? this.base.lotStatusAvailable;
+
+  @override
+  String get lotStatusQuarantine => _m('lotStatusQuarantine', const {}) ?? this.base.lotStatusQuarantine;
+
+  @override
+  String get lotStatusBlocked => _m('lotStatusBlocked', const {}) ?? this.base.lotStatusBlocked;
+
+  @override
+  String get lotToQuarantine => _m('lotToQuarantine', const {}) ?? this.base.lotToQuarantine;
+
+  @override
+  String get lotBlock => _m('lotBlock', const {}) ?? this.base.lotBlock;
+
+  @override
+  String get lotRelease => _m('lotRelease', const {}) ?? this.base.lotRelease;
+
+  @override
+  String get lotReason => _m('lotReason', const {}) ?? this.base.lotReason;
+
+  @override
+  String get lotReasonRequired => _m('lotReasonRequired', const {}) ?? this.base.lotReasonRequired;
+
+  @override
+  String get lotRestrictedHelp => _m('lotRestrictedHelp', const {}) ?? this.base.lotRestrictedHelp;
+
+  @override
+  String lotReservedHelp(String quantity) =>
+      _m('lotReservedHelp', {'quantity': quantity}) ?? this.base.lotReservedHelp(quantity);
+
+  @override
+  String get lotReleaseHelp => _m('lotReleaseHelp', const {}) ?? this.base.lotReleaseHelp;
+
+  @override
+  String get lotHistory => _m('lotHistory', const {}) ?? this.base.lotHistory;
+
+  @override
+  String get lotArrivedInQuarantine => _m('lotArrivedInQuarantine', const {}) ?? this.base.lotArrivedInQuarantine;
+
+  @override
+  String get lotRulesTitle => _m('lotRulesTitle', const {}) ?? this.base.lotRulesTitle;
+
+  @override
+  String get lotRulesHelp => _m('lotRulesHelp', const {}) ?? this.base.lotRulesHelp;
+
+  @override
+  String get lotRulesNone => _m('lotRulesNone', const {}) ?? this.base.lotRulesNone;
+
+  @override
+  String get lotRuleProduct => _m('lotRuleProduct', const {}) ?? this.base.lotRuleProduct;
+
+  @override
+  String get lotRuleSupplier => _m('lotRuleSupplier', const {}) ?? this.base.lotRuleSupplier;
+
+  @override
+  String get traceTitle => _m('traceTitle', const {}) ?? this.base.traceTitle;
+
+  @override
+  String get traceCustomers => _m('traceCustomers', const {}) ?? this.base.traceCustomers;
+
+  @override
+  String get traceNoCustomers => _m('traceNoCustomers', const {}) ?? this.base.traceNoCustomers;
+
+  @override
+  String get traceInAndOut => _m('traceInAndOut', const {}) ?? this.base.traceInAndOut;
+
+  @override
+  String get traceNoMoves => _m('traceNoMoves', const {}) ?? this.base.traceNoMoves;
+
+  @override
+  String get traceMadeOf => _m('traceMadeOf', const {}) ?? this.base.traceMadeOf;
+
+  @override
+  String get traceNoSources => _m('traceNoSources', const {}) ?? this.base.traceNoSources;
+
+  @override
+  String get traceUsedIn => _m('traceUsedIn', const {}) ?? this.base.traceUsedIn;
+
+  @override
+  String get traceNoUses => _m('traceNoUses', const {}) ?? this.base.traceNoUses;
+
+  @override
+  String get traceIn => _m('traceIn', const {}) ?? this.base.traceIn;
+
+  @override
+  String get traceOut => _m('traceOut', const {}) ?? this.base.traceOut;
+
+  @override
+  String traceMadeWith(String what) =>
+      _m('traceMadeWith', {'what': what}) ?? this.base.traceMadeWith(what);
+
+  @override
+  String traceUsedFor(String what) =>
+      _m('traceUsedFor', {'what': what}) ?? this.base.traceUsedFor(what);
+
+  @override
+  String traceRemoved(String date) =>
+      _m('traceRemoved', {'date': date}) ?? this.base.traceRemoved(date);
+
+  @override
+  String get traceUntracked => _m('traceUntracked', const {}) ?? this.base.traceUntracked;
+
+  @override
+  String get traceOpenEnds => _m('traceOpenEnds', const {}) ?? this.base.traceOpenEnds;
+
+  @override
+  String traceWithoutCustomer(int count) =>
+      _m('traceWithoutCustomer', {'count': count}) ?? this.base.traceWithoutCustomer(count);
+
+  @override
+  String get traceHidden => _m('traceHidden', const {}) ?? this.base.traceHidden;
+
+  @override
+  String get traceTruncated => _m('traceTruncated', const {}) ?? this.base.traceTruncated;
+
+  @override
+  String get stockReasonOpeningBalance => _m('stockReasonOpeningBalance', const {}) ?? this.base.stockReasonOpeningBalance;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -23356,4 +23478,43 @@ const runtimeMessageKeys = <String>[
   'serialLeft',
   'serialHere',
   'serialUnscan',
+  'lotsTitle',
+  'lotStatusAvailable',
+  'lotStatusQuarantine',
+  'lotStatusBlocked',
+  'lotToQuarantine',
+  'lotBlock',
+  'lotRelease',
+  'lotReason',
+  'lotReasonRequired',
+  'lotRestrictedHelp',
+  'lotReservedHelp',
+  'lotReleaseHelp',
+  'lotHistory',
+  'lotArrivedInQuarantine',
+  'lotRulesTitle',
+  'lotRulesHelp',
+  'lotRulesNone',
+  'lotRuleProduct',
+  'lotRuleSupplier',
+  'traceTitle',
+  'traceCustomers',
+  'traceNoCustomers',
+  'traceInAndOut',
+  'traceNoMoves',
+  'traceMadeOf',
+  'traceNoSources',
+  'traceUsedIn',
+  'traceNoUses',
+  'traceIn',
+  'traceOut',
+  'traceMadeWith',
+  'traceUsedFor',
+  'traceRemoved',
+  'traceUntracked',
+  'traceOpenEnds',
+  'traceWithoutCustomer',
+  'traceHidden',
+  'traceTruncated',
+  'stockReasonOpeningBalance',
 ];

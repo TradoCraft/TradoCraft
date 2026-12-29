@@ -20,6 +20,7 @@ use crate::ledger::{
     require_internal_location, reverse_move, to_stock_quantity, virtual_location, BalanceKey,
     NewMove, Posted, SerialEffect, StockMove, SELECT_MOVE,
 };
+use crate::lots::receive_lot;
 use crate::reservations::SALES_ORDER_LINE;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -253,14 +254,7 @@ async fn receive(
                 AppError::Validation(format!("{} needs a lot_number", product.code))
             })?;
             lot_id = Some(
-                get_or_create_lot(
-                    &mut tx,
-                    user.company_id,
-                    product.id,
-                    number,
-                    input.expiry_date,
-                )
-                .await?,
+                receive_lot(&mut tx, &user, product.id, number, input.expiry_date, None).await?,
             );
         }
         "serial" => {
@@ -497,7 +491,9 @@ async fn adjust(
     ) {
         ("lot", Some(id), _) => Some(id),
         ("lot", None, Some(n)) => Some(
-            get_or_create_lot(&mut tx, user.company_id, product.id, n, input.expiry_date).await?,
+            get_or_create_lot(&mut tx, user.company_id, product.id, n, input.expiry_date)
+                .await?
+                .0,
         ),
         ("lot", None, None) => {
             return Err(AppError::Validation(format!(

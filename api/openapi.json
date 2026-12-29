@@ -28725,6 +28725,7 @@
         "tags": [
           "inventory"
         ],
+        "summary": "At most 500 lots, what expires first on top.",
         "operationId": "list_lots",
         "parameters": [
           {
@@ -28769,7 +28770,143 @@
         }
       }
     },
+    "/api/v1/inventory/lots/page": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Lots page by page, the newest first.",
+        "operationId": "page_lots",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "in_stock",
+            "in": "query",
+            "description": "Only lots with stock.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "available | quarantine | blocked",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the lot number, or of the product code or name.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/lots/{id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "A lot, and what was decided about it.",
+        "operationId": "get_lot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "inventory"
@@ -28803,6 +28940,130 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Lot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/lots/{id}/status": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Puts a lot in quarantine, blocks it or releases it. Whoever handles stock can stop a lot;\nmaking it freer (blocked to quarantine, or available) takes `inventory.admin`.",
+        "operationId": "set_lot_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/lots/{id}/trace": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Where a lot came from, what it was used in and who received it.",
+        "operationId": "trace_lot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTrace"
                 }
               }
             }
@@ -29639,6 +29900,123 @@
           "inventory"
         ],
         "operationId": "delete_put_away_rule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/quarantine-rules": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Which new lots start in quarantine: of these products, or from these suppliers.",
+        "operationId": "list_quarantine_rules",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuarantineRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Adds a rule for a product or a supplier. Lots that are there already stay as they are.",
+        "operationId": "create_quarantine_rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuarantineRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuarantineRule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/quarantine-rules/{id}": {
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "delete_quarantine_rule",
         "parameters": [
           {
             "name": "id",
@@ -30571,6 +30949,48 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-units/{id}/trace": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Where a serial unit came from, what it was built into and who received it.",
+        "operationId": "trace_serial_unit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTrace"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -74599,7 +75019,7 @@
         "properties": {
           "available": {
             "type": "string",
-            "description": "Available to promise: on hand minus expired stock minus what is reserved in good lots."
+            "description": "Available to promise: on hand minus `expired` and `quarantined`, minus what is reserved in\ngood lots."
           },
           "consumed": {
             "type": "string",
@@ -74644,7 +75064,7 @@
           },
           "quarantined": {
             "type": "string",
-            "description": "Of `on_hand`, in quarantine: not available either."
+            "description": "Of `on_hand`, at a quarantine location or in a lot that is in quarantine or blocked: not\navailable either."
           },
           "reserved": {
             "type": "string",
@@ -75283,9 +75703,14 @@
           "id",
           "product_id",
           "product_code",
+          "product_name",
+          "unit",
           "lot_number",
           "notes",
-          "on_hand"
+          "on_hand",
+          "reserved",
+          "status",
+          "status_reason"
         ],
         "properties": {
           "expiry_date": {
@@ -75314,6 +75739,43 @@
           "product_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "reserved": {
+            "type": "string",
+            "description": "Reserved for orders and production. In a lot that is not available these reservations\ncover nothing: reserve again to take other stock."
+          },
+          "status": {
+            "type": "string",
+            "description": "available | quarantine (being checked) | blocked (rejected). Only stock of an available lot\ncan be reserved, shipped or used."
+          },
+          "status_reason": {
+            "type": "string",
+            "description": "Why it has this status."
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "LotDetail": {
+        "type": "object",
+        "required": [
+          "lot",
+          "history"
+        ],
+        "properties": {
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotStatusChange"
+            },
+            "description": "Newest first."
+          },
+          "lot": {
+            "$ref": "#/components/schemas/Lot"
           }
         }
       },
@@ -75329,6 +75791,89 @@
           },
           "notes": {
             "type": "string"
+          }
+        }
+      },
+      "LotPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lot"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LotStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "quarantine",
+          "blocked"
+        ]
+      },
+      "LotStatusChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "to_status",
+          "reason",
+          "changed_by_name",
+          "changed_at"
+        ],
+        "properties": {
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed_by_name": {
+            "type": "string"
+          },
+          "from_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Empty when the lot arrived in quarantine."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "to_status": {
+            "type": "string"
+          }
+        }
+      },
+      "LotStatusInput": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/LotStatus",
+            "description": "The status that was shown. When the lot has another one by now, nothing changes (409)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Needed for quarantine and blocked."
+          },
+          "to": {
+            "$ref": "#/components/schemas/LotStatus"
           }
         }
       },
@@ -83554,7 +84099,7 @@
         "properties": {
           "available": {
             "type": "string",
-            "description": "On hand minus reserved and minus what is in quarantine."
+            "description": "On hand minus reserved and minus what is in quarantine or in blocked lots."
           },
           "barcodes": {
             "type": "array",
@@ -83956,7 +84501,7 @@
           },
           "short": {
             "type": "boolean",
-            "description": "Not (fully) reserved while the order is still open: stock is short."
+            "description": "Not (fully) reserved while the order is still open: stock is short, or what is reserved is\nin a lot that cannot be used."
           },
           "tracking": {
             "type": "string",
@@ -85793,6 +86338,13 @@
               "null"
             ]
           },
+          "lot_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "available | quarantine | blocked; empty without a lot."
+          },
           "product_code": {
             "type": "string"
           },
@@ -86013,6 +86565,70 @@
           },
           "serial_number": {
             "type": "string"
+          }
+        }
+      },
+      "QuarantineRule": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "QuarantineRuleInput": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A product with lots; give either this or a supplier."
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -93349,7 +93965,7 @@
         "properties": {
           "available": {
             "type": "string",
-            "description": "On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from\nreservations."
+            "description": "On hand minus reserved, 0 in quarantine and in a blocked lot; negative when stock was adjusted away from\nreservations."
           },
           "expiry_date": {
             "type": [
@@ -93378,6 +93994,13 @@
               "string",
               "null"
             ]
+          },
+          "lot_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "available | quarantine | blocked; empty without a lot."
           },
           "on_hand": {
             "type": "string"
@@ -93426,6 +94049,285 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "StockTrace": {
+        "type": "object",
+        "required": [
+          "item",
+          "sources",
+          "uses",
+          "customers",
+          "issues_without_customer",
+          "truncated",
+          "hidden"
+        ],
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceCustomer"
+            },
+            "description": "Who received it, or something it was used in. Units that came back are left out."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Numbers or names are left out that the user may not see."
+          },
+          "issues_without_customer": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How often these goods went out, shipped, for a repair or used by hand, without a customer\nbeing named."
+          },
+          "item": {
+            "$ref": "#/components/schemas/StockTraceItem",
+            "description": "The lot or unit the trace is of, with everything that came in and went out."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceItem"
+            },
+            "description": "What it was made of, step by step."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Not everything is shown: there are more items than can be followed."
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceItem"
+            },
+            "description": "What it was used in, step by step."
+          }
+        }
+      },
+      "StockTraceCustomer": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "StockTraceEvent": {
+        "type": "object",
+        "description": "How goods came into stock or left it. Moves of one document are added up.",
+        "required": [
+          "outgoing",
+          "reason",
+          "quantity",
+          "at",
+          "note"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The first move."
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "document_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "goods_receipt | production_order | delivery_note | sales_order | stock_count | …"
+          },
+          "note": {
+            "type": "string"
+          },
+          "outgoing": {
+            "type": "boolean",
+            "description": "Out of stock; otherwise into stock."
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The reason of the stock move, such as purchase_receipt, shipment or scrap."
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockTraceItem": {
+        "type": "object",
+        "description": "A lot, a unit, or what a production order made of a product without lots or serial numbers.",
+        "required": [
+          "id",
+          "kind",
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "number",
+          "status",
+          "level",
+          "links",
+          "events"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The customer who has the unit."
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceEvent"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The lot or serial unit; for `untracked` the production order."
+          },
+          "kind": {
+            "type": "string",
+            "description": "lot | serial | untracked (cannot be followed any further)"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Steps from the start of the trace."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTraceLink"
+            }
+          },
+          "number": {
+            "type": "string",
+            "description": "The lot or serial number."
+          },
+          "on_hand": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Still in our warehouses, or on its way between them. Empty for `untracked`."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "The quality of a lot (available | quarantine | blocked), or the status of a unit."
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "StockTraceLink": {
+        "type": "object",
+        "description": "How an item of a trace is connected to one that is a step closer to the start.",
+        "required": [
+          "item_id",
+          "quantity",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The item a step closer to the start."
+          },
+          "production_order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The production order that used the one to make the other. Empty for a unit that was built\nin with its serial number, and when the user may not see production orders."
+          },
+          "production_order_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "How much of the component the production order used in all."
+          },
+          "removed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The component was taken out again: the trace does not go on from here."
           }
         }
       },

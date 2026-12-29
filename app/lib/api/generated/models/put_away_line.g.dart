@@ -24,6 +24,7 @@ PutAwayLine _$PutAwayLineFromJson(Map<String, dynamic> json) => PutAwayLine(
   unit: json['unit'] as String,
   lotId: json['lot_id'] as String?,
   lotNumber: json['lot_number'] as String?,
+  lotStatus: json['lot_status'] as String?,
 );
 
 Map<String, dynamic> _$PutAwayLineToJson(PutAwayLine instance) =>
@@ -32,6 +33,7 @@ Map<String, dynamic> _$PutAwayLineToJson(PutAwayLine instance) =>
       'location_id': instance.locationId,
       'lot_id': ?instance.lotId,
       'lot_number': ?instance.lotNumber,
+      'lot_status': ?instance.lotStatus,
       'product_code': instance.productCode,
       'product_id': instance.productId,
       'product_name': instance.productName,

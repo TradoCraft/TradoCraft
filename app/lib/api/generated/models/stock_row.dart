@@ -25,11 +25,12 @@ class StockRow {
     this.expiryDate,
     this.lotId,
     this.lotNumber,
+    this.lotStatus,
   });
   
   factory StockRow.fromJson(Map<String, Object?> json) => _$StockRowFromJson(json);
   
-  /// On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from.
+  /// On hand minus reserved, 0 in quarantine and in a blocked lot; negative when stock was adjusted away from.
   /// reservations.
   final String available;
   @JsonKey(includeIfNull: false,name: 'expiry_date')
@@ -43,6 +44,10 @@ class StockRow {
   final String? lotId;
   @JsonKey(includeIfNull: false,name: 'lot_number')
   final String? lotNumber;
+
+  /// available | quarantine | blocked; empty without a lot.
+  @JsonKey(includeIfNull: false,name: 'lot_status')
+  final String? lotStatus;
   @JsonKey(name: 'on_hand')
   final String onHand;
   @JsonKey(name: 'product_code')

@@ -576,7 +576,9 @@ async fn enter_counts(
                 Some(l)
             }
             ("lot", None, Some(n)) => Some(
-                get_or_create_lot(&mut tx, user.company_id, product_id, n, e.expiry_date).await?,
+                get_or_create_lot(&mut tx, user.company_id, product_id, n, e.expiry_date)
+                    .await?
+                    .0,
             ),
             ("lot", None, None) => {
                 return Err(AppError::Validation(format!(

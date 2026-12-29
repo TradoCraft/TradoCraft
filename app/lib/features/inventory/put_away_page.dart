@@ -202,7 +202,8 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage>
       subtitle: Text(
         [
           x.productName,
-          if (x.lotNumber != null) '${l.deliveryLot} ${x.lotNumber}',
+          if (x.lotNumber != null)
+            '${l.deliveryLot} ${x.lotNumber}${lotNote(l, x.lotStatus)}',
           if (x.proposals.isNotEmpty) '${x.location} → $where' else x.location,
           if (Decimal.parse(x.reserved) > Decimal.zero)
             l.putAwayReserved(_amount(x, x.reserved)),
@@ -235,7 +236,7 @@ class _PutAwayPageState extends ConsumerState<PutAwayPage>
             Text(x.productName, style: theme.textTheme.titleMedium),
             if (x.lotNumber != null)
               Text(
-                '${l.deliveryLot} ${x.lotNumber}',
+                '${l.deliveryLot} ${x.lotNumber}${lotNote(l, x.lotStatus)}',
                 style: theme.textTheme.titleLarge,
               ),
             Text(

@@ -5123,7 +5123,7 @@ abstract class AppLocalizations {
   /// No description provided for @stockQuarantinedQty.
   ///
   /// In en, this message translates to:
-  /// **'{quantity} in quarantine'**
+  /// **'{quantity} in quarantine or blocked'**
   String stockQuarantinedQty(String quantity);
 
   /// No description provided for @stockExpiredQty.
@@ -34073,6 +34073,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take back this scan'**
   String get serialUnscan;
+
+  /// No description provided for @lotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lots'**
+  String get lotsTitle;
+
+  /// No description provided for @lotStatusAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get lotStatusAvailable;
+
+  /// No description provided for @lotStatusQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'In quarantine'**
+  String get lotStatusQuarantine;
+
+  /// No description provided for @lotStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get lotStatusBlocked;
+
+  /// No description provided for @lotToQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Put in quarantine'**
+  String get lotToQuarantine;
+
+  /// No description provided for @lotBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get lotBlock;
+
+  /// No description provided for @lotRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get lotRelease;
+
+  /// No description provided for @lotReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get lotReason;
+
+  /// No description provided for @lotReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a reason.'**
+  String get lotReasonRequired;
+
+  /// No description provided for @lotRestrictedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This lot counts as stock, but it cannot be reserved, shipped or used. It can be moved, counted and scrapped.'**
+  String get lotRestrictedHelp;
+
+  /// No description provided for @lotReservedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} is reserved in this lot and covers nothing. Reserve again on the orders to take other stock.'**
+  String lotReservedHelp(String quantity);
+
+  /// No description provided for @lotReleaseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An inventory administrator can release it.'**
+  String get lotReleaseHelp;
+
+  /// No description provided for @lotHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'What was decided'**
+  String get lotHistory;
+
+  /// No description provided for @lotArrivedInQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived in quarantine'**
+  String get lotArrivedInQuarantine;
+
+  /// No description provided for @lotRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine on arrival'**
+  String get lotRulesTitle;
+
+  /// No description provided for @lotRulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'New lots of these products and from these suppliers start in quarantine. Lots you already have keep their status.'**
+  String get lotRulesHelp;
+
+  /// No description provided for @lotRulesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lot starts in quarantine.'**
+  String get lotRulesNone;
+
+  /// No description provided for @lotRuleProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product'**
+  String get lotRuleProduct;
+
+  /// No description provided for @lotRuleSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplier'**
+  String get lotRuleSupplier;
+
+  /// No description provided for @traceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace'**
+  String get traceTitle;
+
+  /// No description provided for @traceCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers who received it'**
+  String get traceCustomers;
+
+  /// No description provided for @traceNoCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer received it.'**
+  String get traceNoCustomers;
+
+  /// No description provided for @traceInAndOut.
+  ///
+  /// In en, this message translates to:
+  /// **'In and out of stock'**
+  String get traceInAndOut;
+
+  /// No description provided for @traceNoMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing came in or went out.'**
+  String get traceNoMoves;
+
+  /// No description provided for @traceMadeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'What it was made of'**
+  String get traceMadeOf;
+
+  /// No description provided for @traceNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No parts with a lot or serial number are known.'**
+  String get traceNoSources;
+
+  /// No description provided for @traceUsedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'What it was used in'**
+  String get traceUsedIn;
+
+  /// No description provided for @traceNoUses.
+  ///
+  /// In en, this message translates to:
+  /// **'It was not used in anything.'**
+  String get traceNoUses;
+
+  /// No description provided for @traceIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Into stock'**
+  String get traceIn;
+
+  /// No description provided for @traceOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get traceOut;
+
+  /// No description provided for @traceMadeWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Made with {what}'**
+  String traceMadeWith(String what);
+
+  /// No description provided for @traceUsedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for {what}'**
+  String traceUsedFor(String what);
+
+  /// No description provided for @traceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'taken out on {date}'**
+  String traceRemoved(String date);
+
+  /// No description provided for @traceUntracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Has no lots or serial numbers, so it cannot be followed further.'**
+  String get traceUntracked;
+
+  /// No description provided for @traceOpenEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of it went into products without lots or serial numbers. Who received those is not known.'**
+  String get traceOpenEnds;
+
+  /// No description provided for @traceWithoutCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{It went out once without a customer being named, for example for a repair.} other{It went out {count} times without a customer being named, for example for a repair.}}'**
+  String traceWithoutCustomer(int count);
+
+  /// No description provided for @traceHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Some numbers or names are left out, because you may not see them.'**
+  String get traceHidden;
+
+  /// No description provided for @traceTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not everything: there are too many lots and units to follow.'**
+  String get traceTruncated;
+
+  /// No description provided for @stockReasonOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening stock'**
+  String get stockReasonOpeningBalance;
 }
 
 class _AppLocalizationsDelegate

@@ -110,6 +110,10 @@ class StockStateChip extends StatelessWidget {
 }
 
 /// Section title used on the stock screens.
+/// ` · Blocked` behind a lot that cannot be used, else nothing.
+String lotNote(AppLocalizations l, String? status) =>
+    status == null || status == 'available' ? '' : ' · ${l.lotStatus(status)}';
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});
   final String text;

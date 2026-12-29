@@ -184,6 +184,7 @@ void main() {
         '/stock/products/p1',
         '/stock/counts/c1',
         '/stock/serial-counts/s1',
+        '/stock/lots/l1',
         '/stock/transfers/t1',
         '/kb/k1',
       ]) {
@@ -204,6 +205,8 @@ void main() {
         '/stock/count-plan',
         '/stock/count-accuracy',
         '/stock/serial-counts',
+        '/stock/lots',
+        '/stock/lot-rules',
         '/orders',
       ]) {
         expect(isDetailLocation(l), isFalse, reason: l);
@@ -481,6 +484,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('result=result-a-in'), findsOneWidget);
       expect(ws(c).state.tabs.single.location, '/orders/a');
+    });
+
+    testWidgets('a tab is called after the screen it shows', (tester) async {
+      final c = await pump(tester);
+      final id = ws(c).open('/orders/a');
+      await tester.pumpAndSettle();
+      ws(c).setTitle(id, 'Order A');
+      await tester.tap(find.text('push-a'));
+      await tester.pumpAndSettle();
+      // The new screen has not said what it is called yet.
+      expect(ws(c).state.tabs.single.title, isNull);
+      ws(c).setTitle(id, 'Trace A');
+      await tester.tap(find.text('pop-a-in'));
+      await tester.pumpAndSettle();
+      expect(ws(c).state.tabs.single.title, 'Order A');
     });
 
     testWidgets('going back to a list closes the tab and shows the list', (

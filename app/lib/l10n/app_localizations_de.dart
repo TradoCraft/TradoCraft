@@ -2758,7 +2758,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity in Quarantäne';
+    return '$quantity in Quarantäne oder gesperrt';
   }
 
   @override
@@ -19799,4 +19799,145 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Diesen Scan zurücknehmen';
+
+  @override
+  String get lotsTitle => 'Chargen';
+
+  @override
+  String get lotStatusAvailable => 'Verfügbar';
+
+  @override
+  String get lotStatusQuarantine => 'In Quarantäne';
+
+  @override
+  String get lotStatusBlocked => 'Gesperrt';
+
+  @override
+  String get lotToQuarantine => 'In Quarantäne setzen';
+
+  @override
+  String get lotBlock => 'Sperren';
+
+  @override
+  String get lotRelease => 'Freigeben';
+
+  @override
+  String get lotReason => 'Grund';
+
+  @override
+  String get lotReasonRequired => 'Geben Sie einen Grund an.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Diese Charge zählt zum Bestand, kann aber nicht reserviert, versandt oder verbraucht werden. Umlagern, zählen und ausbuchen ist möglich.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity ist in dieser Charge reserviert und deckt nichts. Reservieren Sie bei den Aufträgen neu, um anderen Bestand zu nehmen.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Ein Bestandsadministrator kann sie freigeben.';
+
+  @override
+  String get lotHistory => 'Was entschieden wurde';
+
+  @override
+  String get lotArrivedInQuarantine => 'In Quarantäne eingegangen';
+
+  @override
+  String get lotRulesTitle => 'Quarantäne beim Eingang';
+
+  @override
+  String get lotRulesHelp =>
+      'Neue Chargen dieser Produkte und dieser Lieferanten beginnen in Quarantäne. Vorhandene Chargen behalten ihren Status.';
+
+  @override
+  String get lotRulesNone => 'Keine Charge beginnt in Quarantäne.';
+
+  @override
+  String get lotRuleProduct => 'Produkt hinzufügen';
+
+  @override
+  String get lotRuleSupplier => 'Lieferanten hinzufügen';
+
+  @override
+  String get traceTitle => 'Rückverfolgung';
+
+  @override
+  String get traceCustomers => 'Kunden, die es erhalten haben';
+
+  @override
+  String get traceNoCustomers => 'Kein Kunde hat es erhalten.';
+
+  @override
+  String get traceInAndOut => 'Zu- und Abgänge';
+
+  @override
+  String get traceNoMoves => 'Es gab weder Zu- noch Abgänge.';
+
+  @override
+  String get traceMadeOf => 'Woraus es besteht';
+
+  @override
+  String get traceNoSources =>
+      'Es sind keine Teile mit Chargen- oder Seriennummer bekannt.';
+
+  @override
+  String get traceUsedIn => 'Worin es verwendet wurde';
+
+  @override
+  String get traceNoUses => 'Es wurde nirgends verwendet.';
+
+  @override
+  String get traceIn => 'Zugang';
+
+  @override
+  String get traceOut => 'Abgang';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Hergestellt mit $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Verwendet für $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'ausgebaut am $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'Hat keine Chargen oder Seriennummern und kann daher nicht weiter verfolgt werden.';
+
+  @override
+  String get traceOpenEnds =>
+      'Ein Teil ging in Produkte ohne Chargen oder Seriennummern. Wer diese erhalten hat, ist nicht bekannt.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Es ging $count-mal hinaus, ohne dass ein Kunde genannt ist, zum Beispiel für eine Reparatur.',
+      one: 'Es ging einmal hinaus, ohne dass ein Kunde genannt ist, zum Beispiel für eine Reparatur.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Einige Nummern oder Namen fehlen, weil Sie sie nicht sehen dürfen.';
+
+  @override
+  String get traceTruncated =>
+      'Das ist nicht alles: Es gibt zu viele Chargen und Einheiten, um sie zu verfolgen.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Anfangsbestand';
 }

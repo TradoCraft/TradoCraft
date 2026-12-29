@@ -1,14 +1,13 @@
 //! Warehouses, locations, units of measure and lots.
 
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
-use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
-use utoipa::{IntoParams, ToSchema};
+use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
@@ -211,33 +210,6 @@ pub struct ProductUom {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ProductUomsInput {
     pub uoms: Vec<ProductUom>,
-}
-
-#[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct Lot {
-    pub id: Uuid,
-    pub product_id: Uuid,
-    pub product_code: String,
-    pub lot_number: String,
-    pub expiry_date: Option<NaiveDate>,
-    pub notes: String,
-    #[schema(value_type = String)]
-    pub on_hand: Decimal,
-}
-
-#[derive(Debug, Deserialize, IntoParams)]
-pub struct LotParams {
-    pub product_id: Option<Uuid>,
-    /// Only lots with stock.
-    pub in_stock: Option<bool>,
-}
-
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct LotInput {
-    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
-    pub expiry_date: Option<NaiveDate>,
-    #[serde(default)]
-    pub notes: String,
 }
 
 const SELECT_LOCATION: &str =
@@ -1010,77 +982,6 @@ async fn set_product_uoms(
     ))
 }
 
-const SELECT_LOT: &str =
-    "SELECT l.id, l.product_id, p.code AS product_code, l.lot_number, l.expiry_date, l.notes,
-        COALESCE((SELECT sum(b.quantity) FROM inventory.stock_balances b
-                  JOIN inventory.locations loc ON loc.id = b.location_id AND loc.kind = 'internal'
-                  WHERE b.lot_id = l.id), 0) AS on_hand
-     FROM inventory.lots l JOIN products.products p ON p.id = l.product_id";
-
-#[utoipa::path(get, path = "/inventory/lots", tag = "inventory", params(LotParams),
-    responses((status = 200, body = Vec<Lot>)))]
-async fn list_lots(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Query(p): Query<LotParams>,
-) -> AppResult<Json<Vec<Lot>>> {
-    user.require(Permission::InventoryRead)?;
-    // `in_stock` is applied before the limit, so later lots with stock are not cut off by
-    // earlier ones without.
-    let lots: Vec<Lot> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT_LOT} WHERE l.company_id = $1 AND ($2::uuid IS NULL OR l.product_id = $2)
-           AND (NOT $3 OR COALESCE((SELECT sum(b.quantity) FROM inventory.stock_balances b
-                                    JOIN inventory.locations loc ON loc.id = b.location_id AND loc.kind = 'internal'
-                                    WHERE b.lot_id = l.id), 0) > 0)
-         ORDER BY l.expiry_date NULLS LAST, l.lot_number LIMIT 500"
-    )))
-    .bind(user.company_id)
-    .bind(p.product_id)
-    .bind(p.in_stock.unwrap_or(false))
-    .fetch_all(&state.db)
-    .await?;
-    Ok(Json(lots))
-}
-
-#[utoipa::path(put, path = "/inventory/lots/{id}", tag = "inventory", params(("id" = Uuid, Path)),
-    request_body = LotInput, responses((status = 200, body = Lot), (status = 404, body = ErrorBody)))]
-async fn update_lot(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Path(id): Path<Uuid>,
-    Json(input): Json<LotInput>,
-) -> AppResult<Json<Lot>> {
-    user.require(Permission::InventoryWrite)?;
-    let mut tx = state.db.begin().await?;
-    let n = sqlx::query(
-        "UPDATE inventory.lots SET expiry_date = $3, notes = $4 WHERE id = $1 AND company_id = $2",
-    )
-    .bind(id)
-    .bind(user.company_id)
-    .bind(input.expiry_date)
-    .bind(&input.notes)
-    .execute(&mut *tx)
-    .await?;
-    if n.rows_affected() == 0 {
-        return Err(AppError::NotFound("lot"));
-    }
-    audit::record(
-        &mut tx,
-        &user,
-        "lot",
-        id,
-        "updated",
-        serde_json::json!({ "expiry_date": input.expiry_date }),
-    )
-    .await?;
-    let lot = sqlx::query_as(sqlx::AssertSqlSafe(format!("{SELECT_LOT} WHERE l.id = $1")))
-        .bind(id)
-        .fetch_one(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(Json(lot))
-}
-
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_warehouses, create_warehouse))
@@ -1089,6 +990,4 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(update_location))
         .routes(routes!(list_uoms, create_uom))
         .routes(routes!(product_uoms, set_product_uoms))
-        .routes(routes!(list_lots))
-        .routes(routes!(update_lot))
 }

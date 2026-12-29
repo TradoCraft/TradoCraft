@@ -69,6 +69,9 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
 
   int _next = 1;
   final _dirty = <int, ValueNotifier<bool>>{};
+
+  /// The titles the screens of a tab reported, by location: going back shows the title again.
+  final _titles = <int, Map<String, String>>{};
   Timer? _backgroundTimer;
   bool _backgroundNext = false;
 
@@ -190,6 +193,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     if (i < 0) return;
     final tabs = [...state.tabs]..removeAt(i);
     _dirty.remove(id);
+    _titles.remove(id);
     int? active = state.active;
     if (active == id) {
       active = tabs.isEmpty ? null : tabs[i.clamp(0, tabs.length - 1)].id;
@@ -201,24 +205,32 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   void closeAll() {
     _generation++; // a restore still reading the old store must not bring tabs back
     _dirty.clear();
+    _titles.clear();
     _set(const WorkspaceState());
   }
 
   /// Sets the label title the screen of tab [id] reported.
   void setTitle(int id, String title) {
     final i = state.tabs.indexWhere((t) => t.id == id);
-    if (i < 0 || state.tabs[i].title == title) return;
+    if (i < 0) return;
+    (_titles[id] ??= {})[state.tabs[i].location] = title;
+    if (state.tabs[i].title == title) return;
     final tabs = [...state.tabs];
     tabs[i] = tabs[i].copyWith(title: title);
     _set(WorkspaceState(tabs: tabs, active: state.active));
   }
 
-  /// Records the location now on top of tab [id]'s own navigation stack.
+  /// Records the location now on top of tab [id]'s own navigation stack, with the title of that
+  /// screen; none until it reports one.
   void setLocation(int id, String location) {
     final i = state.tabs.indexWhere((t) => t.id == id);
     if (i < 0 || state.tabs[i].location == location) return;
     final tabs = [...state.tabs];
-    tabs[i] = tabs[i].copyWith(location: location);
+    tabs[i] = WorkTab(
+      id: id,
+      location: location,
+      title: _titles[id]?[location],
+    );
     _set(WorkspaceState(tabs: tabs, active: state.active));
   }
 
@@ -716,6 +728,9 @@ String tabLabel(AppLocalizations l, WorkTab tab) {
   final uri = Uri.parse(tab.location);
   final s = uri.pathSegments;
   final last = s.isEmpty ? '' : s.last;
+  if (s.length == 4 && s.first == 'stock' && last == 'trace') {
+    return l.traceTitle;
+  }
   final short = last.length > 8 ? last.substring(0, 8) : last;
   final kind = switch (s.isEmpty ? '' : s.first) {
     'helpdesk' => l.tabTicket,
@@ -726,6 +741,7 @@ String tabLabel(AppLocalizations l, WorkTab tab) {
     'customers' => l.tabCustomer,
     'products' => l.tabProduct,
     'opportunities' => l.tabOpportunity,
+    'stock' when s.length > 1 && s[1] == 'lots' => l.stockLot,
     'stock' =>
       s.length > 1 && (s[1] == 'counts' || s[1] == 'serial-counts')
           ? l.tabCount

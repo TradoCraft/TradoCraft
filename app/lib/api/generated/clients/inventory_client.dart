@@ -28,7 +28,10 @@ import '../models/line_reservation.dart';
 import '../models/location.dart';
 import '../models/location_input.dart';
 import '../models/lot.dart';
+import '../models/lot_detail.dart';
 import '../models/lot_input.dart';
+import '../models/lot_page.dart';
+import '../models/lot_status_input.dart';
 import '../models/move_page.dart';
 import '../models/new_warehouse_transfer.dart';
 import '../models/order_availability.dart';
@@ -40,6 +43,8 @@ import '../models/put_away_input.dart';
 import '../models/put_away_list.dart';
 import '../models/put_away_rule.dart';
 import '../models/put_away_rule_input.dart';
+import '../models/quarantine_rule.dart';
+import '../models/quarantine_rule_input.dart';
 import '../models/rebuilt.dart';
 import '../models/receipt_input.dart';
 import '../models/replenishment_input.dart';
@@ -58,6 +63,7 @@ import '../models/serial_count_unit.dart';
 import '../models/serial_scan.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
+import '../models/stock_trace.dart';
 import '../models/stock_valuation.dart';
 import '../models/transfer_arrivals.dart';
 import '../models/transfer_input.dart';
@@ -257,6 +263,8 @@ abstract class InventoryClient {
     @Body() required LocationInput body,
   });
 
+  /// At most 500 lots, what expires first on top.
+  ///
   /// [inStock] - Only lots with stock.
   @GET('/api/v1/inventory/lots')
   Future<List<Lot>> listLots({
@@ -264,10 +272,49 @@ abstract class InventoryClient {
     @Query('in_stock') bool? inStock,
   });
 
+  /// Lots page by page, the newest first.
+  ///
+  /// [inStock] - Only lots with stock.
+  ///
+  /// [status] - available | quarantine | blocked.
+  ///
+  /// [q] - Part of the lot number, or of the product code or name.
+  ///
+  /// [limit] - Page size (default 50, at most 200).
+  @GET('/api/v1/inventory/lots/page')
+  Future<LotPage> pageLots({
+    @Query('product_id') String? productId,
+    @Query('in_stock') bool? inStock,
+    @Query('status') String? status,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// A lot, and what was decided about it.
+  @GET('/api/v1/inventory/lots/{id}')
+  Future<LotDetail> getLot({
+    @Path('id') required String id,
+  });
+
   @PUT('/api/v1/inventory/lots/{id}')
   Future<Lot> updateLot({
     @Path('id') required String id,
     @Body() required LotInput body,
+  });
+
+  /// Puts a lot in quarantine, blocks it or releases it. Whoever handles stock can stop a lot;.
+  /// making it freer (blocked to quarantine, or available) takes `inventory.admin`.
+  @PUT('/api/v1/inventory/lots/{id}/status')
+  Future<LotDetail> setLotStatus({
+    @Path('id') required String id,
+    @Body() required LotStatusInput body,
+  });
+
+  /// Where a lot came from, what it was used in and who received it.
+  @GET('/api/v1/inventory/lots/{id}/trace')
+  Future<StockTrace> traceLot({
+    @Path('id') required String id,
   });
 
   /// [locationId] - Moves from or to this location.
@@ -372,6 +419,21 @@ abstract class InventoryClient {
 
   @DELETE('/api/v1/inventory/put-away/rules/{id}')
   Future<void> deletePutAwayRule({
+    @Path('id') required String id,
+  });
+
+  /// Which new lots start in quarantine: of these products, or from these suppliers.
+  @GET('/api/v1/inventory/quarantine-rules')
+  Future<List<QuarantineRule>> listQuarantineRules();
+
+  /// Adds a rule for a product or a supplier. Lots that are there already stay as they are.
+  @POST('/api/v1/inventory/quarantine-rules')
+  Future<QuarantineRule> createQuarantineRule({
+    @Body() required QuarantineRuleInput body,
+  });
+
+  @DELETE('/api/v1/inventory/quarantine-rules/{id}')
+  Future<void> deleteQuarantineRule({
     @Path('id') required String id,
   });
 
@@ -492,6 +554,12 @@ abstract class InventoryClient {
   Future<SerialCountDetail> unscanSerialUnit({
     @Path('id') required String id,
     @Path('unit_id') required String unitId,
+  });
+
+  /// Where a serial unit came from, what it was built into and who received it.
+  @GET('/api/v1/inventory/serial-units/{id}/trace')
+  Future<StockTrace> traceSerialUnit({
+    @Path('id') required String id,
   });
 
   /// [q] - Searches product code, name, barcode and lot number.

@@ -2751,7 +2751,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity in quarantaine';
+    return '$quantity in quarantaine of geblokkeerd';
   }
 
   @override
@@ -19757,4 +19757,145 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Deze scan ongedaan maken';
+
+  @override
+  String get lotsTitle => 'Loten';
+
+  @override
+  String get lotStatusAvailable => 'Beschikbaar';
+
+  @override
+  String get lotStatusQuarantine => 'In quarantaine';
+
+  @override
+  String get lotStatusBlocked => 'Geblokkeerd';
+
+  @override
+  String get lotToQuarantine => 'In quarantaine plaatsen';
+
+  @override
+  String get lotBlock => 'Blokkeren';
+
+  @override
+  String get lotRelease => 'Vrijgeven';
+
+  @override
+  String get lotReason => 'Reden';
+
+  @override
+  String get lotReasonRequired => 'Geef een reden op.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Dit lot telt mee als voorraad, maar kan niet gereserveerd, verzonden of gebruikt worden. Verplaatsen, tellen en afschrijven kan wel.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity is in dit lot gereserveerd en dekt niets. Reserveer opnieuw op de orders om andere voorraad te nemen.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Een voorraadbeheerder kan het vrijgeven.';
+
+  @override
+  String get lotHistory => 'Wat er beslist is';
+
+  @override
+  String get lotArrivedInQuarantine => 'In quarantaine binnengekomen';
+
+  @override
+  String get lotRulesTitle => 'Quarantaine bij ontvangst';
+
+  @override
+  String get lotRulesHelp =>
+      'Nieuwe loten van deze producten en van deze leveranciers beginnen in quarantaine. Loten die je al hebt houden hun status.';
+
+  @override
+  String get lotRulesNone => 'Geen enkel lot begint in quarantaine.';
+
+  @override
+  String get lotRuleProduct => 'Product toevoegen';
+
+  @override
+  String get lotRuleSupplier => 'Leverancier toevoegen';
+
+  @override
+  String get traceTitle => 'Herkomst en bestemming';
+
+  @override
+  String get traceCustomers => 'Klanten die het kregen';
+
+  @override
+  String get traceNoCustomers => 'Geen enkele klant kreeg het.';
+
+  @override
+  String get traceInAndOut => 'In en uit voorraad';
+
+  @override
+  String get traceNoMoves => 'Er kwam niets binnen en er ging niets uit.';
+
+  @override
+  String get traceMadeOf => 'Waarvan het gemaakt is';
+
+  @override
+  String get traceNoSources =>
+      'Er zijn geen onderdelen met een lot- of serienummer bekend.';
+
+  @override
+  String get traceUsedIn => 'Waarin het gebruikt is';
+
+  @override
+  String get traceNoUses => 'Het is nergens in gebruikt.';
+
+  @override
+  String get traceIn => 'In voorraad';
+
+  @override
+  String get traceOut => 'Uit voorraad';
+
+  @override
+  String traceMadeWith(String what) {
+    return 'Gemaakt met $what';
+  }
+
+  @override
+  String traceUsedFor(String what) {
+    return 'Gebruikt voor $what';
+  }
+
+  @override
+  String traceRemoved(String date) {
+    return 'uitgenomen op $date';
+  }
+
+  @override
+  String get traceUntracked =>
+      'Heeft geen loten of serienummers en kan dus niet verder gevolgd worden.';
+
+  @override
+  String get traceOpenEnds =>
+      'Een deel ging in producten zonder loten of serienummers. Wie die kreeg, is niet bekend.';
+
+  @override
+  String traceWithoutCustomer(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Het ging $count keer buiten zonder dat er een klant vermeld is, bijvoorbeeld voor een herstelling.',
+      one: 'Het ging één keer buiten zonder dat er een klant vermeld is, bijvoorbeeld voor een herstelling.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get traceHidden =>
+      'Sommige nummers of namen zijn weggelaten, omdat je ze niet mag zien.';
+
+  @override
+  String get traceTruncated =>
+      'Dit is niet alles: er zijn te veel loten en eenheden om te volgen.';
+
+  @override
+  String get stockReasonOpeningBalance => 'Beginvoorraad';
 }

@@ -8,6 +8,7 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../tutorial/targets.dart';
 import 'inventory_common.dart';
+import 'lots_page.dart' show lotChangesProvider;
 import 'move_dialogs.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/scan/scan_widgets.dart';
@@ -36,6 +37,7 @@ class _StockPageState extends ConsumerState<StockPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final api = ref.watch(apiProvider);
+    ref.listen(lotChangesProvider, (_, _) => _reload());
     final canWrite = hasPermission(ref, 'inventory.write');
     final warehouses = ref.watch(warehousesProvider).value ?? const [];
     return EntityList<ProductStock>(
@@ -145,6 +147,15 @@ class _StockPageState extends ConsumerState<StockPage> {
               _reload();
             },
           ),
+        ),
+        OutlinedButton.icon(
+          key: const ValueKey('stock-lots'),
+          icon: const Icon(AppIcons.qrCodeScanner),
+          label: Text(l.lotsTitle),
+          onPressed: () async {
+            await context.push('/stock/lots');
+            _reload();
+          },
         ),
         OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),

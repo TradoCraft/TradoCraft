@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_engineering::serials::{attach_component_in, register_unit};
-use tradocraft_inventory::ledger::get_or_create_lot;
 use tradocraft_inventory::reservations::{
     allocations_for, serial_location, serial_units_in_stock, PRODUCTION_COMPONENT,
 };
@@ -409,12 +408,13 @@ async fn complete_order(
             }
         }
         "lot" => {
-            let lot = get_or_create_lot(
+            let lot = tradocraft_inventory::lots::receive_lot(
                 &mut tx,
-                user.company_id,
+                &user,
                 po.product_id,
                 out.lot_number.as_deref().unwrap_or_default(),
                 out.expiry_date,
+                None,
             )
             .await?;
             let mut m = receipt(new_id(), out.quantity);

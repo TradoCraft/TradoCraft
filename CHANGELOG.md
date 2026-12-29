@@ -17,6 +17,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **trace of a lot or serial number** (ADR 0161). Click **Trace** on a lot or serial number to see where it came from, what it was made of,
+  what it was used in and which customers received it. It says so when that list may be too short.
+- Inventory: **quality of lots** (ADR 0160). **Inventory > Lots** lists the lots. Put a lot in quarantine or block it with a reason, and it can no longer
+  be reserved, shipped or used, wherever it lies. An inventory administrator releases it. New lots of chosen products or suppliers can start
+  in quarantine. Reserving again on an order replaces stock in a lot that cannot be used, also an expired one, by good stock.
 - Inventory: **counting serial numbers** (ADR 0159). **Stock counts > Serial numbers**: scan the units at a location and see which are missing
   and which belong somewhere else. After approval missing units are written off or moved, and units that were found are booked at the location.
 - Inventory: **blind counts, recounts and stock accuracy** (ADR 0158). Who counts no longer sees what is expected; only inventory administrators
