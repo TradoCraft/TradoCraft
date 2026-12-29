@@ -2755,7 +2755,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity en quarantaine';
+    return '$quantity en quarantaine ou bloqué';
   }
 
   @override
@@ -19608,4 +19608,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Annuler ce scan';
+
+  @override
+  String get lotsTitle => 'Lots';
+
+  @override
+  String get lotStatusAvailable => 'Disponible';
+
+  @override
+  String get lotStatusQuarantine => 'En quarantaine';
+
+  @override
+  String get lotStatusBlocked => 'Bloqué';
+
+  @override
+  String get lotToQuarantine => 'Mettre en quarantaine';
+
+  @override
+  String get lotBlock => 'Bloquer';
+
+  @override
+  String get lotRelease => 'Libérer';
+
+  @override
+  String get lotReason => 'Motif';
+
+  @override
+  String get lotReasonRequired => 'Indiquez un motif.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Ce lot compte dans le stock, mais ne peut être ni réservé, ni expédié, ni utilisé. Il peut être déplacé, compté et mis au rebut.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity est réservé dans ce lot et ne couvre rien. Réservez à nouveau sur les commandes pour prendre un autre stock.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Un administrateur des stocks peut le libérer.';
+
+  @override
+  String get lotHistory => 'Ce qui a été décidé';
+
+  @override
+  String get lotArrivedInQuarantine => 'Arrivé en quarantaine';
+
+  @override
+  String get lotRulesTitle => 'Quarantaine à la réception';
+
+  @override
+  String get lotRulesHelp =>
+      'Les nouveaux lots de ces produits et de ces fournisseurs commencent en quarantaine. Les lots existants gardent leur statut.';
+
+  @override
+  String get lotRulesNone => 'Aucun lot ne commence en quarantaine.';
+
+  @override
+  String get lotRuleProduct => 'Ajouter un produit';
+
+  @override
+  String get lotRuleSupplier => 'Ajouter un fournisseur';
 }

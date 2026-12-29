@@ -5314,3 +5314,286 @@ async fn units_that_move_during_a_serial_count_are_left_alone(db: PgPool) {
     assert_eq!(status, StatusCode::NOT_FOUND);
     e.integrity_ok().await;
 }
+
+impl Env {
+    async fn receive_lot(&self, lot: &str, quantity: &str) -> String {
+        let body = json!({ "id": uid(), "product_id": BOLT, "location_id": self.main, "quantity": quantity,
+                           "lot_number": lot });
+        let (status, m) = post(&self.app, STORES, "/inventory/receipts", body).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        m["lot_id"].as_str().unwrap().into()
+    }
+
+    async fn lot_status(
+        &self,
+        who: &str,
+        lot: &str,
+        from: &str,
+        to: &str,
+        reason: &str,
+    ) -> (StatusCode, Value) {
+        let uri = format!("/inventory/lots/{lot}/status");
+        let body = json!({ "from": from, "to": to, "reason": reason });
+        api(&self.app, who, Method::PUT, &uri, Some(body)).await
+    }
+
+    async fn issue_lot(&self, lot: &str, quantity: &str, reason: &str) -> (StatusCode, Value) {
+        let body = json!({ "id": uid(), "product_id": BOLT, "location_id": self.main, "quantity": quantity,
+                           "lot_id": lot, "reason": reason });
+        post(&self.app, STORES, "/inventory/issues", body).await
+    }
+
+    async fn free_bolts(&self) -> Decimal {
+        let mut conn = self.db.acquire().await.unwrap();
+        tradocraft_inventory::reservations::free_to_reserve(
+            &mut conn,
+            COMPANY.parse().unwrap(),
+            BOLT.parse().unwrap(),
+        )
+        .await
+        .unwrap()
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_lot_is_stopped_by_the_warehouse_and_released_by_an_administrator(db: PgPool) {
+    let e = env(db).await;
+    make_lot_tracked(&e.db, BOLT).await;
+    let bad = e.receive_lot("Q-1", "10").await;
+    e.receive_lot("Q-2", "4").await;
+    let (_, d) = get(&e.app, SALES, &format!("/inventory/lots/{bad}")).await;
+    assert_eq!(d["lot"]["status"], "available");
+    assert_eq!(d["history"], json!([]));
+
+    // A reason is needed, and the right to handle stock.
+    let (status, _) = e
+        .lot_status(STORES, &bad, "available", "quarantine", " ")
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = e
+        .lot_status(SALES, &bad, "available", "quarantine", "rust")
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, d) = e
+        .lot_status(STORES, &bad, "available", "quarantine", "rust")
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        (&d["lot"]["status"], &d["lot"]["status_reason"]),
+        (&json!("quarantine"), &json!("rust"))
+    );
+
+    // On hand, but not available: everywhere the same.
+    assert_eq!(e.totals(BOLT).await, (q("14"), q("0"), q("4")));
+    assert_eq!(e.free_bolts().await, q("4"));
+    let (_, rows) = get(&e.app, ADMIN, &format!("/inventory/stock?lot_id={bad}")).await;
+    assert_eq!(rows["items"][0]["lot_status"], "quarantine");
+    assert_eq!(dec(&rows["items"][0]["available"]), q("0"));
+    let definition = json!({ "object": "stock", "columns": [{ "field": "stock.on_hand" }, { "field": "stock.available" }] });
+    let body = json!({ "definition": definition });
+    let (_, report) = post(&e.app, ADMIN, "/custom-reports/run", body).await;
+    assert_eq!(report["rows"][0][1].as_f64(), Some(4.0), "{report}");
+
+    // Not shipped or used, but it can be scrapped and moved.
+    for reason in ["consumption", "repair_use"] {
+        let (status, r) = e.issue_lot(&bad, "1", reason).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{r}");
+        assert!(r["message"].as_str().unwrap().contains("Q-1"), "{r}");
+    }
+    let (status, r) = e.issue_lot(&bad, "1", "scrap").await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let shelf = e.location("SHELF").await;
+    let body = json!({ "id": uid(), "product_id": BOLT, "from_location_id": e.main, "to_location_id": shelf,
+                       "quantity": "1", "lot_id": bad });
+    let (status, r) = post(&e.app, STORES, "/inventory/transfers", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    // The warehouse can block it, but not make it freer; and a screen that is out of date
+    // releases nothing.
+    let (status, _) = e
+        .lot_status(STORES, &bad, "quarantine", "available", "")
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = e
+        .lot_status(STORES, &bad, "quarantine", "blocked", "cracks")
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = e
+        .lot_status(STORES, &bad, "blocked", "quarantine", "again")
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = e
+        .lot_status(ADMIN, &bad, "quarantine", "available", "")
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, page) = get(
+        &e.app,
+        SALES,
+        "/inventory/lots/page?status=blocked&q=bolt&in_stock=true",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{page}");
+    assert_eq!(page["total"], 1);
+    assert_eq!(page["items"][0]["lot_number"], "Q-1");
+
+    // More of the same lot stays blocked.
+    e.receive_lot("Q-1", "1").await;
+    let (status, d) = e
+        .lot_status(ADMIN, &bad, "blocked", "available", "retested")
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let steps: Vec<_> = d["history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| {
+            (
+                h["to_status"].as_str().unwrap(),
+                h["reason"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        steps,
+        [
+            ("available", "retested"),
+            ("blocked", "cracks"),
+            ("quarantine", "rust")
+        ]
+    );
+    assert_eq!(
+        e.issue_lot(&bad, "1", "consumption").await.0,
+        StatusCode::CREATED
+    );
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reservation_in_a_stopped_lot_is_replaced_by_good_stock(db: PgPool) {
+    let e = env(db).await;
+    make_lot_tracked(&e.db, BOLT).await;
+    let bad = e.receive_lot("R-1", "10").await;
+    let (order, line) = order_with(&e.app, BOLT, "8").await;
+    confirm(&e.app, &order).await;
+    assert_eq!(reserve(&e.app, &line, "6").await.0, StatusCode::OK);
+    e.lot_status(STORES, &bad, "available", "quarantine", "check")
+        .await;
+
+    let line_now = || async {
+        let uri = format!("/inventory/orders/{order}/availability");
+        get(&e.app, SALES, &uri).await.1["lines"][0].clone()
+    };
+    let a = line_now().await;
+    assert_eq!(dec(&a["quarantined"]), q("10"));
+    assert_eq!(dec(&a["available"]), q("0"));
+    assert_eq!(a["state"], "short", "{a}");
+    assert_eq!(e.totals(BOLT).await, (q("10"), q("6"), q("0")));
+    let (_, d) = get(&e.app, STORES, &format!("/inventory/lots/{bad}")).await;
+    assert_eq!(dec(&d["lot"]["reserved"]), q("6"));
+
+    // Nothing better yet: what is held stays, and more is refused.
+    assert_eq!(reserve(&e.app, &line, "6").await.0, StatusCode::OK);
+    assert_eq!(reserve(&e.app, &line, "7").await.0, StatusCode::CONFLICT);
+    assert_eq!(e.totals(BOLT).await.1, q("6"));
+    // Some good stock replaces a part of it.
+    let good = e.receive_lot("R-2", "4").await;
+    assert_eq!(reserve(&e.app, &line, "6").await.0, StatusCode::OK);
+    let held = |lot: String| {
+        let uri = format!("/inventory/lots/{lot}");
+        let app = &e.app;
+        async move { dec(&get(app, STORES, &uri).await.1["lot"]["reserved"]) }
+    };
+    assert_eq!(
+        (held(good.clone()).await, held(bad.clone()).await),
+        (q("4"), q("2"))
+    );
+    assert_eq!(line_now().await["state"], "partial");
+    // Less gives up the bad part first.
+    assert_eq!(reserve(&e.app, &line, "5").await.0, StatusCode::OK);
+    assert_eq!(
+        (held(good.clone()).await, held(bad.clone()).await),
+        (q("4"), q("1"))
+    );
+    e.receive_lot("R-2", "10").await;
+    assert_eq!(reserve(&e.app, &line, "8").await.0, StatusCode::OK);
+    assert_eq!((held(good).await, held(bad).await), (q("8"), q("0")));
+    assert_eq!(line_now().await["state"], "reserved");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn new_lots_of_a_product_with_a_rule_start_in_quarantine(db: PgPool) {
+    let e = env(db).await;
+    make_lot_tracked(&e.db, BOLT).await;
+    let old = e.receive_lot("N-0", "1").await;
+    const RULES: &str = "/inventory/quarantine-rules";
+    let body = json!({ "product_id": BOLT });
+    let (status, _) = post(&e.app, STORES, RULES, body.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    for (wrong, code) in [
+        (json!({}), StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            json!({ "product_id": FRAME }),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (json!({ "supplier_id": uid() }), StatusCode::NOT_FOUND),
+    ] {
+        assert_eq!(post(&e.app, ADMIN, RULES, wrong).await.0, code);
+    }
+    let (status, rule) = post(&e.app, ADMIN, RULES, body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{rule}");
+    assert_eq!(rule["product_code"], "BOLT-M8");
+    assert_eq!(
+        post(&e.app, ADMIN, RULES, body).await.0,
+        StatusCode::CONFLICT
+    );
+
+    let new = e.receive_lot("N-1", "5").await;
+    // Known already: it keeps its status.
+    e.receive_lot("N-0", "1").await;
+    let status_of = |lot: String| {
+        let uri = format!("/inventory/lots/{lot}");
+        let app = &e.app;
+        async move { get(app, STORES, &uri).await.1 }
+    };
+    assert_eq!(status_of(old).await["lot"]["status"], "available");
+    let d = status_of(new.clone()).await;
+    assert_eq!(d["lot"]["status"], "quarantine");
+    assert!(d["history"][0]["from_status"].is_null(), "{d}");
+    e.lot_status(ADMIN, &new, "quarantine", "available", "")
+        .await;
+    e.receive_lot("N-1", "5").await;
+    assert_eq!(status_of(new).await["lot"]["status"], "available");
+
+    let uri = format!("{RULES}/{}", rule["id"].as_str().unwrap());
+    let (status, _) = api(&e.app, ADMIN, Method::DELETE, &uri, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let free = e.receive_lot("N-2", "5").await;
+    assert_eq!(status_of(free).await["lot"]["status"], "available");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stopping_a_lot_waits_for_a_shipment_of_it(db: PgPool) {
+    let e = env(db).await;
+    make_lot_tracked(&e.db, BOLT).await;
+    let lot = e.receive_lot("W-1", "5").await;
+    // A move of the product is under way.
+    let mut tx = e.db.begin().await.unwrap();
+    tradocraft_inventory::costing::lock_product_cost(
+        &mut tx,
+        COMPANY.parse().unwrap(),
+        BOLT.parse().unwrap(),
+    )
+    .await
+    .unwrap();
+    let stop = e.lot_status(STORES, &lot, "available", "blocked", "recall");
+    let release = async {
+        wait_for_blocked(&e.db, 1).await;
+        tx.commit().await.unwrap();
+    };
+    let ((status, d), ()) = tokio::join!(stop, release);
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        e.issue_lot(&lot, "1", "consumption").await.0,
+        StatusCode::CONFLICT
+    );
+}

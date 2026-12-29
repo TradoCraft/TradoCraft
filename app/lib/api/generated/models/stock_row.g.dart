@@ -24,6 +24,7 @@ StockRow _$StockRowFromJson(Map<String, dynamic> json) => StockRow(
       : DateTime.parse(json['expiry_date'] as String),
   lotId: json['lot_id'] as String?,
   lotNumber: json['lot_number'] as String?,
+  lotStatus: json['lot_status'] as String?,
 );
 
 Map<String, dynamic> _$StockRowToJson(StockRow instance) => <String, dynamic>{
@@ -33,6 +34,7 @@ Map<String, dynamic> _$StockRowToJson(StockRow instance) => <String, dynamic>{
   'location_id': instance.locationId,
   'lot_id': ?instance.lotId,
   'lot_number': ?instance.lotNumber,
+  'lot_status': ?instance.lotStatus,
   'on_hand': instance.onHand,
   'product_code': instance.productCode,
   'product_id': instance.productId,

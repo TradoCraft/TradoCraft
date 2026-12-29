@@ -2758,7 +2758,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity in Quarantäne';
+    return '$quantity in Quarantäne oder gesperrt';
   }
 
   @override
@@ -19615,4 +19615,65 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Diesen Scan zurücknehmen';
+
+  @override
+  String get lotsTitle => 'Chargen';
+
+  @override
+  String get lotStatusAvailable => 'Verfügbar';
+
+  @override
+  String get lotStatusQuarantine => 'In Quarantäne';
+
+  @override
+  String get lotStatusBlocked => 'Gesperrt';
+
+  @override
+  String get lotToQuarantine => 'In Quarantäne setzen';
+
+  @override
+  String get lotBlock => 'Sperren';
+
+  @override
+  String get lotRelease => 'Freigeben';
+
+  @override
+  String get lotReason => 'Grund';
+
+  @override
+  String get lotReasonRequired => 'Geben Sie einen Grund an.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'Diese Charge zählt zum Bestand, kann aber nicht reserviert, versandt oder verbraucht werden. Umlagern, zählen und ausbuchen ist möglich.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity ist in dieser Charge reserviert und deckt nichts. Reservieren Sie bei den Aufträgen neu, um anderen Bestand zu nehmen.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'Ein Bestandsadministrator kann sie freigeben.';
+
+  @override
+  String get lotHistory => 'Was entschieden wurde';
+
+  @override
+  String get lotArrivedInQuarantine => 'In Quarantäne eingegangen';
+
+  @override
+  String get lotRulesTitle => 'Quarantäne beim Eingang';
+
+  @override
+  String get lotRulesHelp =>
+      'Neue Chargen dieser Produkte und dieser Lieferanten beginnen in Quarantäne. Vorhandene Chargen behalten ihren Status.';
+
+  @override
+  String get lotRulesNone => 'Keine Charge beginnt in Quarantäne.';
+
+  @override
+  String get lotRuleProduct => 'Produkt hinzufügen';
+
+  @override
+  String get lotRuleSupplier => 'Lieferanten hinzufügen';
 }

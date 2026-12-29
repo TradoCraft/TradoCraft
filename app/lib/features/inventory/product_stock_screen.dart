@@ -371,8 +371,15 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
               subtitle: Text(
                 '${l.stockReserved}: ${number(r.reserved)} · '
                 '${l.stockAvailable}: ${number(r.available)}'
-                '${r.expiryDate == null ? '' : ' · ${l.stockExpiry}: ${date(r.expiryDate)}'}',
+                '${r.expiryDate == null ? '' : ' · ${l.stockExpiry}: ${date(r.expiryDate)}'}'
+                '${lotNote(l, r.lotStatus)}',
               ),
+              onTap: r.lotId == null
+                  ? null
+                  : () async {
+                      await context.push('/stock/lots/${r.lotId}');
+                      if (mounted) _load();
+                    },
               trailing: Text('${number(r.onHand)} ${r.unit}'),
             ),
           if (_reservations.isNotEmpty) ...[

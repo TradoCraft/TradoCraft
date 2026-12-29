@@ -16,6 +16,7 @@ use crate::costing::{
     CostDifference, ValuationLine,
 };
 use crate::ledger::{check_balances, rebuild_balances, BalanceDifference};
+use crate::lots::RESTRICTED;
 
 /// Stock of one product at one location and lot.
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -33,11 +34,13 @@ pub struct StockRow {
     pub lot_id: Option<Uuid>,
     pub lot_number: Option<String>,
     pub expiry_date: Option<chrono::NaiveDate>,
+    /// available | quarantine | blocked; empty without a lot.
+    pub lot_status: Option<String>,
     #[schema(value_type = String)]
     pub on_hand: Decimal,
     #[schema(value_type = String)]
     pub reserved: Decimal,
-    /// On hand minus reserved, 0 in quarantine; negative when stock was adjusted away from
+    /// On hand minus reserved, 0 in quarantine and in a blocked lot; negative when stock was adjusted away from
     /// reservations.
     #[schema(value_type = String)]
     pub available: Decimal,
@@ -76,7 +79,7 @@ fn stock_rows() -> String {
         "SELECT * FROM (
     SELECT b.product_id, p.code AS product_code, p.name AS product_name, p.unit, p.tracking,
            w.id AS warehouse_id, w.kind AS warehouse_kind, b.location_id, w.code || '/' || l.code AS location,
-           l.purpose, b.lot_id, lot.lot_number, lot.expiry_date, b.quantity AS on_hand,
+           l.purpose, b.lot_id, lot.lot_number, lot.expiry_date, lot.status AS lot_status, b.quantity AS on_hand,
            COALESCE((SELECT sum(r.quantity) FROM inventory.reservations r
                      WHERE r.company_id = b.company_id AND r.product_id = b.product_id
                        AND r.location_id = b.location_id AND r.lot_id IS NOT DISTINCT FROM b.lot_id
@@ -112,7 +115,7 @@ async fn list_stock(
     let stock_rows = stock_rows();
     let pattern = tradocraft_core::search::pattern(p.q.as_deref());
     let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT *, CASE WHEN purpose = 'quarantine' THEN 0 ELSE on_hand - reserved END AS available
+        "SELECT *, CASE WHEN purpose = 'quarantine' OR lot_status <> 'available' THEN 0 ELSE on_hand - reserved END AS available
          FROM ({stock_rows}) x
          ORDER BY product_code, location, lot_number NULLS FIRST LIMIT $8 OFFSET $9"
     )))
@@ -168,7 +171,7 @@ pub struct ProductStock {
     pub in_transit: Decimal,
     #[schema(value_type = String)]
     pub reserved: Decimal,
-    /// On hand minus reserved and minus what is in quarantine.
+    /// On hand minus reserved and minus what is in quarantine or in blocked lots.
     #[schema(value_type = String)]
     pub available: Decimal,
     /// Available and what is on its way to a warehouse are together below the reorder minimum.
@@ -205,25 +208,28 @@ fn product_stock() -> String {
            p.lead_time_days,
            COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.in_vans, 0) AS in_vans,
            COALESCE(tr.in_transit, 0) AS in_transit, COALESCE(r.reserved, 0) AS reserved,
-           COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) AS available,
-           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved, 0) + COALESCE(tr.arriving, 0) < p.reorder_min) AS below_reorder
+           COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved_good, 0) AS available,
+           (p.reorder_min IS NOT NULL AND COALESCE(s.on_hand - s.quarantined, 0) - COALESCE(r.reserved_good, 0) + COALESCE(tr.arriving, 0) < p.reorder_min) AS below_reorder
     FROM products.products p
     LEFT JOIN (
         SELECT b.product_id,
                sum(b.quantity) FILTER (WHERE ($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3) AS on_hand,
-               COALESCE(sum(b.quantity) FILTER (WHERE l.purpose = 'quarantine'
+               COALESCE(sum(b.quantity) FILTER (WHERE (l.purpose = 'quarantine' OR {RESTRICTED})
                    AND (($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3)), 0) AS quarantined,
                sum(b.quantity) FILTER (WHERE $3::uuid IS NULL AND w.kind = 'van') AS in_vans
         FROM inventory.stock_balances b
         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
         JOIN inventory.warehouses w ON w.id = l.warehouse_id
+        LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
         WHERE b.company_id = $1 GROUP BY b.product_id
     ) s ON s.product_id = p.id
     LEFT JOIN (
-        SELECT rv.product_id, sum(rv.quantity) AS reserved
+        SELECT rv.product_id, sum(rv.quantity) AS reserved,
+               sum(rv.quantity) FILTER (WHERE NOT {RESTRICTED}) AS reserved_good
         FROM inventory.reservations rv
         JOIN inventory.locations l ON l.id = rv.location_id
         JOIN inventory.warehouses w ON w.id = l.warehouse_id
+        LEFT JOIN inventory.lots lot ON lot.id = rv.lot_id
         WHERE rv.company_id = $1 AND rv.status = 'active'
           AND (($3::uuid IS NULL AND w.kind = 'warehouse') OR w.id = $3)
         GROUP BY rv.product_id

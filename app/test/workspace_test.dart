@@ -184,6 +184,7 @@ void main() {
         '/stock/products/p1',
         '/stock/counts/c1',
         '/stock/serial-counts/s1',
+        '/stock/lots/l1',
         '/stock/transfers/t1',
         '/kb/k1',
       ]) {
@@ -204,6 +205,8 @@ void main() {
         '/stock/count-plan',
         '/stock/count-accuracy',
         '/stock/serial-counts',
+        '/stock/lots',
+        '/stock/lot-rules',
         '/orders',
       ]) {
         expect(isDetailLocation(l), isFalse, reason: l);

@@ -581,7 +581,7 @@ pub fn MoveModal(
                             <option value="">"— Auto / none —"</option>
                             {lots.get().into_iter().map(|l| {
                                 let id = l.id.to_string();
-                                view! { <option value=id>{format!("{} ({})", l.lot_number, l.on_hand)}</option> }
+                                view! { <option value=id>{format!("{}{} ({})", l.lot_number, lot_note(Some(&l.status)), l.on_hand)}</option> }
                             }).collect_view()}
                         </select>
                     </div>
@@ -659,6 +659,15 @@ pub fn MoveModal(
                 </div>
             </div>
         </Modal>
+    }
+}
+
+/// ` (blocked)` or ` (in quarantine)` behind a lot that cannot be used, else nothing.
+pub(crate) fn lot_note(status: Option<&str>) -> &'static str {
+    match status {
+        Some("quarantine") => " (in quarantine)",
+        Some("blocked") => " (blocked)",
+        _ => "",
     }
 }
 
@@ -1302,7 +1311,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                             </td>
                                                             <td>{r.location}</td>
                                                             <td><span class="tc-badge">{r.warehouse_kind}</span></td>
-                                                            <td class="tc-mono">{r.lot_number.unwrap_or_else(|| "—".to_string())}</td>
+                                                            <td class="tc-mono">{format!("{}{}", r.lot_number.as_deref().unwrap_or("—"), lot_note(r.lot_status.as_deref()))}</td>
                                                             <td class="tc-num">{format!("{} {}", r.on_hand, r.unit)}</td>
                                                             <td class="tc-num">{r.reserved.to_string()}</td>
                                                             <td class="tc-num">{r.available.to_string()}</td>
@@ -1358,7 +1367,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                     let l_edit = StoredValue::new(l.clone());
                                                     view! {
                                                         <tr>
-                                                            <td class="tc-mono">{l.lot_number}</td>
+                                                            <td class="tc-mono">{format!("{}{}", l.lot_number, lot_note(Some(&l.status)))}</td>
                                                             <td>
                                                                 <A href=app_href(&format!("/stock/products/{pid}")) attr:class="tc-mono">
                                                                     {l.product_code}

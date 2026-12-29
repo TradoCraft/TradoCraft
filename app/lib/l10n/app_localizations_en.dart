@@ -2744,7 +2744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stockQuarantinedQty(String quantity) {
-    return '$quantity in quarantine';
+    return '$quantity in quarantine or blocked';
   }
 
   @override
@@ -19478,4 +19478,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serialUnscan => 'Take back this scan';
+
+  @override
+  String get lotsTitle => 'Lots';
+
+  @override
+  String get lotStatusAvailable => 'Available';
+
+  @override
+  String get lotStatusQuarantine => 'In quarantine';
+
+  @override
+  String get lotStatusBlocked => 'Blocked';
+
+  @override
+  String get lotToQuarantine => 'Put in quarantine';
+
+  @override
+  String get lotBlock => 'Block';
+
+  @override
+  String get lotRelease => 'Release';
+
+  @override
+  String get lotReason => 'Reason';
+
+  @override
+  String get lotReasonRequired => 'Give a reason.';
+
+  @override
+  String get lotRestrictedHelp =>
+      'This lot counts as stock, but it cannot be reserved, shipped or used. It can be moved, counted and scrapped.';
+
+  @override
+  String lotReservedHelp(String quantity) {
+    return '$quantity is reserved in this lot and covers nothing. Reserve again on the orders to take other stock.';
+  }
+
+  @override
+  String get lotReleaseHelp => 'An inventory administrator can release it.';
+
+  @override
+  String get lotHistory => 'What was decided';
+
+  @override
+  String get lotArrivedInQuarantine => 'Arrived in quarantine';
+
+  @override
+  String get lotRulesTitle => 'Quarantine on arrival';
+
+  @override
+  String get lotRulesHelp =>
+      'New lots of these products and from these suppliers start in quarantine. Lots you already have keep their status.';
+
+  @override
+  String get lotRulesNone => 'No lot starts in quarantine.';
+
+  @override
+  String get lotRuleProduct => 'Add a product';
+
+  @override
+  String get lotRuleSupplier => 'Add a supplier';
 }

@@ -342,7 +342,7 @@ pub fn ProductStockPage() -> impl IntoView {
                                                     <tr>
                                                         <td>{r.location}</td>
                                                         <td><span class="tc-badge">{r.warehouse_kind}</span></td>
-                                                        <td class="tc-mono">{r.lot_number.unwrap_or_else(|| "—".to_string())}</td>
+                                                        <td class="tc-mono">{format!("{}{}", r.lot_number.as_deref().unwrap_or("—"), super::lot_note(r.lot_status.as_deref()))}</td>
                                                         <td class="tc-mono">{r.expiry_date.map(|d| d.to_string()).unwrap_or_else(|| "—".to_string())}</td>
                                                         <td class="tc-num">{r.on_hand.to_string()}</td>
                                                         <td class="tc-num">{r.reserved.to_string()}</td>
@@ -380,7 +380,7 @@ pub fn ProductStockPage() -> impl IntoView {
                                                     let l_edit = StoredValue::new(l.clone());
                                                     view! {
                                                         <tr>
-                                                            <td class="tc-mono">{l.lot_number}</td>
+                                                            <td class="tc-mono">{format!("{}{}", l.lot_number, super::lot_note(Some(&l.status)))}</td>
                                                             <td class="tc-mono">{l.expiry_date.map(|d| d.to_string()).unwrap_or_else(|| "—".to_string())}</td>
                                                             <td class="tc-num">{l.on_hand.to_string()}</td>
                                                             <td>{l.notes}</td>

@@ -461,6 +461,30 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
             product.code, from.label
         )));
     }
+    if let Some(lot) = m.lot_id
+        && matches!(to.kind.as_str(), "customer" | "production_consumption")
+        && m.reversed_of.is_none()
+    {
+        // Read behind the cost row, which a change of the status waits for too.
+        let (number, status): (String, String) = sqlx::query_as(
+            "SELECT lot_number, status FROM inventory.lots WHERE id = $1 AND company_id = $2",
+        )
+        .bind(lot)
+        .bind(m.company_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if status != "available" {
+            return Err(AppError::Conflict(format!(
+                "lot {number} of {} is {} and cannot be shipped or used",
+                product.code,
+                if status == "blocked" {
+                    "blocked"
+                } else {
+                    "in quarantine"
+                }
+            )));
+        }
+    }
     if to_internal && !(to.active && to.warehouse_active.unwrap_or(false)) {
         return Err(AppError::Validation(format!(
             "location {} is inactive",
@@ -1336,19 +1360,20 @@ pub async fn to_stock_quantity(
 // Lots
 // -------------------------------------------------------------------------------------------
 
-/// Finds the lot by number or creates it. A different expiry date for an existing lot is refused.
+/// Finds the lot by number or creates it, and says whether it is new. A different expiry date for
+/// an existing lot is refused. Goods that arrive go through [`crate::lots::receive_lot`].
 pub async fn get_or_create_lot(
     conn: &mut PgConnection,
     company_id: Uuid,
     product_id: Uuid,
     lot_number: &str,
     expiry: Option<NaiveDate>,
-) -> AppResult<Uuid> {
+) -> AppResult<(Uuid, bool)> {
     let lot_number = lot_number.trim();
     if lot_number.is_empty() {
         return Err(AppError::Validation("lot_number is required".into()));
     }
-    sqlx::query(
+    let inserted = sqlx::query(
         "INSERT INTO inventory.lots (id, company_id, product_id, lot_number, expiry_date)
          VALUES ($1, $2, $3, $4, $5) ON CONFLICT (company_id, product_id, lot_number) DO NOTHING",
     )
@@ -1359,6 +1384,7 @@ pub async fn get_or_create_lot(
     .bind(expiry)
     .execute(&mut *conn)
     .await?;
+    let new = inserted.rows_affected() == 1;
     let (id, current): (Uuid, Option<NaiveDate>) = sqlx::query_as(
         "SELECT id, expiry_date FROM inventory.lots
          WHERE company_id = $1 AND product_id = $2 AND lot_number = $3",
@@ -1373,7 +1399,9 @@ pub async fn get_or_create_lot(
             "lot {lot_number} exists with expiry date {c}"
         ))),
         (Some(e), None) => {
-            // Another receipt may have set an expiry since the read above.
+            // Another receipt may have set an expiry since the read above. The cost row comes before
+            // the lot, as in a change of its status.
+            costing::lock_product_cost(&mut *conn, company_id, product_id).await?;
             let result = sqlx::query(
                 "UPDATE inventory.lots SET expiry_date = $2
                  WHERE id = $1 AND company_id = $3 AND (expiry_date IS NULL OR expiry_date = $2)",
@@ -1388,9 +1416,9 @@ pub async fn get_or_create_lot(
                     "lot {lot_number} was assigned a different expiry date"
                 )));
             }
-            Ok(id)
+            Ok((id, new))
         }
-        _ => Ok(id),
+        _ => Ok((id, new)),
     }
 }
 

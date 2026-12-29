@@ -222,7 +222,7 @@ async fn replenishment_list(
     .fetch_all(&mut *tx)
     .await?;
     let products: Vec<Uuid> = rows.iter().map(|r| r.product_id).collect();
-    // As orders take stock: what expires first goes first, and expired lots stay where they are.
+    // As orders take stock: what expires first goes first, and lots that cannot be used stay where they are.
     let mut sources: Vec<Source> = sqlx::query_as(
         "SELECT b.product_id, b.location_id, w.code || '/' || l.code AS location, b.lot_id, lot.lot_number,
                 lot.expiry_date, b.quantity - COALESCE((
@@ -235,6 +235,7 @@ async fn replenishment_list(
            JOIN inventory.warehouses w ON w.id = l.warehouse_id
            LEFT JOIN inventory.lots lot ON lot.id = b.lot_id
           WHERE b.company_id = $1 AND l.warehouse_id = $2 AND b.product_id = ANY($3) AND b.quantity > 0
+            AND lot.status IS DISTINCT FROM 'quarantine' AND lot.status IS DISTINCT FROM 'blocked'
             AND (lot.expiry_date IS NULL OR lot.expiry_date >= current_date)
           ORDER BY lot.expiry_date NULLS LAST, NULLIF(l.pick_sequence, 0) NULLS LAST, l.code, lot.lot_number, b.lot_id",
     )

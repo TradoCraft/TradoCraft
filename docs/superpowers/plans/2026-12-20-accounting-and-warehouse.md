@@ -356,6 +356,8 @@ Landed costs are built (ADR 0148). FIFO is not: nobody has asked for it.
 
 ### WH5 Lot quality and traceability (medium)
 
+> The lot status and quarantine on arrival are built: [ADR 0160](../../adr/0160-lot-quality.md).
+
 * **Lot status:** `available | quarantine | blocked`. Quarantined and blocked stock counts in
   `on_hand`, but it can't be reserved or shipped, like expired stock. Receiving into quarantine is
   allowed per product or supplier.

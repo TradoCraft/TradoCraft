@@ -59,6 +59,7 @@ stock may not be used, and whoever received goods had to know where they go.
 
 * Material planning still counts stock in quarantine, as it does expired lots: it is expected to come free. A company that rejects
   goods scraps them.
+* A whole lot can be put in quarantine or blocked wherever it lies since [ADR 0160](0160-lot-quality.md).
 * The limits are not checked when goods come in another way, so a location can be over its limit. Put-away then
   proposes nothing more there.
 * The Leptos web UI cannot set these attributes yet and has no put-away screen. It leaves the attributes as they are.

@@ -17539,6 +17539,64 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get serialUnscan => _m('serialUnscan', const {}) ?? this.base.serialUnscan;
+
+  @override
+  String get lotsTitle => _m('lotsTitle', const {}) ?? this.base.lotsTitle;
+
+  @override
+  String get lotStatusAvailable => _m('lotStatusAvailable', const {}) ?? this.base.lotStatusAvailable;
+
+  @override
+  String get lotStatusQuarantine => _m('lotStatusQuarantine', const {}) ?? this.base.lotStatusQuarantine;
+
+  @override
+  String get lotStatusBlocked => _m('lotStatusBlocked', const {}) ?? this.base.lotStatusBlocked;
+
+  @override
+  String get lotToQuarantine => _m('lotToQuarantine', const {}) ?? this.base.lotToQuarantine;
+
+  @override
+  String get lotBlock => _m('lotBlock', const {}) ?? this.base.lotBlock;
+
+  @override
+  String get lotRelease => _m('lotRelease', const {}) ?? this.base.lotRelease;
+
+  @override
+  String get lotReason => _m('lotReason', const {}) ?? this.base.lotReason;
+
+  @override
+  String get lotReasonRequired => _m('lotReasonRequired', const {}) ?? this.base.lotReasonRequired;
+
+  @override
+  String get lotRestrictedHelp => _m('lotRestrictedHelp', const {}) ?? this.base.lotRestrictedHelp;
+
+  @override
+  String lotReservedHelp(String quantity) =>
+      _m('lotReservedHelp', {'quantity': quantity}) ?? this.base.lotReservedHelp(quantity);
+
+  @override
+  String get lotReleaseHelp => _m('lotReleaseHelp', const {}) ?? this.base.lotReleaseHelp;
+
+  @override
+  String get lotHistory => _m('lotHistory', const {}) ?? this.base.lotHistory;
+
+  @override
+  String get lotArrivedInQuarantine => _m('lotArrivedInQuarantine', const {}) ?? this.base.lotArrivedInQuarantine;
+
+  @override
+  String get lotRulesTitle => _m('lotRulesTitle', const {}) ?? this.base.lotRulesTitle;
+
+  @override
+  String get lotRulesHelp => _m('lotRulesHelp', const {}) ?? this.base.lotRulesHelp;
+
+  @override
+  String get lotRulesNone => _m('lotRulesNone', const {}) ?? this.base.lotRulesNone;
+
+  @override
+  String get lotRuleProduct => _m('lotRuleProduct', const {}) ?? this.base.lotRuleProduct;
+
+  @override
+  String get lotRuleSupplier => _m('lotRuleSupplier', const {}) ?? this.base.lotRuleSupplier;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -23152,4 +23210,23 @@ const runtimeMessageKeys = <String>[
   'serialLeft',
   'serialHere',
   'serialUnscan',
+  'lotsTitle',
+  'lotStatusAvailable',
+  'lotStatusQuarantine',
+  'lotStatusBlocked',
+  'lotToQuarantine',
+  'lotBlock',
+  'lotRelease',
+  'lotReason',
+  'lotReasonRequired',
+  'lotRestrictedHelp',
+  'lotReservedHelp',
+  'lotReleaseHelp',
+  'lotHistory',
+  'lotArrivedInQuarantine',
+  'lotRulesTitle',
+  'lotRulesHelp',
+  'lotRulesNone',
+  'lotRuleProduct',
+  'lotRuleSupplier',
 ];

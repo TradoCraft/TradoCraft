@@ -48,7 +48,8 @@ class ProductionComponent {
   @JsonKey(name: 'scrap_quantity')
   final String scrapQuantity;
 
-  /// Not (fully) reserved while the order is still open: stock is short.
+  /// Not (fully) reserved while the order is still open: stock is short, or what is reserved is.
+  /// in a lot that cannot be used.
   final bool short;
 
   /// none | serial | lot

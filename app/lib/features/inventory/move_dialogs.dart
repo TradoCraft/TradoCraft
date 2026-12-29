@@ -490,7 +490,8 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
                               value: lot.id,
                               child: Text(
                                 '${lot.lotNumber} · ${number(lot.onHand)}'
-                                '${lot.expiryDate == null ? '' : ' · ${date(lot.expiryDate)}'}',
+                                '${lot.expiryDate == null ? '' : ' · ${date(lot.expiryDate)}'}'
+                                '${lotNote(l, lot.status)}',
                               ),
                             ),
                         ],
