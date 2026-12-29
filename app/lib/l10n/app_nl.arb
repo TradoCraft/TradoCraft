@@ -6410,7 +6410,7 @@
   "lineDeliveryOn": "Levering {date}",
   "lineDeliveryClear": "De datum van de order gebruiken",
   "purchOrderDays": "Besteldagen",
-  "purchOrderDaysHelp": "De planning bestelt alleen op deze dagen bij deze leverancier en telt de levertijd in deze dagen.",
+  "purchOrderDaysHelp": "De planning stelt alleen op deze dagen besteldatums voor en telt de levertijd in deze dagen.",
   "purchOrderDaysRequired": "Kies minstens één besteldag.",
   "purchClosuresHelp": "Op deze dagen neemt de leverancier geen bestellingen aan en levert die niets. De planning houdt er rekening mee."
 }

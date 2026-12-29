@@ -19,10 +19,14 @@ class SupplierClosures extends ConsumerStatefulWidget {
     super.key,
     required this.supplierId,
     required this.canWrite,
+    this.generation = 0,
   });
 
   /// The supplier whose closures are shown.
   final String supplierId;
+
+  /// The closures are read again when this changes: the supplier was reloaded.
+  final int generation;
 
   /// Whether closures can be added and removed.
   final bool canWrite;
@@ -43,6 +47,12 @@ class _SupplierClosuresState extends ConsumerState<SupplierClosures> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(SupplierClosures old) {
+    super.didUpdateWidget(old);
+    if (old.generation != widget.generation) _load();
   }
 
   /// Only the latest request may update the screen.

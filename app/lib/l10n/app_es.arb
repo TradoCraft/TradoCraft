@@ -6410,7 +6410,7 @@
   "lineDeliveryOn": "Entrega {date}",
   "lineDeliveryClear": "Usar la fecha del pedido",
   "purchOrderDays": "Días de pedido",
-  "purchOrderDaysHelp": "La planificación solo pide a este proveedor en estos días y cuenta el plazo de entrega en ellos.",
+  "purchOrderDaysHelp": "La planificación solo propone fechas de pedido en estos días y cuenta el plazo de entrega en ellos.",
   "purchOrderDaysRequired": "Elija al menos un día de pedido.",
   "purchClosuresHelp": "En estos días el proveedor no acepta pedidos ni entrega nada. La planificación lo tiene en cuenta."
 }

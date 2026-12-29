@@ -27,7 +27,7 @@ Open the supplier. **Order days** shows the weekdays on which it takes orders; c
 
 Under **Closed days**, click **Add closure** and choose the first and the last day, for example of the summer holidays. Both days are included. Past periods are hidden until you switch on **Show past closures**. You need the right to change purchasing data.
 
-The planning proposes to order on order days only, counts the lead time in those days and never expects goods while the supplier is closed.
+When the planning proposes a new purchase, it uses the calendar of the active preferred supplier: it proposes to order on order days only, counts the lead time in those days and expects no goods while the supplier is closed. A proposal to move an existing purchase order to another date does not look at the calendar, so check that date yourself.
 
 ### How do I keep a supplier's price list?
 

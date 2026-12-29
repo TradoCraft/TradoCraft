@@ -6410,7 +6410,7 @@
   "lineDeliveryOn": "Lieferung {date}",
   "lineDeliveryClear": "Termin des Auftrags verwenden",
   "purchOrderDays": "Bestelltage",
-  "purchOrderDaysHelp": "Die Planung bestellt bei diesem Lieferanten nur an diesen Tagen und zählt die Lieferzeit in diesen Tagen.",
+  "purchOrderDaysHelp": "Die Planung schlägt nur an diesen Tagen Bestelltermine vor und zählt die Lieferzeit in diesen Tagen.",
   "purchOrderDaysRequired": "Wählen Sie mindestens einen Bestelltag.",
   "purchClosuresHelp": "An diesen Tagen nimmt der Lieferant keine Bestellungen an und liefert nichts. Die Planung berücksichtigt das."
 }

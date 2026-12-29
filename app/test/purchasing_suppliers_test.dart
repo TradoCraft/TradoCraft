@@ -372,6 +372,27 @@ void main() {
     expect(find.text('Reason next'), findsNothing);
   });
 
+  testWidgets('reloading the supplier reads its closures again', (
+    tester,
+  ) async {
+    const list = 'GET /api/v1/suppliers/s1/closures';
+    final http = calendarHttp(const []);
+    http.routes['PUT /api/v1/suppliers/s1'] = (_) => const FakeStatus(409, {
+      'code': 'record_changed',
+      'error': 'conflict',
+      'message': 'changed',
+    });
+    await _app(tester, http, initial: '/suppliers/s1');
+    expect(http.requests.where((r) => r == list), hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('supplier-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('supplier-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(http.requests.where((r) => r == list), hasLength(2));
+  });
+
   testWidgets('without the write right closures are only shown', (
     tester,
   ) async {

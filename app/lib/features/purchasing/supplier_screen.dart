@@ -35,6 +35,9 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
   bool _formBusy = false;
   List<SupplierProduct> _prices = const [];
   int _priceGeneration = 0;
+
+  /// Counts the (re)loads of the supplier: its closures are read again with it.
+  int _reloads = 0;
   SupplierDraft? _draft;
   bool _loading = true;
   // Whether the additional fields hold a draft that is not saved (the tab says so).
@@ -67,7 +70,10 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
 
   Future<void> _load() async {
     final generation = ++_priceGeneration;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _reloads++;
+    });
     final s = await _form.reload(() => _api.getSupplier(id: widget.id));
     if (!mounted) return;
     if (s != null) {
@@ -271,7 +277,11 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             dirty: _fieldsDirty,
           ),
           const Divider(height: 32),
-          SupplierClosures(supplierId: widget.id, canWrite: canWrite),
+          SupplierClosures(
+            supplierId: widget.id,
+            canWrite: canWrite,
+            generation: _reloads,
+          ),
           const Divider(height: 32),
           Row(
             children: [

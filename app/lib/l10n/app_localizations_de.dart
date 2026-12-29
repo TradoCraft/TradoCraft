@@ -20229,7 +20229,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get purchOrderDaysHelp =>
-      'Die Planung bestellt bei diesem Lieferanten nur an diesen Tagen und zählt die Lieferzeit in diesen Tagen.';
+      'Die Planung schlägt nur an diesen Tagen Bestelltermine vor und zählt die Lieferzeit in diesen Tagen.';
 
   @override
   String get purchOrderDaysRequired =>

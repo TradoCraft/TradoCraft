@@ -34779,7 +34779,7 @@ abstract class AppLocalizations {
   /// No description provided for @purchOrderDaysHelp.
   ///
   /// In en, this message translates to:
-  /// **'The planning places orders with this supplier on these days only, and counts the lead time in them.'**
+  /// **'The planning proposes order dates on these days only, and counts the lead time in them.'**
   String get purchOrderDaysHelp;
 
   /// No description provided for @purchOrderDaysRequired.

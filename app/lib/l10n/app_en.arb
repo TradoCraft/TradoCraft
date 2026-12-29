@@ -9580,7 +9580,7 @@
   "@lineDeliveryOn": {"placeholders": {"date": {"type": "String"}}},
   "lineDeliveryClear": "Use the date of the order",
   "purchOrderDays": "Order days",
-  "purchOrderDaysHelp": "The planning places orders with this supplier on these days only, and counts the lead time in them.",
+  "purchOrderDaysHelp": "The planning proposes order dates on these days only, and counts the lead time in them.",
   "purchOrderDaysRequired": "Choose at least one order day.",
   "purchClosuresHelp": "On these days the supplier takes no orders and delivers nothing. The planning works around them."
 }

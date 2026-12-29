@@ -559,6 +559,16 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     }
   }
 
+  /// A remark or delivery date was changed while a save was running: its dialog can be open when
+  /// an autosave starts, and the save no longer takes the change along.
+  bool _editedDuringSave = false;
+
+  void _onDialogEdit() {
+    _changed = true;
+    if (_form.busy) _editedDuringSave = true;
+    _setDirty(true);
+  }
+
   /// Builds the line inputs; returns null (and sets an error) if a field is invalid.
   List<QuotationLineInput>? _lineInputs() {
     final inputs = <QuotationLineInput>[];
@@ -687,6 +697,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     final form = _form;
     final id = _id;
     final saved = await form.save((expectedVersion) async {
+      _editedDuringSave = false;
       final inputs = _lineInputs();
       if (_customer == null || inputs == null || inputs.isEmpty) {
         throw context.l10n.chooseCustomerAndLine;
@@ -738,7 +749,9 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
       );
       return q;
     });
-    if (mounted && identical(form, _form) && saved != null) _changed = true;
+    if (!mounted || !identical(form, _form) || saved == null) return;
+    _changed = true;
+    if (_editedDuringSave) _setDirty(true);
   }
 
   Future<void> _transition(Future<Quotation> Function(String id) call) =>
@@ -1893,10 +1906,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               onPressed: () => _pickRemark(l, kind, c),
             ),
           ),
-          onChanged: (_) {
-            _changed = true;
-            _setDirty(true);
-          },
+          onChanged: (_) => _onDialogEdit(),
         ),
       );
       return expand ? Expanded(child: tf) : tf;
@@ -1913,14 +1923,11 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
           key: ValueKey('delivery-date-${l.product.id}'),
           value: value,
           inherited: l10n.lineDeliveryAsOrder,
-          onChanged: _form.busy
-              ? null
-              : (d) {
-                  // The row shows the date too.
-                  setState(() => l.deliveryDate.value = d);
-                  _changed = true;
-                  _setDirty(true);
-                },
+          onChanged: (d) {
+            // The row shows the date too.
+            setState(() => l.deliveryDate.value = d);
+            _onDialogEdit();
+          },
         ),
       ),
     );
@@ -2040,8 +2047,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     );
     if (text == null || !mounted) return;
     setState(() => field.text = text);
-    _changed = true;
-    _setDirty(true);
+    _onDialogEdit();
   }
 
   /// The remarks of a stored line, under its description (read-only view).

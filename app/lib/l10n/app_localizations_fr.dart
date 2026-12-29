@@ -20221,7 +20221,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get purchOrderDaysHelp =>
-      'La planification ne commande chez ce fournisseur que ces jours-là et compte le délai de livraison dans ces jours.';
+      'La planification ne propose des dates de commande que ces jours-là et compte le délai de livraison dans ces jours.';
 
   @override
   String get purchOrderDaysRequired =>

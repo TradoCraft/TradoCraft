@@ -20186,7 +20186,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get purchOrderDaysHelp =>
-      'De planning bestelt alleen op deze dagen bij deze leverancier en telt de levertijd in deze dagen.';
+      'De planning stelt alleen op deze dagen besteldatums voor en telt de levertijd in deze dagen.';
 
   @override
   String get purchOrderDaysRequired => 'Kies minstens één besteldag.';

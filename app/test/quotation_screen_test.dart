@@ -1234,6 +1234,55 @@ void main() {
     expect(saved().containsKey('delivery_date'), isFalse);
   });
 
+  testWidgets('a delivery date picked during an autosave is saved after it', (
+    tester,
+  ) async {
+    _storedDeliveryDate = '2026-12-10';
+    addTearDown(() => _storedDeliveryDate = null);
+    const put = 'PUT /api/v1/quotations/$_quotationId';
+    final fake = await _pump(tester, 'draft');
+    String date() =>
+        ((fake.bodies[put] as Map)['lines'] as List).first['delivery_date']
+            as String;
+    int saves() => fake.requests.where((r) => r == put).length;
+    await tester.enterText(find.widgetWithText(TextField, '1'), '2');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('delivery-date-$_productId')),
+        matching: find.byType(TextButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The autosave starts while the date picker is open.
+    fake.saveGate = Completer<void>();
+    await tester.pump(const Duration(minutes: 5));
+    expect(saves(), 1);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('18'),
+      ),
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(seconds: 1));
+    fake.saveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(date(), startsWith('2026-12-10'));
+
+    // Still unsaved, so the next autosave takes it along.
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    expect(saves(), 2);
+    expect(date(), startsWith('2026-12-18'));
+    // And then nothing is left to save.
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    expect(saves(), 2);
+  });
+
   testWidgets('Mark as Sent saves unsaved edits first', (tester) async {
     final fake = await _pump(tester, 'draft');
     await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));

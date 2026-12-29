@@ -20090,7 +20090,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchOrderDaysHelp =>
-      'The planning places orders with this supplier on these days only, and counts the lead time in them.';
+      'The planning proposes order dates on these days only, and counts the lead time in them.';
 
   @override
   String get purchOrderDaysRequired => 'Choose at least one order day.';

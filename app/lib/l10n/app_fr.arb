@@ -6410,7 +6410,7 @@
   "lineDeliveryOn": "Livraison {date}",
   "lineDeliveryClear": "Utiliser la date de la commande",
   "purchOrderDays": "Jours de commande",
-  "purchOrderDaysHelp": "La planification ne commande chez ce fournisseur que ces jours-là et compte le délai de livraison dans ces jours.",
+  "purchOrderDaysHelp": "La planification ne propose des dates de commande que ces jours-là et compte le délai de livraison dans ces jours.",
   "purchOrderDaysRequired": "Choisissez au moins un jour de commande.",
   "purchClosuresHelp": "Ces jours-là, le fournisseur ne prend pas de commandes et ne livre rien. La planification en tient compte."
 }
