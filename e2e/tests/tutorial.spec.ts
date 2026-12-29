@@ -1346,9 +1346,9 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'credit', 'draft');
     await button('New credit note').click();
     await typeInto(field(page, 'Credit reason'), 'One day without the conveyor');
-    await typeInto(page.getByRole('textbox', { name: /\(pcs\)$/ }), '1');
+    await typeInto(field(page, /\(pcs\)$/), '1');
     // With the focus and no text yet, its name also has the amount it suggests.
-    await typeInto(page.getByRole('textbox', { name: /^Excluding VAT/ }), '200');
+    await typeInto(field(page, /^Excluding VAT/), '200');
     await button('Save draft').click();
     await expectStep(page, 'credit', 'post');
     await button('Close').click();
@@ -1654,7 +1654,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'transfer', 'part');
     await takeMeThere(page);
-    await typeInto(page.getByRole('textbox', { name: /Quantity$/ }), '5');
+    await typeInto(field(page, /Quantity$/), '5');
     await choose(page, /^Received in/, /^MAIN · /);
     await button('Receive').click();
     await expectStep(page, 'transfer', 'rest');

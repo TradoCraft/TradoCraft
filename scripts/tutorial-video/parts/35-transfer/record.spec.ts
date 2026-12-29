@@ -49,7 +49,7 @@ test('chapter 35: on its way', async () => {
   await r.beat('part', async () => {
     await takeMeThere(page);
     await page.waitForTimeout(1500);
-    await typeInto(page.getByRole('textbox', { name: /Quantity$/ }), '5');
+    await typeInto(field(page, /Quantity$/), '5');
     await choose(page, /^Received in/, /^MAIN · /);
     await page.waitForTimeout(1000);
     await press('Receive');

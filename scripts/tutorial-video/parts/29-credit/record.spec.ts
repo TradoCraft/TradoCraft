@@ -23,8 +23,8 @@ test('chapter 29: saying sorry with a credit note', async () => {
   await r.beat('draft', async () => {
     await button('New credit note').click();
     await typeInto(field(page, 'Credit reason'), 'One day without the conveyor');
-    await typeInto(page.getByRole('textbox', { name: /\(pcs\)$/ }), '1');
-    await typeInto(page.getByRole('textbox', { name: /^Excluding VAT/ }), '200');
+    await typeInto(field(page, /\(pcs\)$/), '1');
+    await typeInto(field(page, /^Excluding VAT/), '200');
     await page.waitForTimeout(1500);
     await button('Save draft').click();
     await expectStep(page, 'credit', 'post');
