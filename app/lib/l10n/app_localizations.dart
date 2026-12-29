@@ -24429,7 +24429,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutPutAwayReceivingHint.
   ///
   /// In en, this message translates to:
-  /// **'M-01 stays Storage: that is where goods are kept.'**
+  /// **'M-01 stays Storage: that is where goods are kept. Did you make M-01 a receiving location too? Press it, choose Storage and save.'**
   String get tutPutAwayReceivingHint;
 
   /// No description provided for @tutPutAwayRuleTitle.
@@ -24543,8 +24543,164 @@ abstract class AppLocalizations {
   /// No description provided for @tutPutAwayDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Nobody has to remember where the motors go: the rule knows. From Maya\'s first e-mail to the last motor in its rack, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Nobody has to remember where the motors go: the rule knows. But the rack is far from production, and that costs a lot of walking. The next chapter does something about it.'**
   String get tutPutAwayDoneBody;
+
+  /// No description provided for @tutReplenishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The shelf is almost empty'**
+  String get tutReplenishTitle;
+
+  /// No description provided for @tutReplenishSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: warehouse. Make a shelf with motors close to production, and fill it from the rack before it runs out.'**
+  String get tutReplenishSummary;
+
+  /// No description provided for @tutReplenishNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 33 first'**
+  String get tutReplenishNeedsTitle;
+
+  /// No description provided for @tutReplenishNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs motors that are free in the warehouse MAIN, and there are none (yet). Finish chapter 33 first.'**
+  String get tutReplenishNeedsBody;
+
+  /// No description provided for @tutReplenishShelfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A shelf close by'**
+  String get tutReplenishShelfTitle;
+
+  /// No description provided for @tutReplenishShelfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rack M-01 is far away, and production needs motors all day. A small shelf close by saves a lot of walking. Go to Stock and press Warehouses. At the warehouse MAIN, press the New location icon and make the location P-01.'**
+  String get tutReplenishShelfBody;
+
+  /// No description provided for @tutReplenishShelfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has to be exactly P-01: the next steps use it.'**
+  String get tutReplenishShelfHint;
+
+  /// No description provided for @tutReplenishPickingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A place to pick from'**
+  String get tutReplenishPickingTitle;
+
+  /// No description provided for @tutReplenishPickingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the location P-01. Choose Picking as its Type and save. Orders now take their goods from this shelf first.'**
+  String get tutReplenishPickingBody;
+
+  /// No description provided for @tutReplenishPickingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Among goods with the same expiry date, that is: what expires first still goes first.'**
+  String get tutReplenishPickingHint;
+
+  /// No description provided for @tutReplenishLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 4, at most 10'**
+  String get tutReplenishLevelTitle;
+
+  /// No description provided for @tutReplenishLevelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Stock, press Fill picking locations and then Minimum and maximum. Press Add product. Look up MOT-3P-055, choose P-01 as the picking location, 4 as the minimum and 10 as the maximum, and save.'**
+  String get tutReplenishLevelBody;
+
+  /// No description provided for @tutReplenishLevelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the minimum, TradoCraft proposes to fill the shelf up to the maximum. That way nobody walks for one motor. Do you see another warehouse? Choose MAIN at the top.'**
+  String get tutReplenishLevelHint;
+
+  /// No description provided for @tutReplenishListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What has to be filled?'**
+  String get tutReplenishListTitle;
+
+  /// No description provided for @tutReplenishListBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Stock and press Fill picking locations. The shelf is empty, so it is on the list: 10 motors, from M-01 to P-01.'**
+  String get tutReplenishListBody;
+
+  /// No description provided for @tutReplenishListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Does it say that storage does not have enough free? Then the motors are reserved for orders, or they still have to be put away.'**
+  String get tutReplenishListHint;
+
+  /// No description provided for @tutReplenishGoodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the motors'**
+  String get tutReplenishGoodsTitle;
+
+  /// No description provided for @tutReplenishGoodsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the rack and scan a motor: type MOT-3P-055 in the scan field and press Enter. TradoCraft tells you where to take it from and where to bring it.'**
+  String get tutReplenishGoodsBody;
+
+  /// No description provided for @tutReplenishGoodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you at a rack and wondering what to take there? Scan the rack: TradoCraft shows it. You can also press the motors in the list.'**
+  String get tutReplenishGoodsHint;
+
+  /// No description provided for @tutReplenishFillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the shelf'**
+  String get tutReplenishFillTitle;
+
+  /// No description provided for @tutReplenishFillBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring them to the shelf and scan its label: type MAIN-P-01 and press Enter. That books the move.'**
+  String get tutReplenishFillBody;
+
+  /// No description provided for @tutReplenishFillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you take more or less? Change the quantity before you scan the shelf.'**
+  String get tutReplenishFillHint;
+
+  /// No description provided for @tutReplenishStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close at hand'**
+  String get tutReplenishStockTitle;
+
+  /// No description provided for @tutReplenishStockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the stock page of the motor. Under Stock by location you see the 10 motors in P-01. The total did not change: they only moved. Press Next.'**
+  String get tutReplenishStockBody;
+
+  /// No description provided for @tutReplenishDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Never an empty shelf'**
+  String get tutReplenishDoneTitle;
+
+  /// No description provided for @tutReplenishDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. From Maya\'s first e-mail to a full shelf, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutReplenishDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

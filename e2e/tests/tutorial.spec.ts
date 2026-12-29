@@ -1566,7 +1566,58 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'putAway', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Where do the goods go? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 34: the shelf is almost empty', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const dialog = page.getByRole('alertdialog');
+    const stock = async (name: string) => {
+      await railTo(page, 'Stock');
+      await overviewTab(page);
+      await button(name).click();
+    };
+    // The motors of chapter 33 are in their rack, so `needs` is skipped automatically.
+    await expectStep(page, 'replenish', 'shelf');
+    await stock('Warehouses');
+    await button('New location').first().click();
+    await typeInto(field(page, 'Code'), 'P-01');
+    await button('OK').click();
+    await expect(dialog).toBeHidden();
+    await expectStep(page, 'replenish', 'picking');
+    await page.getByRole('button', { name: /^P-01\b/ }).click();
+    await choose(page, /^Type/, 'Picking');
+    await button('Save').click();
+    await expectStep(page, 'replenish', 'level');
+    await stock('Fill picking locations');
+    await button('Minimum and maximum').click();
+    await button('Add product').click();
+    await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
+    await choose(page, /^Picking location/, 'P-01');
+    await typeInto(field(page, 'Minimum'), '4');
+    await typeInto(field(page, 'Maximum'), '10');
+    await button('Save').click();
+    await expectStep(page, 'replenish', 'list');
+    await stock('Fill picking locations');
+    await expectStep(page, 'replenish', 'goods');
+    await seen(page, 'MAIN/M-01 → MAIN/P-01');
+    await scan(page, 'Scan the goods', 'MOT-3P-055');
+    await expectStep(page, 'replenish', 'fill');
+    await scan(page, 'Scan location MAIN/P-01', 'MAIN-P-01');
+    await expectStep(page, 'replenish', 'stock');
+    await takeMeThere(page);
+    const rows = await request.get(`${api}/inventory/stock`, { headers, params: { q: 'MOT-3P-055' } });
+    await expect(rows).toBeOK();
+    const motors = (await rows.json()).items as Array<{ location: string; on_hand: string }>;
+    expect(Object.fromEntries(motors.map((m) => [m.location, Number(m.on_hand)]))).toEqual({
+      'MAIN/MAIN': 15,
+      'MAIN/M-01': 3,
+      'MAIN/P-01': 10,
+    });
+    await next(page);
+    await expectStep(page, 'replenish', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter The shelf is almost empty complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

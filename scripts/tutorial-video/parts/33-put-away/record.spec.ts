@@ -82,5 +82,5 @@ test('chapter 33: where do the goods go', async () => {
     await press('Next');
     await expectStep(page, 'putAway', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

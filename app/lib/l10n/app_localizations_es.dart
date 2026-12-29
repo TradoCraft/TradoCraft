@@ -14039,7 +14039,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutPutAwayReceivingHint =>
-      'M-01 sigue siendo Almacenaje: allí se guarda la mercancía.';
+      'M-01 sigue siendo Almacenaje: allí se guarda la mercancía. ¿También convirtió M-01 en ubicación de recepción? Púlsela, elija Almacenaje y guarde.';
 
   @override
   String get tutPutAwayRuleTitle => 'Los motores van a M-01';
@@ -14108,7 +14108,101 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutPutAwayDoneBody =>
-      'Nadie tiene que recordar adónde van los motores: la regla lo sabe. Desde el primer correo de Maya hasta el último motor en su estantería: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Nadie tiene que recordar adónde van los motores: la regla lo sabe. Pero la estantería está lejos de la producción, y eso cuesta muchos pasos. El próximo capítulo le pone remedio.';
+
+  @override
+  String get tutReplenishTitle => 'El estante está casi vacío';
+
+  @override
+  String get tutReplenishSummary =>
+      'Sombrero: almacén. Cree un estante con motores cerca de la producción y rellénelo desde la estantería antes de que se vacíe.';
+
+  @override
+  String get tutReplenishNeedsTitle => 'Primero el capítulo 33';
+
+  @override
+  String get tutReplenishNeedsBody =>
+      'Este capítulo necesita motores libres en el almacén MAIN, y (todavía) no los hay. Termine antes el capítulo 33.';
+
+  @override
+  String get tutReplenishShelfTitle => 'Un estante cercano';
+
+  @override
+  String get tutReplenishShelfBody =>
+      'La estantería M-01 está lejos, y la producción necesita motores todo el día. Un pequeño estante cercano ahorra muchos pasos. Vaya a Existencias y pulse Almacenes. En el almacén MAIN, pulse el icono Nueva ubicación y cree la ubicación P-01.';
+
+  @override
+  String get tutReplenishShelfHint =>
+      'El código tiene que ser exactamente P-01: los pasos siguientes lo usan.';
+
+  @override
+  String get tutReplenishPickingTitle => 'Un sitio de donde recoger';
+
+  @override
+  String get tutReplenishPickingBody =>
+      'Pulse la ubicación P-01. Elija Picking como Tipo y guarde. Los pedidos toman ahora su mercancía primero de este estante.';
+
+  @override
+  String get tutReplenishPickingHint =>
+      'Al menos con mercancía de la misma fecha de caducidad: lo que caduca antes sigue saliendo antes.';
+
+  @override
+  String get tutReplenishLevelTitle => 'Al menos 4, como mucho 10';
+
+  @override
+  String get tutReplenishLevelBody =>
+      'Vuelva a Existencias, pulse Reponer ubicaciones de picking y luego Mínimo y máximo. Pulse Añadir producto. Busque MOT-3P-055, elija P-01 como ubicación de picking, 4 como mínimo y 10 como máximo, y guarde.';
+
+  @override
+  String get tutReplenishLevelHint =>
+      'Por debajo del mínimo, TradoCraft propone llenar el estante hasta el máximo. Así nadie camina por un solo motor. ¿Ve otro almacén? Elija MAIN arriba.';
+
+  @override
+  String get tutReplenishListTitle => '¿Qué hay que rellenar?';
+
+  @override
+  String get tutReplenishListBody =>
+      'Vaya a Existencias y pulse Reponer ubicaciones de picking. El estante está vacío, así que está en la lista: 10 motores, de M-01 a P-01.';
+
+  @override
+  String get tutReplenishListHint =>
+      '¿Dice que no hay suficiente libre en almacenaje? Entonces los motores están reservados para pedidos, o todavía hay que ubicarlos.';
+
+  @override
+  String get tutReplenishGoodsTitle => 'Tome los motores';
+
+  @override
+  String get tutReplenishGoodsBody =>
+      'Vaya a la estantería y escanee un motor: escriba MOT-3P-055 en el campo de escaneo y pulse Intro. TradoCraft le dice de dónde tomarlo y adónde llevarlo.';
+
+  @override
+  String get tutReplenishGoodsHint =>
+      '¿Está ante una estantería y no sabe qué tomar allí? Escanéela: TradoCraft lo muestra. También puede pulsar los motores en la lista.';
+
+  @override
+  String get tutReplenishFillTitle => 'Llene el estante';
+
+  @override
+  String get tutReplenishFillBody =>
+      'Llévelos al estante y escanee su etiqueta: escriba MAIN-P-01 y pulse Intro. Con eso el movimiento queda registrado.';
+
+  @override
+  String get tutReplenishFillHint =>
+      '¿Toma más o menos? Cambie la cantidad antes de escanear el estante.';
+
+  @override
+  String get tutReplenishStockTitle => 'Al alcance de la mano';
+
+  @override
+  String get tutReplenishStockBody =>
+      'Esta es la página de existencias del motor. En Existencias por ubicación ve los 10 motores en P-01. El total no ha cambiado: solo se han trasladado. Pulse Siguiente.';
+
+  @override
+  String get tutReplenishDoneTitle => 'Nunca un estante vacío';
+
+  @override
+  String get tutReplenishDoneBody =>
+      'Mire una vez al día la lista Reponer ubicaciones de picking, y el estante estará lleno antes de que alguien vaya para nada. Desde el primer correo de Maya hasta un estante lleno: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

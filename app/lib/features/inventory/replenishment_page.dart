@@ -12,6 +12,7 @@ import '../../shared/photos.dart' show newClientId;
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 import 'guided_moves.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 /// Goods to bring from one storage location to one picking location.
@@ -363,17 +364,20 @@ class _ReplenishmentPageState extends ConsumerState<ReplenishmentPage>
                   icon: const Icon(AppIcons.refresh),
                   onPressed: busy ? null : start,
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('replenish-levels'),
-                  icon: const Icon(AppIcons.settings),
-                  label: Text(l.replenishLevels),
-                  onPressed: () async {
-                    await context.push(
-                      '/stock/replenishment/levels'
-                      '${warehouse == null ? '' : '?warehouse=$warehouse'}',
-                    );
-                    if (mounted) await load();
-                  },
+                TutorialTarget(
+                  id: 'replenish-levels',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('replenish-levels'),
+                    icon: const Icon(AppIcons.settings),
+                    label: Text(l.replenishLevels),
+                    onPressed: () async {
+                      await context.push(
+                        '/stock/replenishment/levels'
+                        '${warehouse == null ? '' : '?warehouse=$warehouse'}',
+                      );
+                      if (mounted) await load();
+                    },
+                  ),
                 ),
               ],
             ),

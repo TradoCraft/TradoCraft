@@ -7,4 +7,4 @@ list | Open Put away. There are the motors: thirteen pieces, from the door to th
 goods | Pick them up and scan one. No scanner? Type the code, and press Enter. TradoCraft tells you where to go.
 rack | Now scan the label of the rack. That books the move, and the list is empty.
 stock | And this is what everyone sees: thirteen motors in the rack, and fifteen in the old place.
-close | Everything is in its place, and the rule remembers it for you. You have now seen the whole company at work. Enjoy TradoCraft.
+close | Everything is in its place, and the rule remembers it for you. But the rack is far from production, and that costs a lot of walking. Next, you do something about it.

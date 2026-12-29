@@ -122,14 +122,17 @@ class _StockPageState extends ConsumerState<StockPage> {
             },
           ),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('stock-replenishment'),
-          icon: const Icon(AppIcons.place),
-          label: Text(l.replenishTitle),
-          onPressed: () async {
-            await context.push('/stock/replenishment');
-            _reload();
-          },
+        TutorialTarget(
+          id: 'stock-replenishment',
+          child: OutlinedButton.icon(
+            key: const ValueKey('stock-replenishment'),
+            icon: const Icon(AppIcons.place),
+            label: Text(l.replenishTitle),
+            onPressed: () async {
+              await context.push('/stock/replenishment');
+              _reload();
+            },
+          ),
         ),
         OutlinedButton.icon(
           key: const ValueKey('stock-transfers'),

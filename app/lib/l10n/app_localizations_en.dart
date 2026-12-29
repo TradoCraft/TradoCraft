@@ -13976,7 +13976,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutPutAwayReceivingHint =>
-      'M-01 stays Storage: that is where goods are kept.';
+      'M-01 stays Storage: that is where goods are kept. Did you make M-01 a receiving location too? Press it, choose Storage and save.';
 
   @override
   String get tutPutAwayRuleTitle => 'Motors go to M-01';
@@ -14045,7 +14045,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutPutAwayDoneBody =>
-      'Nobody has to remember where the motors go: the rule knows. From Maya\'s first e-mail to the last motor in its rack, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Nobody has to remember where the motors go: the rule knows. But the rack is far from production, and that costs a lot of walking. The next chapter does something about it.';
+
+  @override
+  String get tutReplenishTitle => 'The shelf is almost empty';
+
+  @override
+  String get tutReplenishSummary =>
+      'Hat: warehouse. Make a shelf with motors close to production, and fill it from the rack before it runs out.';
+
+  @override
+  String get tutReplenishNeedsTitle => 'Chapter 33 first';
+
+  @override
+  String get tutReplenishNeedsBody =>
+      'This chapter needs motors that are free in the warehouse MAIN, and there are none (yet). Finish chapter 33 first.';
+
+  @override
+  String get tutReplenishShelfTitle => 'A shelf close by';
+
+  @override
+  String get tutReplenishShelfBody =>
+      'The rack M-01 is far away, and production needs motors all day. A small shelf close by saves a lot of walking. Go to Stock and press Warehouses. At the warehouse MAIN, press the New location icon and make the location P-01.';
+
+  @override
+  String get tutReplenishShelfHint =>
+      'The code has to be exactly P-01: the next steps use it.';
+
+  @override
+  String get tutReplenishPickingTitle => 'A place to pick from';
+
+  @override
+  String get tutReplenishPickingBody =>
+      'Press the location P-01. Choose Picking as its Type and save. Orders now take their goods from this shelf first.';
+
+  @override
+  String get tutReplenishPickingHint =>
+      'Among goods with the same expiry date, that is: what expires first still goes first.';
+
+  @override
+  String get tutReplenishLevelTitle => 'At least 4, at most 10';
+
+  @override
+  String get tutReplenishLevelBody =>
+      'Go back to Stock, press Fill picking locations and then Minimum and maximum. Press Add product. Look up MOT-3P-055, choose P-01 as the picking location, 4 as the minimum and 10 as the maximum, and save.';
+
+  @override
+  String get tutReplenishLevelHint =>
+      'Below the minimum, TradoCraft proposes to fill the shelf up to the maximum. That way nobody walks for one motor. Do you see another warehouse? Choose MAIN at the top.';
+
+  @override
+  String get tutReplenishListTitle => 'What has to be filled?';
+
+  @override
+  String get tutReplenishListBody =>
+      'Go to Stock and press Fill picking locations. The shelf is empty, so it is on the list: 10 motors, from M-01 to P-01.';
+
+  @override
+  String get tutReplenishListHint =>
+      'Does it say that storage does not have enough free? Then the motors are reserved for orders, or they still have to be put away.';
+
+  @override
+  String get tutReplenishGoodsTitle => 'Take the motors';
+
+  @override
+  String get tutReplenishGoodsBody =>
+      'Go to the rack and scan a motor: type MOT-3P-055 in the scan field and press Enter. TradoCraft tells you where to take it from and where to bring it.';
+
+  @override
+  String get tutReplenishGoodsHint =>
+      'Are you at a rack and wondering what to take there? Scan the rack: TradoCraft shows it. You can also press the motors in the list.';
+
+  @override
+  String get tutReplenishFillTitle => 'Fill the shelf';
+
+  @override
+  String get tutReplenishFillBody =>
+      'Bring them to the shelf and scan its label: type MAIN-P-01 and press Enter. That books the move.';
+
+  @override
+  String get tutReplenishFillHint =>
+      'Do you take more or less? Change the quantity before you scan the shelf.';
+
+  @override
+  String get tutReplenishStockTitle => 'Close at hand';
+
+  @override
+  String get tutReplenishStockBody =>
+      'This is the stock page of the motor. Under Stock by location you see the 10 motors in P-01. The total did not change: they only moved. Press Next.';
+
+  @override
+  String get tutReplenishDoneTitle => 'Never an empty shelf';
+
+  @override
+  String get tutReplenishDoneBody =>
+      'Look at the list Fill picking locations once a day, and the shelf is filled before anybody stands in front of it for nothing. From Maya\'s first e-mail to a full shelf, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

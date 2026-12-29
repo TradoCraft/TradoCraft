@@ -8,6 +8,9 @@ const _motor = 'MOT-3P-055';
 const _arrivals = 'IN';
 const _rack = 'M-01';
 
+/// The shelf of chapter 34, close to production.
+const _shelf = 'P-01';
+
 Map? _main(Object? json) =>
     tutorialRecords(json).where((w) => w['code'] == 'MAIN').firstOrNull;
 
@@ -106,6 +109,12 @@ Map<String, String> _motorId(Object? json) => {
   if (json is Map) 'motorId': '${json['product_id']}',
 };
 
+/// Whether what was scanned is the motor.
+bool _scannedMotor(Object? json, MissionContext _) =>
+    json is Map &&
+    tutorialRecords(json['matches'])
+        .any((m) => m['kind'] == 'product' && m['product_code'] == _motor);
+
 /// Chapter 33: the motors of chapter 26 arrive, and a rule says where they go.
 final putAwayMission = Mission(
   id: 'putAway',
@@ -190,15 +199,7 @@ final putAwayMission = Mission(
       hasHint: true,
       route: '/stock/put-away',
       targets: const ['scan-field'],
-      completion: OnApi(
-        'GET',
-        '/inventory/scan',
-        predicate: (json, _) =>
-            json is Map &&
-            tutorialRecords(
-              json['matches'],
-            ).any((m) => m['kind'] == 'product' && m['product_code'] == _motor),
-      ),
+      completion: OnApi('GET', '/inventory/scan', predicate: _scannedMotor),
       probe: _putAway,
       // Everything can be done by hand too, without a scan.
       recheckOn: const [OnApi('POST', '/inventory/put-away')],
@@ -215,6 +216,127 @@ final putAwayMission = Mission(
       ),
       capture: _motorId,
       probe: _putAway,
+    ),
+    const MissionStep(id: 'stock', route: '/stock/products/{motorId}'),
+    const MissionStep(id: 'done'),
+  ],
+);
+
+/// Motors in MAIN that a shelf can be filled with.
+Map? _inStorage(Object? json) =>
+    tutorialRecords(json is Map ? json['items'] : null)
+        .where(
+          (r) =>
+              r['product_code'] == _motor &&
+              '${r['location']}'.startsWith('MAIN/') &&
+              r['location'] != 'MAIN/$_arrivals' &&
+              (num.tryParse('${r['available']}') ?? 0) > 0,
+        )
+        .firstOrNull;
+
+/// The shelf for the motors in the list of what has to be filled.
+Map? _low(Object? json) => tutorialRecords(json is Map ? json['lines'] : null)
+    .where(
+      (l) => l['product_code'] == _motor && l['location'] == 'MAIN/$_shelf',
+    )
+    .firstOrNull;
+
+/// The shelf has a minimum and holds enough.
+final _filled = Probe(
+  '/api/v1/inventory/replenishment',
+  query: const {'warehouse_id': '{mainId}'},
+  done: (json, _) =>
+      json is Map && json['has_levels'] == true && _low(json) == null,
+);
+
+bool _isMotorLevel(Object? level) =>
+    level is Map &&
+    level['product_code'] == _motor &&
+    level['location'] == 'MAIN/$_shelf';
+
+/// Chapter 34: a shelf close to production that is filled from the rack in time.
+final replenishMission = Mission(
+  id: 'replenish',
+  steps: [
+    MissionStep(
+      id: 'needs',
+      probe: Probe(
+        '/api/v1/inventory/stock',
+        query: const {'q': _motor, 'limit': 50},
+        done: (json, _) => _inStorage(json) != null,
+        capture: (json, _) => _motorId(_inStorage(json)),
+      ),
+    ),
+    _warehouses(
+      'shelf',
+      targets: const ['location-new-MAIN', 'stock-warehouses'],
+      done: (json, _) => _place(json, _shelf) != null,
+    ),
+    _warehouses(
+      'picking',
+      targets: const [
+        'location-save',
+        'location-MAIN/$_shelf',
+        'stock-warehouses',
+      ],
+      done: (json, _) => _place(json, _shelf)?['purpose'] == 'picking',
+    ),
+    MissionStep(
+      id: 'level',
+      hasHint: true,
+      route: '/stock/replenishment/levels',
+      targets: const [
+        'level-save',
+        'level-new',
+        'replenish-levels',
+        'stock-replenishment',
+      ],
+      completion: OnApi(
+        'POST',
+        '/inventory/replenishment/levels',
+        predicate: (json, _) => _isMotorLevel(json),
+      ),
+      probe: Probe(
+        '/api/v1/inventory/replenishment/levels',
+        query: const {'warehouse_id': '{mainId}'},
+        done: (json, _) => tutorialRecords(json).any(_isMotorLevel),
+      ),
+      recheckOn: const [OnApi('PUT', '/inventory/replenishment/levels/[^/]+')],
+    ),
+    MissionStep(
+      id: 'list',
+      hasHint: true,
+      route: '/stock/replenishment',
+      targets: const ['stock-replenishment'],
+      completion: OnApi(
+        'GET',
+        '/inventory/replenishment',
+        predicate: (json, _) =>
+            tutorialRecords(_low(json)?['proposals']).isNotEmpty,
+      ),
+      probe: _filled,
+    ),
+    MissionStep(
+      id: 'goods',
+      hasHint: true,
+      route: '/stock/replenishment',
+      targets: const ['scan-field'],
+      completion: OnApi('GET', '/inventory/scan', predicate: _scannedMotor),
+      probe: _filled,
+      // Everything can be done by hand too, without a scan.
+      recheckOn: const [OnApi('POST', '/inventory/replenishment')],
+    ),
+    MissionStep(
+      id: 'fill',
+      hasHint: true,
+      route: '/stock/replenishment',
+      targets: const ['scan-field'],
+      completion: OnApi(
+        'POST',
+        '/inventory/replenishment',
+        predicate: (json, _) => json is Map && json['product_code'] == _motor,
+      ),
+      probe: _filled,
     ),
     const MissionStep(id: 'stock', route: '/stock/products/{motorId}'),
     const MissionStep(id: 'done'),
