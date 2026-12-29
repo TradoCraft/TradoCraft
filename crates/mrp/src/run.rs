@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use chrono::{Datelike, Days, NaiveDate};
+use chrono::{Datelike, Days, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use sqlx::{Connection, FromRow, PgConnection, PgPool};
@@ -16,6 +16,7 @@ use crate::engine::{
     plan, BomUse, Flow, Item, OpenOrder, Peg, PegKind, PlanError, Proposal, ProposalKind, Reason,
     RoutingOp, Settings, Supply, TargetOrderKind, DEFAULT_RESCHEDULE_TOLERANCE_DAYS,
 };
+use crate::schedule::zone;
 use tradocraft_production::schedule::Calendar;
 use tradocraft_purchasing::suppliers::{
     load_calendars as load_supplier_calendars, SupplierCalendar,
@@ -156,19 +157,17 @@ pub async fn run_locked(
     mode: RunMode,
 ) -> AppResult<RunOutcome> {
     let planner = Planner::User(user.clone());
-    plan_company(pool, planner, horizon_days, mode, tradocraft_core::today()).await
+    plan_company(pool, planner, horizon_days, mode).await
 }
 
-/// The same run by the worker, with nobody behind it (ADR 0108): a net change from `today`, the day
-/// it is for the company.
+/// The same run by the worker, with nobody behind it (ADR 0108): a net change.
 pub(crate) async fn run_automatic(
     pool: &PgPool,
     company: Uuid,
     horizon_days: i32,
-    today: NaiveDate,
 ) -> AppResult<RunOutcome> {
     let planner = Planner::Worker(company);
-    plan_company(pool, planner, horizon_days, RunMode::NetChange, today).await
+    plan_company(pool, planner, horizon_days, RunMode::NetChange).await
 }
 
 /// Who runs the planning.
@@ -191,7 +190,6 @@ async fn plan_company(
     planner: Planner,
     horizon_days: i32,
     mode: RunMode,
-    today: NaiveDate,
 ) -> AppResult<RunOutcome> {
     check_horizon(horizon_days)?;
     let pool = pool.clone();
@@ -203,6 +201,9 @@ async fn plan_company(
             .execute(&mut *conn)
             .await?;
         let result = async {
+            // After the wait: the day it is for the company when the planning starts.
+            let tz = zone(&mut conn, planner.company()).await?;
+            let today = Utc::now().with_timezone(&tz).date_naive();
             let mut tx = conn.begin().await?;
             sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 .execute(&mut *tx)

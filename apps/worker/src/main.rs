@@ -280,7 +280,7 @@ async fn main() -> anyhow::Result<()> {
         }
     });
     // So do the planning runs (ADR 0108), which take a while in a company with many products. One that
-    // is cut off when the process stops rolls back and is done again after half an hour.
+    // is cut off when the process stops rolls back and is done again after ten minutes.
     tokio::spawn({
         let db = db.clone();
         async move {

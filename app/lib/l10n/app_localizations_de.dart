@@ -9435,7 +9435,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mrpAutomaticHelp =>
-      'Die Planung wird dann zu diesen Zeiten von selbst ausgeführt. Offene Vorschläge werden ersetzt, wie wenn Sie auf Planung ausführen klicken; es wird nichts bestellt.';
+      'Die Planung wird dann zu diesen Zeiten von selbst ausgeführt. Offene Vorschläge für Produkte, bei denen sich etwas geändert hat, werden ersetzt; der erste Lauf eines Tages ersetzt alle. Es wird nichts bestellt.';
 
   @override
   String get mrpAutomaticActive => 'Automatisch planen';

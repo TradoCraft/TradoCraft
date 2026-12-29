@@ -13,21 +13,23 @@ use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, PgPool};
 use tradocraft_core::time_zone::company_zone;
-use tradocraft_core::{audit, AppError, AppResult, AppState, CurrentUser, Permission};
+use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::routes::check_readable;
-use crate::run::{check_horizon, run_automatic, DEFAULT_HORIZON_DAYS};
+use crate::run::{check_horizon, run_automatic, RunOutcome, DEFAULT_HORIZON_DAYS};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// Runs a day at most.
 const MAX_TIMES: usize = 24;
-/// A run that has not ended after this long was cut off (the worker stopped): it is done again.
-const ABANDONED_MINUTES: i32 = 30;
+/// How often a worker says that it is still at a run.
+const RENEW: std::time::Duration = std::time::Duration::from_secs(60);
+/// A run whose worker has not said so for this long was cut off: it is done again.
+const ABANDONED_MINUTES: i32 = 10;
 /// Companies planned in one pass at most; the others are due in the next pass.
 const BATCH: usize = 20;
 
@@ -72,6 +74,15 @@ struct ScheduleRow {
     last_error: Option<String>,
 }
 
+impl ScheduleRow {
+    /// The next run from now, when it is switched on.
+    fn next(&self, tz: Tz) -> Option<DateTime<Utc>> {
+        self.active
+            .then(|| next_run(&self.weekdays, &self.times, tz, Utc::now()))
+            .flatten()
+    }
+}
+
 async fn load(
     conn: &mut PgConnection,
     company: Uuid,
@@ -90,7 +101,7 @@ async fn load(
         .await?)
 }
 
-async fn zone(conn: &mut PgConnection, company: Uuid) -> AppResult<Tz> {
+pub(crate) async fn zone(conn: &mut PgConnection, company: Uuid) -> AppResult<Tz> {
     // The settings only take names that exist.
     Ok(company_zone(conn, company)
         .await?
@@ -212,12 +223,12 @@ async fn set_mrp_schedule(
         .then(|| next_run(&weekdays, &times, tz, Utc::now()))
         .flatten();
     sqlx::query(
-        "INSERT INTO mrp.schedules (company_id, active, weekdays, times, horizon_days, next_run_at, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        "INSERT INTO mrp.schedules (company_id, active, weekdays, times, horizon_days, next_run_at, updated_by, time_zone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (company_id) DO UPDATE
             SET active = EXCLUDED.active, weekdays = EXCLUDED.weekdays, times = EXCLUDED.times,
                 horizon_days = EXCLUDED.horizon_days, next_run_at = EXCLUDED.next_run_at,
-                updated_by = EXCLUDED.updated_by, updated_at = now()",
+                updated_by = EXCLUDED.updated_by, time_zone = EXCLUDED.time_zone, updated_at = now()",
     )
     .bind(user.company_id)
     .bind(input.active)
@@ -226,6 +237,7 @@ async fn set_mrp_schedule(
     .bind(input.horizon_days)
     .bind(next)
     .bind(user.user_id)
+    .bind(tz.name())
     .execute(&mut *tx)
     .await?;
     let out = view(&mut tx, user.company_id).await?;
@@ -245,36 +257,63 @@ async fn set_mrp_schedule(
     Ok(Json(out))
 }
 
+/// Works out the next run again for the companies that moved to another time zone since. A run that
+/// is due already is left: it is made now.
+async fn follow_time_zones(db: &PgPool) -> AppResult<()> {
+    let moved: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT s.company_id FROM mrp.schedules s JOIN core.companies c ON c.id = s.company_id
+         WHERE s.active AND s.next_run_at > now() AND s.time_zone <> c.time_zone",
+    )
+    .fetch_all(db)
+    .await?;
+    for company in moved {
+        let mut tx = db.begin().await?;
+        let Some(s) = load(&mut tx, company, true).await? else {
+            continue;
+        };
+        if s.next_run_at.is_none_or(|at| at <= Utc::now()) {
+            continue;
+        }
+        let tz = zone(&mut tx, company).await?;
+        sqlx::query(
+            "UPDATE mrp.schedules SET next_run_at = $2, time_zone = $3 WHERE company_id = $1",
+        )
+        .bind(company)
+        .bind(s.next(tz))
+        .bind(tz.name())
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+    }
+    Ok(())
+}
+
 /// Plans the companies whose time has come. Called by the worker at every pass; returns how many
 /// were planned. A run that fails is noted for the planners and tried again at its next time.
 pub async fn run_due(db: &PgPool) -> AppResult<usize> {
+    follow_time_zones(db).await?;
     let mut planned = 0;
     for _ in 0..BATCH {
-        // Claimed by the mark, so that two workers do not take the same company.
+        // Claimed, so that two workers do not make the same run.
+        let claim = new_id();
         let due: Option<(Uuid, i32)> = sqlx::query_as(
-            "UPDATE mrp.schedules SET started_at = now()
+            "UPDATE mrp.schedules SET claim = $1, claimed_at = now()
              WHERE company_id = (
                 SELECT s.company_id FROM mrp.schedules s JOIN core.companies c ON c.id = s.company_id
                 WHERE s.active AND s.next_run_at <= now()
-                  AND (s.started_at IS NULL OR s.started_at < now() - make_interval(mins => $1))
+                  AND (s.claimed_at IS NULL OR s.claimed_at < now() - make_interval(mins => $2))
                   AND NOT ('production' = ANY (c.disabled_modules))
                 ORDER BY s.next_run_at LIMIT 1 FOR UPDATE OF s SKIP LOCKED)
              RETURNING company_id, horizon_days",
         )
+        .bind(claim)
         .bind(ABANDONED_MINUTES)
         .fetch_optional(db)
         .await?;
         let Some((company, horizon_days)) = due else {
             break;
         };
-        let result = async {
-            let tz = zone(&mut *db.acquire().await?, company).await?;
-            // The day it is for the company: a run just after midnight plans from the new day.
-            let today = Utc::now().with_timezone(&tz).date_naive();
-            run_automatic(db, company, horizon_days, today).await
-        }
-        .await;
-        let error = match result {
+        let error = match run_claimed(db, company, horizon_days, claim).await {
             Ok(run) => {
                 tracing::info!(%company, number = %run.number, proposals = run.proposals, "requirements planned");
                 planned += 1;
@@ -289,30 +328,58 @@ pub async fn run_due(db: &PgPool) -> AppResult<usize> {
                 })
             }
         };
-        finish(db, company, error).await?;
+        finish(db, company, claim, error).await?;
     }
     Ok(planned)
 }
 
+/// Makes the run and keeps its claim alive meanwhile: it can wait long for a run by hand.
+async fn run_claimed(
+    db: &PgPool,
+    company: Uuid,
+    horizon_days: i32,
+    claim: Uuid,
+) -> AppResult<RunOutcome> {
+    let run = run_automatic(db, company, horizon_days);
+    tokio::pin!(run);
+    loop {
+        tokio::select! {
+            result = &mut run => return result,
+            _ = tokio::time::sleep(RENEW) => {
+                let renewed = sqlx::query(
+                    "UPDATE mrp.schedules SET claimed_at = now() WHERE company_id = $1 AND claim = $2",
+                )
+                .bind(company)
+                .bind(claim)
+                .execute(db)
+                .await;
+                if let Err(e) = renewed {
+                    // The next one is in a minute; the claim lasts longer than that.
+                    tracing::warn!(%company, error = ?e, "renewing the claim on a planning run failed");
+                }
+            }
+        }
+    }
+}
+
 /// Notes how the run went and when the next one is, by the schedule as it is now: it may have been
-/// changed meanwhile.
-async fn finish(db: &PgPool, company: Uuid, error: Option<String>) -> AppResult<()> {
+/// changed meanwhile. Does nothing when another worker took the run over: that one notes it.
+async fn finish(db: &PgPool, company: Uuid, claim: Uuid, error: Option<String>) -> AppResult<()> {
     let mut tx = db.begin().await?;
     let Some(s) = load(&mut tx, company, true).await? else {
         return Ok(());
     };
     let tz = zone(&mut tx, company).await?;
-    let next = s
-        .active
-        .then(|| next_run(&s.weekdays, &s.times, tz, Utc::now()))
-        .flatten();
     sqlx::query(
-        "UPDATE mrp.schedules SET started_at = NULL, last_run_at = now(), last_error = $2, next_run_at = $3
-         WHERE company_id = $1",
+        "UPDATE mrp.schedules SET claim = NULL, claimed_at = NULL, last_run_at = now(), last_error = $3,
+                next_run_at = $4, time_zone = $5
+         WHERE company_id = $1 AND claim = $2",
     )
     .bind(company)
+    .bind(claim)
     .bind(error)
-    .bind(next)
+    .bind(s.next(tz))
+    .bind(tz.name())
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;

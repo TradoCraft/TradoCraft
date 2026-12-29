@@ -430,7 +430,7 @@ You need the right to change production.
 
 - The first run of a day looks at everything again; a later run only at what changed.
 - Each run replaces the open proposals it looks at. If you see that a proposal was replaced when you click **Create order**, use the new one in the list.
-- A proposal you dismissed comes back the next day if the goods are still needed.
+- A proposal you dismissed comes back with the first run on a later day if the goods are still needed.
 - Red text says why the last automatic run failed. The earlier proposals are then still there. Solve the cause and click **Run planning**, or wait for the next run.
 - The automatic runs are made by the background worker. See [[Audit-Trail-and-Worker-Health]] if nothing happens.
 

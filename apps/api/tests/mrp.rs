@@ -66,6 +66,15 @@ fn id(v: &Value) -> String {
     v["id"].as_str().unwrap().to_string()
 }
 
+async fn set_zone(db: &PgPool, zone: &str) {
+    sqlx::query("UPDATE core.companies SET time_zone = $1 WHERE id = $2::uuid")
+        .bind(zone)
+        .bind(COMPANY)
+        .execute(db)
+        .await
+        .unwrap();
+}
+
 struct Env {
     app: axum::Router,
     db: PgPool,
@@ -74,6 +83,8 @@ struct Env {
 
 async fn env(db: PgPool) -> Env {
     let app = setup(db.clone()).await;
+    // The dates in these tests are those of the database, which is on UTC.
+    set_zone(&db, "UTC").await;
     add_user(&db, PLANNER, "production").await;
     add_user(&db, BUYER, "purchaser").await;
     add_user(&db, STORES, "warehouse").await;
@@ -1395,8 +1406,8 @@ async fn a_failed_automatic_run_is_shown_and_a_cut_off_one_done_again(db: PgPool
         .await
         .unwrap();
     // Another worker is at it; when that one was stopped, the run is taken over.
-    for (minutes, planned) in [(5, 0), (31, 1)] {
-        sqlx::query("UPDATE mrp.schedules SET started_at = now() - make_interval(mins => $1)")
+    for (minutes, planned) in [(5, 0), (11, 1)] {
+        sqlx::query("UPDATE mrp.schedules SET claim = company_id, claimed_at = now() - make_interval(mins => $1)")
             .bind(minutes)
             .execute(&e.db)
             .await
@@ -1429,4 +1440,76 @@ async fn the_schedule_is_checked_and_set_by_planners_only(db: PgPool) {
         let (status, r) = put(&e.app, PLANNER, "/mrp/schedule", body).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{field}: {r}");
     }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_run_plans_from_the_day_it_is_for_the_company(db: PgPool) {
+    let e = env(db).await;
+    // 14 hours ahead of UTC and 11 behind: at any moment one of them is on another day than UTC.
+    for zone in ["Pacific/Kiritimati", "Pacific/Pago_Pago"] {
+        set_zone(&e.db, zone).await;
+        let (status, run) = e.run(PLANNER, json!({})).await;
+        assert_eq!(status, StatusCode::CREATED, "{run}");
+        let day: String = sqlx::query_scalar("SELECT (now() AT TIME ZONE $1)::date::text")
+            .bind(zone)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+        assert_eq!(run["planned_on"], day.as_str(), "{zone}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_next_run_follows_the_time_zone_of_the_company(db: PgPool) {
+    let e = env(db).await;
+    let body = json!({ "active": true, "weekdays": [1, 2, 3, 4, 5, 6, 7], "times": ["05:00"], "horizon_days": 90 });
+    put(&e.app, PLANNER, "/mrp/schedule", body).await;
+    // Not due: only the clock moves.
+    set_zone(&e.db, "Asia/Tokyo").await;
+    sqlx::query("UPDATE mrp.schedules SET next_run_at = now() + interval '1 hour'")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    assert_eq!(tradocraft_mrp::schedule::run_due(&e.db).await.unwrap(), 0);
+    let local: String = sqlx::query_scalar(
+        "SELECT to_char(next_run_at AT TIME ZONE 'Asia/Tokyo', 'HH24:MI') FROM mrp.schedules",
+    )
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(local, "05:00");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_run_that_was_taken_over_leaves_the_claim_of_the_other_worker(db: PgPool) {
+    let e = env(db).await;
+    let body = json!({ "active": true, "weekdays": [1, 2, 3, 4, 5, 6, 7], "times": ["05:00"], "horizon_days": 90 });
+    put(&e.app, PLANNER, "/mrp/schedule", body).await;
+    // Somebody plans by hand; the worker waits for that.
+    let mut holder = e.db.acquire().await.unwrap();
+    let key = format!("mrp:{COMPANY}");
+    sqlx::query("SELECT pg_advisory_lock(hashtextextended($1, 0))")
+        .bind(&key)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let pool = e.db.clone();
+    let worker = tokio::spawn(async move { worker_pass(&pool).await });
+    wait_for_blocked(&e.db, 1).await;
+    let other: Uuid =
+        sqlx::query_scalar("UPDATE mrp.schedules SET claim = gen_random_uuid() RETURNING claim")
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    sqlx::query("SELECT pg_advisory_unlock(hashtextextended($1, 0))")
+        .bind(&key)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    assert_eq!(worker.await.unwrap(), 1);
+    let claim: Option<Uuid> = sqlx::query_scalar("SELECT claim FROM mrp.schedules")
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+    assert_eq!(claim, Some(other));
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/format.dart';
+import '../calendar/calendar_zone.dart';
 import '../planning/planning_adapter.dart' show clockText, minutesOfText;
 import '../tutorial/targets.dart';
 
@@ -16,7 +17,9 @@ const mrpHorizons = [30, 90, 180];
 /// The statuses of the filter: the open proposals first.
 const _statuses = ['open', 'converted', 'dismissed', 'superseded', 'all'];
 
-String _stamp(DateTime d) => DateFormat('dd/MM/yyyy HH:mm').format(d.toLocal());
+/// On the clock of the company, as the times of the schedule are; [zone] is null when not known.
+String _stamp(DateTime d, String? zone) =>
+    DateFormat('dd/MM/yyyy HH:mm').format(CalendarZone.named(zone).wall(d));
 
 /// How many proposals a page holds.
 const mrpPageSize = 100;
@@ -48,6 +51,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
 
   /// When the worker plans by itself; null until it is known.
   MrpSchedule? _schedule;
+
+  /// Counts what the schedule was read or saved for: an answer that was overtaken is dropped.
+  int _scheduleToken = 0;
 
   /// The first page of the list for the current filters; what was shown is cleared, so the old
   /// filter's proposals are never under the new filter's name.
@@ -119,12 +125,14 @@ class _MrpPageState extends ConsumerState<MrpPage> {
 
   /// The proposals are what the page is for: they are shown also when this cannot be read.
   Future<void> _loadSchedule() async {
+    final token = ++_scheduleToken;
+    MrpSchedule? s;
     try {
-      final s = await ref.read(apiProvider).mrp.getMrpSchedule();
-      if (mounted) setState(() => _schedule = s);
+      s = await ref.read(apiProvider).mrp.getMrpSchedule();
     } catch (_) {
-      if (mounted) setState(() => _schedule = null);
+      s = null;
     }
+    if (mounted && token == _scheduleToken) setState(() => _schedule = s);
   }
 
   Future<void> _automatic(MrpSchedule schedule) async {
@@ -132,7 +140,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       context: context,
       builder: (_) => _ScheduleDialog(schedule: schedule),
     );
-    if (saved != null && mounted) setState(() => _schedule = saved);
+    if (saved == null || !mounted) return;
+    _scheduleToken++;
+    setState(() => _schedule = saved);
   }
 
   /// A run, perhaps an automatic one, may have replaced the proposal since: then show the new ones.
@@ -368,7 +378,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                           : runs.first.automatic
                           ? l.mrpLastRunAutomatic(
                               runs.first.number,
-                              _stamp(runs.first.createdAt),
+                              _stamp(runs.first.createdAt, _schedule?.timeZone),
                             )
                           : l.mrpLastRun(runs.first.number),
                       key: const ValueKey('mrp-last-run'),
@@ -378,18 +388,22 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                 ),
                 if (_schedule?.nextRunAt case final next?)
                   Text(
-                    l.mrpAutomaticNext(_stamp(next)),
+                    l.mrpAutomaticNext(_stamp(next, _schedule?.timeZone)),
                     key: const ValueKey('mrp-next-run'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
               ],
             ),
           ),
-          if (_schedule case MrpSchedule(:final lastRunAt?, :final lastError?))
+          if (_schedule case MrpSchedule(
+            :final lastRunAt?,
+            :final lastError?,
+            :final timeZone,
+          ))
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Text(
-                l.mrpAutomaticFailed(_stamp(lastRunAt), lastError),
+                l.mrpAutomaticFailed(_stamp(lastRunAt, timeZone), lastError),
                 key: const ValueKey('mrp-automatic-failed'),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),

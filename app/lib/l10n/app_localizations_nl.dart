@@ -9412,7 +9412,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mrpAutomaticHelp =>
-      'De planning wordt dan vanzelf uitgevoerd op deze tijdstippen. Openstaande voorstellen worden vervangen, zoals wanneer u op Planning uitvoeren klikt; er wordt niets besteld.';
+      'De planning wordt dan vanzelf uitgevoerd op deze tijdstippen. Openstaande voorstellen voor producten waar iets veranderde, worden vervangen; de eerste run van een dag vervangt ze allemaal. Er wordt niets besteld.';
 
   @override
   String get mrpAutomaticActive => 'Automatisch plannen';

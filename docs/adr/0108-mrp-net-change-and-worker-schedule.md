@@ -35,12 +35,14 @@ company planning lock longer than necessary.
    one failed.
    - An automatic run is always a net change, so there is no mode to choose: the first run of a day has
      no baseline for that day and plans everything again, a later one only what changed.
-   - It plans from the date it is in the time zone of the company. The worker has nobody's rights to
+   - Every run, also by hand, plans from the date it is in the time zone of the company when the planning
+     starts, so that midnight in UTC is no second start of a day. The worker has nobody's rights to
      check, so the run and its audit event have no user; `automatic` tells such a run apart.
    - The worker plans in a task of its own, next to the imports, so that a long run does not hold up
-     the mail. It claims a schedule with a mark (`started_at`). A run cut off when the worker stops is
-     rolled back and done again after 30 minutes.
-   - The next run is computed from now: a worker that was away plans once, not once for every run it
+     the mail. It claims a schedule and renews the claim every minute while it is at it, so that no other
+     worker makes the same run. A run cut off when the worker stops is rolled back and done again after
+     10 minutes.
+   - The next run follows when the company changes its time zone. It is computed from now: a worker that was away plans once, not once for every run it
      missed. A run that fails leaves the open proposals as they were and waits for its next time.
    - Nothing is planned while the production module is switched off for the company.
 
@@ -50,6 +52,6 @@ company planning lock longer than necessary.
 - Full `regenerative` runs remain available at any time to reconcile the entire company.
 - An automatic run can replace a proposal that a planner is looking at. Converting it is then refused, as
   after a run by hand, and the app shows the new proposals. A dismissed proposal that is still needed
-  comes back with the first run of the next day.
+  comes back with the first run on a later day.
 - Replaced proposals are kept, as before. With a run every day they add up; removing old ones is left for
   when that becomes a burden.

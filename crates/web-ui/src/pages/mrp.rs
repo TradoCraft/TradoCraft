@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use serde_json::json;
 use tradocraft_api_client::mrp::*;
-use tradocraft_api_client::{ListSuppliersParams, Supplier};
+use tradocraft_api_client::{ApiError, ListSuppliersParams, Supplier};
 use uuid::Uuid;
 
 use super::phase2::{self as ui, Field, FieldType, Mutation, Status};
@@ -86,7 +86,7 @@ pub fn MrpPage() -> impl IntoView {
                         let id=p.id;
                         let convert=(p.status=="open").then(||conversion_editor(mutation,&p,&divisions,&suppliers,conversion));
                         let dismiss=(p.status=="open").then(||ui::action(mutation,"Dismiss",Some("Dismiss this proposal?"),
-                            move |client|async move {client.dismiss_mrp_proposal(id).await}));
+                            move |client|async move {or_reload(mutation,client.dismiss_mrp_proposal(id).await)}));
                         let demand=view! {<ul>{p.pegging.into_iter().map(|d|view! {
                             <li>{format!("{} · {} · {}",d.kind,d.number,d.quantity)}</li>
                         }).collect_view()}</ul>}.into_any();
@@ -112,6 +112,16 @@ pub fn MrpPage() -> impl IntoView {
             })}
         </div>
     }
+}
+
+/// A run may have replaced the proposal since: then the new ones are loaded, under the refusal.
+fn or_reload<T>(mutation: Mutation, result: Result<T, ApiError>) -> Result<T, ApiError> {
+    if matches!(&result, Err(ApiError::Http { status: 409, .. })) {
+        mutation
+            .revision
+            .try_update(|value| *value = value.wrapping_add(1));
+    }
+    result
 }
 
 fn conversion_editor(
@@ -179,7 +189,9 @@ fn conversion_editor(
             };
             let kind = kind.clone();
             mutation.run(
-                move |client| async move { client.convert_mrp_proposal(id, &body).await },
+                move |client| async move {
+                    or_reload(mutation, client.convert_mrp_proposal(id, &body).await)
+                },
                 move |result| {
                     open.set(false);
                     conversion.set(Some((kind, result)));

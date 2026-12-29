@@ -10,13 +10,17 @@ CREATE TABLE mrp.schedules (
     horizon_days  integer NOT NULL CHECK (horizon_days BETWEEN 1 AND 730),
     -- when the worker runs next; none while it is switched off
     next_run_at   timestamptz,
-    -- a worker is at it; a mark that is left behind when the worker stops loses its effect after a while
-    started_at    timestamptz,
+    -- the zone `next_run_at` was worked out in: it is worked out again when the company moves its clock
+    time_zone     text NOT NULL,
+    -- the run a worker is at, and when it last said so; a claim that is no longer renewed is taken over
+    claim         uuid,
+    claimed_at    timestamptz,
     last_run_at   timestamptz,
     -- why the last automatic run failed; none when it went well
     last_error    text,
     updated_at    timestamptz NOT NULL DEFAULT now(),
     updated_by    uuid NOT NULL REFERENCES core.users(id),
-    CHECK (active = (next_run_at IS NOT NULL))
+    CHECK (active = (next_run_at IS NOT NULL)),
+    CHECK ((claim IS NULL) = (claimed_at IS NULL))
 );
 CREATE INDEX mrp_schedules_due_idx ON mrp.schedules (next_run_at) WHERE active;

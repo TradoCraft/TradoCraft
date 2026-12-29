@@ -16677,7 +16677,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrpAutomaticHelp.
   ///
   /// In en, this message translates to:
-  /// **'The planning is then run by itself at these times. Open proposals are replaced as when you click Run planning; nothing is ordered.'**
+  /// **'The planning is then run by itself at these times. Open proposals for products where something changed are replaced; the first run of a day replaces all of them. Nothing is ordered.'**
   String get mrpAutomaticHelp;
 
   /// No description provided for @mrpAutomaticActive.

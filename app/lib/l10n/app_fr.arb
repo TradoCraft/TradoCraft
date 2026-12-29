@@ -3152,7 +3152,7 @@
     }
   },
   "mrpAutomatic": "Planification automatique",
-  "mrpAutomaticHelp": "La planification est alors lancée d'elle-même à ces heures. Les propositions ouvertes sont remplacées, comme lorsque vous cliquez sur Lancer la planification ; rien n'est commandé.",
+  "mrpAutomaticHelp": "La planification est alors lancée d'elle-même à ces heures. Les propositions ouvertes des produits pour lesquels quelque chose a changé sont remplacées ; le premier calcul de la journée les remplace toutes. Rien n'est commandé.",
   "mrpAutomaticActive": "Planifier automatiquement",
   "mrpAutomaticDays": "Jours",
   "mrpAutomaticTimes": "Heures ({zone})",

@@ -9426,7 +9426,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mrpAutomaticHelp =>
-      'La planification est alors lancée d\'elle-même à ces heures. Les propositions ouvertes sont remplacées, comme lorsque vous cliquez sur Lancer la planification ; rien n\'est commandé.';
+      'La planification est alors lancée d\'elle-même à ces heures. Les propositions ouvertes des produits pour lesquels quelque chose a changé sont remplacées ; le premier calcul de la journée les remplace toutes. Rien n\'est commandé.';
 
   @override
   String get mrpAutomaticActive => 'Planifier automatiquement';

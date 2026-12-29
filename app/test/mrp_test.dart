@@ -586,7 +586,8 @@ void main() {
       'times': ['05:00', '12:00'],
       'horizon_days': 90,
     });
-    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
+    // On the clock of the company, whatever the device is on.
+    expect(find.text('Next automatic run: 02/03/2027 05:00'), findsOneWidget);
   });
 
   testWidgets('without a day or a time nothing is saved', (tester) async {
@@ -633,5 +634,26 @@ void main() {
       http.requests.where((r) => r == 'GET /api/v1/mrp/proposals').length,
       2,
     );
+  });
+
+  testWidgets('an answer that was overtaken does not undo what was saved', (
+    tester,
+  ) async {
+    final http = _server();
+    await _pump(tester, http);
+    // A reload is under way while the schedule is saved.
+    final late = Completer<Object?>();
+    http.routes['GET /api/v1/mrp/schedule'] = (_) => late.future;
+    await tester.tap(find.byKey(const ValueKey('mrp-run')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-active')));
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
+    late.complete(_schedule());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
   });
 }
