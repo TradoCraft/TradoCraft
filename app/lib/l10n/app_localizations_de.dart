@@ -14422,7 +14422,90 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutTransferDoneBody =>
-      'Zwischen Abfahrt und Ankunft hat Ware auch einen Platz: unterwegs. Wer sie sucht, findet sie. Von Mayas erster E-Mail bis zum Lieferwagen zwischen zwei Lagern: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Zwischen Abfahrt und Ankunft hat Ware auch einen Platz: unterwegs. Wer sie sucht, findet sie. Aber liegt das, was das System sagt, auch wirklich im Regal? Das sehen Sie im nächsten Kapitel.';
+
+  @override
+  String get tutCycleTitle => 'Jeden Tag ein wenig zählen';
+
+  @override
+  String get tutCycleSummary =>
+      'Lassen Sie TradoCraft die Zählungen planen, zählen Sie eine falsche Zahl zweimal, und sehen Sie, wie genau der Bestand ist.';
+
+  @override
+  String get tutCycleNeedsTitle => 'Zuerst: Motoren in MAIN';
+
+  @override
+  String get tutCycleNeedsBody =>
+      'Dieses Kapitel braucht Motoren im Lager MAIN. Sie sind (noch) nicht da. Schließen Sie zuerst Kapitel 33 ab.';
+
+  @override
+  String get tutCyclePlanTitle => 'Kein Zähltag mehr';
+
+  @override
+  String get tutCyclePlanBody =>
+      'Einmal im Jahr das ganze Lager zu zählen, hält alle Arbeit auf. Jeden Tag ein wenig ist besser. Gehen Sie zu Lager und drücken Sie Inventuren, dann Geplante Zählungen und Einstellungen. Prüfen Sie, dass der Schalter oben an ist und bei % des Bestands 5 steht, und speichern Sie.';
+
+  @override
+  String get tutCyclePlanHint =>
+      'Sehen Sie ein anderes Lager? Wählen Sie zuerst oben MAIN. Die Einstellungen sagen, wie oft jede Klasse gezählt wird und ab welcher Differenz etwas erneut gezählt wird.';
+
+  @override
+  String get tutCycleClassesTitle => 'A, B und C';
+
+  @override
+  String get tutCycleClassesBody =>
+      'TradoCraft hat drei Klassen gebildet, nach dem Wert dessen, was verbraucht wurde. In Klasse A sind die Motoren und die Förderbänder: das meiste Geld, also alle 30 Tage gezählt. Die Antriebe sind B. Die SPS ist C: einmal im Jahr genügt. Drücken Sie Weiter.';
+
+  @override
+  String get tutCycleClassesHint =>
+      'Sie können die Klasse eines Produkts auch selbst wählen, in der Liste auf dieser Seite.';
+
+  @override
+  String get tutCycleNowTitle => 'Die Zählung von heute';
+
+  @override
+  String get tutCycleNowBody =>
+      'Ab jetzt schaut TradoCraft an jedem Arbeitstag, was gezählt werden muss, und legt dafür eine Zählung an. Sie müssen nicht darauf warten: Drücken Sie Jetzt eine Zählung anlegen.';
+
+  @override
+  String get tutCycleNowHint =>
+      'Auf der Liste steht etwas von jeder Klasse, die an der Reihe ist. Die nächste geplante Zählung kommt erst, wenn diese gebucht ist.';
+
+  @override
+  String get tutCycleFirstTitle => 'Zwei Motoren?';
+
+  @override
+  String get tutCycleFirstBody =>
+      'Im Regal sehen Sie nur 2 Motoren. Geben Sie bei den Motoren 2 ein. Geben Sie bei den anderen Produkten die Zahl unter Erwartet ein. Drücken Sie dann Prüfen.';
+
+  @override
+  String get tutCycleFirstHint =>
+      'Weichen 2 Motoren nicht von der erwarteten Zahl ab? Dann geben Sie eine Zahl ein, die deutlich zu niedrig ist. Kollegen, die den Bestand nicht verwalten, sehen nicht, was erwartet wird, und müssen also wirklich zählen.';
+
+  @override
+  String get tutCycleSecondTitle => 'Erneut zählen';
+
+  @override
+  String get tutCycleSecondBody =>
+      'Das weicht zu stark ab, also verlangt TradoCraft eine zweite Zählung. Sie schauen hinter den Karton, und da steht der dritte Motor. Geben Sie bei den Motoren die erwartete Zahl ein, drücken Sie Inventur buchen und bestätigen Sie.';
+
+  @override
+  String get tutCycleSecondHint =>
+      'Die zweite Zählung gilt. Gibt es noch immer eine Differenz? Dann berichtigt das Buchen den Bestand.';
+
+  @override
+  String get tutCycleAccuracyTitle => 'Wie genau ist der Bestand?';
+
+  @override
+  String get tutCycleAccuracyBody =>
+      'Gehen Sie zurück zu Inventuren und drücken Sie Bestandsgenauigkeit. Hier sehen Sie, wie viele der gezählten Zeilen richtig waren. Die Motoren gelten als richtig, dank der zweiten Zählung. Unten steht das Förderband, das in Kapitel 20 fehlte. Drücken Sie Weiter.';
+
+  @override
+  String get tutCycleDoneTitle => 'Bestand, auf den Sie sich verlassen können';
+
+  @override
+  String get tutCycleDoneBody =>
+      'Jeden Tag ein wenig zählen, und am häufigsten dort, wo das Geld steckt: So bleibt der Bestand das ganze Jahr richtig. Von Mayas erster E-Mail bis zum Motor hinter dem Karton: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

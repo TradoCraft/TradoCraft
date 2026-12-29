@@ -1665,7 +1665,54 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'transfer', 'done');
     await next(page);
-    await expect(page.getByText('Chapter On its way complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 36: count a little every day', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    // The motors are in MAIN, so `needs` is skipped automatically.
+    await expectStep(page, 'cycle', 'plan');
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Stock counts').click();
+    await button('Planned counts').click();
+    await button('Settings').click();
+    await button('Save').click();
+    await expectStep(page, 'cycle', 'classes');
+    const all = await (await request.get(`${api}/inventory/warehouses`, { headers })).json();
+    const id = all.find((w: { code: string }) => w.code === 'MAIN').id;
+    const classes = await (await request.get(`${api}/inventory/count-plans/${id}/products`, { headers })).json();
+    // As the text of this step says.
+    expect(
+      Object.fromEntries(classes.items.map((p: { product_code: string; class: string }) => [p.product_code, p.class])),
+    ).toMatchObject({ 'MOT-3P-055': 'A', 'CONV-BELT-1M': 'A', 'VFD-3P-055': 'B', 'PLC-BASE': 'C' });
+    await next(page);
+    await expectStep(page, 'cycle', 'now');
+    await button('Make a count now').click();
+    await expectStep(page, 'cycle', 'first');
+    /** Types the number at a product; its row, with what is expected, is the name of the field. */
+    const count = async (code: string, quantity?: string) => {
+      const line = field(page, new RegExp(`^${code} `));
+      const expected = /(\d+) pcs$/.exec((await line.getAttribute('aria-label')) ?? '')?.[1];
+      await typeInto(line, quantity ?? expected ?? '');
+    };
+    await count('MOT-3P-055', '2');
+    await count('PLC-BASE');
+    await count('VFD-3P-055');
+    await button('Check').click();
+    await expectStep(page, 'cycle', 'second');
+    await typeInto(field(page, /^MOT-3P-055 /), '3');
+    await button('Post count').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Post count', exact: true }).click();
+    await expectStep(page, 'cycle', 'accuracy');
+    await takeMeThere(page);
+    // One conveyor was missing in chapter 20; the motors are right, because of the second count.
+    await seen(page, '75% right');
+    await seen(page, '3 of 4 lines · 1 counted twice');
+    await next(page);
+    await expectStep(page, 'cycle', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Count a little every day complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

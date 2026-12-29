@@ -188,6 +188,10 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-five: on its way](docs/media/tutorial-part-35-transfer.jpg)](docs/media/tradocraft-tutorial-part-thirty-five-on-its-way.mp4)
 
+**Tutorial, part thirty-six: count a little every day** (1:12): planned counts with classes A, B and C, a wrong number that is counted a second time, and how accurate the stock is.
+
+[![TradoCraft tutorial part thirty-six: count a little every day](docs/media/tutorial-part-36-cycle.jpg)](docs/media/tradocraft-tutorial-part-thirty-six-count-a-little-every-day.mp4)
+
 ## Repository layout
 
 ```

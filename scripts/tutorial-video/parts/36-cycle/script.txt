@@ -1,0 +1,8 @@
+hook | Counting the whole warehouse once a year stops all the work. In part thirty-six, you count a little every day instead.
+plan | Go to Stock, then Stock counts, and Planned counts. Open the settings, see that the switch is on, and save.
+classes | TradoCraft makes three classes. The motors and conveyors are class A: most of the money, so counted every thirty days. The drives are B. The PLC is C, and once a year is enough.
+now | From now on, TradoCraft looks every working day at what has to be counted. You don't have to wait for that: press Make a count now.
+first | In the rack you see only two motors. Type two. The other products are as expected. Then press Check.
+second | That differs too much, so TradoCraft asks for a second count. And there, behind the box, is the third motor. Type three, press Post count, and confirm.
+accuracy | Now open Stock accuracy. Three of the four counted lines were right. The motors count as right. The wrong one is the conveyor that was missing in part twenty.
+close | A little counting every day, and most often where the money is. You have now seen the whole company at work. Enjoy TradoCraft.

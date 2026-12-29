@@ -12924,6 +12924,75 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutTransferDoneBody => _m('tutTransferDoneBody', const {}) ?? this.base.tutTransferDoneBody;
 
   @override
+  String get tutCycleTitle => _m('tutCycleTitle', const {}) ?? this.base.tutCycleTitle;
+
+  @override
+  String get tutCycleSummary => _m('tutCycleSummary', const {}) ?? this.base.tutCycleSummary;
+
+  @override
+  String get tutCycleNeedsTitle => _m('tutCycleNeedsTitle', const {}) ?? this.base.tutCycleNeedsTitle;
+
+  @override
+  String get tutCycleNeedsBody => _m('tutCycleNeedsBody', const {}) ?? this.base.tutCycleNeedsBody;
+
+  @override
+  String get tutCyclePlanTitle => _m('tutCyclePlanTitle', const {}) ?? this.base.tutCyclePlanTitle;
+
+  @override
+  String get tutCyclePlanBody => _m('tutCyclePlanBody', const {}) ?? this.base.tutCyclePlanBody;
+
+  @override
+  String get tutCyclePlanHint => _m('tutCyclePlanHint', const {}) ?? this.base.tutCyclePlanHint;
+
+  @override
+  String get tutCycleClassesTitle => _m('tutCycleClassesTitle', const {}) ?? this.base.tutCycleClassesTitle;
+
+  @override
+  String get tutCycleClassesBody => _m('tutCycleClassesBody', const {}) ?? this.base.tutCycleClassesBody;
+
+  @override
+  String get tutCycleClassesHint => _m('tutCycleClassesHint', const {}) ?? this.base.tutCycleClassesHint;
+
+  @override
+  String get tutCycleNowTitle => _m('tutCycleNowTitle', const {}) ?? this.base.tutCycleNowTitle;
+
+  @override
+  String get tutCycleNowBody => _m('tutCycleNowBody', const {}) ?? this.base.tutCycleNowBody;
+
+  @override
+  String get tutCycleNowHint => _m('tutCycleNowHint', const {}) ?? this.base.tutCycleNowHint;
+
+  @override
+  String get tutCycleFirstTitle => _m('tutCycleFirstTitle', const {}) ?? this.base.tutCycleFirstTitle;
+
+  @override
+  String get tutCycleFirstBody => _m('tutCycleFirstBody', const {}) ?? this.base.tutCycleFirstBody;
+
+  @override
+  String get tutCycleFirstHint => _m('tutCycleFirstHint', const {}) ?? this.base.tutCycleFirstHint;
+
+  @override
+  String get tutCycleSecondTitle => _m('tutCycleSecondTitle', const {}) ?? this.base.tutCycleSecondTitle;
+
+  @override
+  String get tutCycleSecondBody => _m('tutCycleSecondBody', const {}) ?? this.base.tutCycleSecondBody;
+
+  @override
+  String get tutCycleSecondHint => _m('tutCycleSecondHint', const {}) ?? this.base.tutCycleSecondHint;
+
+  @override
+  String get tutCycleAccuracyTitle => _m('tutCycleAccuracyTitle', const {}) ?? this.base.tutCycleAccuracyTitle;
+
+  @override
+  String get tutCycleAccuracyBody => _m('tutCycleAccuracyBody', const {}) ?? this.base.tutCycleAccuracyBody;
+
+  @override
+  String get tutCycleDoneTitle => _m('tutCycleDoneTitle', const {}) ?? this.base.tutCycleDoneTitle;
+
+  @override
+  String get tutCycleDoneBody => _m('tutCycleDoneBody', const {}) ?? this.base.tutCycleDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22155,6 +22224,29 @@ const runtimeMessageKeys = <String>[
   'tutTransferStockBody',
   'tutTransferDoneTitle',
   'tutTransferDoneBody',
+  'tutCycleTitle',
+  'tutCycleSummary',
+  'tutCycleNeedsTitle',
+  'tutCycleNeedsBody',
+  'tutCyclePlanTitle',
+  'tutCyclePlanBody',
+  'tutCyclePlanHint',
+  'tutCycleClassesTitle',
+  'tutCycleClassesBody',
+  'tutCycleClassesHint',
+  'tutCycleNowTitle',
+  'tutCycleNowBody',
+  'tutCycleNowHint',
+  'tutCycleFirstTitle',
+  'tutCycleFirstBody',
+  'tutCycleFirstHint',
+  'tutCycleSecondTitle',
+  'tutCycleSecondBody',
+  'tutCycleSecondHint',
+  'tutCycleAccuracyTitle',
+  'tutCycleAccuracyBody',
+  'tutCycleDoneTitle',
+  'tutCycleDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

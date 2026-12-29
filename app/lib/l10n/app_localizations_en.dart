@@ -14325,7 +14325,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutTransferDoneBody =>
-      'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. From Maya\'s first e-mail to a van between two warehouses, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Between leaving and arriving, goods have a place too: on their way. Whoever looks for them, finds them. But is what the system says really on the shelf? You find out in the next chapter.';
+
+  @override
+  String get tutCycleTitle => 'Count a little every day';
+
+  @override
+  String get tutCycleSummary =>
+      'Let TradoCraft plan the counts, count a wrong number twice, and see how accurate the stock is.';
+
+  @override
+  String get tutCycleNeedsTitle => 'First: motors in MAIN';
+
+  @override
+  String get tutCycleNeedsBody =>
+      'This chapter needs motors in the warehouse MAIN. They are not there (yet). Finish chapter 33 first.';
+
+  @override
+  String get tutCyclePlanTitle => 'No more counting day';
+
+  @override
+  String get tutCyclePlanBody =>
+      'Counting the whole warehouse once a year stops all the work. A little every day is better. Go to Stock and press Stock counts, then Planned counts and Settings. See that the switch at the top is on and that 5 is filled in at % of the stock, and save.';
+
+  @override
+  String get tutCyclePlanHint =>
+      'Do you see another warehouse? Choose MAIN at the top first. The settings say how often each class is counted, and from which difference something is counted again.';
+
+  @override
+  String get tutCycleClassesTitle => 'A, B and C';
+
+  @override
+  String get tutCycleClassesBody =>
+      'TradoCraft made three classes, by the value of what was used. Class A holds the motors and the conveyors: most of the money, so counted every 30 days. The drives are B. The PLC is C: once a year is enough. Press Next.';
+
+  @override
+  String get tutCycleClassesHint =>
+      'You can also choose the class of a product yourself, in the list on this page.';
+
+  @override
+  String get tutCycleNowTitle => 'The count of today';
+
+  @override
+  String get tutCycleNowBody =>
+      'From now on TradoCraft looks every working day at what has to be counted, and makes a count of it. You do not have to wait for that: press Make a count now.';
+
+  @override
+  String get tutCycleNowHint =>
+      'The list has something of every class that is due. The next planned count only comes when this one is posted.';
+
+  @override
+  String get tutCycleFirstTitle => 'Two motors?';
+
+  @override
+  String get tutCycleFirstBody =>
+      'In the rack you see only 2 motors. Type 2 at the motors. At the other products, type the number under Expected. Then press Check.';
+
+  @override
+  String get tutCycleFirstHint =>
+      'Do 2 motors not differ from what is expected? Then type a number that is clearly too low. Colleagues who are not stock administrators do not see what is expected, so they really have to count.';
+
+  @override
+  String get tutCycleSecondTitle => 'Count again';
+
+  @override
+  String get tutCycleSecondBody =>
+      'That differs too much, so TradoCraft asks for a second count. You look behind the box, and there is the third motor. Type the number that is expected at the motors, press Post count, and confirm.';
+
+  @override
+  String get tutCycleSecondHint =>
+      'The second count stands. Is there still a difference? Then posting corrects the stock.';
+
+  @override
+  String get tutCycleAccuracyTitle => 'How accurate is the stock?';
+
+  @override
+  String get tutCycleAccuracyBody =>
+      'Go back to Stock counts and press Stock accuracy. Here you see how many of the counted lines were right. The motors count as right, because of the second count. At the bottom is the conveyor that was missing in chapter 20. Press Next.';
+
+  @override
+  String get tutCycleDoneTitle => 'Stock you can trust';
+
+  @override
+  String get tutCycleDoneBody =>
+      'A little counting every day, and most often where the money is: so the stock stays right all year. From Maya\'s first e-mail to the motor behind the box, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';
