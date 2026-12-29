@@ -19808,4 +19808,93 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => 'Beginvoorraad';
+
+  @override
+  String get recallsTitle => 'Terugroepingen';
+
+  @override
+  String get recallTitle => 'Terugroeping';
+
+  @override
+  String get recallStart => 'Terugroepen';
+
+  @override
+  String get recallOpen => 'Open';
+
+  @override
+  String get recallClosed => 'Afgesloten';
+
+  @override
+  String get recallStarted => 'Gestart';
+
+  @override
+  String get recallCustomers => 'Klanten';
+
+  @override
+  String recallProgress(int handled, int total) {
+    return '$handled van $total afgehandeld';
+  }
+
+  @override
+  String get recallNoCustomers => 'Geen klanten op de lijst.';
+
+  @override
+  String recallNewCustomers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count klanten die ervan kregen, staan nog niet op de lijst.',
+      one: 'Eén klant die ervan kreeg, staat nog niet op de lijst.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recallLotUsable =>
+      'Dit lot kan nog verzonden en gebruikt worden. Blokkeer het om dat te stoppen.';
+
+  @override
+  String get recallRefresh => 'Opnieuw klanten zoeken';
+
+  @override
+  String get recallAddCustomer => 'Klant toevoegen';
+
+  @override
+  String get recallByHand => 'Met de hand toegevoegd';
+
+  @override
+  String get recallHandled => 'Afgehandeld';
+
+  @override
+  String get recallHandledHelp =>
+      'Krijgt geen mail meer over deze terugroeping.';
+
+  @override
+  String get recallNotHandled => 'Nog niet afgehandeld';
+
+  @override
+  String recallHandledBy(String name, String date) {
+    return 'Afgehandeld door $name op $date';
+  }
+
+  @override
+  String recallMailed(String date) {
+    return 'Mail van $date';
+  }
+
+  @override
+  String get recallMail => 'De klanten schrijven';
+
+  @override
+  String get recallMailHelp =>
+      'Dit gaat naar elke klant van de terugroeping die nog niet is afgehandeld, ook naar wie zich uitschreef voor mailings. Schrijf alleen over de terugroeping. De plaatshouder goods somt op wat elke klant kreeg.';
+
+  @override
+  String get recallNoDocument => 'Geen pdf';
+
+  @override
+  String get recallClose => 'Terugroeping afsluiten';
+
+  @override
+  String get recallReopen => 'Opnieuw openen';
 }

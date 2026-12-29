@@ -19713,4 +19713,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => 'Opening stock';
+
+  @override
+  String get recallsTitle => 'Recalls';
+
+  @override
+  String get recallTitle => 'Recall';
+
+  @override
+  String get recallStart => 'Call back';
+
+  @override
+  String get recallOpen => 'Open';
+
+  @override
+  String get recallClosed => 'Closed';
+
+  @override
+  String get recallStarted => 'Started';
+
+  @override
+  String get recallCustomers => 'Customers';
+
+  @override
+  String recallProgress(int handled, int total) {
+    return '$handled of $total dealt with';
+  }
+
+  @override
+  String get recallNoCustomers => 'No customers on the list.';
+
+  @override
+  String recallNewCustomers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers who received some are not on the list yet.',
+      one: 'One customer who received some is not on the list yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recallLotUsable =>
+      'This lot can still be shipped and used. Block it to stop that.';
+
+  @override
+  String get recallRefresh => 'Look for customers again';
+
+  @override
+  String get recallAddCustomer => 'Add customer';
+
+  @override
+  String get recallByHand => 'Added by hand';
+
+  @override
+  String get recallHandled => 'Dealt with';
+
+  @override
+  String get recallHandledHelp => 'Gets no more mail about this recall.';
+
+  @override
+  String get recallNotHandled => 'Not dealt with yet';
+
+  @override
+  String recallHandledBy(String name, String date) {
+    return 'Dealt with by $name on $date';
+  }
+
+  @override
+  String recallMailed(String date) {
+    return 'Mail of $date';
+  }
+
+  @override
+  String get recallMail => 'Write to the customers';
+
+  @override
+  String get recallMailHelp =>
+      'This goes to every customer of the recall who was not dealt with yet, also to those who unsubscribed from mailings. Only write about the recall. The goods placeholder lists what each customer received.';
+
+  @override
+  String get recallNoDocument => 'No PDF';
+
+  @override
+  String get recallClose => 'Close the recall';
+
+  @override
+  String get recallReopen => 'Open again';
 }

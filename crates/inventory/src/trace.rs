@@ -7,7 +7,7 @@ use axum::extract::{Path, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -365,6 +365,17 @@ async fn events(
     Ok(by_item)
 }
 
+/// Whether the user may see documents of a type, and so their numbers.
+pub(crate) fn may_see(user: &CurrentUser, document_type: Option<&str>) -> bool {
+    match document_type {
+        Some("goods_receipt") => user.can(Permission::PurchasingRead),
+        Some("production_order") => user.can(Permission::ProductionRead),
+        Some("delivery_note") => user.can(Permission::DeliveryRead),
+        Some("sales_order") => user.can(Permission::OrdersRead),
+        _ => true,
+    }
+}
+
 /// Leaves out what the user may not see. Returns whether anything was.
 fn hide(user: &CurrentUser, items: &mut [&mut StockTraceItem]) -> bool {
     let mut hidden = false;
@@ -381,14 +392,7 @@ fn hide(user: &CurrentUser, items: &mut [&mut StockTraceItem]) -> bool {
             }
         }
         for e in &mut item.events {
-            let may_see = match e.document_type.as_deref() {
-                Some("goods_receipt") => user.can(Permission::PurchasingRead),
-                Some("production_order") => user.can(Permission::ProductionRead),
-                Some("delivery_note") => user.can(Permission::DeliveryRead),
-                Some("sales_order") => user.can(Permission::OrdersRead),
-                _ => true,
-            };
-            if !may_see {
+            if !may_see(user, e.document_type.as_deref()) {
                 (e.document_id, e.document_number) = (None, None);
                 (e.supplier_id, e.supplier_name) = (None, None);
                 hidden = true;
@@ -402,13 +406,35 @@ fn hide(user: &CurrentUser, items: &mut [&mut StockTraceItem]) -> bool {
     hidden
 }
 
-/// Who has the goods `items`, and how often they went out without a name. A unit is with the
-/// customer it was last delivered to; a lot went to everybody it was shipped to.
-fn receivers<'a>(
-    items: impl Iterator<Item = &'a StockTraceItem>,
-) -> (Vec<StockTraceCustomer>, i64) {
-    let mut customers: BTreeMap<(String, Uuid), ()> = BTreeMap::new();
-    let mut unnamed = 0;
+/// What one customer received.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct ReceivedGoods {
+    pub product_code: String,
+    pub product_name: String,
+    /// lot | serial
+    pub kind: String,
+    /// The lot or serial number.
+    pub number: String,
+    #[schema(value_type = String)]
+    pub quantity: Decimal,
+    pub unit: String,
+    /// delivery_note | sales_order
+    pub document_type: Option<String>,
+    /// The delivery note or order, when there is one that the user may see.
+    pub document_number: Option<String>,
+    pub shipped_at: Option<DateTime<Utc>>,
+}
+
+/// Goods that went out, and to whom. Without a customer when nobody is named.
+struct Received {
+    customer: Option<(Uuid, String)>,
+    goods: ReceivedGoods,
+}
+
+/// Who has the goods `items`. A unit is with the customer it was last delivered to; a lot went to
+/// everybody it was shipped to.
+fn receivers<'a>(items: impl Iterator<Item = &'a StockTraceItem>) -> Vec<Received> {
+    let mut received = Vec::new();
     for item in items {
         // Only what is still inside counts: a part that was taken out went no further with it.
         if !item.links.is_empty() && item.links.iter().all(|l| l.removed_at.is_some()) {
@@ -421,49 +447,56 @@ fn receivers<'a>(
                     || (e.reason == "consumption"
                         && e.document_type.as_deref() != Some("production_order")))
         });
-        let to: Vec<Option<(Uuid, String)>> = if item.kind == "serial" {
+        let went = |event: Option<&StockTraceEvent>, customer: Option<(Uuid, String)>| Received {
+            customer: customer
+                .or_else(|| event.and_then(|e| e.customer_id.zip(e.customer_name.clone()))),
+            goods: ReceivedGoods {
+                product_code: item.product_code.clone(),
+                product_name: item.product_name.clone(),
+                kind: item.kind.clone(),
+                number: item.number.clone(),
+                quantity: event.map_or(Decimal::ONE, |e| e.quantity),
+                unit: item.unit.clone(),
+                document_type: event.and_then(|e| e.document_type.clone()),
+                document_number: event.and_then(|e| e.document_number.clone()),
+                shipped_at: event.map(|e| e.at),
+            },
+        };
+        if item.kind == "serial" {
             // Issued for a repair, a unit keeps the status it had in stock.
             let issued = item.status == "in_stock"
                 && item.on_hand == Some(Decimal::ZERO)
                 && !item.events.is_empty();
-            if !issued && !matches!(item.status.as_str(), "delivered" | "installed") {
-                continue;
+            if issued || matches!(item.status.as_str(), "delivered" | "installed") {
+                let customer = item.customer_id.zip(item.customer_name.clone());
+                // Handed on since, the unit was not shipped to who has it now.
+                let shipment = shipped.next_back().filter(|e| {
+                    customer.is_none()
+                        || e.customer_id.is_none()
+                        || e.customer_id == item.customer_id
+                });
+                received.push(went(shipment, customer));
             }
-            let known = item.customer_id.zip(item.customer_name.clone());
-            vec![known.or_else(|| {
-                shipped
-                    .next_back()
-                    .and_then(|e| e.customer_id.zip(e.customer_name.clone()))
-            })]
         } else {
-            shipped
-                .map(|e| e.customer_id.zip(e.customer_name.clone()))
-                .collect()
-        };
-        for customer in to {
-            match customer {
-                Some((id, name)) => {
-                    customers.insert((name, id), ());
-                }
-                None => unnamed += 1,
-            }
+            received.extend(shipped.map(|e| went(Some(e), None)));
         }
     }
-    let customers = customers
-        .into_keys()
-        .map(|(name, id)| StockTraceCustomer { id, name })
-        .collect();
-    (customers, unnamed)
+    received
 }
 
-/// The trace of a lot or serial unit of the company.
-pub async fn trace(
+/// A trace with everything in it, whoever asks, and what each customer received.
+pub(crate) struct FullTrace {
+    pub trace: StockTrace,
+    pub goods: BTreeMap<Uuid, Vec<ReceivedGoods>>,
+}
+
+/// The trace of a lot or serial unit of the company, before anything is hidden.
+pub(crate) async fn full_trace(
     conn: &mut PgConnection,
-    user: &CurrentUser,
+    company: Uuid,
     id: Uuid,
     kind: &'static str,
-) -> AppResult<StockTrace> {
-    let company = user.company_id;
+) -> AppResult<FullTrace> {
     let (back, back_cut) = follow(&mut *conn, company, id, true).await?;
     let (forward, forward_cut) = follow(&mut *conn, company, id, false).await?;
     let ids: Vec<Uuid> = std::iter::once(id)
@@ -498,37 +531,64 @@ pub async fn trace(
         level: 0,
         links: Vec::new(),
     };
-    let mut item = build(start, |_| true).ok_or(AppError::NotFound(if kind == "lot" {
+    let item = build(start, |_| true).ok_or(AppError::NotFound(if kind == "lot" {
         "lot"
     } else {
         "serial unit"
     }))?;
-    let mut sources: Vec<StockTraceItem> = back
+    let sources: Vec<StockTraceItem> = back
         .into_iter()
         .filter_map(|r| build(r, |e| !e.outgoing))
         .collect();
-    let mut uses: Vec<StockTraceItem> = forward
+    let uses: Vec<StockTraceItem> = forward
         .into_iter()
         .filter_map(|r| build(r, |e| e.outgoing || e.reason == "return"))
         .collect();
-    let (mut customers, issues_without_customer) = receivers(std::iter::once(&item).chain(&uses));
-    if !user.can(Permission::CustomersRead) {
-        customers.clear();
+    let mut customers = BTreeMap::new();
+    let mut goods: BTreeMap<Uuid, Vec<ReceivedGoods>> = BTreeMap::new();
+    let mut issues_without_customer = 0;
+    for r in receivers(std::iter::once(&item).chain(&uses)) {
+        match r.customer {
+            Some((id, name)) => {
+                customers.insert((name, id), ());
+                goods.entry(id).or_default().push(r.goods);
+            }
+            None => issues_without_customer += 1,
+        }
     }
-    let mut all: Vec<&mut StockTraceItem> = std::iter::once(&mut item)
-        .chain(&mut sources)
-        .chain(&mut uses)
+    let customers = customers
+        .into_keys()
+        .map(|(name, id)| StockTraceCustomer { id, name })
         .collect();
-    let hidden = hide(user, &mut all);
-    Ok(StockTrace {
+    let trace = StockTrace {
         item,
         sources,
         uses,
         customers,
         issues_without_customer,
         truncated: back_cut || forward_cut,
-        hidden,
-    })
+        hidden: false,
+    };
+    Ok(FullTrace { trace, goods })
+}
+
+/// The trace as `user` may see it.
+async fn trace(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    kind: &'static str,
+) -> AppResult<StockTrace> {
+    let mut t = full_trace(conn, user.company_id, id, kind).await?.trace;
+    if !user.can(Permission::CustomersRead) {
+        t.customers.clear();
+    }
+    let mut all: Vec<&mut StockTraceItem> = std::iter::once(&mut t.item)
+        .chain(&mut t.sources)
+        .chain(&mut t.uses)
+        .collect();
+    t.hidden = hide(user, &mut all);
+    Ok(t)
 }
 
 /// Reads everything from one moment, so that a shipment in between does not show up half.

@@ -97,6 +97,8 @@ END $$;
 -- System mail still in the table: addresses and the attached document.
 -- Rebuild mailing previews from the anonymized contacts before they can be confirmed.
 UPDATE crm.mail_merge_drafts SET approved_preview = NULL;
+-- What was agreed with a customer about a recall (ADR 0162) is free text.
+UPDATE inventory.recall_customers SET note = CASE WHEN note = '' THEN '' ELSE 'Anonymized note' END;
 -- Mailing opt-outs (ADR 0099): the register is rewritten with the replacement addresses mapped
 -- above, so no original address is kept. An opt-out that matches no customer or contact gets a
 -- hashed placeholder. When several originals end up at one address, the earliest opt-out is kept.

@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import 'inventory_common.dart';
+import 'recalls_page.dart' show mayRecall, startRecall;
 
 /// Where the trace of a lot or serial unit is shown.
 String traceLocation({required bool serial, required String id}) =>
@@ -240,6 +241,24 @@ class _TraceScreenState extends ConsumerState<TraceScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(w, style: TextStyle(color: theme.colorScheme.error)),
+            ),
+          if (mayRecall(ref))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  key: const ValueKey('trace-recall'),
+                  icon: const Icon(AppIcons.undo),
+                  label: Text(l.recallStart),
+                  onPressed: () => startRecall(
+                    context,
+                    ref,
+                    serial: widget.serial,
+                    id: widget.id,
+                  ),
+                ),
+              ),
             ),
           SectionTitle(l.traceCustomers),
           if (t.customers.isEmpty && warnings.isEmpty) Text(l.traceNoCustomers),

@@ -17,6 +17,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: **recalls** (ADR 0162). Click **Call back** on the trace of a lot or serial number. The recall lists the customers who received it and
+  what each received, until every one was dealt with. **Write to the customers** sends them a mail in their own language, also when they
+  unsubscribed from mailings. **Stock > Recalls** lists the recalls.
 - Inventory: **trace of a lot or serial number** (ADR 0161). Click **Trace** on a lot or serial number to see where it came from, what it was made of,
   what it was used in and which customers received it. It says so when that list may be too short.
 - Inventory: **quality of lots** (ADR 0160). **Inventory > Lots** lists the lots. Put a lot in quarantine or block it with a reason, and it can no longer

@@ -461,9 +461,10 @@ class _CrmClient implements CrmClient {
   }
 
   @override
-  Future<MailMergePreview> getMailMergeDraft() async {
+  Future<MailMergePreview> getMailMergeDraft({String? recallId}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'recall_id': recallId};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MailMergePreview>(
@@ -490,9 +491,11 @@ class _CrmClient implements CrmClient {
   @override
   Future<MailMergePreview> saveMailMergeDraft({
     required MailMergeDraft body,
+    String? recallId,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'recall_id': recallId};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
@@ -518,9 +521,10 @@ class _CrmClient implements CrmClient {
   }
 
   @override
-  Future<List<MailingDelivery>> mailMergeHistory() async {
+  Future<List<MailingDelivery>> mailMergeHistory({String? recallId}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'recall_id': recallId};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<List<MailingDelivery>>(
@@ -617,9 +621,13 @@ class _CrmClient implements CrmClient {
   }
 
   @override
-  Future<void> confirmMailMerge({required String approvalId}) async {
+  Future<void> confirmMailMerge({
+    required String approvalId,
+    String? recallId,
+  }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'recall_id': recallId};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<void>(

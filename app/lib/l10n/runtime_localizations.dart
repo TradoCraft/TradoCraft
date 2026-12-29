@@ -17739,6 +17739,82 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => _m('stockReasonOpeningBalance', const {}) ?? this.base.stockReasonOpeningBalance;
+
+  @override
+  String get recallsTitle => _m('recallsTitle', const {}) ?? this.base.recallsTitle;
+
+  @override
+  String get recallTitle => _m('recallTitle', const {}) ?? this.base.recallTitle;
+
+  @override
+  String get recallStart => _m('recallStart', const {}) ?? this.base.recallStart;
+
+  @override
+  String get recallOpen => _m('recallOpen', const {}) ?? this.base.recallOpen;
+
+  @override
+  String get recallClosed => _m('recallClosed', const {}) ?? this.base.recallClosed;
+
+  @override
+  String get recallStarted => _m('recallStarted', const {}) ?? this.base.recallStarted;
+
+  @override
+  String get recallCustomers => _m('recallCustomers', const {}) ?? this.base.recallCustomers;
+
+  @override
+  String recallProgress(int handled, int total) =>
+      _m('recallProgress', {'handled': handled, 'total': total}) ?? this.base.recallProgress(handled, total);
+
+  @override
+  String get recallNoCustomers => _m('recallNoCustomers', const {}) ?? this.base.recallNoCustomers;
+
+  @override
+  String recallNewCustomers(int count) =>
+      _m('recallNewCustomers', {'count': count}) ?? this.base.recallNewCustomers(count);
+
+  @override
+  String get recallLotUsable => _m('recallLotUsable', const {}) ?? this.base.recallLotUsable;
+
+  @override
+  String get recallRefresh => _m('recallRefresh', const {}) ?? this.base.recallRefresh;
+
+  @override
+  String get recallAddCustomer => _m('recallAddCustomer', const {}) ?? this.base.recallAddCustomer;
+
+  @override
+  String get recallByHand => _m('recallByHand', const {}) ?? this.base.recallByHand;
+
+  @override
+  String get recallHandled => _m('recallHandled', const {}) ?? this.base.recallHandled;
+
+  @override
+  String get recallHandledHelp => _m('recallHandledHelp', const {}) ?? this.base.recallHandledHelp;
+
+  @override
+  String get recallNotHandled => _m('recallNotHandled', const {}) ?? this.base.recallNotHandled;
+
+  @override
+  String recallHandledBy(String name, String date) =>
+      _m('recallHandledBy', {'name': name, 'date': date}) ?? this.base.recallHandledBy(name, date);
+
+  @override
+  String recallMailed(String date) =>
+      _m('recallMailed', {'date': date}) ?? this.base.recallMailed(date);
+
+  @override
+  String get recallMail => _m('recallMail', const {}) ?? this.base.recallMail;
+
+  @override
+  String get recallMailHelp => _m('recallMailHelp', const {}) ?? this.base.recallMailHelp;
+
+  @override
+  String get recallNoDocument => _m('recallNoDocument', const {}) ?? this.base.recallNoDocument;
+
+  @override
+  String get recallClose => _m('recallClose', const {}) ?? this.base.recallClose;
+
+  @override
+  String get recallReopen => _m('recallReopen', const {}) ?? this.base.recallReopen;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -23417,4 +23493,28 @@ const runtimeMessageKeys = <String>[
   'traceHidden',
   'traceTruncated',
   'stockReasonOpeningBalance',
+  'recallsTitle',
+  'recallTitle',
+  'recallStart',
+  'recallOpen',
+  'recallClosed',
+  'recallStarted',
+  'recallCustomers',
+  'recallProgress',
+  'recallNoCustomers',
+  'recallNewCustomers',
+  'recallLotUsable',
+  'recallRefresh',
+  'recallAddCustomer',
+  'recallByHand',
+  'recallHandled',
+  'recallHandledHelp',
+  'recallNotHandled',
+  'recallHandledBy',
+  'recallMailed',
+  'recallMail',
+  'recallMailHelp',
+  'recallNoDocument',
+  'recallClose',
+  'recallReopen',
 ];

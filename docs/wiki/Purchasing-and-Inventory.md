@@ -327,6 +327,22 @@ Red text at the top means the list of customers may be too short, for example be
 numbers. Parts without a lot or serial number are not listed. A production order that used a lot lists every unit it made: which part of
 the lot went into which unit is not known.
 
+### How do I call goods back from customers?
+
+You need the right to change stock and to see customers. To mail them, you also need the rights to edit customers, to read the knowledge base and to send mailings (`mail_merge.send`).
+
+1. In the TradoCraft app, open the lot or serial number, click **Trace** and then **Call back**. Give a **Reason**.
+2. The recall lists the **Customers** who received it, and what each received. Red text means somebody may be missing: look them up, and add them with **Add customer**.
+3. Is the lot still available? The recall says so. Click the lot and **Block** it, so that no more of it leaves.
+4. Click **Write to the customers** to mail those who were not dealt with yet. Fill in a **Subject** and **Message** per language. Write `{{goods}}` where the list of what the customer received has to come. A PDF is not needed. Click **Save and preview**, check the list, then **Confirm mailing**.
+5. Click the pencil next to a customer to note what you agreed, and switch on **Dealt with** when it is settled. They get no more mail about this recall, also not one that was still waiting to be sent.
+6. When everybody was dealt with, click **Close the recall**.
+
+- The mail also goes to customers who unsubscribed from mailings, so only write about the recall. See also [[Customers-and-Contacts]] for how a mailing works and which rights it needs.
+- The recall shows per customer whether the mail was sent. **Failed** means it was not sent, or that this is not certain. Call them before you write again.
+- Did more of the lot leave since? Click **Look for customers again**.
+- You find all recalls under **Operations > Stock**, button **Recalls**.
+
 ### Stock counts
 
 Use a count to check a whole warehouse or one product.

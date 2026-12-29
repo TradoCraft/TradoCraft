@@ -96,6 +96,8 @@ pub(crate) async fn cancel_queued(
             JOIN crm.mailing_deliveries a ON a.outbox_id = o.id
             JOIN crm.mailings m ON m.id = a.mailing_id AND m.company_id = o.company_id
             WHERE o.company_id = $1 AND o.delivery = 'queued' AND lower(btrim(o.to_address)) = $2
+              -- A recall is no mailing one can unsubscribe from (ADR 0162).
+              AND m.recall_id IS NULL
             FOR UPDATE OF o SKIP LOCKED)",
     )
     .bind(company)

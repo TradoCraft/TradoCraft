@@ -742,6 +742,7 @@ String tabLabel(AppLocalizations l, WorkTab tab) {
     'products' => l.tabProduct,
     'opportunities' => l.tabOpportunity,
     'stock' when s.length > 1 && s[1] == 'lots' => l.stockLot,
+    'stock' when s.length > 1 && s[1] == 'recalls' => l.recallTitle,
     'stock' =>
       s.length > 1 && (s[1] == 'counts' || s[1] == 'serial-counts')
           ? l.tabCount

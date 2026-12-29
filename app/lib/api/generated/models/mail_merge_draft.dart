@@ -11,20 +11,22 @@ part 'mail_merge_draft.g.dart';
 @JsonSerializable()
 class MailMergeDraft {
   const MailMergeDraft({
-    required this.documentId,
     required this.messages,
-    required this.revision,
+    this.documentId,
     this.recipients,
+    this.revision,
   });
   
   factory MailMergeDraft.fromJson(Map<String, Object?> json) => _$MailMergeDraftFromJson(json);
   
-  @JsonKey(name: 'document_id')
-  final String documentId;
+  /// The PDF that goes with it. Only mail about a recall can go without.
+  @JsonKey(includeIfNull: false,name: 'document_id')
+  final String? documentId;
   final Map<String, MailMergeMessage> messages;
   @JsonKey(includeIfNull: false)
   final Map<String, String>? recipients;
-  final int revision;
+  @JsonKey(includeIfNull: false)
+  final int? revision;
 
   Map<String, Object?> toJson() => _$MailMergeDraftToJson(this);
 }

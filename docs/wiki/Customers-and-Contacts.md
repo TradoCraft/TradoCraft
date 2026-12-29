@@ -129,7 +129,7 @@ Opportunities also have a **Chatter** panel for notes and follow-up activities.
 
 ## How do I send a mailing to my customers (mail merge)?
 
-Use it to send a prepared PDF, such as a technical memo, to many customers at once, each in their own language. You need the right to edit customers and to read the knowledge base.
+Use it to send a prepared PDF, such as a technical memo, to many customers at once, each in their own language. You need the right to edit customers and to read the knowledge base, and to send mailings (`mail_merge.send`).
 
 1. Open **Master data > Customers** and click **Mail merge**.
 2. Under **Documents**, choose the document from the library. Choose the **Published revision**. If you see "No published PDFs found", ask the person who keeps the library (see below).
@@ -152,6 +152,7 @@ Tips:
 - Customers are mailed unless they objected. Every mail ends with an unsubscribe link in the recipient's language.
 - Your administrator must have filled in the portal web address of the company, or confirming is refused with a message.
 - Your test or training environment does not send real mail.
+- To write only to the customers who received a bad lot or serial number, use a recall: see [[Purchasing-and-Inventory]].
 
 ### Opt-out and unsubscribe
 

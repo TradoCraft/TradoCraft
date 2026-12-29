@@ -241,8 +241,10 @@ pub struct MailMergeRecipient {
 /// Mail-merge draft (schema `MailMergeDraft`). `messages` / `recipients` are free-form maps.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MailMergeDraft {
-    pub document_id: Uuid,
-    pub revision: i32,
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    #[serde(default)]
+    pub revision: Option<i32>,
     pub messages: BTreeMap<String, serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recipients: Option<BTreeMap<String, serde_json::Value>>,
@@ -262,9 +264,12 @@ pub struct MailMergePreview {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MailingDelivery {
     pub mailing_id: Uuid,
-    pub document_id: Uuid,
-    pub document_title: String,
-    pub revision: i32,
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    #[serde(default)]
+    pub document_title: Option<String>,
+    #[serde(default)]
+    pub revision: Option<i32>,
     pub confirmed_at: DateTime<Utc>,
     pub customer_name: String,
     pub language: String,
@@ -595,7 +600,7 @@ mod tests {
     fn mail_merge_draft_round_trips() {
         let json = r#"{"document_id":"00000000-0000-0000-0000-000000000002","revision":3,"messages":{"nl":{"subject":"Hallo"}}}"#;
         let d: MailMergeDraft = serde_json::from_str(json).unwrap();
-        assert_eq!(d.revision, 3);
+        assert_eq!(d.revision, Some(3));
         let back = serde_json::to_value(&d).unwrap();
         assert!(back.get("recipients").is_none());
     }

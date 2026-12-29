@@ -19843,4 +19843,92 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => 'Stock initial';
+
+  @override
+  String get recallsTitle => 'Rappels';
+
+  @override
+  String get recallTitle => 'Rappel';
+
+  @override
+  String get recallStart => 'Rappeler les produits';
+
+  @override
+  String get recallOpen => 'Ouvert';
+
+  @override
+  String get recallClosed => 'Clôturé';
+
+  @override
+  String get recallStarted => 'Commencé';
+
+  @override
+  String get recallCustomers => 'Clients';
+
+  @override
+  String recallProgress(int handled, int total) {
+    return '$handled sur $total traités';
+  }
+
+  @override
+  String get recallNoCustomers => 'Aucun client dans la liste.';
+
+  @override
+  String recallNewCustomers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients qui en ont reçu ne sont pas encore dans la liste.',
+      one: 'Un client qui en a reçu n’est pas encore dans la liste.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recallLotUsable =>
+      'Ce lot peut encore être expédié et utilisé. Bloquez-le pour l’empêcher.';
+
+  @override
+  String get recallRefresh => 'Rechercher à nouveau les clients';
+
+  @override
+  String get recallAddCustomer => 'Ajouter un client';
+
+  @override
+  String get recallByHand => 'Ajouté à la main';
+
+  @override
+  String get recallHandled => 'Traité';
+
+  @override
+  String get recallHandledHelp => 'Ne reçoit plus d’e-mail sur ce rappel.';
+
+  @override
+  String get recallNotHandled => 'Pas encore traité';
+
+  @override
+  String recallHandledBy(String name, String date) {
+    return 'Traité par $name le $date';
+  }
+
+  @override
+  String recallMailed(String date) {
+    return 'E-mail du $date';
+  }
+
+  @override
+  String get recallMail => 'Écrire aux clients';
+
+  @override
+  String get recallMailHelp =>
+      'Ceci est envoyé à chaque client du rappel qui n’est pas encore traité, même s’il s’est désabonné des envois. N’écrivez que sur le rappel. Le champ goods énumère ce que chaque client a reçu.';
+
+  @override
+  String get recallNoDocument => 'Pas de PDF';
+
+  @override
+  String get recallClose => 'Clôturer le rappel';
+
+  @override
+  String get recallReopen => 'Rouvrir';
 }
