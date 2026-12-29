@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use chrono::{Datelike, Days, NaiveDate};
+use chrono::{Datelike, Days, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use sqlx::{Connection, FromRow, PgConnection, PgPool};
@@ -16,6 +16,7 @@ use crate::engine::{
     plan, BomUse, Flow, Item, OpenOrder, Peg, PegKind, PlanError, Proposal, ProposalKind, Reason,
     RoutingOp, Settings, Supply, TargetOrderKind, DEFAULT_RESCHEDULE_TOLERANCE_DAYS,
 };
+use crate::schedule::{hold_claim, zone};
 use tradocraft_production::schedule::Calendar;
 use tradocraft_purchasing::suppliers::{
     load_calendars as load_supplier_calendars, SupplierCalendar,
@@ -155,23 +156,78 @@ pub async fn run_locked(
     horizon_days: i32,
     mode: RunMode,
 ) -> AppResult<RunOutcome> {
+    let planner = Planner::User(user.clone());
+    plan_company(pool, planner, horizon_days, mode).await
+}
+
+/// The same run by the worker, with nobody behind it (ADR 0108): a net change.
+pub(crate) async fn run_automatic(
+    pool: &PgPool,
+    company: Uuid,
+    horizon_days: i32,
+    claim: Uuid,
+) -> AppResult<RunOutcome> {
+    let planner = Planner::Worker { company, claim };
+    plan_company(pool, planner, horizon_days, RunMode::NetChange).await
+}
+
+/// Who runs the planning.
+enum Planner {
+    User(CurrentUser),
+    /// With its claim on the schedule: the run counts only while it holds that.
+    Worker {
+        company: Uuid,
+        claim: Uuid,
+    },
+}
+
+impl Planner {
+    fn company(&self) -> Uuid {
+        match self {
+            Self::User(u) => u.company_id,
+            Self::Worker { company, .. } => *company,
+        }
+    }
+}
+
+async fn plan_company(
+    pool: &PgPool,
+    planner: Planner,
+    horizon_days: i32,
+    mode: RunMode,
+) -> AppResult<RunOutcome> {
     check_horizon(horizon_days)?;
     let pool = pool.clone();
-    let user = user.clone();
     tokio::spawn(async move {
-        let key = lock_name(user.company_id);
+        let key = lock_name(planner.company());
         let mut conn = pool.acquire().await?;
         sqlx::query("SELECT pg_advisory_lock(hashtextextended($1, 0))")
             .bind(&key)
             .execute(&mut *conn)
             .await?;
         let result = async {
+            // After the wait: the day it is for the company when the planning starts.
+            let tz = zone(&mut conn, planner.company()).await?;
+            let today = Utc::now().with_timezone(&tz).date_naive();
             let mut tx = conn.begin().await?;
             sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 .execute(&mut *tx)
                 .await?;
-            let outcome = run(&mut tx, &user, horizon_days, mode).await?;
-            tx.commit().await?;
+            let outcome = run(&mut tx, &planner, horizon_days, mode, today).await?;
+            if let Planner::Worker { company, claim } = planner {
+                // In a transaction of its own: this one reads the schedule as it was when the
+                // planning started. The lock keeps the claim from being taken until the commit.
+                let mut held = pool.begin().await?;
+                if !hold_claim(&mut held, company, claim).await? {
+                    return Err(AppError::Conflict(
+                        "another worker took over this planning run".into(),
+                    ));
+                }
+                tx.commit().await?;
+                held.rollback().await?;
+            } else {
+                tx.commit().await?;
+            }
             Ok::<_, AppError>(outcome)
         }
         .await;
@@ -189,7 +245,7 @@ pub async fn run_locked(
     .map_err(|e| AppError::Internal(e.into()))?
 }
 
-fn check_horizon(horizon_days: i32) -> AppResult<()> {
+pub(crate) fn check_horizon(horizon_days: i32) -> AppResult<()> {
     if !(1..=MAX_HORIZON_DAYS).contains(&horizon_days) {
         return Err(AppError::Validation(format!(
             "the horizon must be between 1 and {MAX_HORIZON_DAYS} days"
@@ -284,16 +340,15 @@ async fn planning_scope(
 
 /// Runs the planning and keeps its proposals. The open proposals of earlier runs are replaced
 /// (marked `superseded`); the converted and dismissed ones stay as they were. The caller holds the
-/// company's lock ([`run_locked`]).
+/// company's lock ([`plan_company`]).
 async fn run(
     conn: &mut PgConnection,
-    user: &CurrentUser,
+    planner: &Planner,
     horizon_days: i32,
     mode: RunMode,
+    today: NaiveDate,
 ) -> AppResult<RunOutcome> {
-    check_horizon(horizon_days)?;
-    let company = user.company_id;
-    let today = tradocraft_core::today();
+    let company = planner.company();
     let scope = planning_scope(conn, company, today, horizon_days, mode).await?;
     let no_op = scope.as_ref().is_some_and(Vec::is_empty);
     let proposals = if no_op {
@@ -333,7 +388,10 @@ async fn run(
     .bind(&number)
     .bind(today)
     .bind(horizon_days)
-    .bind(user.user_id)
+    .bind(match planner {
+        Planner::User(u) => Some(u.user_id),
+        Planner::Worker { .. } => None,
+    })
     .bind(proposals.len() as i32)
     .bind(mode.as_str())
     .execute(&mut *conn)
@@ -341,18 +399,16 @@ async fn run(
     for p in &proposals {
         insert_proposal(conn, company, run_id, p).await?;
     }
-    audit::record(
-        conn,
-        user,
-        "mrp_run",
-        run_id,
-        "run",
-        serde_json::json!({
-            "number": number, "horizon_days": horizon_days, "proposals": proposals.len(),
-            "mode": mode.as_str(), "regenerative": scope.is_none(), "no_op": no_op,
-        }),
-    )
-    .await?;
+    let data = serde_json::json!({
+        "number": number, "horizon_days": horizon_days, "proposals": proposals.len(),
+        "mode": mode.as_str(), "regenerative": scope.is_none(), "no_op": no_op,
+    });
+    match planner {
+        Planner::User(u) => audit::record(conn, u, "mrp_run", run_id, "run", data).await?,
+        Planner::Worker { .. } => {
+            audit::record_system(conn, company, "mrp_run", run_id, "run", data).await?
+        }
+    }
     Ok(RunOutcome {
         id: run_id,
         number,

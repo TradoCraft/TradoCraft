@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/format.dart';
+import '../calendar/calendar_zone.dart';
+import '../planning/planning_adapter.dart' show clockText, minutesOfText;
 import '../tutorial/targets.dart';
 
 /// How far ahead a run plans, in days.
@@ -14,6 +16,10 @@ const mrpHorizons = [30, 90, 180];
 
 /// The statuses of the filter: the open proposals first.
 const _statuses = ['open', 'converted', 'dismissed', 'superseded', 'all'];
+
+/// On the clock of the company, as the times of the schedule are; [zone] is null when not known.
+String _stamp(DateTime d, String? zone) =>
+    DateFormat('dd/MM/yyyy HH:mm').format(CalendarZone.named(zone).wall(d));
 
 /// How many proposals a page holds.
 const mrpPageSize = 100;
@@ -42,6 +48,12 @@ class _MrpPageState extends ConsumerState<MrpPage> {
   int _token = 0;
   Future<List<MrpRun>>? _runs;
   bool _started = false;
+
+  /// When the worker plans by itself; null until it is known.
+  MrpSchedule? _schedule;
+
+  /// Counts what the schedule was read or saved for: an answer that was overtaken is dropped.
+  int _scheduleToken = 0;
 
   /// The first page of the list for the current filters; what was shown is cleared, so the old
   /// filter's proposals are never under the new filter's name.
@@ -108,6 +120,35 @@ class _MrpPageState extends ConsumerState<MrpPage> {
   void _reload() {
     _runs = ref.read(apiProvider).mrp.listRuns();
     _loadFirst();
+    _loadSchedule();
+  }
+
+  /// The proposals are what the page is for: they are shown also when this cannot be read.
+  Future<void> _loadSchedule() async {
+    final token = ++_scheduleToken;
+    MrpSchedule? s;
+    try {
+      s = await ref.read(apiProvider).mrp.getMrpSchedule();
+    } catch (_) {
+      s = null;
+    }
+    if (mounted && token == _scheduleToken) setState(() => _schedule = s);
+  }
+
+  Future<void> _automatic(MrpSchedule schedule) async {
+    final saved = await showDialog<MrpSchedule>(
+      context: context,
+      builder: (_) => _ScheduleDialog(schedule: schedule),
+    );
+    if (saved == null || !mounted) return;
+    _scheduleToken++;
+    setState(() => _schedule = saved);
+  }
+
+  /// A run, perhaps an automatic one, may have replaced the proposal since: then show the new ones.
+  void _refused(DioException e, ScaffoldMessengerState? messenger) {
+    messenger?.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    if (mounted && e.response?.statusCode == 409) _reload();
   }
 
   Future<void> _run() async {
@@ -206,7 +247,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       );
       if (mounted) _reload();
     } on DioException catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+      _refused(e, messenger);
     }
   }
 
@@ -218,7 +259,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       messenger?.showSnackBar(SnackBar(content: Text(l.mrpDismissed)));
       if (mounted) _reload();
     } on DioException catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+      _refused(e, messenger);
     }
   }
 
@@ -243,7 +284,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       _runs = ref.read(apiProvider).mrp.listRuns();
       // After the first frame: loading starts with a state change.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadFirst();
+        if (!mounted) return;
+        _loadFirst();
+        _loadSchedule();
       });
     }
     return Scaffold(
@@ -286,6 +329,13 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                           : Text(l.mrpRun),
                     ),
                   ),
+                  if (_schedule case final s?)
+                    OutlinedButton.icon(
+                      key: const ValueKey('mrp-automatic'),
+                      icon: const Icon(Icons.schedule),
+                      label: Text(l.mrpAutomatic),
+                      onPressed: () => _automatic(s),
+                    ),
                 ],
                 DropdownButton<String>(
                   key: const ValueKey('mrp-status'),
@@ -325,15 +375,39 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                     return Text(
                       runs == null || runs.isEmpty
                           ? l.mrpNoRun
+                          : runs.first.automatic
+                          ? l.mrpLastRunAutomatic(
+                              runs.first.number,
+                              _stamp(runs.first.createdAt, _schedule?.timeZone),
+                            )
                           : l.mrpLastRun(runs.first.number),
                       key: const ValueKey('mrp-last-run'),
                       style: Theme.of(context).textTheme.bodySmall,
                     );
                   },
                 ),
+                if (_schedule?.nextRunAt case final next?)
+                  Text(
+                    l.mrpAutomaticNext(_stamp(next, _schedule?.timeZone)),
+                    key: const ValueKey('mrp-next-run'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
               ],
             ),
           ),
+          if (_schedule case MrpSchedule(
+            :final lastRunAt?,
+            :final lastError?,
+            :final timeZone,
+          ))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Text(
+                l.mrpAutomaticFailed(_stamp(lastRunAt, timeZone), lastError),
+                key: const ValueKey('mrp-automatic-failed'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           Expanded(child: _body(context, perms)),
         ],
       ),
@@ -484,6 +558,192 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                   ? '/purchase-orders/${p.convertedTo}'
                   : '/production/${p.convertedTo}',
             ),
+    );
+  }
+}
+
+/// When the worker plans by itself (ADR 0108): the days, the times and how far ahead.
+class _ScheduleDialog extends ConsumerStatefulWidget {
+  const _ScheduleDialog({required this.schedule});
+
+  final MrpSchedule schedule;
+
+  @override
+  ConsumerState<_ScheduleDialog> createState() => _ScheduleDialogState();
+}
+
+class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
+  late bool _active = widget.schedule.active;
+  late final Set<int> _days = {...widget.schedule.weekdays};
+
+  /// Minutes since midnight.
+  late final Set<int> _times = {
+    for (final t in widget.schedule.times) minutesOfText(t),
+  };
+  late int _horizon = widget.schedule.horizonDays;
+  String? _error;
+  bool _saving = false;
+
+  Future<void> _addTime() async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 12, minute: 0),
+    );
+    if (t != null && mounted) {
+      setState(() => _times.add(t.hour * 60 + t.minute));
+    }
+  }
+
+  Future<void> _save() async {
+    if (_days.isEmpty || _times.isEmpty) {
+      setState(() => _error = context.l10n.mrpAutomaticInvalid);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final saved = await ref
+          .read(apiProvider)
+          .mrp
+          .setMrpSchedule(
+            body: MrpScheduleInput(
+              active: _active,
+              weekdays: _days.toList()..sort(),
+              times: [for (final t in _times.toList()..sort()) clockText(t)],
+              horizonDays: _horizon,
+            ),
+          );
+      if (mounted) Navigator.pop(context, saved);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(e);
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    const gap = SizedBox(height: 12);
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        title: Text(l.mrpAutomatic),
+        content: SizedBox(
+          width: 480,
+          // What is changed while it saves would be lost.
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: ExcludeFocus(
+              excluding: _saving,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.mrpAutomaticHelp),
+                    SwitchListTile(
+                      key: const ValueKey('mrp-automatic-active'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.mrpAutomaticActive),
+                      value: _active,
+                      onChanged: (v) => setState(() => _active = v),
+                    ),
+                    Text(l.mrpAutomaticDays, style: theme.textTheme.labelLarge),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        for (var d = 1; d <= 7; d++)
+                          FilterChip(
+                            key: ValueKey('mrp-day-$d'),
+                            // 2026-11-02 is a Monday.
+                            label: Text(
+                              DateFormat(
+                                'E',
+                                locale,
+                              ).format(DateTime(2026, 11, 1 + d)),
+                            ),
+                            selected: _days.contains(d),
+                            onSelected: (on) => setState(
+                              () => on ? _days.add(d) : _days.remove(d),
+                            ),
+                          ),
+                      ],
+                    ),
+                    gap,
+                    Text(
+                      l.mrpAutomaticTimes(widget.schedule.timeZone),
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        for (final t in _times.toList()..sort())
+                          InputChip(
+                            key: ValueKey('mrp-time-${clockText(t)}'),
+                            label: Text(clockText(t)),
+                            onDeleted: () => setState(() => _times.remove(t)),
+                          ),
+                        if (_times.length < 24)
+                          ActionChip(
+                            key: const ValueKey('mrp-time-add'),
+                            avatar: const Icon(Icons.add, size: 16),
+                            label: Text(l.mrpAutomaticAddTime),
+                            onPressed: _addTime,
+                          ),
+                      ],
+                    ),
+                    gap,
+                    DropdownButtonFormField<int>(
+                      key: const ValueKey('mrp-automatic-horizon'),
+                      initialValue: _horizon,
+                      decoration: InputDecoration(
+                        labelText: l.mrpAutomaticAhead,
+                      ),
+                      items: [
+                        for (final d in {
+                          ...mrpHorizons,
+                          widget.schedule.horizonDays,
+                        }.toList()..sort())
+                          DropdownMenuItem(
+                            value: d,
+                            child: Text(l.mrpHorizon('$d')),
+                          ),
+                      ],
+                      onChanged: (v) => _horizon = v ?? _horizon,
+                    ),
+                    if (_error != null) ...[
+                      gap,
+                      Text(
+                        _error!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('mrp-automatic-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.save),
+          ),
+        ],
+      ),
     );
   }
 }

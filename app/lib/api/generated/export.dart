@@ -569,6 +569,8 @@ export 'models/mrp_peg.dart';
 export 'models/mrp_proposal.dart';
 export 'models/mrp_run.dart';
 export 'models/mrp_run_input.dart';
+export 'models/mrp_schedule.dart';
+export 'models/mrp_schedule_input.dart';
 export 'models/new_bom_input.dart';
 export 'models/new_budget_input.dart';
 export 'models/new_credit_note_input.dart';

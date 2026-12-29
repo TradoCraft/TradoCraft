@@ -86,6 +86,7 @@ pub struct MrpConvertInput {
 /// A planning run.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MrpRun {
+    pub automatic: bool,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub horizon_days: i32,
     pub id: Uuid,

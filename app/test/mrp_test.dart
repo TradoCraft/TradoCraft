@@ -56,7 +56,23 @@ final _run = {
   'planned_on': '2027-03-01',
   'horizon_days': 90,
   'proposals': 3,
+  'automatic': false,
   'created_at': '2027-03-01T08:00:00Z',
+};
+
+Map<String, Object?> _schedule({
+  bool active = false,
+  List<Object?> times = const ['05:00'],
+  String? error,
+}) => {
+  'active': active,
+  'weekdays': [1, 2, 3, 4, 5],
+  'times': times,
+  'horizon_days': 90,
+  'time_zone': 'Europe/Brussels',
+  'next_run_at': active ? '2027-03-02T04:00:00Z' : null,
+  'last_run_at': error == null ? null : '2027-03-01T04:00:00Z',
+  'last_error': error,
 };
 
 /// A server for the page. `proposals` is what `GET /mrp/proposals` answers.
@@ -68,6 +84,7 @@ FakeHttp _server({
     'purchasing.write',
   ],
   List<Map<String, Object?>>? proposals,
+  Map<String, Object?>? schedule,
   // Answers `GET /mrp/proposals` from the request's query instead of a fixed list.
   List<Map<String, Object?>> Function(Map<String, dynamic> query)? pages,
 }) {
@@ -98,6 +115,9 @@ FakeHttp _server({
         pages == null ? list : pages(http.queries.last),
     'GET /api/v1/mrp/runs': (_) => [_run],
     'POST /api/v1/mrp/runs': (_) => _run,
+    'GET /api/v1/mrp/schedule': (_) => schedule ?? _schedule(),
+    'PUT /api/v1/mrp/schedule': (body) =>
+        _schedule(active: true, times: (body as Map)['times'] as List),
     'POST /api/v1/mrp/proposals/b/convert': (_) => {
       'proposal': _proposal(
         'b',
@@ -541,5 +561,99 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mrp-p100')), findsNothing);
     expect(find.byKey(const ValueKey('mrp-more')), findsOneWidget);
+  });
+
+  testWidgets('sets when the planning runs by itself', (tester) async {
+    final http = _server();
+    await _pump(tester, http);
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic')));
+    await tester.pumpAndSettle();
+    expect(find.text('Times (Europe/Brussels)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-active')));
+    await tester.tap(find.byKey(const ValueKey('mrp-day-6')));
+    await tester.tap(find.byKey(const ValueKey('mrp-day-1')));
+    // Noon is what the time picker proposes.
+    await tester.tap(find.byKey(const ValueKey('mrp-time-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-save')));
+    await tester.pumpAndSettle();
+    expect(http.bodies['PUT /api/v1/mrp/schedule'], {
+      'active': true,
+      'weekdays': [2, 3, 4, 5, 6],
+      'times': ['05:00', '12:00'],
+      'horizon_days': 90,
+    });
+    // On the clock of the company, whatever the device is on.
+    expect(find.text('Next automatic run: 02/03/2027 05:00'), findsOneWidget);
+  });
+
+  testWidgets('without a day or a time nothing is saved', (tester) async {
+    final http = _server();
+    await _pump(tester, http);
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic')));
+    await tester.pumpAndSettle();
+    tester
+        .widget<InputChip>(find.byKey(const ValueKey('mrp-time-05:00')))
+        .onDeleted!();
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose at least one day and one time.'), findsOneWidget);
+    expect(http.requests, isNot(contains('PUT /api/v1/mrp/schedule')));
+  });
+
+  testWidgets('says when the automatic run failed, also to who only reads', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _server(
+        permissions: ['purchasing.read'],
+        schedule: _schedule(active: true, error: 'product X: no calendar'),
+      ),
+    );
+    expect(find.textContaining('product X: no calendar'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mrp-automatic')), findsNothing);
+  });
+
+  testWidgets('a proposal that a run replaced since makes way for the new', (
+    tester,
+  ) async {
+    final http = _server();
+    http.routes['POST /api/v1/mrp/proposals/b/convert'] = (_) =>
+        const FakeStatus(409, {'error': 'conflict', 'message': 'replaced'});
+    await _pump(tester, http);
+    await tester.tap(find.byKey(const ValueKey('mrp-convert-b')));
+    await tester.pumpAndSettle();
+    expect(find.text('replaced'), findsOneWidget);
+    expect(
+      http.requests.where((r) => r == 'GET /api/v1/mrp/proposals').length,
+      2,
+    );
+  });
+
+  testWidgets('an answer that was overtaken does not undo what was saved', (
+    tester,
+  ) async {
+    final http = _server();
+    await _pump(tester, http);
+    // A reload is under way while the schedule is saved.
+    final late = Completer<Object?>();
+    http.routes['GET /api/v1/mrp/schedule'] = (_) => late.future;
+    await tester.tap(find.byKey(const ValueKey('mrp-run')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-active')));
+    await tester.tap(find.byKey(const ValueKey('mrp-automatic-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
+    late.complete(_schedule());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-next-run')), findsOneWidget);
   });
 }

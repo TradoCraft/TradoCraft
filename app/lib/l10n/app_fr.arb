@@ -3151,6 +3151,51 @@
       }
     }
   },
+  "mrpAutomatic": "Planification automatique",
+  "mrpAutomaticHelp": "La planification est alors lancée d'elle-même à ces heures. Les propositions ouvertes des produits pour lesquels quelque chose a changé sont remplacées ; le premier calcul de la journée les remplace toutes. Rien n'est commandé.",
+  "mrpAutomaticActive": "Planifier automatiquement",
+  "mrpAutomaticDays": "Jours",
+  "mrpAutomaticTimes": "Heures ({zone})",
+  "@mrpAutomaticTimes": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpAutomaticAddTime": "Ajouter une heure",
+  "mrpAutomaticAhead": "Horizon de planification",
+  "mrpAutomaticInvalid": "Choisissez au moins un jour et une heure.",
+  "mrpAutomaticNext": "Prochain calcul automatique : {when}",
+  "@mrpAutomaticNext": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpAutomaticFailed": "Le calcul automatique du {when} a échoué : {error}",
+  "@mrpAutomaticFailed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpLastRunAutomatic": "Dernier calcul : {number} (automatique, {when})",
+  "@mrpLastRunAutomatic": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "mrpNoRun": "La planification n'a pas encore été lancée.",
   "productionBoardTitle": "Planning des postes de travail",
   "productionBoardLate": "Opérations en retard",

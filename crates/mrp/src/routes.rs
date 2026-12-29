@@ -31,6 +31,8 @@ pub struct MrpRun {
     pub horizon_days: i32,
     /// How many proposals it made.
     pub proposals: i32,
+    /// The worker made it by the schedule; nobody pressed the button.
+    pub automatic: bool,
     pub created_at: DateTime<Utc>,
 }
 
@@ -103,7 +105,7 @@ const SELECT_PROPOSAL: &str = "SELECT p.id, p.run_id, r.number AS run_number, p.
     LEFT JOIN purchasing.suppliers s ON s.id = p.supplier_id";
 
 /// Ensures the caller may read at least one of purchasing or production proposals.
-fn check_readable(user: &CurrentUser) -> AppResult<(bool, bool)> {
+pub(crate) fn check_readable(user: &CurrentUser) -> AppResult<(bool, bool)> {
     let can_buy = user.can(Permission::PurchasingRead);
     let can_build = user.can(Permission::ProductionRead);
     if !can_buy && !can_build {
@@ -145,7 +147,7 @@ async fn start_run(
 
 async fn load_run(conn: &mut PgConnection, company: Uuid, id: Uuid) -> AppResult<MrpRun> {
     sqlx::query_as(
-        "SELECT id, number, planned_on, horizon_days, proposals, created_at
+        "SELECT id, number, planned_on, horizon_days, proposals, run_by IS NULL AS automatic, created_at
          FROM mrp.runs WHERE id = $1 AND company_id = $2",
     )
     .bind(id)
@@ -165,7 +167,7 @@ async fn list_runs(
     check_readable(&user)?;
     Ok(Json(
         sqlx::query_as(
-            "SELECT id, number, planned_on, horizon_days, proposals, created_at
+            "SELECT id, number, planned_on, horizon_days, proposals, run_by IS NULL AS automatic, created_at
              FROM mrp.runs WHERE company_id = $1 ORDER BY created_at DESC LIMIT 20",
         )
         .bind(user.company_id)
@@ -621,4 +623,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_proposals))
         .routes(routes!(convert_proposal))
         .routes(routes!(dismiss_proposal))
+        .merge(crate::schedule::router())
 }

@@ -10,6 +10,8 @@ import '../models/mrp_convert_input.dart';
 import '../models/mrp_proposal.dart';
 import '../models/mrp_run.dart';
 import '../models/mrp_run_input.dart';
+import '../models/mrp_schedule.dart';
+import '../models/mrp_schedule_input.dart';
 
 part 'mrp_client.g.dart';
 
@@ -64,5 +66,15 @@ abstract class MrpClient {
   @POST('/api/v1/mrp/runs')
   Future<MrpRun> startRun({
     @Body() required MrpRunInput body,
+  });
+
+  /// When the worker plans the requirements by itself, and how the last time went.
+  @GET('/api/v1/mrp/schedule')
+  Future<MrpSchedule> getMrpSchedule();
+
+  /// Sets when the worker plans the requirements by itself, or switches that off.
+  @PUT('/api/v1/mrp/schedule')
+  Future<MrpSchedule> setMrpSchedule({
+    @Body() required MrpScheduleInput body,
   });
 }

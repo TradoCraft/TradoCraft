@@ -17,6 +17,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Planning: **automatic planning** (ADR 0108). Under **Planning proposals**, click **Automatic planning** and choose the days and times. The worker
+  then looks what to buy and build by itself. The page shows when the next run is, and why the last one failed.
 - Inventory: **recalls** (ADR 0162). Click **Call back** on the trace of a lot or serial number. The recall lists the customers who received it and
   what each received, until every one was dealt with. **Write to the customers** sends them a mail in their own language, also when they
   unsubscribed from mailings. **Stock > Recalls** lists the recalls.

@@ -35029,6 +35029,86 @@
         }
       }
     },
+    "/api/v1/mrp/schedule": {
+      "get": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "When the worker plans the requirements by itself, and how the last time went.",
+        "operationId": "get_mrp_schedule",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MrpSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Sets when the worker plans the requirements by itself, or switches that off.",
+        "operationId": "set_mrp_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MrpScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MrpSchedule"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/opportunities": {
       "get": {
         "tags": [
@@ -78079,9 +78159,14 @@
           "planned_on",
           "horizon_days",
           "proposals",
+          "automatic",
           "created_at"
         ],
         "properties": {
+          "automatic": {
+            "type": "boolean",
+            "description": "The worker made it by the schedule; nobody pressed the button."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -78130,6 +78215,102 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "MrpSchedule": {
+        "type": "object",
+        "description": "When the worker plans the requirements by itself.",
+        "required": [
+          "active",
+          "weekdays",
+          "times",
+          "horizon_days",
+          "time_zone"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "horizon_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many days ahead it plans."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last automatic run failed; none when it went well."
+          },
+          "last_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the worker last planned, also when that failed."
+          },
+          "next_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "The time zone of the company."
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The times of a day it runs (`HH:MM`), on the clock of the company."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The days it runs: 1 = Monday to 7 = Sunday."
+          }
+        }
+      },
+      "MrpScheduleInput": {
+        "type": "object",
+        "required": [
+          "active",
+          "weekdays",
+          "times",
+          "horizon_days"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "horizon_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 730."
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`HH:MM`, 1 to 24 of them."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "1 = Monday to 7 = Sunday; at least one."
           }
         }
       },

@@ -9408,6 +9408,48 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get mrpAutomatic => 'Automatische planning';
+
+  @override
+  String get mrpAutomaticHelp =>
+      'De planning wordt dan vanzelf uitgevoerd op deze tijdstippen. Openstaande voorstellen voor producten waar iets veranderde, worden vervangen; de eerste run van een dag vervangt ze allemaal. Er wordt niets besteld.';
+
+  @override
+  String get mrpAutomaticActive => 'Automatisch plannen';
+
+  @override
+  String get mrpAutomaticDays => 'Dagen';
+
+  @override
+  String mrpAutomaticTimes(String zone) {
+    return 'Tijdstippen ($zone)';
+  }
+
+  @override
+  String get mrpAutomaticAddTime => 'Tijdstip toevoegen';
+
+  @override
+  String get mrpAutomaticAhead => 'Hoe ver vooruit';
+
+  @override
+  String get mrpAutomaticInvalid => 'Kies minstens één dag en één tijdstip.';
+
+  @override
+  String mrpAutomaticNext(String when) {
+    return 'Volgende automatische run: $when';
+  }
+
+  @override
+  String mrpAutomaticFailed(String when, String error) {
+    return 'De automatische run van $when is mislukt: $error';
+  }
+
+  @override
+  String mrpLastRunAutomatic(String number, String when) {
+    return 'Laatste run: $number (automatisch, $when)';
+  }
+
+  @override
   String get mrpNoRun => 'De planning is nog niet uitgevoerd.';
 
   @override
