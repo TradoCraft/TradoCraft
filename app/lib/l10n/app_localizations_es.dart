@@ -14202,7 +14202,97 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutReplenishDoneBody =>
-      'Mire una vez al día la lista Reponer ubicaciones de picking, y el estante estará lleno antes de que alguien vaya para nada. Desde el primer correo de Maya hasta un estante lleno: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Mire una vez al día la lista Reponer ubicaciones de picking, y el estante estará lleno antes de que alguien vaya para nada. Pero no solo aquí hacen falta motores: el otro almacén también los pide. Ese es el próximo capítulo.';
+
+  @override
+  String get tutTransferTitle => 'En camino';
+
+  @override
+  String get tutTransferSummary =>
+      'Sombrero: almacén. Envíe motores al otro almacén y recíbalos allí en dos partes.';
+
+  @override
+  String get tutTransferNeedsTitle => 'Motores y dos almacenes';
+
+  @override
+  String get tutTransferNeedsBody =>
+      'Este capítulo necesita seis motores libres en un mismo sitio del almacén MAIN, y el almacén de repuestos TUT del capítulo 21. Uno de los dos (todavía) no está. Termine antes los capítulos 21 y 33.';
+
+  @override
+  String get tutTransferCreateTitle => 'De MAIN a TUT';
+
+  @override
+  String get tutTransferCreateBody =>
+      'El almacén de repuestos, TUT, pide seis motores. Vaya a Existencias, pulse Traslados entre almacenes y luego Nuevo traslado. Elija MAIN en Desde y TUT en Hacia, y pulse Nuevo traslado.';
+
+  @override
+  String get tutTransferCreateHint =>
+      'Un traslado es una lista de mercancía que viaja junta. Previsto el no es obligatorio, pero con una fecha TradoCraft muestra qué mercancía llega tarde.';
+
+  @override
+  String get tutTransferGoodsTitle => 'Seis motores';
+
+  @override
+  String get tutTransferGoodsBody =>
+      'Pulse Añadir mercancía y busque MOT-3P-055. Elija la ubicación MAIN/MAIN en Se toma de, escriba 6 y pulse Añadir mercancía.';
+
+  @override
+  String get tutTransferGoodsHint =>
+      'También puede escanear: primero la ubicación, luego cada motor. ¿Es otro número que 6? Quite la línea con la papelera y añada los motores de nuevo.';
+
+  @override
+  String get tutTransferSendTitle => 'Sale la furgoneta';
+
+  @override
+  String get tutTransferSendBody =>
+      'Pulse Enviar, y otra vez Enviar. Los motores salen ahora del almacén.';
+
+  @override
+  String get tutTransferSendHint =>
+      'Mientras no lo envíe, puede cambiarlo todo o anular el traslado.';
+
+  @override
+  String get tutTransferUnderwayTitle => 'Ni aquí ni allí';
+
+  @override
+  String get tutTransferUnderwayBody =>
+      'Esta es la página de existencias del motor. Los motores enviados ya no están en MAIN, y todavía no en TUT. Arriba, en En camino, los ve. Así no se pierde nada entre dos edificios. Pulse Siguiente.';
+
+  @override
+  String get tutTransferPartTitle => 'Solo cinco en la caja';
+
+  @override
+  String get tutTransferPartBody =>
+      'Llega la furgoneta, y usted cuenta cinco motores. Abra el traslado, escriba 5 en los motores, elija MAIN en Se recibe en, y pulse Recibir.';
+
+  @override
+  String get tutTransferPartHint =>
+      'MAIN es también el nombre de una ubicación del almacén TUT. También puede escanear cada motor: TradoCraft cuenta con usted.';
+
+  @override
+  String get tutTransferRestTitle => 'El último';
+
+  @override
+  String get tutTransferRestBody =>
+      'El sexto motor sigue en camino: TradoCraft lo recuerda. Un día después llega. Pulse Ha llegado todo y luego Recibir.';
+
+  @override
+  String get tutTransferRestHint =>
+      '¿Algo no llega nunca? Entonces lo da por perdido, con el motivo. Y con Devolver vuelve al sitio de donde salió.';
+
+  @override
+  String get tutTransferStockTitle => 'Han llegado bien';
+
+  @override
+  String get tutTransferStockBody =>
+      'En la página de existencias ve ahora los seis motores en TUT/MAIN, y ya no hay nada en camino. Pulse Siguiente.';
+
+  @override
+  String get tutTransferDoneTitle => 'Nada se pierde en el camino';
+
+  @override
+  String get tutTransferDoneBody =>
+      'Entre la salida y la llegada, la mercancía también tiene un sitio: en camino. Quien la busca, la encuentra. Desde el primer correo de Maya hasta una furgoneta entre dos almacenes: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

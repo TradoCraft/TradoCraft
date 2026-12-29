@@ -134,14 +134,17 @@ class _StockPageState extends ConsumerState<StockPage> {
             },
           ),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('stock-transfers'),
-          icon: const Icon(AppIcons.localShipping),
-          label: Text(l.transferTitle),
-          onPressed: () async {
-            await context.push('/stock/transfers');
-            _reload();
-          },
+        TutorialTarget(
+          id: 'stock-transfers',
+          child: OutlinedButton.icon(
+            key: const ValueKey('stock-transfers'),
+            icon: const Icon(AppIcons.localShipping),
+            label: Text(l.transferTitle),
+            onPressed: () async {
+              await context.push('/stock/transfers');
+              _reload();
+            },
+          ),
         ),
         OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),

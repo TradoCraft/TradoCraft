@@ -6,4 +6,4 @@ list | Open Fill picking locations again. The shelf is empty, so it is on the li
 goods | Go to the rack, and scan a motor. TradoCraft tells you where to take it, and where to bring it.
 fill | Bring them to the shelf and scan its label. That books the move, and the list is empty.
 stock | Ten motors are now close at hand, and three are left in the rack. The total did not change.
-close | One look at this list a day, and nobody stands in front of an empty shelf. You have now seen the whole company at work. Enjoy TradoCraft.
+close | One look at this list a day, and nobody stands in front of an empty shelf. But the other warehouse asks for motors too. Next, you send them there.

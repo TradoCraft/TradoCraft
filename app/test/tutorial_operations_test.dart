@@ -1501,4 +1501,155 @@ void main() {
       expect(step(c), 'needs', reason: 'a shelf is filled from storage only');
     });
   });
+
+  group('chapter 35', () {
+    const base = '/inventory/warehouse-transfers';
+    var free = '11.0000';
+    var spareParts = true;
+    Map<String, Object?>? saved;
+
+    Map<String, Object?> transfer(
+      String status, {
+      num motors = 6,
+      num received = 0,
+      String to = 'TUT',
+    }) => {
+      'transfer': {
+        'id': 't1',
+        'status': status,
+        'from_warehouse_code': 'MAIN',
+        'to_warehouse_code': to,
+      },
+      'lines': [
+        if (motors > 0)
+          {
+            'product_code': 'MOT-3P-055',
+            'quantity': '$motors.0000',
+            'received_quantity': '$received.0000',
+          },
+      ],
+    };
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/inventory/warehouses': (_) => [
+        main({'MAIN': 'storage'})..['active'] = true,
+        {'id': 'w2', 'code': 'TUT', 'active': spareParts, 'locations': <Map>[]},
+      ],
+      'GET /api/v1/inventory/stock': (_) => {
+        'items': [
+          {
+            'product_id': 'm1',
+            'product_code': 'MOT-3P-055',
+            'location': 'MAIN/MAIN',
+            'available': free,
+          },
+        ],
+      },
+      'GET /api/v1$base': (_) => {
+        'items': [?saved?['transfer']],
+      },
+      'GET /api/v1$base/t1': (_) => saved,
+      for (final change in [
+        'POST /api/v1$base',
+        'PUT /api/v1$base/t1',
+        for (final action in ['send', 'receive', 'write-off'])
+          'POST /api/v1$base/t1/$action',
+      ])
+        change: (sent) => sent,
+    });
+
+    /// The server answers [method] on [path] with [now], and remembers it.
+    Future<void> change(
+      ProviderContainer c,
+      String method,
+      String path,
+      Map<String, Object?> now,
+    ) async {
+      saved = now;
+      await send(c, method, '$base$path', now);
+    }
+
+    setUp(() {
+      free = '11.0000';
+      spareParts = true;
+      saved = null;
+    });
+
+    test('follows six motors to the other warehouse', () async {
+      final c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'create');
+      expect(c.read(tutorialProvider).values['motorId'], 'm1');
+      await send(c, 'POST', base, transfer('draft', motors: 0, to: 'VAN'));
+      expect(step(c), 'create', reason: 'to another warehouse');
+      await change(c, 'POST', '', transfer('draft', motors: 0));
+      expect(step(c), 'goods');
+      await change(c, 'PUT', '/t1', transfer('draft', motors: 5));
+      expect(step(c), 'goods', reason: 'six are asked for');
+      await change(c, 'PUT', '/t1', transfer('draft'));
+      expect(step(c), 'send');
+      await change(c, 'POST', '/t1/send', transfer('in_transit'));
+      expect(step(c), 'underway');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue();
+      expect(step(c), 'part');
+      await change(
+        c,
+        'POST',
+        '/t1/receive',
+        transfer('in_transit', received: 5),
+      );
+      expect(step(c), 'rest');
+      await change(c, 'POST', '/t1/receive', transfer('done', received: 6));
+      expect(step(c), 'stock');
+    });
+
+    test('goes on when everything arrives at once, or one is lost', () async {
+      saved = transfer('in_transit');
+      var c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'underway', reason: 'it was sent earlier');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue();
+      await change(c, 'POST', '/t1/receive', transfer('done', received: 6));
+      expect(step(c), 'stock');
+
+      saved = transfer('in_transit', received: 5);
+      c = _boot(http(), active: 'transfer');
+      await start(c);
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue();
+      expect(step(c), 'rest');
+      await change(c, 'POST', '/t1/write-off', transfer('done', received: 5));
+      expect(step(c), 'stock');
+    });
+
+    test(
+      'does not take up a cancelled transfer, or one without motors',
+      () async {
+        for (final other in [
+          transfer('cancelled'),
+          transfer('done', motors: 0),
+          transfer('in_transit', to: 'VAN'),
+        ]) {
+          saved = other;
+          final c = _boot(http(), active: 'transfer');
+          await start(c);
+          expect(step(c), 'create', reason: '$other');
+        }
+      },
+    );
+
+    test('needs six free motors and the other warehouse', () async {
+      free = '5.0000';
+      var c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'needs');
+      free = '6.0000';
+      spareParts = false;
+      c = _boot(http(), active: 'transfer');
+      await start(c);
+      expect(step(c), 'needs');
+    });
+  });
 }

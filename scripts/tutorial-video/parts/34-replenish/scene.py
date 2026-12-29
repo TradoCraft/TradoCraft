@@ -1,5 +1,5 @@
 PART='thirty-four'; TITLE='The shelf is almost empty'; SUB='Chapter 34: fill a picking location before it runs out'; HAT='Your hat: warehouse'
-ENDLINE='Tutorial, part thirty-four: the shelf is almost empty'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part thirty-four: the shelf is almost empty'; NEXT='Next: motors for the other warehouse'
 ITEMS=[
  P('o_shelf','A shelf close by','P-01, near production','S.shelf.start+0.5','S.picking.start-0.1',center=True),
  P('o_picking','A place to pick from','type: Picking','S.picking.start+0.5','S.level.start-0.1',center=True),
