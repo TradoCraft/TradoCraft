@@ -28196,7 +28196,7 @@
         "tags": [
           "inventory"
         ],
-        "summary": "Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system\nexpects. Serial-tracked products are not counted.",
+        "summary": "Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system\nexpects. Units with a serial number are counted by scanning them (`/inventory/serial-counts`).",
         "operationId": "create_count",
         "requestBody": {
           "content": {
@@ -30152,6 +30152,425 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "list_serial_counts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "counting | posted | cancelled",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the count number, or of the warehouse or location code.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Rows to skip, newest first.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Starts a count of the units at a location, and keeps which ones the system has there.",
+        "operationId": "create_serial_count",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerialCountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts/{id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "get_serial_count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts/{id}/cancel": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Closes the count without changing any stock.",
+        "operationId": "cancel_serial_count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts/{id}/post": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Posts the count: missing units are written off, moved to where they are, or left; units that\nwere found are booked at the location. The request names every one of them; when that is not\nwhat the count shows now, it is refused.",
+        "operationId": "post_serial_count",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerialCountPosting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts/{id}/units": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Records that a unit was scanned at the location. Scanning it again is harmless, and says that\nit is there now.",
+        "operationId": "scan_serial_unit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerialScan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountUnit"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/serial-counts/{id}/units/{unit_id}": {
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Takes back a scan that was a mistake.",
+        "operationId": "unscan_serial_unit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerialCountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -76124,6 +76543,38 @@
           }
         }
       },
+      "MissingAction": {
+        "type": "string",
+        "enum": [
+          "scrap",
+          "move",
+          "keep"
+        ]
+      },
+      "MissingUnit": {
+        "type": "object",
+        "required": [
+          "serial_unit_id",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MissingAction"
+          },
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the unit is, for `move`."
+          },
+          "serial_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Model": {
         "type": "object",
         "required": [
@@ -91192,6 +91643,250 @@
           }
         }
       },
+      "SerialCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "location_id",
+          "location",
+          "status",
+          "note",
+          "created_by_name",
+          "created_at",
+          "found_count"
+        ],
+        "properties": {
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "expected_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Units the system had at the location when the count started. Left out while the count is\nopen, unless the reader has `inventory.admin`."
+          },
+          "found_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Units that were scanned."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string",
+            "description": "Warehouse and location code."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "product_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only the units of this product."
+          },
+          "status": {
+            "type": "string",
+            "description": "counting | posted | cancelled"
+          }
+        }
+      },
+      "SerialCountDetail": {
+        "type": "object",
+        "required": [
+          "count",
+          "units",
+          "blind"
+        ],
+        "properties": {
+          "blind": {
+            "type": "boolean",
+            "description": "What is expected is left out of this answer."
+          },
+          "count": {
+            "$ref": "#/components/schemas/SerialCount"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerialCountUnit"
+            },
+            "description": "Units that were not scanned are left out while the count is open, unless the reader has\n`inventory.admin`."
+          }
+        }
+      },
+      "SerialCountInput": {
+        "type": "object",
+        "required": [
+          "location_id"
+        ],
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only the units of this product."
+          }
+        }
+      },
+      "SerialCountPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerialCount"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SerialCountPosting": {
+        "type": "object",
+        "description": "What is approved. It has to name every unit that is missing or has to be put at the location,\nso that nothing is posted that the approver did not see.",
+        "required": [
+          "missing",
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Every unit with the result `elsewhere`, `unlocated` or `scrapped`: they are put at the\nlocation of the count."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingUnit"
+            },
+            "description": "Every unit with the result `missing`."
+          }
+        }
+      },
+      "SerialCountUnit": {
+        "type": "object",
+        "required": [
+          "serial_unit_id",
+          "serial_number",
+          "product_id",
+          "product_code",
+          "product_name",
+          "result",
+          "unit_status"
+        ],
+        "properties": {
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was decided about a missing unit: scrap | move | keep"
+          },
+          "found_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was scanned; empty for a unit that was not."
+          },
+          "found_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the system has the unit, or had it when the count was closed."
+          },
+          "moved_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the count moved the unit."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "description": "Not scanned: `missing`, or `left` when it left the location during the count. Scanned:\n`here` (as it should be), `elsewhere` (the system has it at `location`), `unlocated` (in\nstock without a location), `scrapped` (written off before), `unavailable` (delivered, built\nin or on its way: nothing is posted) or `moved` (it moved after it was scanned)."
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "serial_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit_status": {
+            "type": "string",
+            "description": "The status of the unit now: in_stock | built_in | delivered | installed | scrapped"
+          }
+        }
+      },
       "SerialInput": {
         "type": "object",
         "required": [
@@ -91218,6 +91913,18 @@
           },
           "serial_number": {
             "type": "string"
+          }
+        }
+      },
+      "SerialScan": {
+        "type": "object",
+        "required": [
+          "serial_unit_id"
+        ],
+        "properties": {
+          "serial_unit_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

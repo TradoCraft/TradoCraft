@@ -19260,4 +19260,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accuracyProducts => 'Products with the largest differences';
+
+  @override
+  String get serialCountTitle => 'Serial number counts';
+
+  @override
+  String get serialCountNew => 'New serial number count';
+
+  @override
+  String get serialCountHelp =>
+      'Scan every unit with a serial number at one location. The count then shows what is missing and what belongs somewhere else.';
+
+  @override
+  String get serialCountLocationRequired => 'Choose a location.';
+
+  @override
+  String get serialCountScanned => 'Scanned';
+
+  @override
+  String get serialCountBlind =>
+      'Scan every unit you see. An inventory administrator sees what is missing.';
+
+  @override
+  String serialCountOtherLocation(String scanned, String location) {
+    return 'This is $scanned. The count is for $location.';
+  }
+
+  @override
+  String serialCountAgain(String serial) {
+    return '$serial was already scanned.';
+  }
+
+  @override
+  String serialCountChooseLocation(String serial) {
+    return 'Choose where $serial is.';
+  }
+
+  @override
+  String serialCountPostConfirm(int found, int scrapped, int moved, int kept) {
+    return 'Found and booked at this location: $found. Missing: $scrapped written off, $moved moved, $kept left as they are.';
+  }
+
+  @override
+  String get serialGroupMissing => 'Missing';
+
+  @override
+  String get serialGroupToBook => 'Found, will be booked at this location';
+
+  @override
+  String get serialGroupFound => 'Found, not here according to the system';
+
+  @override
+  String get serialGroupNotBooked => 'Scanned, nothing is booked';
+
+  @override
+  String get serialGroupHere => 'In their place';
+
+  @override
+  String get serialGroupLeft => 'Left during the count';
+
+  @override
+  String get serialAllMissing => 'All missing units';
+
+  @override
+  String get serialKeep => 'Leave as it is';
+
+  @override
+  String get serialWriteOff => 'Write off';
+
+  @override
+  String get serialMoveElsewhere => 'It is at another location';
+
+  @override
+  String get serialWrittenOff => 'Written off';
+
+  @override
+  String serialMovedTo(String location) {
+    return 'Moved to $location';
+  }
+
+  @override
+  String get serialMissing => 'Not scanned';
+
+  @override
+  String serialElsewhere(String location) {
+    return 'At $location according to the system';
+  }
+
+  @override
+  String get serialUnlocated => 'In stock, but without a location';
+
+  @override
+  String get serialScrappedBefore => 'Was written off before';
+
+  @override
+  String serialUnavailable(String status) {
+    return '$status according to the system: check what happened';
+  }
+
+  @override
+  String get serialOnItsWay => 'on its way to another warehouse';
+
+  @override
+  String get serialMoved =>
+      'Moved after it was scanned. Scan it again if it is still here.';
+
+  @override
+  String get serialLeft => 'Left this location during the count';
+
+  @override
+  String get serialHere => 'In its place';
+
+  @override
+  String get serialUnscan => 'Take back this scan';
 }

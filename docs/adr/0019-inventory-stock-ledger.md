@@ -155,8 +155,8 @@ product has moves (trigger). Services are not stocked.
 * `engineering` refuses to change the status of, or attach, a unit that currently has a location
   (409, "issue it from stock"), so the two cannot disagree. Units that were registered before
   inventory existed have no location until they are received; they are not counted as stock.
-* Counts do not cover serial products (every unit has its own record); a missing unit is issued
-  with reason `scrap`.
+* Counts do not cover serial products (every unit has its own record): they are counted by scanning
+  the units at a location ([ADR 0159](0159-serial-counts.md)).
 
 ### Reservations: `inventory.reservations`
 * **Generic reference** (**decision**). A row holds stock for `(reference_type, reference_id)`:

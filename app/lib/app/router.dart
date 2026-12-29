@@ -46,6 +46,7 @@ import '../features/inventory/put_away_page.dart';
 import '../features/inventory/put_away_rules_page.dart';
 import '../features/inventory/replenishment_levels_page.dart';
 import '../features/inventory/replenishment_page.dart';
+import '../features/inventory/serial_counts_page.dart' show SerialCountsPage;
 import '../features/inventory/stock_page.dart';
 import '../features/inventory/stock_value_page.dart';
 import '../features/inventory/transfers_page.dart' show WarehouseTransfersPage;
@@ -372,6 +373,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/stock/transfers/:id',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/stock/serial-counts',
+            builder: (_, _) => const SerialCountsPage(),
+          ),
+          GoRoute(
+            path: '/stock/serial-counts/:id',
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(

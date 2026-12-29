@@ -4543,3 +4543,85 @@ async fn the_belgian_filings_are_files_for_intervat(db: PgPool) {
         assert_eq!(s, StatusCode::FORBIDDEN, "{uri}");
     }
 }
+
+/// Two pumps, one of them written off earlier: the count finds that one, and misses the other.
+async fn posted_serial_count(e: &Env) -> (String, String) {
+    const PUMP: &str = "00000000-0000-7000-8000-000000000303"; // serial
+    let mut units = Vec::new();
+    for serial in ["GL-1", "GL-2"] {
+        let (s, m) = post(
+            &e.app,
+            ADMIN,
+            "/inventory/receipts",
+            json!({ "id": uid(), "product_id": PUMP, "quantity": "1", "location_id": e.main,
+                    "serial_number": serial, "unit_cost": "80.00", "currency": "EUR" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{m}");
+        units.push(m["serial_unit_id"].as_str().unwrap().to_owned());
+    }
+    let (s, scrap) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1",
+                "serial_unit_id": units[1], "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{scrap}");
+    let body = json!({ "location_id": e.main, "product_id": PUMP });
+    let (s, d) = post(&e.app, STORES, "/inventory/serial-counts", body).await;
+    assert_eq!(s, StatusCode::CREATED, "{d}");
+    let uri = format!("/inventory/serial-counts/{}", id(&d["count"]));
+    let body = json!({ "serial_unit_id": units[1] });
+    let (s, u) = post(&e.app, STORES, &format!("{uri}/units"), body).await;
+    assert_eq!(s, StatusCode::OK, "{u}");
+    let body = json!({ "missing": [{ "serial_unit_id": units[0], "action": "scrap" }],
+                       "found": [units[1]] });
+    let (s, d) = post(&e.app, ADMIN, &format!("{uri}/post"), body).await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    let moves: Vec<String> = sqlx::query_scalar(
+        "SELECT id::text FROM inventory.stock_moves WHERE serial_unit_id IN ($1::uuid, $2::uuid)
+           AND (reference_type = 'serial_count' OR reversed_of = $3::uuid) ORDER BY serial_unit_id = $2::uuid",
+    )
+    .bind(&units[0])
+    .bind(&units[1])
+    .bind(id(&scrap))
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    let [written_off, undone] = &moves[..] else {
+        panic!("one move per unit: {moves:?}")
+    };
+    (written_off.clone(), undone.clone())
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_serial_count_posts_what_it_writes_off_and_finds_again(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (written_off, undone) = posted_serial_count(&e).await;
+    let value = Decimal::new(8000, 2);
+    let (stock, scrap) = (e.account("1200").await, e.account("5300").await);
+    let entry = e.entry_of("stock_move", &written_off).await.unwrap();
+    assert_eq!(on(&entry, &scrap), (value, Decimal::ZERO));
+    assert_eq!(on(&entry, &stock), (Decimal::ZERO, value));
+    let entry = e.entry_of("stock_move", &undone).await.unwrap();
+    assert_eq!(on(&entry, &scrap), (Decimal::ZERO, value));
+    assert_eq!(on(&entry, &stock), (value, Decimal::ZERO));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_the_moves_of_a_serial_count(db: PgPool) {
+    let e = Env::new(db).await;
+    let (written_off, undone) = posted_serial_count(&e).await;
+    assert!(e.entry_of("stock_move", &written_off).await.is_none());
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    for m in [&written_off, &undone] {
+        assert!(e.entry_of("stock_move", m).await.is_some(), "{report}");
+    }
+}

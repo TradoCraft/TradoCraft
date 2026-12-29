@@ -345,7 +345,7 @@ pub(crate) async fn insert_count(
 }
 
 /// Starts a count of a warehouse (or a location, or a product in it) and snapshots what the system
-/// expects. Serial-tracked products are not counted.
+/// expects. Units with a serial number are counted by scanning them (`/inventory/serial-counts`).
 #[utoipa::path(post, path = "/inventory/counts", tag = "inventory", request_body = CountInput,
     responses((status = 201, body = CountDetail), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn create_count(
@@ -384,7 +384,7 @@ async fn create_count(
         let p = get_product(&mut *tx, pid).await?;
         if p.tracking == "serial" {
             return Err(AppError::Validation(
-                "serial-tracked products are not counted".into(),
+                "units with a serial number are counted by scanning them (serial counts)".into(),
             ));
         }
     }

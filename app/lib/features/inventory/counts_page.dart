@@ -95,6 +95,12 @@ class _CountsPageState extends ConsumerState<CountsPage> {
           },
         ),
         OutlinedButton.icon(
+          key: const ValueKey('serial-counts'),
+          icon: const Icon(AppIcons.qrCodeScanner),
+          label: Text(l.serialNumbers),
+          onPressed: () => context.push('/stock/serial-counts'),
+        ),
+        OutlinedButton.icon(
           key: const ValueKey('count-accuracy'),
           icon: const Icon(AppIcons.factCheck),
           label: Text(l.accuracyTitle),

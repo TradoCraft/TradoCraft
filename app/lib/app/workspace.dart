@@ -726,7 +726,10 @@ String tabLabel(AppLocalizations l, WorkTab tab) {
     'customers' => l.tabCustomer,
     'products' => l.tabProduct,
     'opportunities' => l.tabOpportunity,
-    'stock' => s.length > 1 && s[1] == 'counts' ? l.tabCount : l.tabStock,
+    'stock' =>
+      s.length > 1 && (s[1] == 'counts' || s[1] == 'serial-counts')
+          ? l.tabCount
+          : l.tabStock,
     'kb' => l.tabArticle,
     'production' => l.tabProductionOrder,
     'delivery' when s.length == 3 && s[1] == 'pick-lists' => l.whPickList,
