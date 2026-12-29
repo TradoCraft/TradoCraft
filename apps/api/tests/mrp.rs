@@ -1518,3 +1518,234 @@ async fn a_run_that_was_taken_over_is_not_kept(db: PgPool) {
         .unwrap();
     assert_eq!(claim, Some(other));
 }
+
+impl Env {
+    /// The date so many days from today.
+    async fn day(&self, days: i32) -> String {
+        sqlx::query_scalar("SELECT (current_date + $1)::text")
+            .bind(days)
+            .fetch_one(&self.db)
+            .await
+            .unwrap()
+    }
+
+    /// A forecast of the frame from one day to another, counted from today.
+    async fn expect_frames(&self, from: i32, to: i32, quantity: &str) -> (StatusCode, Value) {
+        // The app sends a day as a time at midnight.
+        let start = format!("{}T00:00:00.000Z", self.day(from).await);
+        let period = json!({ "period_start": start, "period_end": self.day(to).await, "quantity": quantity });
+        post(
+            &self.app,
+            PLANNER,
+            "/mrp/forecasts",
+            json!({ "product_id": FRAME, "periods": [period] }),
+        )
+        .await
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_forecast_is_planned_less_what_was_sold_in_its_period(db: PgPool) {
+    let e = env(db).await;
+    // The order is due today: in the first period, not in the second.
+    e.order(FRAME, "4").await;
+    let (status, first) = e.expect_frames(-3, 3, "10").await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    assert_eq!(dec(&first[0]["sold"]), Decimal::from(4), "{first}");
+    assert_eq!(dec(&first[0]["remaining"]), Decimal::from(6));
+    let (status, second) = e.expect_frames(4, 10, "5").await;
+    assert_eq!(status, StatusCode::CREATED, "{second}");
+    assert_eq!(dec(&second[0]["sold"]), Decimal::ZERO);
+
+    let (status, run) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    let builds = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
+    let total: Decimal = builds.iter().map(|p| dec(&p["quantity"])).sum();
+    assert_eq!(total, Decimal::from(15), "{builds:?}");
+    let pegs: Vec<&Value> = builds
+        .iter()
+        .flat_map(|p| p["pegging"].as_array().unwrap())
+        .filter(|p| p["kind"] == "forecast")
+        .collect();
+    assert_eq!(pegs.len(), 2, "{builds:?}");
+    let expected = format!(
+        "{}/{}",
+        first[0]["period_start"].as_str().unwrap(),
+        first[0]["period_end"].as_str().unwrap()
+    );
+    let peg = pegs.iter().find(|p| p["id"] == first[0]["id"]).unwrap();
+    assert_eq!(peg["number"], expected.as_str());
+    assert_eq!(dec(&peg["quantity"]), Decimal::from(6));
+    // The components follow.
+    assert!(!e
+        .proposals(BUYER, &format!("product_id={BOLT}"))
+        .await
+        .is_empty());
+
+    // More is sold than expected: only the orders count, and a net change sees it.
+    e.order(FRAME, "8").await;
+    let (_, run) = e.run(PLANNER, json!({ "mode": "net_change" })).await;
+    assert!(run["proposals"].as_i64().unwrap() > 0, "{run}");
+    let builds = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
+    let total: Decimal = builds.iter().map(|p| dec(&p["quantity"])).sum();
+    assert_eq!(total, Decimal::from(17), "{builds:?}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_shipped_in_the_period_stays_used_up(db: PgPool) {
+    let e = env(db).await;
+    let number = e.order(FRAME, "4").await;
+    e.expect_frames(-3, 3, "10").await;
+    sqlx::query("UPDATE sales.orders SET status = 'shipped' WHERE number = $1")
+        .bind(&number)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    e.run(PLANNER, json!({})).await;
+    let builds = e.proposals(PLANNER, &format!("product_id={FRAME}")).await;
+    let total: Decimal = builds.iter().map(|p| dec(&p["quantity"])).sum();
+    assert_eq!(total, Decimal::from(6), "{builds:?}");
+    // An order that is cancelled gives its part back.
+    sqlx::query("UPDATE sales.orders SET status = 'cancelled' WHERE number = $1")
+        .bind(&number)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (_, all) = get(&e.app, PLANNER, "/mrp/forecasts").await;
+    assert_eq!(dec(&all[0]["remaining"]), Decimal::from(10), "{all}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_net_change_run_follows_a_forecast_and_ignores_periods_out_of_reach(db: PgPool) {
+    let e = env(db).await;
+    e.run(PLANNER, json!({})).await;
+    let query = format!("product_id={FRAME}");
+    let net = json!({ "mode": "net_change" });
+
+    let (_, made) = e.expect_frames(5, 9, "10").await;
+    let uri = format!("/mrp/forecasts/{}", id(&made[0]));
+    e.run(PLANNER, net.clone()).await;
+    assert_eq!(
+        dec(&e.proposals(PLANNER, &query).await[0]["quantity"]),
+        Decimal::from(10)
+    );
+    let mut body = json!({ "period_start": made[0]["period_start"], "period_end": made[0]["period_end"], "quantity": "7", "notes": " fair " });
+    let (status, changed) = put(&e.app, BUYER, &uri, body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    assert_eq!(changed["notes"], "fair");
+    e.run(PLANNER, net.clone()).await;
+    assert_eq!(
+        dec(&e.proposals(PLANNER, &query).await[0]["quantity"]),
+        Decimal::from(7)
+    );
+    // Beyond the 90 days, then over: neither is planned.
+    for (from, to) in [(91, 95), (-9, -1)] {
+        body["period_start"] = json!(e.day(from).await);
+        body["period_end"] = json!(e.day(to).await);
+        let (status, r) = put(&e.app, PLANNER, &uri, body.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        e.run(PLANNER, net.clone()).await;
+        assert!(e.proposals(PLANNER, &query).await.is_empty(), "{from}");
+    }
+    let (_, now) = get(&e.app, PLANNER, "/mrp/forecasts").await;
+    assert_eq!(now.as_array().unwrap().len(), 0);
+    let (_, past) = get(&e.app, PLANNER, "/mrp/forecasts?past=true").await;
+    assert_eq!(past.as_array().unwrap().len(), 1);
+
+    let (status, _) = api(&e.app, PLANNER, Method::DELETE, &uri, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = api(&e.app, PLANNER, Method::DELETE, &uri, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = put(&e.app, PLANNER, &uri, body).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn forecasts_are_checked_and_paged_and_need_planning_rights(db: PgPool) {
+    let e = env(db).await;
+    let (status, a) = e.expect_frames(0, 6, "10").await;
+    assert_eq!(status, StatusCode::CREATED, "{a}");
+    // One day in common.
+    let (status, r) = e.expect_frames(6, 12, "10").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, b) = e.expect_frames(7, 12, "10").await;
+    assert_eq!(status, StatusCode::CREATED, "{b}");
+    let onto_a =
+        json!({ "period_start": e.day(6).await, "period_end": e.day(12).await, "quantity": "1" });
+    let uri = format!("/mrp/forecasts/{}", id(&b[0]));
+    let (status, r) = put(&e.app, PLANNER, &uri, onto_a.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+
+    for (from, to, quantity) in [
+        (20, 19, "1"),
+        (20, 400, "1"),
+        (20, 21, "0"),
+        (20, 21, "-1"),
+        (20, 21, "0.00001"),
+        (-5, -1, "1"),
+    ] {
+        let (status, r) = e.expect_frames(from, to, quantity).await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{from} {to} {quantity}: {r}"
+        );
+    }
+    // All or none: the second period overlaps the first.
+    let twice =
+        json!({ "period_start": e.day(30).await, "period_end": e.day(31).await, "quantity": "1" });
+    let body = json!({ "product_id": FRAME, "periods": [twice.clone(), twice] });
+    let (status, r) = post(&e.app, PLANNER, "/mrp/forecasts", body).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    for body in [
+        json!({ "product_id": FRAME, "periods": [] }),
+        json!({ "product_id": Uuid::now_v7(), "periods": [onto_a.clone()] }),
+    ] {
+        let (status, r) = post(&e.app, PLANNER, "/mrp/forecasts", body).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    }
+
+    let (_, page) = get(&e.app, BUYER, "/mrp/forecasts?limit=1").await;
+    assert_eq!(page[0]["id"], a[0]["id"], "{page}");
+    let next = format!("/mrp/forecasts?limit=1&after={}", id(&page[0]));
+    let (_, page) = get(&e.app, BUYER, &next).await;
+    assert_eq!(page[0]["id"], b[0]["id"], "{page}");
+    let next = format!("/mrp/forecasts?after={}", id(&page[0]));
+    let (_, page) = get(&e.app, BUYER, &next).await;
+    assert_eq!(page, json!([]));
+
+    let body = json!({ "product_id": FRAME, "periods": [onto_a.clone()] });
+    for who in [VIEWER, TECHNICIAN, SALES] {
+        let (status, r) = post(&e.app, who, "/mrp/forecasts", body.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{who}: {r}");
+        let (status, _) = put(&e.app, who, &uri, onto_a.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{who}");
+        let (status, _) = api(&e.app, who, Method::DELETE, &uri, None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{who}");
+    }
+    let (status, _) = get(&e.app, TECHNICIAN, "/mrp/forecasts").await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Another company neither sees nor changes it.
+    sqlx::query(
+        "WITH c AS (INSERT INTO core.companies (id, name) VALUES (gen_random_uuid(), 'Other') RETURNING id)
+         UPDATE mrp.forecasts SET company_id = (SELECT id FROM c) WHERE id = $1::uuid",
+    )
+    .bind(id(&b[0]))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (_, all) = get(&e.app, PLANNER, "/mrp/forecasts").await;
+    assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
+    let (status, _) = put(&e.app, PLANNER, &uri, onto_a).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = api(&e.app, PLANNER, Method::DELETE, &uri, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = get(
+        &e.app,
+        PLANNER,
+        &format!("/mrp/forecasts?after={}", id(&b[0])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}

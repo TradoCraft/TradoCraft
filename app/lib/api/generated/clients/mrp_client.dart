@@ -7,6 +7,9 @@ import 'package:retrofit/retrofit.dart';
 
 import '../models/mrp_conversion.dart';
 import '../models/mrp_convert_input.dart';
+import '../models/mrp_forecast.dart';
+import '../models/mrp_forecast_input.dart';
+import '../models/mrp_forecast_update.dart';
 import '../models/mrp_proposal.dart';
 import '../models/mrp_run.dart';
 import '../models/mrp_run_input.dart';
@@ -18,6 +21,42 @@ part 'mrp_client.g.dart';
 @RestApi()
 abstract class MrpClient {
   factory MrpClient(Dio dio, {String? baseUrl}) = _MrpClient;
+
+  /// The demand forecasts, by product code and period, a page at a time (`limit`, and `after` with the.
+  /// id of the last one of the page before).
+  ///
+  /// [past] - Also the periods that are over; left out by default.
+  ///
+  /// [limit] - How many to return: 1 to 500, default 100.
+  ///
+  /// [after] - Continue after this forecast (the last of the previous page).
+  @GET('/api/v1/mrp/forecasts')
+  Future<List<MrpForecast>> listForecasts({
+    @Query('product_id') String? productId,
+    @Query('past') bool? past,
+    @Query('limit') int? limit,
+    @Query('after') String? after,
+  });
+
+  /// Enters what is expected to be sold of a product, for one or more periods; all or none. The next.
+  /// planning run counts with it.
+  @POST('/api/v1/mrp/forecasts')
+  Future<List<MrpForecast>> createForecasts({
+    @Body() required MrpForecastInput body,
+  });
+
+  /// Changes the period, the quantity or the notes of a forecast.
+  @PUT('/api/v1/mrp/forecasts/{id}')
+  Future<MrpForecast> updateForecast({
+    @Path('id') required String id,
+    @Body() required MrpForecastUpdate body,
+  });
+
+  /// Removes a forecast: the next planning run no longer counts with it.
+  @DELETE('/api/v1/mrp/forecasts/{id}')
+  Future<void> deleteForecast({
+    @Path('id') required String id,
+  });
 
   /// The proposals, by the day to order, a page at a time (`limit`, and `after` with the id of the.
   /// last one of the page before). What the user may not read (production or purchasing) is left out.

@@ -3,7 +3,7 @@
 //!
 //! For every product, the day by day projection starts at what is on hand, adds the receipts
 //! (open purchase orders, production orders in progress) and subtracts the requirements (open
-//! sales orders, components of production orders). Whenever the projection falls below the floor
+//! sales orders, components of production orders, what forecasts still expect). Whenever the projection falls below the floor
 //! (safety stock or reorder level) a proposal is made for the shortfall, rounded to the minimum
 //! order quantity and the order multiple, and placed one lead time before it is needed. A proposal
 //! counts as supply at once, so one shortage is covered once, even when it is late.
@@ -32,6 +32,8 @@ pub enum PegKind {
     SalesOrder,
     ProductionOrder,
     PurchaseOrder,
+    /// What is expected to be sold in a period and is not sold yet (ADR 0109).
+    Forecast,
     /// A proposal to build the product this is a component of.
     Planned,
 }

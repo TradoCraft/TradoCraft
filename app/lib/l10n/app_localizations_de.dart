@@ -9431,6 +9431,60 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get mrpForecasts => 'Absatzprognosen';
+
+  @override
+  String get mrpForecastsHelp =>
+      'Wie viel Sie von einem Produkt in einem Zeitraum voraussichtlich verkaufen. Bestätigte Aufträge für diesen Zeitraum werden abgezogen; die Planung rechnet mit dem Rest, benötigt am ersten Tag des Zeitraums. Komponenten folgen von selbst.';
+
+  @override
+  String get mrpForecastNew => 'Neue Prognose';
+
+  @override
+  String get mrpForecastEmpty => 'Noch keine Prognosen.';
+
+  @override
+  String get mrpForecastPast => 'Auch vergangene Zeiträume';
+
+  @override
+  String get mrpForecastMonths => 'Pro Monat';
+
+  @override
+  String get mrpForecastWeeks => 'Pro Woche';
+
+  @override
+  String get mrpForecastFirst => 'Erster Zeitraum';
+
+  @override
+  String get mrpForecastCount => 'Anzahl Zeiträume';
+
+  @override
+  String get mrpForecastQuantity => 'Erwartet pro Zeitraum';
+
+  @override
+  String mrpForecastSold(String quantity) {
+    return 'Bestellt: $quantity';
+  }
+
+  @override
+  String mrpForecastRemaining(String quantity) {
+    return 'Noch erwartet: $quantity';
+  }
+
+  @override
+  String mrpForecastInvalid(int max) {
+    return 'Wählen Sie ein Produkt, eine Menge über 0 und 1 bis $max Zeiträume.';
+  }
+
+  @override
+  String get mrpForecastInvalidQuantity => 'Geben Sie eine Menge über 0 ein.';
+
+  @override
+  String mrpPegForecast(String period) {
+    return 'Prognose $period';
+  }
+
+  @override
   String get mrpAutomatic => 'Automatische Planung';
 
   @override

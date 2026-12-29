@@ -9364,6 +9364,60 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mrpForecasts => 'Demand forecasts';
+
+  @override
+  String get mrpForecastsHelp =>
+      'How many of a product you expect to sell in a period. Confirmed orders due in the period are taken off; the planning counts with the rest, needed on the first day of the period. Components follow by themselves.';
+
+  @override
+  String get mrpForecastNew => 'New forecast';
+
+  @override
+  String get mrpForecastEmpty => 'No forecasts yet.';
+
+  @override
+  String get mrpForecastPast => 'Also past periods';
+
+  @override
+  String get mrpForecastMonths => 'Per month';
+
+  @override
+  String get mrpForecastWeeks => 'Per week';
+
+  @override
+  String get mrpForecastFirst => 'First period';
+
+  @override
+  String get mrpForecastCount => 'Number of periods';
+
+  @override
+  String get mrpForecastQuantity => 'Expected per period';
+
+  @override
+  String mrpForecastSold(String quantity) {
+    return 'Ordered: $quantity';
+  }
+
+  @override
+  String mrpForecastRemaining(String quantity) {
+    return 'Still expected: $quantity';
+  }
+
+  @override
+  String mrpForecastInvalid(int max) {
+    return 'Choose a product, a quantity above 0 and 1 to $max periods.';
+  }
+
+  @override
+  String get mrpForecastInvalidQuantity => 'Enter a quantity above 0.';
+
+  @override
+  String mrpPegForecast(String period) {
+    return 'Forecast $period';
+  }
+
+  @override
   String get mrpAutomatic => 'Automatic planning';
 
   @override

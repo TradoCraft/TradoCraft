@@ -34682,6 +34682,289 @@
         ]
       }
     },
+    "/api/v1/mrp/forecasts": {
+      "get": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "The demand forecasts, by product code and period, a page at a time (`limit`, and `after` with the\nid of the last one of the page before).",
+        "operationId": "list_forecasts",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "past",
+            "in": "query",
+            "description": "Also the periods that are over; left out by default.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many to return: 1 to 500, default 100.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Continue after this forecast (the last of the previous page).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MrpForecast"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Enters what is expected to be sold of a product, for one or more periods; all or none. The next\nplanning run counts with it.",
+        "operationId": "create_forecasts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MrpForecastInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MrpForecast"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mrp/forecasts/{id}": {
+      "put": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Changes the period, the quantity or the notes of a forecast.",
+        "operationId": "update_forecast",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MrpForecastUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MrpForecast"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Removes a forecast: the next planning run no longer counts with it.",
+        "operationId": "delete_forecast",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/mrp/proposals": {
       "get": {
         "tags": [
@@ -77981,6 +78264,140 @@
           }
         }
       },
+      "MrpForecast": {
+        "type": "object",
+        "description": "What the company expects to sell of a product in a period.",
+        "required": [
+          "id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "period_start",
+          "period_end",
+          "quantity",
+          "sold",
+          "remaining",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day, included."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "remaining": {
+            "type": "string",
+            "description": "What is still expected: the quantity less what was sold, at least 0."
+          },
+          "sold": {
+            "type": "string",
+            "description": "On confirmed orders due in the period, shipped or not."
+          }
+        }
+      },
+      "MrpForecastInput": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "periods"
+        ],
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MrpForecastPeriod"
+            },
+            "description": "1 to 60 periods, which do not overlap each other or an earlier forecast of the product."
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MrpForecastPeriod": {
+        "type": "object",
+        "description": "A period and what is expected to be sold in it.",
+        "required": [
+          "period_start",
+          "period_end",
+          "quantity"
+        ],
+        "properties": {
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day, included; at most a year after the first."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "More than 0, with at most four decimals."
+          }
+        }
+      },
+      "MrpForecastUpdate": {
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end",
+          "quantity"
+        ],
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day, included; at most a year after the first."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "More than 0, with at most four decimals."
+          }
+        }
+      },
       "MrpPeg": {
         "type": "object",
         "description": "What a proposed quantity is for.",
@@ -77996,14 +78413,15 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The order, when the requirement is one."
+            "description": "The order or the forecast, when the requirement is one."
           },
           "kind": {
             "type": "string",
-            "description": "`sales_order`, `production_order`, `purchase_order` or `planned` (a component of a proposed\nbuild)."
+            "description": "`sales_order`, `production_order`, `purchase_order`, `forecast` or `planned` (a component of a\nproposed build)."
           },
           "number": {
-            "type": "string"
+            "type": "string",
+            "description": "The number of the order; the first and last day of a forecast (`2027-01-01/2027-01-31`)."
           },
           "quantity": {
             "type": "string",
