@@ -47,7 +47,7 @@ test('chapter 33: where do the goods go', async () => {
     await press('Put-away rules');
     await page.waitForTimeout(800);
     await press('New rule');
-    await choose(page, /^For/, 'Product');
+    await choose(page, /^For/, /^Product$/);
     await searchPick(page, 'Product', 'MOT-3P-055', /MOT-3P-055/);
     await choose(page, /^To/, 'M-01');
     await page.waitForTimeout(1500);

@@ -95,8 +95,11 @@ export async function pickAccount(page: Page, label: string, code: string) {
   }).toPass({ timeout: 45_000 });
 }
 
-/** A text field by its exact label ("Code" must not also match "Barcode"). */
-export const field = (scope: Page | Locator, label: string) =>
+/**
+ * A text field by its exact label ("Code" must not also match "Barcode"), or by a pattern.
+ * Flutter leaves the raw inputs of earlier forms in the page, with the same names: those are left out.
+ */
+export const field = (scope: Page | Locator, label: string | RegExp) =>
   scope
     .getByRole('textbox', { name: label, exact: true })
     .and(scope.locator('[data-semantics-role="text-field"]'));
@@ -267,7 +270,7 @@ export async function pickLaterMonth(page: Page, months: number, ahead = 7) {
  */
 export async function scan(page: Page, label: string, code: string) {
   // An empty field has its hint in its name too.
-  const input = page.getByRole('textbox', { name: new RegExp(`^${label}`) });
+  const input = field(page, new RegExp(`^${label}`));
   await expect(input).toBeVisible();
   const focused = await expect(input).toBeFocused({ timeout: 3_000 }).then(() => true, () => false);
   if (focused) {

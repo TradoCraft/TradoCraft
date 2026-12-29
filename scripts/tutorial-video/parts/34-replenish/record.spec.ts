@@ -71,5 +71,5 @@ test('chapter 34: the shelf is almost empty', async () => {
     await press('Next');
     await expectStep(page, 'replenish', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });
