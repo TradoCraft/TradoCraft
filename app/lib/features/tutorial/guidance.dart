@@ -27,6 +27,11 @@ String? tutorialMenuPath(
     (_, _) when route == '/stock/warehouses' => l.stockWarehouses,
     (_, _) when route == '/stock/value' => l.stockValueTitle,
     (_, _) when route.startsWith('/stock/transfers') => l.transferTitle,
+    (_, _) when route == '/stock/count-plan' =>
+      '${l.stockCounts} › ${l.countPlanTitle}',
+    (_, _) when route == '/stock/count-accuracy' =>
+      '${l.stockCounts} › ${l.accuracyTitle}',
+    ('cycle', _) when route.startsWith('/stock/counts') => l.stockCounts,
     (_, _) when route == '/stock/put-away' => l.putAwayTitle,
     (_, _) when route == '/stock/replenishment' => l.replenishTitle,
     (_, _) when route == '/stock/replenishment/levels' =>

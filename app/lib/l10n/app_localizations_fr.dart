@@ -14317,7 +14317,90 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutTransferDoneBody =>
-      'Entre le départ et l\'arrivée, la marchandise a aussi une place : en route. Qui la cherche la trouve. Du premier e-mail de Maya à une camionnette entre deux entrepôts : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Entre le départ et l\'arrivée, la marchandise a aussi une place : en route. Qui la cherche la trouve. Mais ce que dit le système se trouve-t-il vraiment dans le rayonnage ? Vous le verrez au chapitre suivant.';
+
+  @override
+  String get tutCycleTitle => 'Compter un peu chaque jour';
+
+  @override
+  String get tutCycleSummary =>
+      'Laissez TradoCraft planifier les comptages, comptez deux fois un nombre erroné, et voyez si le stock est exact.';
+
+  @override
+  String get tutCycleNeedsTitle => 'D\'abord : des moteurs à MAIN';
+
+  @override
+  String get tutCycleNeedsBody =>
+      'Ce chapitre a besoin de moteurs dans l\'entrepôt MAIN. Ils n\'y sont pas (encore). Terminez d\'abord le chapitre 33.';
+
+  @override
+  String get tutCyclePlanTitle => 'Plus de jour d\'inventaire';
+
+  @override
+  String get tutCyclePlanBody =>
+      'Compter tout l\'entrepôt une fois par an arrête tout le travail. Un peu chaque jour, c\'est mieux. Allez dans Stock et appuyez sur Inventaires, puis sur Comptages planifiés et Paramètres. Laissez tout tel quel et enregistrez.';
+
+  @override
+  String get tutCyclePlanHint =>
+      'Vous voyez un autre entrepôt ? Choisissez d\'abord MAIN en haut. Les paramètres disent à quelle fréquence chaque classe est comptée, et à partir de quel écart on recompte.';
+
+  @override
+  String get tutCycleClassesTitle => 'A, B et C';
+
+  @override
+  String get tutCycleClassesBody =>
+      'TradoCraft a fait trois classes, selon la valeur de ce qui a été consommé. La classe A contient les moteurs et les convoyeurs : le plus d\'argent, donc comptés tous les 30 jours. Les variateurs sont en B. L\'automate est en C : une fois par an suffit. Appuyez sur Suivant.';
+
+  @override
+  String get tutCycleClassesHint =>
+      'Vous pouvez aussi choisir vous-même la classe d\'un produit, dans la liste de cette page.';
+
+  @override
+  String get tutCycleNowTitle => 'Le comptage du jour';
+
+  @override
+  String get tutCycleNowBody =>
+      'Désormais, un comptage est prêt chaque jour ouvrable. Inutile de l\'attendre : appuyez sur Créer un comptage maintenant.';
+
+  @override
+  String get tutCycleNowHint =>
+      'Chaque classe reçoit sa part, donc il y a un peu de chaque classe sur la liste.';
+
+  @override
+  String get tutCycleFirstTitle => 'Deux moteurs ?';
+
+  @override
+  String get tutCycleFirstBody =>
+      'Dans le rayonnage, vous ne voyez que 2 moteurs. Saisissez 2 pour les moteurs. Pour les autres produits, saisissez le nombre sous Attendu. Appuyez ensuite sur Vérifier.';
+
+  @override
+  String get tutCycleFirstHint =>
+      '2 moteurs, ce n\'est pas un écart avec le nombre attendu ? Saisissez alors un nombre nettement trop bas. Les collègues qui n\'administrent pas le stock ne voient pas ce qui est attendu : ils doivent donc vraiment compter.';
+
+  @override
+  String get tutCycleSecondTitle => 'Recompter';
+
+  @override
+  String get tutCycleSecondBody =>
+      'L\'écart est trop grand, donc TradoCraft demande un deuxième comptage. Vous regardez derrière le carton, et voilà le troisième moteur. Saisissez le nombre attendu pour les moteurs, appuyez sur Comptabiliser l\'inventaire et confirmez.';
+
+  @override
+  String get tutCycleSecondHint =>
+      'Le deuxième comptage est retenu. Il reste un écart ? Alors la comptabilisation corrige le stock.';
+
+  @override
+  String get tutCycleAccuracyTitle => 'Le stock est-il exact ?';
+
+  @override
+  String get tutCycleAccuracyBody =>
+      'Retournez à Inventaires et appuyez sur Exactitude du stock. Vous y voyez combien de lignes comptées étaient justes. Les moteurs comptent comme justes, grâce au deuxième comptage. En bas se trouve le convoyeur qui manquait au chapitre 20. Appuyez sur Suivant.';
+
+  @override
+  String get tutCycleDoneTitle => 'Un stock fiable';
+
+  @override
+  String get tutCycleDoneBody =>
+      'Compter un peu chaque jour, et le plus souvent là où se trouve l\'argent : ainsi le stock reste juste toute l\'année. Du premier e-mail de Maya au moteur derrière le carton : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

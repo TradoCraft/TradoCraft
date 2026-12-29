@@ -14292,7 +14292,90 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutTransferDoneBody =>
-      'Entre la salida y la llegada, la mercancía también tiene un sitio: en camino. Quien la busca, la encuentra. Desde el primer correo de Maya hasta una furgoneta entre dos almacenes: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Entre la salida y la llegada, la mercancía también tiene un sitio: en camino. Quien la busca, la encuentra. Pero ¿está de verdad en la estantería lo que dice el sistema? Lo verá en el próximo capítulo.';
+
+  @override
+  String get tutCycleTitle => 'Contar un poco cada día';
+
+  @override
+  String get tutCycleSummary =>
+      'Deje que TradoCraft planifique los recuentos, cuente dos veces un número equivocado y vea si el stock es exacto.';
+
+  @override
+  String get tutCycleNeedsTitle => 'Primero: motores en MAIN';
+
+  @override
+  String get tutCycleNeedsBody =>
+      'Este capítulo necesita motores en el almacén MAIN. (Todavía) no están. Termine primero el capítulo 33.';
+
+  @override
+  String get tutCyclePlanTitle => 'Se acabó el día de inventario';
+
+  @override
+  String get tutCyclePlanBody =>
+      'Contar todo el almacén una vez al año detiene todo el trabajo. Un poco cada día es mejor. Vaya a Existencias y pulse Inventarios, luego Recuentos planificados y Ajustes. Deje todo como está y guarde.';
+
+  @override
+  String get tutCyclePlanHint =>
+      '¿Ve otro almacén? Elija primero MAIN arriba. Los ajustes dicen cada cuánto se cuenta cada clase, y a partir de qué diferencia se vuelve a contar.';
+
+  @override
+  String get tutCycleClassesTitle => 'A, B y C';
+
+  @override
+  String get tutCycleClassesBody =>
+      'TradoCraft ha hecho tres clases, según el valor de lo que se consumió. En la clase A están los motores y las cintas transportadoras: la mayor parte del dinero, así que se cuentan cada 30 días. Los variadores son B. El PLC es C: una vez al año basta. Pulse Siguiente.';
+
+  @override
+  String get tutCycleClassesHint =>
+      'También puede elegir usted la clase de un producto, en la lista de esta página.';
+
+  @override
+  String get tutCycleNowTitle => 'El recuento de hoy';
+
+  @override
+  String get tutCycleNowBody =>
+      'A partir de ahora hay un recuento listo cada día laborable. No tiene que esperarlo: pulse Crear un recuento ahora.';
+
+  @override
+  String get tutCycleNowHint =>
+      'Cada clase recibe su parte, así que en la lista hay algo de cada clase.';
+
+  @override
+  String get tutCycleFirstTitle => '¿Dos motores?';
+
+  @override
+  String get tutCycleFirstBody =>
+      'En la estantería solo ve 2 motores. Escriba 2 en los motores. En los demás productos, escriba el número que aparece en Esperado. Luego pulse Comprobar.';
+
+  @override
+  String get tutCycleFirstHint =>
+      '¿2 motores no difieren de lo esperado? Entonces escriba un número claramente demasiado bajo. Los compañeros que no administran el stock no ven lo que se espera, así que tienen que contar de verdad.';
+
+  @override
+  String get tutCycleSecondTitle => 'Volver a contar';
+
+  @override
+  String get tutCycleSecondBody =>
+      'La diferencia es demasiado grande, así que TradoCraft pide un segundo recuento. Mira detrás de la caja, y allí está el tercer motor. Escriba en los motores el número esperado, pulse Contabilizar inventario y confirme.';
+
+  @override
+  String get tutCycleSecondHint =>
+      'Vale el segundo recuento. ¿Sigue habiendo una diferencia? Entonces la contabilización corrige el stock.';
+
+  @override
+  String get tutCycleAccuracyTitle => '¿Es exacto el stock?';
+
+  @override
+  String get tutCycleAccuracyBody =>
+      'Vuelva a Inventarios y pulse Exactitud del stock. Aquí ve cuántas de las líneas contadas eran correctas. Los motores cuentan como correctos, gracias al segundo recuento. Abajo está la cinta transportadora que faltaba en el capítulo 20. Pulse Siguiente.';
+
+  @override
+  String get tutCycleDoneTitle => 'Un stock en el que confiar';
+
+  @override
+  String get tutCycleDoneBody =>
+      'Contar un poco cada día, y más a menudo donde está el dinero: así el stock sigue siendo correcto todo el año. Desde el primer correo de Maya hasta el motor detrás de la caja: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

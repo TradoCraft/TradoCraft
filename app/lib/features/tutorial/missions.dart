@@ -1,6 +1,7 @@
 import 'missions_accounting.dart';
 import 'missions_assets.dart';
 import 'missions_attributes.dart';
+import 'missions_cycle.dart';
 import 'missions_budgets.dart';
 import 'missions_credit.dart';
 import 'missions_finance.dart';
@@ -60,6 +61,7 @@ final List<Mission> allMissions = [
   putAwayMission,
   replenishMission,
   transferMission,
+  cycleMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

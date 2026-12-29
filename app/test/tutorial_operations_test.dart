@@ -1712,4 +1712,153 @@ void main() {
       expect(step(c), 'needs');
     });
   });
+
+  group('chapter 36', () {
+    const plans = '/inventory/count-plans/w1';
+    const counts = '/inventory/counts';
+    var motors = '3.0000';
+    Map<String, Object?>? plan;
+    var all = <Map<String, Object?>>[];
+    Map<String, Object?>? open;
+
+    Map<String, Object?> planned({bool active = true, String? percent = '5'}) =>
+        {'configured': true, 'active': active, 'tolerance_percent': percent};
+
+    Map<String, Object?> count(
+      String status, {
+      String id = 'c1',
+      String warehouse = 'w1',
+      bool byPlan = true,
+    }) => {
+      'id': id,
+      'status': status,
+      'planned': byPlan,
+      'warehouse_id': warehouse,
+    };
+
+    Map<String, Object?> detail(String status, {bool again = false}) => {
+      'count': count(status),
+      'lines': [
+        {'product_code': 'MOT-3P-055', 'recount': again},
+        {'product_code': 'PLC-BASE', 'recount': false},
+      ],
+    };
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/inventory/warehouses': (_) => [
+        main({'MAIN': 'storage'})..['active'] = true,
+      ],
+      'GET /api/v1/inventory/stock': (_) => {
+        'items': [
+          {
+            'product_code': 'MOT-3P-055',
+            'warehouse_id': 'w1',
+            'on_hand': motors,
+          },
+        ],
+      },
+      'GET /api/v1$plans': (_) => plan ?? {'configured': false},
+      'PUT /api/v1$plans': (sent) => sent,
+      'POST /api/v1$plans/counts': (sent) => sent,
+      'GET /api/v1$counts': (_) => {'items': all},
+      'GET /api/v1$counts/c1': (_) => open,
+      for (final action in ['check', 'post'])
+        'POST /api/v1$counts/c1/$action': (sent) => sent,
+    });
+
+    Future<ProviderContainer> begin() async {
+      final c = _boot(http(), active: 'cycle');
+      await start(c);
+      return c;
+    }
+
+    Future<void> next(ProviderContainer c) async {
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+    }
+
+    /// The server answers [action] on the count with [now], and remembers it.
+    Future<void> change(
+      ProviderContainer c,
+      String action,
+      Map<String, Object?> now,
+    ) async {
+      open = now;
+      await send(c, 'POST', '$counts/c1/$action', now);
+    }
+
+    setUp(() {
+      motors = '3.0000';
+      plan = null;
+      all = [];
+      open = null;
+    });
+
+    test('plans, counts a wrong number twice, and posts', () async {
+      final c = await begin();
+      expect(step(c), 'plan');
+      await send(c, 'PUT', plans, planned(active: false));
+      expect(step(c), 'plan', reason: 'no counts are made');
+      await send(c, 'PUT', plans, planned(percent: null));
+      expect(step(c), 'plan', reason: 'nothing is counted again');
+      await send(c, 'PUT', plans, planned());
+      expect(step(c), 'classes');
+      await next(c);
+      expect(step(c), 'now');
+      open = detail('counting');
+      await send(c, 'POST', '$plans/counts', open);
+      expect(step(c), 'first');
+      expect(c.read(tutorialProvider).values['countId'], 'c1');
+      await change(c, 'check', detail('counting'));
+      expect(step(c), 'first', reason: 'nothing differs too much');
+      await change(c, 'check', detail('counting', again: true));
+      expect(step(c), 'second');
+      await change(c, 'post', detail('posted', again: true));
+      expect(step(c), 'accuracy');
+    });
+
+    test('finds the open count of the plan, not another one', () async {
+      plan = planned();
+      all = [
+        count('counting', id: 'x1', byPlan: false),
+        count('counting', id: 'x2', warehouse: 'w2'),
+        count('cancelled', id: 'x3'),
+      ];
+      var c = await begin();
+      expect(step(c), 'classes', reason: 'the plan is there');
+      await next(c);
+      expect(step(c), 'now');
+
+      all = [count('posted', id: 'x4'), ...all, count('counting')];
+      open = detail('counting');
+      c = await begin();
+      await next(c);
+      expect(step(c), 'first');
+      expect(c.read(tutorialProvider).values['countId'], 'c1');
+      // Somebody else checked it: the screen loads the count again.
+      open = detail('counting', again: true);
+      await send(c, 'GET', '$counts/c1', null);
+      expect(step(c), 'second');
+      open = detail('posted', again: true);
+      await send(c, 'GET', '$counts/c1', null);
+      expect(step(c), 'accuracy');
+    });
+
+    test('goes on when a right count is posted at once', () async {
+      plan = planned();
+      all = [count('counting')];
+      open = detail('counting');
+      final c = await begin();
+      await next(c);
+      expect(step(c), 'first');
+      await change(c, 'post', detail('posted'));
+      expect(step(c), 'accuracy');
+    });
+
+    test('needs motors in MAIN', () async {
+      motors = '0.0000';
+      final c = await begin();
+      expect(step(c), 'needs');
+    });
+  });
 }

@@ -85,14 +85,17 @@ class _CountsPageState extends ConsumerState<CountsPage> {
         ),
       ],
       actions: [
-        OutlinedButton.icon(
-          key: const ValueKey('count-plan'),
-          icon: const Icon(AppIcons.eventRepeat),
-          label: Text(l.countPlanTitle),
-          onPressed: () async {
-            await context.push('/stock/count-plan');
-            _list.currentState?.reload();
-          },
+        TutorialTarget(
+          id: 'count-plan',
+          child: OutlinedButton.icon(
+            key: const ValueKey('count-plan'),
+            icon: const Icon(AppIcons.eventRepeat),
+            label: Text(l.countPlanTitle),
+            onPressed: () async {
+              await context.push('/stock/count-plan');
+              _list.currentState?.reload();
+            },
+          ),
         ),
         OutlinedButton.icon(
           key: const ValueKey('serial-counts'),
@@ -100,11 +103,14 @@ class _CountsPageState extends ConsumerState<CountsPage> {
           label: Text(l.serialNumbers),
           onPressed: () => context.push('/stock/serial-counts'),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('count-accuracy'),
-          icon: const Icon(AppIcons.factCheck),
-          label: Text(l.accuracyTitle),
-          onPressed: () => context.push('/stock/count-accuracy'),
+        TutorialTarget(
+          id: 'count-accuracy',
+          child: OutlinedButton.icon(
+            key: const ValueKey('count-accuracy'),
+            icon: const Icon(AppIcons.factCheck),
+            label: Text(l.accuracyTitle),
+            onPressed: () => context.push('/stock/count-accuracy'),
+          ),
         ),
       ],
       createLabel: l.countNew,
@@ -419,9 +425,12 @@ class _CountScreenState extends ConsumerState<CountScreen> {
             onPressed: () => Navigator.pop(context, false),
             child: Text(context.l10n.cancel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.countPost),
+          TutorialTarget(
+            id: 'count-post-confirm',
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.countPost),
+            ),
           ),
         ],
       ),
@@ -700,17 +709,23 @@ class _CountScreenState extends ConsumerState<CountScreen> {
                     label: Text(l.countAddLine),
                     onPressed: _busy ? null : _addLine,
                   ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('count-check'),
-                    icon: const Icon(AppIcons.factCheck),
-                    label: Text(l.countCheck),
-                    onPressed: _busy ? null : _checkOnly,
+                  TutorialTarget(
+                    id: 'count-check',
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('count-check'),
+                      icon: const Icon(AppIcons.factCheck),
+                      label: Text(l.countCheck),
+                      onPressed: _busy ? null : _checkOnly,
+                    ),
                   ),
                   if (canAdmin)
-                    FilledButton.tonalIcon(
-                      icon: const Icon(AppIcons.checkCircle),
-                      label: Text(l.countPost),
-                      onPressed: _busy ? null : _post,
+                    TutorialTarget(
+                      id: 'count-post',
+                      child: FilledButton.tonalIcon(
+                        icon: const Icon(AppIcons.checkCircle),
+                        label: Text(l.countPost),
+                        onPressed: _busy ? null : _post,
+                      ),
                     ),
                   TextButton(
                     onPressed: _busy

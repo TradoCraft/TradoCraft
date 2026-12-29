@@ -9,6 +9,7 @@ import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 
 const _classes = ['A', 'B', 'C'];
@@ -95,11 +96,14 @@ class _CountPlanPageState extends ConsumerState<CountPlanPage> {
         runSpacing: 8,
         children: [
           if (canAdmin)
-            FilledButton.icon(
-              key: const ValueKey('plan-settings'),
-              icon: const Icon(AppIcons.settings),
-              label: Text(l.countPlanSettings),
-              onPressed: () => _settings(w.id, plan),
+            TutorialTarget(
+              id: 'plan-settings',
+              child: FilledButton.icon(
+                key: const ValueKey('plan-settings'),
+                icon: const Icon(AppIcons.settings),
+                label: Text(l.countPlanSettings),
+                onPressed: () => _settings(w.id, plan),
+              ),
             ),
           if (open != null)
             OutlinedButton.icon(
@@ -109,13 +113,16 @@ class _CountPlanPageState extends ConsumerState<CountPlanPage> {
               onPressed: () => _open(w.id, open),
             )
           else if (canWrite && plan.configured)
-            OutlinedButton.icon(
-              key: const ValueKey('plan-now'),
-              icon: const Icon(AppIcons.factCheck),
-              label: Text(l.countPlanNow),
-              onPressed: _busy || plan.classes.every((c) => c.due == 0)
-                  ? null
-                  : () => _countNow(w.id),
+            TutorialTarget(
+              id: 'plan-now',
+              child: OutlinedButton.icon(
+                key: const ValueKey('plan-now'),
+                icon: const Icon(AppIcons.factCheck),
+                label: Text(l.countPlanNow),
+                onPressed: _busy || plan.classes.every((c) => c.due == 0)
+                    ? null
+                    : () => _countNow(w.id),
+              ),
             ),
         ],
       ),
@@ -612,10 +619,13 @@ class _PlanDialogState extends ConsumerState<_PlanDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('plan-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'plan-save',
+            child: FilledButton(
+              key: const ValueKey('plan-save'),
+              onPressed: _saving ? null : _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),
