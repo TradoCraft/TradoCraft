@@ -415,7 +415,7 @@ Administrators create warehouses, vans and locations under **Operations > Stock 
 The **Planning proposals** page tells you what to buy or build so that you do not run short. Open it with the **Planning proposals** button (a checklist icon) on the **Purchase orders** list or on **Operations > Production**.
 
 1. Choose the horizon (**30 days**, **90 days** or **180 days**) and click **Run planning**. You see "Planning done: N proposals." The page shows "Last run: ..." or "No planning has been run yet." The empty state reads "Nothing to buy or build."
-2. Each proposal says **Buy** or **Build**, for which product and how many, **Needed {date}** and, where it applies, **Order by {date}**. The reason is **Needed** (an order needs it) or **Safety stock**. **Late** marks proposals that should already have been ordered. It also shows what it is for: "Order {number}", "For building {number}", "Production order {number}", "Purchase order {number}".
+2. Each proposal says **Buy** or **Build**, for which product and how many, **Needed {date}** and, where it applies, **Order by {date}**. The reason is **Needed** (an order needs it) or **Safety stock**. **Late** marks proposals that should already have been ordered. It also shows what it is for: "Order {number}", "For building {number}", "Production order {number}", "Purchase order {number}", "Forecast {period}".
 3. Click **Create order**. For a **Buy** proposal you choose a supplier ("Choose a supplier"), unless the product has a preferred supplier. A purchase order or production order is created ("Order {number} created.").
 4. Or click **Dismiss** if you do not want it ("Proposal dismissed.").
 5. A **Reschedule** proposal appears for an order that already exists: it suggests moving its date earlier or later. Click **Reschedule** to apply it ("Order {number} rescheduled.").
@@ -433,6 +433,19 @@ You need the right to change production.
 - A proposal you dismissed comes back with the first run on a later day if the goods are still needed.
 - Red text says why the last automatic run failed. The earlier proposals are then still there. Solve the cause and click **Run planning**, or wait for the next run.
 - The automatic runs are made by the background worker. See [[Audit-Trail-and-Worker-Health]] if nothing happens.
+
+### How do I plan for sales I expect?
+
+Without a forecast the planning waits for a confirmed order. With one it proposes long-lead parts in time. You need the right to change production or purchasing.
+
+1. On **Planning proposals**, click **Demand forecasts** and then **New forecast**.
+2. Choose the **Product** you sell, **Per month** or **Per week**, the **First period** and the **Number of periods**.
+3. Enter what is **Expected per period** and click **Save**. The next planning run counts with it.
+
+- Confirmed orders due in the period are taken off, also when they have shipped. The list shows **Ordered** and **Still expected**.
+- What is still expected is needed on the first day of the period; once the period has begun, today. After its last day it is no longer planned.
+- Forecast the product you sell, not its components: those follow from the bill of materials.
+- Click a forecast to change the quantity. To change its period, delete it and enter it again. **Also past periods** shows the older ones.
 
 ### Finding proposals
 

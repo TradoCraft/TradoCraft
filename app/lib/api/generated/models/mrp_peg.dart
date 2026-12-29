@@ -18,13 +18,15 @@ class MrpPeg {
   
   factory MrpPeg.fromJson(Map<String, Object?> json) => _$MrpPegFromJson(json);
   
-  /// The order, when the requirement is one.
+  /// The order or the forecast, when the requirement is one.
   @JsonKey(includeIfNull: false)
   final String? id;
 
-  /// `sales_order`, `production_order`, `purchase_order` or `planned` (a component of a proposed.
-  /// build).
+  /// `sales_order`, `production_order`, `purchase_order`, `forecast` or `planned` (a component of a.
+  /// proposed build).
   final String kind;
+
+  /// The number of the order; the first and last day of a forecast (`2027-01-01/2027-01-31`).
   final String number;
 
   /// The quantity of that requirement.

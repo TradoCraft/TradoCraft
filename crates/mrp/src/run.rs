@@ -506,6 +506,16 @@ async fn calculate(
             open_order: None,
         });
     }
+    // What is expected on top of the orders: needed from the first day of its period.
+    for f in crate::forecast::open(conn, company, today, horizon_end, scope).await? {
+        let number = format!("{}/{}", f.period_start, f.period_end);
+        requirements.entry(f.product_id).or_default().push(Flow {
+            date: f.period_start,
+            quantity: f.remaining,
+            peg: peg(PegKind::Forecast, f.id, &number, f.remaining),
+            open_order: None,
+        });
+    }
     for r in &receipts {
         incoming.entry(r.product_id).or_default().push(Flow {
             date: r.due.unwrap_or(today),

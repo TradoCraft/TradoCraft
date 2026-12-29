@@ -9411,6 +9411,61 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get mrpForecasts => 'Previsiones de venta';
+
+  @override
+  String get mrpForecastsHelp =>
+      'Cuánto espera vender de un producto en un período. Se descuentan los pedidos confirmados para ese período; la planificación cuenta con el resto, necesario el primer día del período. Los componentes siguen solos.';
+
+  @override
+  String get mrpForecastNew => 'Nueva previsión';
+
+  @override
+  String get mrpForecastEmpty => 'Aún no hay previsiones.';
+
+  @override
+  String get mrpForecastPast => 'También los períodos pasados';
+
+  @override
+  String get mrpForecastMonths => 'Por mes';
+
+  @override
+  String get mrpForecastWeeks => 'Por semana';
+
+  @override
+  String get mrpForecastFirst => 'Primer período';
+
+  @override
+  String get mrpForecastCount => 'Número de períodos';
+
+  @override
+  String get mrpForecastQuantity => 'Previsto por período';
+
+  @override
+  String mrpForecastSold(String quantity) {
+    return 'Pedido: $quantity';
+  }
+
+  @override
+  String mrpForecastRemaining(String quantity) {
+    return 'Aún previsto: $quantity';
+  }
+
+  @override
+  String mrpForecastInvalid(int max) {
+    return 'Elija un producto, una cantidad superior a 0 y de 1 a $max períodos.';
+  }
+
+  @override
+  String get mrpForecastInvalidQuantity =>
+      'Introduzca una cantidad superior a 0.';
+
+  @override
+  String mrpPegForecast(String period) {
+    return 'Previsión $period';
+  }
+
+  @override
   String get mrpAutomatic => 'Planificación automática';
 
   @override

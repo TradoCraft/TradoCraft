@@ -1,6 +1,6 @@
 # 0109 — MRP demand forecasts
 
-**Status:** Proposed (extends [ADR 0091](0091-material-requirements-planning.md); C2 of the roadmap)
+**Status:** Accepted (extends [ADR 0091](0091-material-requirements-planning.md); C2 of the roadmap)
 
 **Context.** [ADR 0091](0091-material-requirements-planning.md) plans only against confirmed sales
 orders and open production orders. For long-lead-time purchased components or make-to-stock
@@ -9,22 +9,31 @@ subassemblies, waiting for a confirmed customer order leaves insufficient time t
 **Decision.** Add company-scoped product demand forecasts in `tradocraft-mrp` and feed them into
 the planning engine.
 
-1. **Forecast table & API.** Add `mrp.forecasts` (`id`, `company_id`, `product_id`, `period_start`,
-   `period_end`, `quantity`, `notes`, `created_by`, `updated_at`), with CRUD endpoints under
-   `/mrp/forecasts` (gated by `production.read` / `production.write` or `purchasing.read` /
-   `purchasing.write`, matching ADR 0091).
-2. **Demand consumption.** Forecast windows `[period_start, period_end]` for the same product
-   cannot overlap (enforced on write / by exclusion constraint), or each confirmed sales order is
-   allocated to at most one matching forecast (earliest window first) so an order on a boundary
-   date (such as January 7) never reduces two forecasts at once. Within the matched window,
-   confirmed sales-order demand consumes the forecast quantity (`remaining_forecast = max(0,
-   forecast.quantity - allocated_sales_qty)`), and only the unconsumed remainder is added as a
-   requirement on `period_start`.
-3. **Pegging.** Unconsumed forecast demand appears in `engine::PegKind::Forecast` so planners can
-   distinguish forecast-driven proposals from confirmed order-driven proposals.
+1. **Forecast table & API.** `mrp.forecasts` (`company_id`, `product_id`, `period_start`, `period_end`,
+   `quantity`, `notes`) with `GET`, `POST`, `PUT` and `DELETE` under `/mrp/forecasts`. Whoever may read
+   proposals may read them; `production.write` or `purchasing.write` changes them. A `POST` takes one
+   product and 1 to 60 periods, all or none, so that a year is entered at once. Every change is audited.
+2. **Periods.** Both days are included, at most 366 days. The periods of a product do not overlap: every
+   write takes a lock per company and product and then checks. An exclusion constraint would need the
+   `btree_gist` extension, which not every database role may create. So an order belongs to one forecast
+   at most.
+3. **Consumption.** What was sold in the period is the quantity on order lines of the confirmed revision,
+   due in the period by the same date the planning uses (ADR 0107), of orders that are confirmed or
+   further. **Shipped quantities count too**: the forecast is for the whole period, and a delivery halfway
+   does not bring the expectation back. A cancelled order gives its part back. What remains,
+   `max(0, quantity - sold)`, is a requirement on `period_start`, or today when the period has begun.
+   A period that is over is no longer planned.
+4. **Pegging.** The remainder appears as `forecast` in the pegging, with the period as its number
+   (`2027-01-01/2027-01-31`), next to the confirmed orders.
+5. **Net change.** A changed forecast marks its product for the next net-change run (ADR 0108). Orders
+   did so already.
 
 **Consequences.**
 
 - Planners can pre-order long-lead-time materials ahead of confirmed sales orders without inflating
   `safety_stock` permanently.
 - Confirmed orders automatically eat into the forecast rather than stacking on top of it.
+- Only sales use a forecast up. A forecast of a component is on top of what the builds need, so forecast
+  what is sold; components follow from the bills of materials.
+- Near the end of a period the remainder is still needed at once. Shorter periods follow the sales closer.
+- Not built: importing forecasts, computing them from past sales, and a page in the web UI.

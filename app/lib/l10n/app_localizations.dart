@@ -16668,6 +16668,96 @@ abstract class AppLocalizations {
   /// **'Last run: {number}'**
   String mrpLastRun(String number);
 
+  /// No description provided for @mrpForecasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand forecasts'**
+  String get mrpForecasts;
+
+  /// No description provided for @mrpForecastsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How many of a product you expect to sell in a period. Confirmed orders due in the period are taken off; the planning counts with the rest, needed on the first day of the period. Components follow by themselves.'**
+  String get mrpForecastsHelp;
+
+  /// No description provided for @mrpForecastNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New forecast'**
+  String get mrpForecastNew;
+
+  /// No description provided for @mrpForecastEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No forecasts yet.'**
+  String get mrpForecastEmpty;
+
+  /// No description provided for @mrpForecastPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Also past periods'**
+  String get mrpForecastPast;
+
+  /// No description provided for @mrpForecastMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Per month'**
+  String get mrpForecastMonths;
+
+  /// No description provided for @mrpForecastWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Per week'**
+  String get mrpForecastWeeks;
+
+  /// No description provided for @mrpForecastFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First period'**
+  String get mrpForecastFirst;
+
+  /// No description provided for @mrpForecastCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of periods'**
+  String get mrpForecastCount;
+
+  /// No description provided for @mrpForecastQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected per period'**
+  String get mrpForecastQuantity;
+
+  /// No description provided for @mrpForecastSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered: {quantity}'**
+  String mrpForecastSold(String quantity);
+
+  /// No description provided for @mrpForecastRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Still expected: {quantity}'**
+  String mrpForecastRemaining(String quantity);
+
+  /// No description provided for @mrpForecastInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product, a quantity above 0 and 1 to {max} periods.'**
+  String mrpForecastInvalid(int max);
+
+  /// No description provided for @mrpForecastInvalidQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity above 0.'**
+  String get mrpForecastInvalidQuantity;
+
+  /// No description provided for @mrpPegForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast {period}'**
+  String mrpPegForecast(String period);
+
   /// No description provided for @mrpAutomatic.
   ///
   /// In en, this message translates to:

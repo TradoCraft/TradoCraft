@@ -8613,6 +8613,55 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('mrpLastRun', {'number': number}) ?? this.base.mrpLastRun(number);
 
   @override
+  String get mrpForecasts => _m('mrpForecasts', const {}) ?? this.base.mrpForecasts;
+
+  @override
+  String get mrpForecastsHelp => _m('mrpForecastsHelp', const {}) ?? this.base.mrpForecastsHelp;
+
+  @override
+  String get mrpForecastNew => _m('mrpForecastNew', const {}) ?? this.base.mrpForecastNew;
+
+  @override
+  String get mrpForecastEmpty => _m('mrpForecastEmpty', const {}) ?? this.base.mrpForecastEmpty;
+
+  @override
+  String get mrpForecastPast => _m('mrpForecastPast', const {}) ?? this.base.mrpForecastPast;
+
+  @override
+  String get mrpForecastMonths => _m('mrpForecastMonths', const {}) ?? this.base.mrpForecastMonths;
+
+  @override
+  String get mrpForecastWeeks => _m('mrpForecastWeeks', const {}) ?? this.base.mrpForecastWeeks;
+
+  @override
+  String get mrpForecastFirst => _m('mrpForecastFirst', const {}) ?? this.base.mrpForecastFirst;
+
+  @override
+  String get mrpForecastCount => _m('mrpForecastCount', const {}) ?? this.base.mrpForecastCount;
+
+  @override
+  String get mrpForecastQuantity => _m('mrpForecastQuantity', const {}) ?? this.base.mrpForecastQuantity;
+
+  @override
+  String mrpForecastSold(String quantity) =>
+      _m('mrpForecastSold', {'quantity': quantity}) ?? this.base.mrpForecastSold(quantity);
+
+  @override
+  String mrpForecastRemaining(String quantity) =>
+      _m('mrpForecastRemaining', {'quantity': quantity}) ?? this.base.mrpForecastRemaining(quantity);
+
+  @override
+  String mrpForecastInvalid(int max) =>
+      _m('mrpForecastInvalid', {'max': max}) ?? this.base.mrpForecastInvalid(max);
+
+  @override
+  String get mrpForecastInvalidQuantity => _m('mrpForecastInvalidQuantity', const {}) ?? this.base.mrpForecastInvalidQuantity;
+
+  @override
+  String mrpPegForecast(String period) =>
+      _m('mrpPegForecast', {'period': period}) ?? this.base.mrpPegForecast(period);
+
+  @override
   String get mrpAutomatic => _m('mrpAutomatic', const {}) ?? this.base.mrpAutomatic;
 
   @override
@@ -20760,6 +20809,21 @@ const runtimeMessageKeys = <String>[
   'productSafetyStock',
   'productOrderMultiple',
   'mrpLastRun',
+  'mrpForecasts',
+  'mrpForecastsHelp',
+  'mrpForecastNew',
+  'mrpForecastEmpty',
+  'mrpForecastPast',
+  'mrpForecastMonths',
+  'mrpForecastWeeks',
+  'mrpForecastFirst',
+  'mrpForecastCount',
+  'mrpForecastQuantity',
+  'mrpForecastSold',
+  'mrpForecastRemaining',
+  'mrpForecastInvalid',
+  'mrpForecastInvalidQuantity',
+  'mrpPegForecast',
   'mrpAutomatic',
   'mrpAutomaticHelp',
   'mrpAutomaticActive',

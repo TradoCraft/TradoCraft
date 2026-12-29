@@ -39,11 +39,12 @@ pub struct MrpRun {
 /// What a proposed quantity is for.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MrpPeg {
-    /// `sales_order`, `production_order`, `purchase_order` or `planned` (a component of a proposed
-    /// build).
+    /// `sales_order`, `production_order`, `purchase_order`, `forecast` or `planned` (a component of a
+    /// proposed build).
     pub kind: String,
-    /// The order, when the requirement is one.
+    /// The order or the forecast, when the requirement is one.
     pub id: Option<Uuid>,
+    /// The number of the order; the first and last day of a forecast (`2027-01-01/2027-01-31`).
     pub number: String,
     /// The quantity of that requirement.
     #[schema(value_type = String)]
@@ -624,4 +625,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(convert_proposal))
         .routes(routes!(dismiss_proposal))
         .merge(crate::schedule::router())
+        .merge(crate::forecast::router())
 }

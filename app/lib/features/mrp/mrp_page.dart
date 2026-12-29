@@ -10,6 +10,7 @@ import '../../shared/format.dart';
 import '../calendar/calendar_zone.dart';
 import '../planning/planning_adapter.dart' show clockText, minutesOfText;
 import '../tutorial/targets.dart';
+import 'forecasts_page.dart';
 
 /// How far ahead a run plans, in days.
 const mrpHorizons = [30, 90, 180];
@@ -337,6 +338,12 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                       onPressed: () => _automatic(s),
                     ),
                 ],
+                OutlinedButton.icon(
+                  key: const ValueKey('mrp-forecasts'),
+                  icon: const Icon(Icons.trending_up),
+                  label: Text(l.mrpForecasts),
+                  onPressed: () => context.push('/mrp/forecasts'),
+                ),
                 DropdownButton<String>(
                   key: const ValueKey('mrp-status'),
                   value: _status,
@@ -463,6 +470,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       'sales_order' => l.mrpPegSales(number),
       'production_order' => l.mrpPegProduction(number),
       'purchase_order' => l.mrpPegPurchase(number),
+      'forecast' => l.mrpPegForecast(
+        forecastPegPeriod(number, Localizations.localeOf(context).toString()),
+      ),
       _ => l.mrpPegPlanned(number),
     };
   }
