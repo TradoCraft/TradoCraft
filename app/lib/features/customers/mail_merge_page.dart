@@ -9,7 +9,10 @@ import '../../shared/file_export.dart';
 import 'mailing_opt_outs_dialog.dart';
 
 class MailMergePage extends ConsumerStatefulWidget {
-  const MailMergePage({super.key});
+  const MailMergePage({super.key, this.recallId});
+
+  /// Write to the customers of this recall (ADR 0162) instead of to all customers.
+  final String? recallId;
 
   @override
   ConsumerState<MailMergePage> createState() => _MailMergePageState();
@@ -17,6 +20,10 @@ class MailMergePage extends ConsumerStatefulWidget {
 
 class _MailMergePageState extends ConsumerState<MailMergePage> {
   static const _path = '/api/v1/customers/mail-merge';
+
+  late final Map<String, dynamic> _query = {'recall_id': ?widget.recallId};
+  bool get _recall => widget.recallId != null;
+
   /// The company's content languages (ADR 0101), English first as the mailing's base text.
   final _languages = [
     'en',
@@ -61,8 +68,14 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
       final api = ref.read(apiProvider);
       final dio = ref.read(dioProvider);
       final documents = await api.kb.listKbDocuments(customerShareable: true);
-      final response = await dio.get<Map<String, dynamic>>(_path);
-      final history = await dio.get<List<dynamic>>('$_path/history');
+      final response = await dio.get<Map<String, dynamic>>(
+        _path,
+        queryParameters: _query,
+      );
+      final history = await dio.get<List<dynamic>>(
+        '$_path/history',
+        queryParameters: _query,
+      );
       if (!mounted) return;
       final draft = response.data?['draft'] as Map<String, dynamic>?;
       final id = draft?['document_id'] as String?;
@@ -92,7 +105,15 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
     }
   }
 
-  Future<void> _select(String id) async {
+  Future<void> _select(String? id) async {
+    if (id == null) {
+      return setState(() {
+        _dirty = true;
+        _document = null;
+        _revision = null;
+        _revisions = [];
+      });
+    }
     setState(() {
       _busy = true;
       _dirty = true;
@@ -126,6 +147,7 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
           .read(dioProvider)
           .put<Map<String, dynamic>>(
             _path,
+            queryParameters: _query,
             data: {
               'document_id': _document,
               'revision': _revision,
@@ -154,7 +176,7 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
     try {
       final response = await ref
           .read(dioProvider)
-          .get<List<dynamic>>('$_path/history');
+          .get<List<dynamic>>('$_path/history', queryParameters: _query);
       if (mounted) setState(() => _history = response.data ?? []);
     } catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
@@ -190,7 +212,9 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
       _error = null;
     });
     try {
-      await ref.read(dioProvider).post<void>('$_path/$approval/confirm');
+      await ref
+          .read(dioProvider)
+          .post<void>('$_path/$approval/confirm', queryParameters: _query);
       if (mounted) await _refreshHistory();
     } catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
@@ -255,13 +279,15 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.mailMerge),
+        title: Text(_recall ? l.recallMail : l.mailMerge),
         actions: [
-          TextButton(
-            key: const ValueKey('mail-merge-opt-outs'),
-            onPressed: _busy ? null : _openOptOuts,
-            child: Text(l.mergeOptOuts),
-          ),
+          // Everybody on a recall gets the mail, also who unsubscribed.
+          if (!_recall)
+            TextButton(
+              key: const ValueKey('mail-merge-opt-outs'),
+              onPressed: _busy ? null : _openOptOuts,
+              child: Text(l.mergeOptOuts),
+            ),
         ],
       ),
       body: ListView(
@@ -269,17 +295,20 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
         children: [
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Text(_error!),
-          DropdownButtonFormField<String>(
+          if (_recall) Text(l.recallMailHelp),
+          DropdownButtonFormField<String?>(
             key: ValueKey(_document),
             initialValue: _documents.any((d) => d.id == _document)
                 ? _document
                 : null,
             decoration: InputDecoration(labelText: l.documentLibrary),
             items: [
+              if (_recall)
+                DropdownMenuItem(value: null, child: Text(l.recallNoDocument)),
               for (final d in _documents)
                 DropdownMenuItem(value: d.id, child: Text(d.title)),
             ],
-            onChanged: _busy ? null : (id) => _select(id!),
+            onChanged: _busy ? null : (id) => _select(id),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
@@ -329,7 +358,11 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
             maxLines: 8,
             decoration: InputDecoration(
               labelText: l.message,
-              helperText: '{{customer.name}} · {{contact.name}}',
+              helperText: [
+                '{{customer.name}}',
+                '{{contact.name}}',
+                if (_recall) '{{goods}}',
+              ].join(' · '),
             ),
             onChanged: (_) => setState(() => _dirty = true),
           ),
@@ -337,7 +370,11 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton(
-              onPressed: _busy || _revision == null ? null : _save,
+              onPressed:
+                  _busy ||
+                      (_revision == null && !(_recall && _document == null))
+                  ? null
+                  : _save,
               child: Text(l.mergeSavePreview),
             ),
           ),
@@ -358,7 +395,7 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
               l.mergeAudience,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            Text(l.mergeUnsubscribeFooter),
+            if (!_recall) Text(l.mergeUnsubscribeFooter),
             for (final entry in rowsByLanguage.entries) ...[
               Text('${languageName(entry.key)} · ${entry.value.length}'),
               for (final row in entry.value)
@@ -435,7 +472,8 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
                 [
                   row['email'] as String,
                   languageName(row['language'] as String),
-                  l.documentRevision(row['revision'] as int),
+                  if (row['revision'] case final int revision)
+                    l.documentRevision(revision),
                   deliveryLabel(row['delivery'] as String),
                   if (row['delivery_error'] case final String error) error,
                 ].join(' · '),

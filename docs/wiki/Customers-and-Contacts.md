@@ -152,6 +152,7 @@ Tips:
 - Customers are mailed unless they objected. Every mail ends with an unsubscribe link in the recipient's language.
 - Your administrator must have filled in the portal web address of the company, or confirming is refused with a message.
 - Your test or training environment does not send real mail.
+- To write only to the customers who received a bad lot or serial number, use a recall: see [[Purchasing-and-Inventory]].
 
 ### Opt-out and unsubscribe
 

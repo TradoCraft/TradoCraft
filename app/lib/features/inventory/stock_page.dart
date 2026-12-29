@@ -154,6 +154,13 @@ class _StockPageState extends ConsumerState<StockPage> {
             _reload();
           },
         ),
+        if (hasPermission(ref, 'customers.read'))
+          OutlinedButton.icon(
+            key: const ValueKey('stock-recalls'),
+            icon: const Icon(AppIcons.undo),
+            label: Text(l.recallsTitle),
+            onPressed: () => context.push('/stock/recalls'),
+          ),
         OutlinedButton.icon(
           icon: const Icon(AppIcons.factCheck),
           label: Text(l.stockCounts),

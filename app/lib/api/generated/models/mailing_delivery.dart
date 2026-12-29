@@ -12,15 +12,15 @@ class MailingDelivery {
     required this.confirmedAt,
     required this.customerName,
     required this.delivery,
-    required this.documentId,
-    required this.documentTitle,
     required this.email,
     required this.language,
     required this.mailingId,
     required this.pdf,
-    required this.revision,
     required this.subject,
     this.deliveryError,
+    this.documentId,
+    this.documentTitle,
+    this.revision,
   });
   
   factory MailingDelivery.fromJson(Map<String, Object?> json) => _$MailingDeliveryFromJson(json);
@@ -32,16 +32,19 @@ class MailingDelivery {
   final String delivery;
   @JsonKey(includeIfNull: false,name: 'delivery_error')
   final String? deliveryError;
-  @JsonKey(name: 'document_id')
-  final String documentId;
-  @JsonKey(name: 'document_title')
-  final String documentTitle;
+
+  /// Empty for mail about a recall that went without a PDF.
+  @JsonKey(includeIfNull: false,name: 'document_id')
+  final String? documentId;
+  @JsonKey(includeIfNull: false,name: 'document_title')
+  final String? documentTitle;
   final String email;
   final String language;
   @JsonKey(name: 'mailing_id')
   final String mailingId;
   final String pdf;
-  final int revision;
+  @JsonKey(includeIfNull: false)
+  final int? revision;
   final String subject;
 
   Map<String, Object?> toJson() => _$MailingDeliveryToJson(this);

@@ -18087,6 +18087,21 @@
           "crm"
         ],
         "operationId": "get_mail_merge_draft",
+        "parameters": [
+          {
+            "name": "recall_id",
+            "in": "query",
+            "description": "Write to the customers of this recall who were not dealt with yet, instead of to all\ncustomers. Every recall has a draft of its own.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -18105,6 +18120,21 @@
           "crm"
         ],
         "operationId": "save_mail_merge_draft",
+        "parameters": [
+          {
+            "name": "recall_id",
+            "in": "query",
+            "description": "Write to the customers of this recall who were not dealt with yet, instead of to all\ncustomers. Every recall has a draft of its own.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -18135,6 +18165,21 @@
           "crm"
         ],
         "operationId": "mail_merge_history",
+        "parameters": [
+          {
+            "name": "recall_id",
+            "in": "query",
+            "description": "Write to the customers of this recall who were not dealt with yet, instead of to all\ncustomers. Every recall has a draft of its own.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -18264,6 +18309,19 @@
             "required": true,
             "schema": {
               "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "recall_id",
+            "in": "query",
+            "description": "Write to the customers of this recall who were not dealt with yet, instead of to all\ncustomers. Every recall has a draft of its own.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
               "format": "uuid"
             }
           }
@@ -30034,6 +30092,425 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Recalls, the newest first.",
+        "operationId": "list_recalls",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "open | closed",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the recall, lot or serial number, or of the product code or name.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size (default 50, at most 200).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Starts a recall of a lot or serial unit with the customers its trace finds. The lot itself is\nnot blocked by this.",
+        "operationId": "create_recall",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls/{id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "operationId": "get_recall",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls/{id}/customers": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Adds a customer the trace could not find.",
+        "operationId": "add_recall_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallCustomerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls/{id}/customers/{customer_id}": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Notes what was agreed with a customer, and whether that settles it.",
+        "operationId": "update_recall_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallCustomerUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls/{id}/refresh": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Follows the goods again and adds the customers who received some since.",
+        "operationId": "refresh_recall",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/recalls/{id}/status": {
+      "put": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Closes a recall, once every customer on it was dealt with, or opens it again.",
+        "operationId": "set_recall_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -75913,14 +76390,16 @@
       "MailMergeDraft": {
         "type": "object",
         "required": [
-          "document_id",
-          "revision",
           "messages"
         ],
         "properties": {
           "document_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The PDF that goes with it. Only mail about a recall can go without."
           },
           "messages": {
             "type": "object",
@@ -75943,7 +76422,10 @@
             }
           },
           "revision": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32"
           }
         }
@@ -76313,9 +76795,6 @@
         "type": "object",
         "required": [
           "mailing_id",
-          "document_id",
-          "document_title",
-          "revision",
           "confirmed_at",
           "customer_name",
           "language",
@@ -76342,11 +76821,18 @@
             ]
           },
           "document_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Empty for mail about a recall that went without a PDF."
           },
           "document_title": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "email": {
             "type": "string"
@@ -76362,7 +76848,10 @@
             "type": "string"
           },
           "revision": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32"
           },
           "subject": {
@@ -88016,6 +88505,299 @@
           }
         }
       },
+      "Recall": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "product_id",
+          "product_code",
+          "product_name",
+          "item_number",
+          "item_status",
+          "reason",
+          "status",
+          "created_by_name",
+          "created_at",
+          "customer_count",
+          "handled_count"
+        ],
+        "properties": {
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closed_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "customer_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "handled_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Customers who were dealt with."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_number": {
+            "type": "string",
+            "description": "The lot or serial number."
+          },
+          "item_status": {
+            "type": "string",
+            "description": "The quality of the lot (available | quarantine | blocked), or the status of the unit."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "open | closed"
+          }
+        }
+      },
+      "RecallCustomer": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "customer_name",
+          "from_trace",
+          "goods",
+          "note"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "from_trace": {
+            "type": "boolean",
+            "description": "Found by the trace; otherwise added by hand."
+          },
+          "goods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivedGoods"
+            }
+          },
+          "handled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "handled_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last mail about this recall: queued | sent | failed. Empty when there was none."
+          },
+          "mail_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mailed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RecallCustomerInput": {
+        "type": "object",
+        "required": [
+          "customer_id"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RecallCustomerUpdate": {
+        "type": "object",
+        "required": [
+          "handled"
+        ],
+        "properties": {
+          "handled": {
+            "type": "boolean",
+            "description": "Dealt with: gets no more mail about this recall."
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RecallDetail": {
+        "type": "object",
+        "required": [
+          "recall",
+          "customers",
+          "new_customers",
+          "open_ends",
+          "issues_without_customer",
+          "truncated"
+        ],
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecallCustomer"
+            }
+          },
+          "issues_without_customer": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How often the goods went out without a customer being named."
+          },
+          "new_customers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Customers the trace finds now who are not on the list: `refresh` adds them."
+          },
+          "open_ends": {
+            "type": "boolean",
+            "description": "Goods went into products without lots or serial numbers, so somebody may be missing."
+          },
+          "recall": {
+            "$ref": "#/components/schemas/Recall"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "There were more lots and units than can be followed."
+          }
+        }
+      },
+      "RecallInput": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The lot, or else the serial unit."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RecallPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recall"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RecallStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed"
+        ]
+      },
+      "RecallStatusInput": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RecallStatus"
+          }
+        }
+      },
       "ReceiptInput": {
         "type": "object",
         "required": [
@@ -88260,6 +89042,54 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ReceivedGoods": {
+        "type": "object",
+        "description": "What one customer received.",
+        "required": [
+          "product_code",
+          "product_name",
+          "kind",
+          "number",
+          "quantity",
+          "unit"
+        ],
+        "properties": {
+          "document_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The delivery note or order, when there is one."
+          },
+          "kind": {
+            "type": "string",
+            "description": "lot | serial"
+          },
+          "number": {
+            "type": "string",
+            "description": "The lot or serial number."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "shipped_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unit": {
+            "type": "string"
           }
         }
       },

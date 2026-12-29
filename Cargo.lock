@@ -5012,6 +5012,7 @@ dependencies = [
  "axum",
  "chrono",
  "rand 0.10.5",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2 0.11.3",

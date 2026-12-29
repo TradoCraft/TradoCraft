@@ -10,6 +10,8 @@ import '../features/helpdesk/ticket_screen.dart';
 import '../features/inventory/counts_page.dart' show CountScreen;
 import '../features/inventory/lots_page.dart' show LotScreen;
 import '../features/inventory/serial_counts_page.dart' show SerialCountScreen;
+import '../features/customers/mail_merge_page.dart' show MailMergePage;
+import '../features/inventory/recalls_page.dart' show RecallScreen;
 import '../features/inventory/trace_screen.dart' show TraceScreen;
 import '../features/inventory/product_stock_screen.dart';
 import '../features/inventory/transfers_page.dart' show WarehouseTransferScreen;
@@ -105,6 +107,10 @@ Widget? detailScreen(Uri uri) {
             const {'lots', 'serials'}.contains(id) &&
             s[3] == 'trace':
       return TraceScreen(key: key, id: s[2], serial: id == 'serials');
+    case 'stock' when s.length == 3 && id == 'recalls':
+      return RecallScreen(key: key, id: s[2]);
+    case 'stock' when s.length == 4 && id == 'recalls' && s[3] == 'mail':
+      return MailMergePage(key: key, recallId: s[2]);
     case 'stock' when s.length == 3 && id == 'serial-counts':
       return SerialCountScreen(key: key, id: s[2]);
     case 'stock' when s.length == 3 && id == 'transfers':

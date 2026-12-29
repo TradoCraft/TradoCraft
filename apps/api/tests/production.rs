@@ -2117,3 +2117,263 @@ async fn a_trace_says_where_it_ends_and_what_it_leaves_out(db: PgPool) {
     assert_eq!(t["hidden"], true, "{t}");
     assert!(t["uses"][0]["links"][0]["production_order_number"].is_null());
 }
+
+const BETA: &str = "00000000-0000-7000-8000-00000000be7a";
+const GAMMA: &str = "00000000-0000-7000-8000-000000009a33";
+
+async fn count(db: &PgPool, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
+}
+
+/// A lot of bolts of which 30 went to Alpha on a delivery note, and two more customers without
+/// commercial terms. Returns the lot.
+async fn delivered_lot(e: &Env) -> String {
+    sqlx::query("UPDATE products.products SET tracking = 'lot' WHERE id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let m = e
+        .receive(json!({ "product_id": BOLT, "quantity": "100", "lot_number": "B-1" }))
+        .await;
+    let lot = m["lot_id"].as_str().unwrap().to_string();
+    deliver_bolts(e, &lot, "30").await;
+    sqlx::query("UPDATE crm.contacts SET active = false WHERE customer_id = $1::uuid")
+        .bind(ALPHA)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE crm.customers SET email = 'alpha@example.test', language = 'en' WHERE id = $1::uuid",
+    )
+    .bind(ALPHA)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO crm.customers (id, code, name, email, language, active) VALUES
+            ($1::uuid, 'BETA', 'Beta', 'beta@example.test', 'nl', false),
+            ($2::uuid, 'GAMMA', 'Gamma', NULL, 'nl', true)",
+    )
+    .bind(BETA)
+    .bind(GAMMA)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    lot
+}
+
+async fn deliver_bolts(e: &Env, lot: &str, quantity: &str) {
+    let (order, line) = e.order(BOLT, quantity).await;
+    let (status, r) = put(
+        &e.app,
+        STORES,
+        &format!("/inventory/order-lines/{line}/reservation"),
+        json!({ "quantity": quantity }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let note = ok(
+        &e.app,
+        LOGISTICS,
+        &format!("/orders/{order}/deliveries"),
+        json!({}),
+    )
+    .await;
+    let lines = json!([{ "order_line_id": line, "quantity": quantity, "location_id": e.main, "lot_id": lot }]);
+    let uri = format!("/deliveries/{}", id(&note));
+    let (status, r) = put(&e.app, LOGISTICS, &uri, json!({ "lines": lines })).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    ok(&e.app, STORES, &format!("{uri}/ship"), json!({})).await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_recall_lists_the_customers_until_each_was_dealt_with(db: PgPool) {
+    let e = env(db).await;
+    let lot = delivered_lot(&e).await;
+    const RECALLS: &str = "/inventory/recalls";
+
+    for body in [
+        json!({ "lot_id": lot, "reason": "  " }),
+        json!({ "reason": "Cracks" }),
+        json!({ "lot_id": lot, "serial_unit_id": lot, "reason": "Cracks" }),
+    ] {
+        let (status, r) = post(&e.app, ADMIN, RECALLS, body).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    }
+    let body = json!({ "lot_id": lot, "reason": "Cracks" });
+    let (status, _) = post(&e.app, VIEWER, RECALLS, body.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, d) = post(&e.app, ADMIN, RECALLS, body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{d}");
+    assert!(d["recall"]["number"].as_str().unwrap().starts_with("RCL-"));
+    assert_eq!(d["recall"]["item_number"], "B-1");
+    assert_eq!(d["recall"]["customer_count"], 1);
+    assert_eq!(d["new_customers"], 0);
+    let alpha = &d["customers"][0];
+    assert_eq!(alpha["customer_id"], ALPHA);
+    assert_eq!(alpha["from_trace"], true);
+    assert_eq!(dec(&alpha["goods"][0]["quantity"]), q("30"));
+    assert!(alpha["goods"][0]["document_number"].is_string(), "{alpha}");
+    // One open recall of the same goods.
+    let (status, _) = post(&e.app, ADMIN, RECALLS, body.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let uri = format!("{RECALLS}/{}", id(&d["recall"]));
+    let beta = json!({ "customer_id": BETA, "note": "bought at the counter" });
+    let d = ok(&e.app, ADMIN, &format!("{uri}/customers"), beta.clone()).await;
+    assert_eq!(d["recall"]["customer_count"], 2);
+    let (status, _) = post(&e.app, ADMIN, &format!("{uri}/customers"), beta).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // Alpha gets more of it: the list keeps what was agreed and shows all they received.
+    let settle = |customer: &str| format!("{uri}/customers/{customer}");
+    let handled = json!({ "handled": true, "note": "sends them back" });
+    let (status, d) = put(&e.app, ADMIN, &settle(ALPHA), handled.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["recall"]["handled_count"], 1);
+    deliver_bolts(&e, &lot, "5").await;
+    let d = ok(&e.app, ADMIN, &format!("{uri}/refresh"), json!({})).await;
+    let alpha = d["customers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["customer_id"] == ALPHA)
+        .unwrap();
+    assert_eq!(alpha["goods"].as_array().unwrap().len(), 2, "{alpha}");
+    assert_eq!(alpha["note"], "sends them back");
+    assert!(alpha["handled_at"].is_string());
+
+    // Closing waits for everybody; a closed recall does not change.
+    let status_uri = format!("{uri}/status");
+    let closed = json!({ "status": "closed" });
+    let (status, _) = put(&e.app, ADMIN, &status_uri, closed.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    put(&e.app, ADMIN, &settle(BETA), handled.clone()).await;
+    let (status, d) = put(&e.app, ADMIN, &status_uri, closed).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["recall"]["status"], "closed");
+    let (status, _) = put(&e.app, ADMIN, &settle(BETA), handled).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    // It cannot be opened again next to a newer one.
+    ok(&e.app, ADMIN, RECALLS, body).await;
+    let (status, _) = put(&e.app, ADMIN, &status_uri, json!({ "status": "open" })).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let (_, page) = get(&e.app, ADMIN, &format!("{RECALLS}?status=closed&q=b-1")).await;
+    assert_eq!(page["total"], 1, "{page}");
+    // Another company does not see it.
+    sqlx::raw_sql("INSERT INTO core.companies (id, name) VALUES ('00000000-0000-7000-8000-0000000000fe', 'Other');
+        UPDATE core.user_companies SET company_id = '00000000-0000-7000-8000-0000000000fe', roles = '{admin}'
+        WHERE user_id = (SELECT id FROM core.users WHERE email = 'stores@example.com')")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, _) = get(&e.app, STORES, &uri).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = get(
+        &e.app,
+        STORES,
+        &format!("/customers/mail-merge?recall_id={}", id(&d["recall"])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_recall_mail_reaches_who_was_not_dealt_with_even_when_unsubscribed(db: PgPool) {
+    let e = env(db).await;
+    let lot = delivered_lot(&e).await;
+    let body = json!({ "lot_id": lot, "reason": "Cracks" });
+    let d = ok(&e.app, ADMIN, "/inventory/recalls", body).await;
+    let recall = id(&d["recall"]);
+    let uri = format!("/inventory/recalls/{recall}");
+    for c in [BETA, GAMMA] {
+        let body = json!({ "customer_id": c });
+        ok(&e.app, ADMIN, &format!("{uri}/customers"), body).await;
+    }
+    let opt_out = json!({ "email": "alpha@example.test" });
+    let (status, _) = post(
+        &e.app,
+        ADMIN,
+        "/customers/mail-merge/opt-outs",
+        opt_out.clone(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    // No unsubscribe link, so no portal address is needed.
+    sqlx::query("UPDATE core.companies SET portal_url = NULL WHERE id = $1::uuid")
+        .bind(COMPANY)
+        .execute(&e.db)
+        .await
+        .unwrap();
+
+    let draft = json!({ "messages": {
+        "en": { "subject": "Recall", "body": "Dear {{customer.name}}, stop using:\n{{goods}}" },
+        "nl": { "subject": "Terugroeping", "body": "Beste {{customer.name}}:\n{{goods}}" } } });
+    // Other mailings still need a document.
+    let (status, _) = put(&e.app, ADMIN, "/customers/mail-merge", draft.clone()).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let merge = format!("/customers/mail-merge?recall_id={recall}");
+    let (status, p) = put(&e.app, ADMIN, &merge, draft.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{p}");
+    let rows = p["audience"].as_array().unwrap();
+    assert_eq!(rows.len(), 3, "{p}");
+    let row = |name: &str| rows.iter().find(|r| r["customer_name"] == name).unwrap();
+    let alpha = rows.iter().find(|r| r["customer_id"] == ALPHA).unwrap();
+    assert_eq!(alpha["issues"], json!([]));
+    assert!(alpha["footer"].is_null());
+    let text = alpha["body"].as_str().unwrap();
+    assert!(text.contains("B-1") && text.contains("30 "), "{text}");
+    // Not active and without terms, but on the list; the goods are named without a quantity.
+    assert_eq!(row("Beta")["issues"], json!([]));
+    assert!(row("Beta")["body"].as_str().unwrap().contains("B-1"));
+    assert_eq!(row("Gamma")["issues"], json!(["missing_address"]));
+
+    // Somebody is dealt with after the review: it has to be reviewed again.
+    let confirm = |p: &Value| {
+        format!(
+            "/customers/mail-merge/{}/confirm?recall_id={recall}",
+            p["approval_id"].as_str().unwrap()
+        )
+    };
+    let settle = format!("{uri}/customers/{BETA}");
+    let (status, _) = put(&e.app, ADMIN, &settle, json!({ "handled": true })).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = post(&e.app, ADMIN, &confirm(&p), json!({})).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (_, p) = put(&e.app, ADMIN, &merge, draft).await;
+    let (status, r) = post(&e.app, ADMIN, &confirm(&p), json!({})).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
+    const SENT: &str = "SELECT count(*) FROM core.mail_outbox o JOIN crm.mailing_deliveries d ON d.outbox_id = o.id
+        WHERE o.to_address = 'alpha@example.test' AND o.delivery = 'queued' AND o.attachment_name IS NULL
+          AND d.unsubscribe_token_hash IS NULL AND o.body NOT LIKE '%nsubscribe%'";
+    assert_eq!(count(&e.db, SENT).await, 1);
+    const ALL: &str = "SELECT count(*) FROM crm.mailing_deliveries";
+    assert_eq!(count(&e.db, ALL).await, 1);
+
+    // Unsubscribing stops mailings, not this.
+    let (status, _) = post(&e.app, ADMIN, "/customers/mail-merge/opt-outs", opt_out).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(count(&e.db, SENT).await, 1);
+
+    let (_, d) = get(&e.app, ADMIN, &uri).await;
+    let alpha = d["customers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["customer_id"] == ALPHA)
+        .unwrap();
+    assert_eq!(alpha["mail"], "queued", "{alpha}");
+    // It is in the history of the recall, not in that of the mailings.
+    let (_, h) = get(
+        &e.app,
+        ADMIN,
+        &format!("/customers/mail-merge/history?recall_id={recall}"),
+    )
+    .await;
+    assert_eq!(h.as_array().unwrap().len(), 1, "{h}");
+    assert!(h[0]["document_id"].is_null());
+    let (_, h) = get(&e.app, ADMIN, "/customers/mail-merge/history").await;
+    assert_eq!(h, json!([]));
+}

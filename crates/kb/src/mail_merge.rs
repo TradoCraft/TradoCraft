@@ -1,17 +1,18 @@
 //! Saved, staff-only drafts and read-only audience previews. A preview does not enqueue mail.
 //! Every mailing carries an unsubscribe link; addresses on the company's opt-out register are
-//! left out (ADR 0099).
+//! left out (ADR 0099). Mail about a recall (ADR 0162) is no mailing in that sense: it goes to the
+//! customers of the recall, whether they opted out or not, and needs no PDF.
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, AppError, AppResult, AppState, CurrentUser, Permission};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
@@ -27,8 +28,11 @@ struct MailMergeMessage {
 
 #[derive(Deserialize, Serialize, ToSchema)]
 struct MailMergeDraft {
-    document_id: Uuid,
-    revision: i32,
+    /// The PDF that goes with it. Only mail about a recall can go without.
+    #[serde(default)]
+    document_id: Option<Uuid>,
+    #[serde(default)]
+    revision: Option<i32>,
     messages: BTreeMap<String, MailMergeMessage>,
     #[serde(default)]
     recipients: BTreeMap<Uuid, Uuid>,
@@ -49,6 +53,88 @@ struct Customer {
     name: String,
     language: String,
     email: Option<String>,
+    /// What the customer received of the goods that are called back.
+    goods: Option<sqlx::types::Json<Vec<Goods>>>,
+}
+
+/// Goods of a recall, as `inventory.recall_customers` keeps them.
+#[derive(Deserialize)]
+struct Goods {
+    product_code: String,
+    product_name: String,
+    number: String,
+    quantity: rust_decimal::Decimal,
+    unit: String,
+    document_number: Option<String>,
+    shipped_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Deserialize, IntoParams)]
+struct MailMergeParams {
+    /// Write to the customers of this recall who were not dealt with yet, instead of to all
+    /// customers. Every recall has a draft of its own.
+    recall_id: Option<Uuid>,
+}
+
+/// The recall a mail is about.
+struct RecallInfo {
+    /// The goods, for a customer of whom it is not known what they received.
+    goods: String,
+    open: bool,
+}
+
+/// Reads the recall. With `hold` it cannot change until the transaction ends.
+async fn recall_info(
+    conn: &mut PgConnection,
+    company: Uuid,
+    id: Uuid,
+    hold: bool,
+) -> AppResult<RecallInfo> {
+    let hold = if hold { "FOR SHARE OF r" } else { "" };
+    let (code, name, number, status): (String, String, String, String) =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT p.code, p.name, COALESCE(l.lot_number, s.serial_number), r.status
+             FROM inventory.recalls r LEFT JOIN inventory.lots l ON l.id = r.lot_id
+             LEFT JOIN engineering.serial_units s ON s.id = r.serial_unit_id
+             JOIN products.products p ON p.id = COALESCE(l.product_id, s.product_id)
+             WHERE r.id = $1 AND r.company_id = $2 {hold}"
+        )))
+        .bind(id)
+        .bind(company)
+        .fetch_optional(conn)
+        .await?
+        .ok_or(AppError::NotFound("recall"))?;
+    Ok(RecallInfo {
+        goods: format!("- {code} {name} \u{b7} {number}"),
+        open: status == "open",
+    })
+}
+
+fn require_open(recall: &RecallInfo) -> AppResult<()> {
+    if recall.open {
+        return Ok(());
+    }
+    Err(AppError::Conflict(
+        "the recall is closed; open it again first".into(),
+    ))
+}
+
+/// The goods as lines of a mail. Only codes, names and numbers: it has to work in any language.
+fn goods_lines(goods: &[Goods]) -> String {
+    let lines: Vec<String> = goods
+        .iter()
+        .map(|g| {
+            let mut parts = vec![
+                format!("- {} {}", g.product_code, g.product_name),
+                g.number.clone(),
+                format!("{} {}", g.quantity.normalize(), g.unit),
+            ];
+            parts.extend(g.document_number.clone());
+            parts.extend(g.shipped_at.map(|at| at.format("%Y-%m-%d").to_string()));
+            parts.join(" \u{b7} ")
+        })
+        .collect();
+    lines.join("\n")
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -81,41 +167,65 @@ fn authorize(user: &CurrentUser) -> AppResult<()> {
     user.require(Permission::KbRead)
 }
 
-#[utoipa::path(get, path = "/customers/mail-merge", tag = "crm", operation_id = "get_mail_merge_draft",
+/// Mail about a recall says what a customer received, so it takes the right to see stock too.
+fn authorize_for(user: &CurrentUser, p: &MailMergeParams) -> AppResult<()> {
+    authorize(user)?;
+    if p.recall_id.is_some() {
+        user.require(Permission::InventoryRead)?;
+    }
+    Ok(())
+}
+
+#[utoipa::path(get, path = "/customers/mail-merge", tag = "crm", operation_id = "get_mail_merge_draft", params(MailMergeParams),
     responses((status = 200, body = MailMergePreview)))]
 async fn get_draft(
     State(state): State<AppState>,
     user: CurrentUser,
+    Query(p): Query<MailMergeParams>,
 ) -> AppResult<Json<MailMergePreview>> {
-    authorize(&user)?;
+    authorize_for(&user, &p)?;
+    let mut conn = state.db.acquire().await?;
+    if let Some(recall) = p.recall_id {
+        recall_info(&mut conn, user.company_id, recall, false).await?;
+    }
     let saved: Option<Option<sqlx::types::Json<MailMergePreview>>> = sqlx::query_scalar(
-        "SELECT approved_preview FROM crm.mail_merge_drafts WHERE company_id = $1 AND user_id = $2",
+        "SELECT approved_preview FROM crm.mail_merge_drafts
+         WHERE company_id = $1 AND user_id = $2 AND recall_id IS NOT DISTINCT FROM $3",
     )
     .bind(user.company_id)
     .bind(user.user_id)
-    .fetch_optional(&state.db)
+    .bind(p.recall_id)
+    .fetch_optional(&mut *conn)
     .await?;
     if let Some(Some(preview)) = saved {
         return Ok(Json(preview.0));
     }
     let draft: Option<sqlx::types::Json<MailMergeDraft>> = sqlx::query_scalar(
         "SELECT jsonb_build_object('document_id',document_id,'revision',revision,'messages',messages,'recipients',recipients)
-         FROM crm.mail_merge_drafts WHERE company_id = $1 AND user_id = $2",
-    ).bind(user.company_id).bind(user.user_id).fetch_optional(&state.db).await?;
-    let mut conn = state.db.acquire().await?;
-    build_preview(&mut conn, &user, draft.map(|row| row.0))
+         FROM crm.mail_merge_drafts
+         WHERE company_id = $1 AND user_id = $2 AND recall_id IS NOT DISTINCT FROM $3",
+    ).bind(user.company_id).bind(user.user_id).bind(p.recall_id).fetch_optional(&mut *conn).await?;
+    build_preview(&mut conn, &user, draft.map(|row| row.0), p.recall_id)
         .await
         .map(Json)
 }
 
-#[utoipa::path(put, path = "/customers/mail-merge", tag = "crm", operation_id = "save_mail_merge_draft",
+#[utoipa::path(put, path = "/customers/mail-merge", tag = "crm", operation_id = "save_mail_merge_draft", params(MailMergeParams),
     request_body = MailMergeDraft, responses((status = 200, body = MailMergePreview)))]
 async fn save_draft(
     State(state): State<AppState>,
     user: CurrentUser,
+    Query(p): Query<MailMergeParams>,
     Json(draft): Json<MailMergeDraft>,
 ) -> AppResult<Json<MailMergePreview>> {
-    authorize(&user)?;
+    authorize_for(&user, &p)?;
+    if draft.document_id.is_some() != draft.revision.is_some()
+        || (draft.document_id.is_none() && p.recall_id.is_none())
+    {
+        return Err(AppError::Validation(
+            "choose a document and its revision".into(),
+        ));
+    }
     for (language, message) in &draft.messages {
         if !tradocraft_core::is_language(language)
             || message.subject.contains(['\r', '\n'])
@@ -128,20 +238,23 @@ async fn save_draft(
         }
     }
     let mut conn = state.db.acquire().await?;
-    let mut result = build_preview(&mut conn, &user, Some(draft)).await?;
+    if let Some(recall) = p.recall_id {
+        require_open(&recall_info(&mut conn, user.company_id, recall, false).await?)?;
+    }
+    let mut result = build_preview(&mut conn, &user, Some(draft), p.recall_id).await?;
     result.approval_id = Some(tradocraft_core::new_id());
     let draft = result.draft.as_ref().expect("saved draft");
     let saved: sqlx::types::Json<MailMergePreview> = sqlx::query_scalar(
-        "INSERT INTO crm.mail_merge_drafts (company_id,user_id,document_id,revision,messages,recipients,approved_preview)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)
-         ON CONFLICT (company_id,user_id) DO UPDATE SET document_id=excluded.document_id,
+        "INSERT INTO crm.mail_merge_drafts (company_id,user_id,document_id,revision,messages,recipients,approved_preview,recall_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (company_id,user_id,recall_id) DO UPDATE SET document_id=excluded.document_id,
           revision=excluded.revision,messages=excluded.messages,recipients=excluded.recipients,
           approved_preview=CASE
             WHEN crm.mail_merge_drafts.approved_preview - 'approval_id' = excluded.approved_preview - 'approval_id'
             THEN crm.mail_merge_drafts.approved_preview ELSE excluded.approved_preview END
          RETURNING approved_preview",
     ).bind(user.company_id).bind(user.user_id).bind(draft.document_id).bind(draft.revision)
-     .bind(sqlx::types::Json(&draft.messages)).bind(sqlx::types::Json(&draft.recipients)).bind(sqlx::types::Json(&result))
+     .bind(sqlx::types::Json(&draft.messages)).bind(sqlx::types::Json(&draft.recipients)).bind(sqlx::types::Json(&result)).bind(p.recall_id)
      .fetch_one(&mut *conn).await?;
     Ok(Json(saved.0))
 }
@@ -158,7 +271,7 @@ fn usable_email(value: &str) -> bool {
             .any(|c| c.is_whitespace() || matches!(c, ',' | ';' | '<' | '>'))
 }
 
-fn render(text: &str, customer: &str, contact: &str) -> String {
+fn render(text: &str, customer: &str, contact: &str, goods: Option<&str>) -> String {
     // Replace tokens in the original text only. A customer name can contain literal braces.
     let mut out = String::new();
     let mut remaining = text;
@@ -172,6 +285,7 @@ fn render(text: &str, customer: &str, contact: &str) -> String {
         match token.trim() {
             "customer.name" => out.push_str(customer),
             "contact.name" => out.push_str(contact),
+            "goods" if goods.is_some() => out.push_str(goods.unwrap_or_default()),
             _ => {
                 out.push_str("{{");
                 out.push_str(token);
@@ -188,6 +302,7 @@ async fn build_preview(
     conn: &mut PgConnection,
     user: &CurrentUser,
     draft: Option<MailMergeDraft>,
+    recall_id: Option<Uuid>,
 ) -> AppResult<MailMergePreview> {
     let Some(d) = &draft else {
         return Ok(MailMergePreview {
@@ -212,7 +327,7 @@ async fn build_preview(
     .await?
     .into_iter()
     .collect();
-    if pdfs.is_empty() {
+    if pdfs.is_empty() && d.document_id.is_some() {
         return Err(AppError::NotFound(
             "published, customer-shareable document revision",
         ));
@@ -230,14 +345,33 @@ async fn build_preview(
 
     // Customers are shared master data. The recipient list is limited to customers
     // associated with this company through its commercial terms.
-    let customers: Vec<Customer> = sqlx::query_as(
-        "SELECT c.id,c.name,c.language::text,c.email FROM crm.customers c
-         JOIN crm.customer_terms t ON t.customer_id = c.id AND t.company_id = $1
-         WHERE c.active ORDER BY lower(c.name),c.id",
-    )
-    .bind(user.company_id)
-    .fetch_all(&mut *conn)
-    .await?;
+    // A recall reaches everybody on it who was not dealt with, also without terms or not active.
+    let (recall, customers): (Option<RecallInfo>, Vec<Customer>) = match recall_id {
+        None => (
+            None,
+            sqlx::query_as(
+                "SELECT c.id,c.name,c.language::text,c.email,NULL::jsonb AS goods FROM crm.customers c
+                 JOIN crm.customer_terms t ON t.customer_id = c.id AND t.company_id = $1
+                 WHERE c.active ORDER BY lower(c.name),c.id",
+            )
+            .bind(user.company_id)
+            .fetch_all(&mut *conn)
+            .await?,
+        ),
+        Some(id) => (
+            Some(recall_info(&mut *conn, user.company_id, id, false).await?),
+            sqlx::query_as(
+                "SELECT c.id,c.name,c.language::text,c.email,r.goods FROM inventory.recall_customers r
+                 JOIN crm.customers c ON c.id = r.customer_id
+                 WHERE r.company_id = $1 AND r.recall_id = $2 AND r.handled_at IS NULL
+                 ORDER BY lower(c.name),c.id",
+            )
+            .bind(user.company_id)
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?,
+        ),
+    };
     let ids = customers.iter().map(|c| c.id).collect::<Vec<_>>();
     let contacts: Vec<MailMergeContact> = sqlx::query_as(
         "SELECT c.customer_id,c.id,concat_ws(' ', nullif(trim(c.first_name),''),trim(c.last_name)) AS name,
@@ -275,7 +409,7 @@ async fn build_preview(
         .filter(|email| usable_email(email));
         if let Some(email) = &email {
             *addresses.entry(email.clone()).or_insert(0usize) += 1;
-            if opted_out.contains(email) {
+            if recall.is_none() && opted_out.contains(email) {
                 issues.push("opted_out".into());
             }
         } else if issues.is_empty() {
@@ -292,13 +426,20 @@ async fn build_preview(
             issues.push("missing_translation".into());
         }
         let pdf = pdfs.get(&language).cloned();
-        if pdf.is_none() {
+        if pdf.is_none() && d.document_id.is_some() {
             issues.push("missing_pdf".into());
         }
         let name = selected.map_or(customer.name.as_str(), |c| c.name.as_str());
-        let subject = message.map(|m| render(&m.subject, &customer.name, name));
-        let body = message.map(|m| render(&m.body, &customer.name, name));
-        let footer = message.map(|_| unsubscribe::footer(&language, &sender.name, &placeholder));
+        let goods = recall.as_ref().map(|r| match &customer.goods {
+            Some(goods) if !goods.0.is_empty() => goods_lines(&goods.0),
+            _ => r.goods.clone(),
+        });
+        // A subject is one line, so the goods only go in the body.
+        let subject = message.map(|m| render(&m.subject, &customer.name, name, None));
+        let body = message.map(|m| render(&m.body, &customer.name, name, goods.as_deref()));
+        let footer = message
+            .filter(|_| recall.is_none())
+            .map(|_| unsubscribe::footer(&language, &sender.name, &placeholder));
         audience.push(MailMergeRecipient {
             customer_id: customer.id,
             customer_name: customer.name,
@@ -313,7 +454,8 @@ async fn build_preview(
             issues,
         });
     }
-    for row in &mut audience {
+    // Two customers at one address each have to know what they received.
+    for row in audience.iter_mut().filter(|_| recall.is_none()) {
         if row.email.as_ref().is_some_and(|email| addresses[email] > 1) {
             row.issues.push("duplicate_address".into());
         }
@@ -357,9 +499,10 @@ async fn sender(conn: &mut PgConnection, company: Uuid) -> AppResult<Sender> {
 #[derive(Serialize, FromRow, ToSchema)]
 struct MailingDelivery {
     mailing_id: Uuid,
-    document_id: Uuid,
-    document_title: String,
-    revision: i32,
+    /// Empty for mail about a recall that went without a PDF.
+    document_id: Option<Uuid>,
+    document_title: Option<String>,
+    revision: Option<i32>,
     confirmed_at: chrono::DateTime<chrono::Utc>,
     customer_name: String,
     language: String,
@@ -370,40 +513,50 @@ struct MailingDelivery {
     delivery_error: Option<String>,
 }
 
-#[utoipa::path(get, path = "/customers/mail-merge/history", tag = "crm", operation_id = "mail_merge_history",
+#[utoipa::path(get, path = "/customers/mail-merge/history", tag = "crm", operation_id = "mail_merge_history", params(MailMergeParams),
     responses((status = 200, body = Vec<MailingDelivery>)))]
 async fn history(
     State(state): State<AppState>,
     user: CurrentUser,
+    Query(p): Query<MailMergeParams>,
 ) -> AppResult<Json<Vec<MailingDelivery>>> {
-    authorize(&user)?;
+    authorize_for(&user, &p)?;
     Ok(Json(sqlx::query_as(
         "SELECT m.id AS mailing_id,m.document_id,d.title AS document_title,m.revision,m.confirmed_at,
                 a.customer_name,a.language,o.to_address AS email,o.subject,
                 coalesce(o.attachment_name,'') AS pdf,o.delivery,o.delivery_error
          FROM crm.mailings m JOIN crm.mailing_deliveries a ON a.mailing_id = m.id
-         JOIN kb.documents d ON d.id = m.document_id
+         LEFT JOIN kb.documents d ON d.id = m.document_id
          JOIN core.mail_outbox o ON o.id = a.outbox_id
-         WHERE m.company_id = $1 AND m.sender_id = $2
+         WHERE m.company_id = $1 AND m.recall_id IS NOT DISTINCT FROM $3
+           -- Who works on a recall sees what colleagues sent about it.
+           AND (m.sender_id = $2 OR m.recall_id IS NOT NULL)
          ORDER BY m.confirmed_at DESC,m.id,a.customer_name,a.customer_id",
-    ).bind(user.company_id).bind(user.user_id).fetch_all(&state.db).await?))
+    ).bind(user.company_id).bind(user.user_id).bind(p.recall_id).fetch_all(&state.db).await?))
 }
 
 #[utoipa::path(post, path = "/customers/mail-merge/{approval_id}/confirm", tag = "crm", operation_id = "confirm_mail_merge",
-    params(("approval_id" = Uuid, Path)), responses((status = 204)))]
+    params(("approval_id" = Uuid, Path), MailMergeParams), responses((status = 204)))]
 async fn confirm(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(approval_id): Path<Uuid>,
+    Query(p): Query<MailMergeParams>,
 ) -> AppResult<axum::http::StatusCode> {
-    authorize(&user)?;
+    authorize_for(&user, &p)?;
     user.require(Permission::MailMergeSend)?;
     let mut tx = state.db.begin().await?;
     // Saving a draft takes the same row lock. One confirmation commits the whole
     // outbox batch, including its immutable history, or leaves all of it retryable.
     let snapshot: Option<Option<sqlx::types::Json<MailMergePreview>>> = sqlx::query_scalar(
-        "SELECT approved_preview FROM crm.mail_merge_drafts WHERE company_id = $1 AND user_id = $2 FOR UPDATE",
-    ).bind(user.company_id).bind(user.user_id).fetch_optional(&mut *tx).await?;
+        "SELECT approved_preview FROM crm.mail_merge_drafts
+         WHERE company_id = $1 AND user_id = $2 AND recall_id IS NOT DISTINCT FROM $3 FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(user.user_id)
+    .bind(p.recall_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let already: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM crm.mailings WHERE id = $1 AND company_id = $2 AND sender_id = $3)",
     ).bind(approval_id).bind(user.company_id).bind(user.user_id).fetch_one(&mut *tx).await?;
@@ -419,11 +572,14 @@ async fn confirm(
         })?;
     let draft = preview.draft.ok_or(AppError::NotFound("mailing draft"))?;
     let sender = sender(&mut tx, user.company_id).await?;
-    let Some(portal_url) = sender.portal_url.as_deref() else {
+    if let Some(recall) = p.recall_id {
+        // Held until the mail is queued: nobody is marked as dealt with in between.
+        require_open(&recall_info(&mut tx, user.company_id, recall, true).await?)?;
+    } else if sender.portal_url.is_none() {
         return Err(AppError::Validation(
             "set the company's portal address first: every mailing carries an unsubscribe link to the portal".into(),
         ));
-    };
+    }
     let eligible: Vec<_> = preview
         .audience
         .iter()
@@ -437,11 +593,17 @@ async fn confirm(
     // Opt-outs recorded from here on wait for this confirmation; the preview below re-reads the
     // register, so an approved recipient who opted out since the review is refused (409).
     unsubscribe::lock_register(&mut tx, user.company_id).await?;
-    let current = build_preview(&mut tx, &user, Some(draft)).await?;
+    let current = build_preview(&mut tx, &user, Some(draft), p.recall_id).await?;
     let recipient_key = |row: &MailMergeRecipient| {
         (
             row.customer_id,
-            (row.contact_id, row.email.clone(), row.language.clone()),
+            (
+                row.contact_id,
+                row.email.clone(),
+                row.language.clone(),
+                // What a customer received is in the text: it has to be what was reviewed.
+                p.recall_id.and(row.body.clone()),
+            ),
         )
     };
     let approved_recipients: BTreeMap<_, _> = eligible.iter().copied().map(recipient_key).collect();
@@ -458,13 +620,16 @@ async fn confirm(
         ));
     }
     let draft = current.draft.expect("revalidated draft");
-    sqlx::query("INSERT INTO crm.mailings (id,company_id,sender_id,document_id,revision) VALUES ($1,$2,$3,$4,$5)")
+    sqlx::query("INSERT INTO crm.mailings (id,company_id,sender_id,document_id,revision,recall_id) VALUES ($1,$2,$3,$4,$5,$6)")
         .bind(approval_id).bind(user.company_id).bind(user.user_id).bind(draft.document_id).bind(draft.revision)
-        .execute(&mut *tx).await?;
+        .bind(p.recall_id).execute(&mut *tx).await?;
     let target = Target {
         company: user.company_id,
         company_name: &sender.name,
-        portal_url,
+        portal_url: sender
+            .portal_url
+            .as_deref()
+            .filter(|_| p.recall_id.is_none()),
         mailing: approval_id,
     };
     for row in eligible {
@@ -478,7 +643,8 @@ async fn confirm(
 struct Target<'a> {
     company: Uuid,
     company_name: &'a str,
-    portal_url: &'a str,
+    /// Where the unsubscribe link goes; none for mail one cannot unsubscribe from.
+    portal_url: Option<&'a str>,
     mailing: Uuid,
 }
 
@@ -489,29 +655,39 @@ async fn queue_delivery(
     row: &MailMergeRecipient,
 ) -> AppResult<()> {
     let outbox_id = tradocraft_core::new_id();
-    // A fresh token per delivery; only its hash is stored, the token is only in the mail.
-    let (token, token_hash) = unsubscribe::new_token();
-    let footer = unsubscribe::footer(
-        &row.language,
-        target.company_name,
-        &unsubscribe::link(target.portal_url, &token),
-    );
-    let body = format!("{}\n\n{footer}\n", row.body.as_deref().unwrap_or_default());
+    let text = row.body.as_deref().unwrap_or_default();
+    let (body, token_hash) = match target.portal_url {
+        Some(portal_url) => {
+            // A fresh token per delivery; only its hash is stored, the token is only in the mail.
+            let (token, hash) = unsubscribe::new_token();
+            let footer = unsubscribe::footer(
+                &row.language,
+                target.company_name,
+                &unsubscribe::link(portal_url, &token),
+            );
+            (format!("{text}\n\n{footer}\n"), Some(hash))
+        }
+        None => (format!("{text}\n"), None),
+    };
     let result = sqlx::query(
-        "WITH queued AS (
-            INSERT INTO core.mail_outbox (id,company_id,to_address,subject,body,attachment_name,attachment_type,attachment_storage_key)
-            SELECT $1,$2,$3,$4,$5,f.filename,f.content_type,f.storage_key
+        "WITH pdf AS (
+            SELECT f.filename,f.content_type,f.storage_key
             FROM kb.document_pdfs p JOIN kb.documents d ON d.id = p.document_id
             JOIN kb.document_revisions r USING (document_id,revision)
             JOIN core.files f ON f.id = p.file_id AND f.company_id = d.company_id
             WHERE d.company_id = $2 AND p.document_id = $6 AND p.revision = $7
               AND p.language = $8 AND r.published_at IS NOT NULL AND r.customer_shareable
+        ), queued AS (
+            INSERT INTO core.mail_outbox (id,company_id,to_address,subject,body,attachment_name,attachment_type,attachment_storage_key)
+            SELECT $1,$2,$3,$4,$5,pdf.filename,pdf.content_type,pdf.storage_key
+            FROM (SELECT 1) one LEFT JOIN pdf ON true
+            WHERE pdf.storage_key IS NOT NULL OR $6::uuid IS NULL
             RETURNING id
         ) INSERT INTO crm.mailing_deliveries (mailing_id,customer_id,customer_name,language,outbox_id,unsubscribe_token_hash)
           SELECT $9,$10,$11,$8,id,$12 FROM queued",
     ).bind(outbox_id).bind(target.company).bind(&row.email).bind(&row.subject).bind(&body)
      .bind(draft.document_id).bind(draft.revision).bind(&row.language).bind(target.mailing)
-     .bind(row.customer_id).bind(&row.customer_name).bind(&token_hash).execute(conn).await?;
+     .bind(row.customer_id).bind(&row.customer_name).bind(token_hash).execute(conn).await?;
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound("published document PDF"));
     }

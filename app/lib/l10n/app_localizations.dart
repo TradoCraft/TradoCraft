@@ -34157,6 +34157,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening stock'**
   String get stockReasonOpeningBalance;
+
+  /// No description provided for @recallsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalls'**
+  String get recallsTitle;
+
+  /// No description provided for @recallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recall'**
+  String get recallTitle;
+
+  /// No description provided for @recallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get recallStart;
+
+  /// No description provided for @recallOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get recallOpen;
+
+  /// No description provided for @recallClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get recallClosed;
+
+  /// No description provided for @recallStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get recallStarted;
+
+  /// No description provided for @recallCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get recallCustomers;
+
+  /// No description provided for @recallProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{handled} of {total} dealt with'**
+  String recallProgress(int handled, int total);
+
+  /// No description provided for @recallNoCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers on the list.'**
+  String get recallNoCustomers;
+
+  /// No description provided for @recallNewCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One customer who received some is not on the list yet.} other{{count} customers who received some are not on the list yet.}}'**
+  String recallNewCustomers(int count);
+
+  /// No description provided for @recallLotUsable.
+  ///
+  /// In en, this message translates to:
+  /// **'This lot can still be shipped and used. Block it to stop that.'**
+  String get recallLotUsable;
+
+  /// No description provided for @recallRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for customers again'**
+  String get recallRefresh;
+
+  /// No description provided for @recallAddCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add customer'**
+  String get recallAddCustomer;
+
+  /// No description provided for @recallByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by hand'**
+  String get recallByHand;
+
+  /// No description provided for @recallHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'Dealt with'**
+  String get recallHandled;
+
+  /// No description provided for @recallHandledHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Gets no more mail about this recall.'**
+  String get recallHandledHelp;
+
+  /// No description provided for @recallNotHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not dealt with yet'**
+  String get recallNotHandled;
+
+  /// No description provided for @recallHandledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Dealt with by {name} on {date}'**
+  String recallHandledBy(String name, String date);
+
+  /// No description provided for @recallMailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail of {date}'**
+  String recallMailed(String date);
+
+  /// No description provided for @recallMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to the customers'**
+  String get recallMail;
+
+  /// No description provided for @recallMailHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This goes to every customer of the recall who was not dealt with yet, also to those who unsubscribed from mailings. Only write about the recall. The goods placeholder lists what each customer received.'**
+  String get recallMailHelp;
+
+  /// No description provided for @recallNoDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDF'**
+  String get recallNoDocument;
+
+  /// No description provided for @recallClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the recall'**
+  String get recallClose;
+
+  /// No description provided for @recallReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get recallReopen;
 }
 
 class _AppLocalizationsDelegate

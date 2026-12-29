@@ -183,16 +183,27 @@ abstract class CrmClient {
     @Query('sheet') String? sheet,
   });
 
+  /// [recallId] - Write to the customers of this recall who were not dealt with yet, instead of to all.
+  /// customers. Every recall has a draft of its own.
   @GET('/api/v1/customers/mail-merge')
-  Future<MailMergePreview> getMailMergeDraft();
+  Future<MailMergePreview> getMailMergeDraft({
+    @Query('recall_id') String? recallId,
+  });
 
+  /// [recallId] - Write to the customers of this recall who were not dealt with yet, instead of to all.
+  /// customers. Every recall has a draft of its own.
   @PUT('/api/v1/customers/mail-merge')
   Future<MailMergePreview> saveMailMergeDraft({
     @Body() required MailMergeDraft body,
+    @Query('recall_id') String? recallId,
   });
 
+  /// [recallId] - Write to the customers of this recall who were not dealt with yet, instead of to all.
+  /// customers. Every recall has a draft of its own.
   @GET('/api/v1/customers/mail-merge/history')
-  Future<List<MailingDelivery>> mailMergeHistory();
+  Future<List<MailingDelivery>> mailMergeHistory({
+    @Query('recall_id') String? recallId,
+  });
 
   @GET('/api/v1/customers/mail-merge/opt-outs')
   Future<List<MailingOptOut>> listMailingOptOuts();
@@ -209,9 +220,12 @@ abstract class CrmClient {
     @Path('email') required String email,
   });
 
+  /// [recallId] - Write to the customers of this recall who were not dealt with yet, instead of to all.
+  /// customers. Every recall has a draft of its own.
   @POST('/api/v1/customers/mail-merge/{approval_id}/confirm')
   Future<void> confirmMailMerge({
     @Path('approval_id') required String approvalId,
+    @Query('recall_id') String? recallId,
   });
 
   /// Checks a VAT number for the customer form: the format and check digits, other customers with.

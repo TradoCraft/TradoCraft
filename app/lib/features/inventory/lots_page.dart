@@ -170,7 +170,7 @@ class _LotScreenState extends ConsumerState<LotScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (_) =>
-          _ReasonDialog(title: title, required: to != LotStatus.available),
+          ReasonDialog(title: title, required: to != LotStatus.available),
     );
     if (reason == null || !mounted) return;
     setState(() {
@@ -345,16 +345,17 @@ class _LotScreenState extends ConsumerState<LotScreen> {
   }
 }
 
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.title, required this.required});
+/// Asks for a reason; answers null when cancelled.
+class ReasonDialog extends StatefulWidget {
+  const ReasonDialog({super.key, required this.title, required this.required});
   final String title;
   final bool required;
 
   @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
+  State<ReasonDialog> createState() => _ReasonDialogState();
 }
 
-class _ReasonDialogState extends State<_ReasonDialog> {
+class _ReasonDialogState extends State<ReasonDialog> {
   final _reason = TextEditingController();
   bool _missing = false;
 

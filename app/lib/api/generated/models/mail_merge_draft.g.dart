@@ -8,21 +8,21 @@ part of 'mail_merge_draft.dart';
 
 MailMergeDraft _$MailMergeDraftFromJson(Map<String, dynamic> json) =>
     MailMergeDraft(
-      documentId: json['document_id'] as String,
       messages: (json['messages'] as Map<String, dynamic>).map(
         (k, e) =>
             MapEntry(k, MailMergeMessage.fromJson(e as Map<String, dynamic>)),
       ),
-      revision: (json['revision'] as num).toInt(),
+      documentId: json['document_id'] as String?,
       recipients: (json['recipients'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
       ),
+      revision: (json['revision'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$MailMergeDraftToJson(MailMergeDraft instance) =>
     <String, dynamic>{
-      'document_id': instance.documentId,
+      'document_id': ?instance.documentId,
       'messages': instance.messages,
       'recipients': ?instance.recipients,
-      'revision': instance.revision,
+      'revision': ?instance.revision,
     };

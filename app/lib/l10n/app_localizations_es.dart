@@ -19819,4 +19819,92 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => 'Existencias iniciales';
+
+  @override
+  String get recallsTitle => 'Retiradas';
+
+  @override
+  String get recallTitle => 'Retirada';
+
+  @override
+  String get recallStart => 'Retirar los productos';
+
+  @override
+  String get recallOpen => 'Abierta';
+
+  @override
+  String get recallClosed => 'Cerrada';
+
+  @override
+  String get recallStarted => 'Iniciada';
+
+  @override
+  String get recallCustomers => 'Clientes';
+
+  @override
+  String recallProgress(int handled, int total) {
+    return '$handled de $total resueltos';
+  }
+
+  @override
+  String get recallNoCustomers => 'No hay clientes en la lista.';
+
+  @override
+  String recallNewCustomers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clientes que recibieron parte aún no están en la lista.',
+      one: 'Un cliente que recibió parte aún no está en la lista.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recallLotUsable =>
+      'Este lote todavía se puede enviar y usar. Bloquéelo para impedirlo.';
+
+  @override
+  String get recallRefresh => 'Volver a buscar clientes';
+
+  @override
+  String get recallAddCustomer => 'Añadir cliente';
+
+  @override
+  String get recallByHand => 'Añadido a mano';
+
+  @override
+  String get recallHandled => 'Resuelto';
+
+  @override
+  String get recallHandledHelp => 'No recibe más correos sobre esta retirada.';
+
+  @override
+  String get recallNotHandled => 'Aún sin resolver';
+
+  @override
+  String recallHandledBy(String name, String date) {
+    return 'Resuelto por $name el $date';
+  }
+
+  @override
+  String recallMailed(String date) {
+    return 'Correo del $date';
+  }
+
+  @override
+  String get recallMail => 'Escribir a los clientes';
+
+  @override
+  String get recallMailHelp =>
+      'Esto se envía a cada cliente de la retirada que aún no esté resuelto, también a quienes se dieron de baja de los envíos. Escriba solo sobre la retirada. El marcador goods enumera lo que recibió cada cliente.';
+
+  @override
+  String get recallNoDocument => 'Sin PDF';
+
+  @override
+  String get recallClose => 'Cerrar la retirada';
+
+  @override
+  String get recallReopen => 'Volver a abrir';
 }

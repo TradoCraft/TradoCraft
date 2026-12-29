@@ -45,6 +45,7 @@ import '../features/inventory/counts_page.dart' show CountsPage;
 import '../features/inventory/put_away_page.dart';
 import '../features/inventory/put_away_rules_page.dart';
 import '../features/inventory/replenishment_levels_page.dart';
+import '../features/inventory/recalls_page.dart';
 import '../features/inventory/replenishment_page.dart';
 import '../features/inventory/lots_page.dart' show LotRulesPage, LotsPage;
 import '../features/inventory/serial_counts_page.dart' show SerialCountsPage;
@@ -387,6 +388,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/stock/serials/:id/trace',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/stock/recalls',
+            builder: (_, _) => const RecallsPage(),
+          ),
+          GoRoute(
+            path: '/stock/recalls/:id',
+            builder: (_, s) => DetailPortal(location: s.uri.toString()),
+          ),
+          GoRoute(
+            path: '/stock/recalls/:id/mail',
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(

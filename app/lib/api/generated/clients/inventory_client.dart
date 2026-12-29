@@ -46,6 +46,12 @@ import '../models/put_away_rule_input.dart';
 import '../models/quarantine_rule.dart';
 import '../models/quarantine_rule_input.dart';
 import '../models/rebuilt.dart';
+import '../models/recall_customer_input.dart';
+import '../models/recall_customer_update.dart';
+import '../models/recall_detail.dart';
+import '../models/recall_input.dart';
+import '../models/recall_page.dart';
+import '../models/recall_status_input.dart';
 import '../models/receipt_input.dart';
 import '../models/replenishment_input.dart';
 import '../models/replenishment_level.dart';
@@ -435,6 +441,61 @@ abstract class InventoryClient {
   @DELETE('/api/v1/inventory/quarantine-rules/{id}')
   Future<void> deleteQuarantineRule({
     @Path('id') required String id,
+  });
+
+  /// Recalls, the newest first.
+  ///
+  /// [status] - open | closed.
+  ///
+  /// [q] - Part of the recall, lot or serial number, or of the product code or name.
+  ///
+  /// [limit] - Page size (default 50, at most 200).
+  @GET('/api/v1/inventory/recalls')
+  Future<RecallPage> listRecalls({
+    @Query('status') String? status,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Starts a recall of a lot or serial unit with the customers its trace finds. The lot itself is.
+  /// not blocked by this.
+  @POST('/api/v1/inventory/recalls')
+  Future<RecallDetail> createRecall({
+    @Body() required RecallInput body,
+  });
+
+  @GET('/api/v1/inventory/recalls/{id}')
+  Future<RecallDetail> getRecall({
+    @Path('id') required String id,
+  });
+
+  /// Adds a customer the trace could not find.
+  @POST('/api/v1/inventory/recalls/{id}/customers')
+  Future<RecallDetail> addRecallCustomer({
+    @Path('id') required String id,
+    @Body() required RecallCustomerInput body,
+  });
+
+  /// Notes what was agreed with a customer, and whether that settles it.
+  @PUT('/api/v1/inventory/recalls/{id}/customers/{customer_id}')
+  Future<RecallDetail> updateRecallCustomer({
+    @Path('id') required String id,
+    @Path('customer_id') required String customerId,
+    @Body() required RecallCustomerUpdate body,
+  });
+
+  /// Follows the goods again and adds the customers who received some since.
+  @POST('/api/v1/inventory/recalls/{id}/refresh')
+  Future<RecallDetail> refreshRecall({
+    @Path('id') required String id,
+  });
+
+  /// Closes a recall, once every customer on it was dealt with, or opens it again.
+  @PUT('/api/v1/inventory/recalls/{id}/status')
+  Future<RecallDetail> setRecallStatus({
+    @Path('id') required String id,
+    @Body() required RecallStatusInput body,
   });
 
   /// Receives stock at a location from outside (a manual receipt; purchasing posts its own).

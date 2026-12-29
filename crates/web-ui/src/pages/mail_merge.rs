@@ -203,7 +203,7 @@ pub fn MailMergePage() -> impl IntoView {
                     view! {
                         <p class="tc-muted" data-target="mail-merge-summary">
                             {format!("{} recipient(s).", p.audience.len())}
-                            {draft.map(|d| format!(" Draft: document {} · revision {}.", d.document_id, d.revision))}
+                            {draft.and_then(|d| d.document_id.zip(d.revision)).map(|(id, rev)| format!(" Draft: document {id} · revision {rev}."))}
                         </p>
                         <table class="tc-table">
                             <thead><tr><th>"Customer"</th><th>"Language"</th><th>"Email"</th><th>"Subject"</th><th>"Issues"</th></tr></thead>
@@ -304,7 +304,7 @@ pub fn MailMergePage() -> impl IntoView {
                         {move || history.get().into_iter().map(|h| view! {
                             <tr>
                                 <td>{format_timestamp(h.confirmed_at)}</td>
-                                <td>{format!("{} (rev {})", h.document_title, h.revision)}</td>
+                                <td>{h.document_title.clone().zip(h.revision).map(|(title, rev)| format!("{title} (rev {rev})"))}</td>
                                 <td>{h.customer_name.clone()}</td>
                                 <td>{h.email.clone()}</td>
                                 <td>{h.delivery.clone()}{h.delivery_error.clone().map(|e| format!(" — {e}"))}</td>

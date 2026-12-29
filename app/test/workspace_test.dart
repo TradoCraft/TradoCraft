@@ -185,6 +185,8 @@ void main() {
         '/stock/counts/c1',
         '/stock/serial-counts/s1',
         '/stock/lots/l1',
+        '/stock/recalls/r1',
+        '/stock/recalls/r1/mail',
         '/stock/transfers/t1',
         '/kb/k1',
       ]) {
@@ -206,6 +208,7 @@ void main() {
         '/stock/count-accuracy',
         '/stock/serial-counts',
         '/stock/lots',
+        '/stock/recalls',
         '/stock/lot-rules',
         '/orders',
       ]) {

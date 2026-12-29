@@ -19850,4 +19850,93 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get stockReasonOpeningBalance => 'Anfangsbestand';
+
+  @override
+  String get recallsTitle => 'Rückrufe';
+
+  @override
+  String get recallTitle => 'Rückruf';
+
+  @override
+  String get recallStart => 'Zurückrufen';
+
+  @override
+  String get recallOpen => 'Offen';
+
+  @override
+  String get recallClosed => 'Abgeschlossen';
+
+  @override
+  String get recallStarted => 'Begonnen';
+
+  @override
+  String get recallCustomers => 'Kunden';
+
+  @override
+  String recallProgress(int handled, int total) {
+    return '$handled von $total erledigt';
+  }
+
+  @override
+  String get recallNoCustomers => 'Keine Kunden auf der Liste.';
+
+  @override
+  String recallNewCustomers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Kunden, die davon erhalten haben, stehen noch nicht auf der Liste.',
+      one: 'Ein Kunde, der davon erhalten hat, steht noch nicht auf der Liste.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recallLotUsable =>
+      'Diese Charge kann noch versandt und verbraucht werden. Sperren Sie sie, um das zu verhindern.';
+
+  @override
+  String get recallRefresh => 'Kunden erneut suchen';
+
+  @override
+  String get recallAddCustomer => 'Kunde hinzufügen';
+
+  @override
+  String get recallByHand => 'Von Hand hinzugefügt';
+
+  @override
+  String get recallHandled => 'Erledigt';
+
+  @override
+  String get recallHandledHelp => 'Erhält keine E-Mail mehr zu diesem Rückruf.';
+
+  @override
+  String get recallNotHandled => 'Noch nicht erledigt';
+
+  @override
+  String recallHandledBy(String name, String date) {
+    return 'Erledigt von $name am $date';
+  }
+
+  @override
+  String recallMailed(String date) {
+    return 'E-Mail vom $date';
+  }
+
+  @override
+  String get recallMail => 'Den Kunden schreiben';
+
+  @override
+  String get recallMailHelp =>
+      'Dies geht an jeden Kunden des Rückrufs, der noch nicht erledigt ist, auch an die, die sich von Mailings abgemeldet haben. Schreiben Sie nur über den Rückruf. Der Platzhalter goods führt auf, was jeder Kunde erhalten hat.';
+
+  @override
+  String get recallNoDocument => 'Kein PDF';
+
+  @override
+  String get recallClose => 'Rückruf abschließen';
+
+  @override
+  String get recallReopen => 'Wieder öffnen';
 }
