@@ -192,9 +192,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-six: count a little every day](docs/media/tutorial-part-36-cycle.jpg)](docs/media/tradocraft-tutorial-part-thirty-six-count-a-little-every-day.mp4)
 
-**Tutorial, part thirty-seven: call back a bad lot** (1:08): block a lot that turns out to be bad, trace it to the customers who have it, and reach every one of them, by phone and by mail.
+**Tutorial, part thirty-seven: call back a bad lot** (1:07): block a lot that turns out to be bad, trace it to the customers who have it, and reach every one of them, by phone and by mail.
 
 [![TradoCraft tutorial part thirty-seven: call back a bad lot](docs/media/tutorial-part-37-recall.jpg)](docs/media/tradocraft-tutorial-part-thirty-seven-call-back-a-bad-lot.mp4)
+
+**Tutorial, part thirty-eight: look ahead** (1:13): plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by itself.
+
+[![TradoCraft tutorial part thirty-eight: look ahead](docs/media/tutorial-part-38-ahead.jpg)](docs/media/tradocraft-tutorial-part-thirty-eight-look-ahead.mp4)
 
 ## Repository layout
 

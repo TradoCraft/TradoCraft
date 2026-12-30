@@ -38,7 +38,8 @@ start_servers() {
 # start_worker: the background worker on the same database. Its mail goes to files in the work folder.
 start_worker() {
   local bin="${E2E_WORKER_BIN:-$ROOT/target/release/tradocraft-worker}"
-  if [ ! -x "$bin" ]; then echo "no worker at $bin: cargo build --release -p tradocraft-worker" >&2; return 1; fi
+  # From the folder it will be started in: the path may be relative.
+  if ! (cd "$VIDEO_WORK" && [ -x "$bin" ]); then echo "no worker at $bin: cargo build --release -p tradocraft-worker" >&2; return 1; fi
   mkdir -p "$VIDEO_WORK/outbox"
   ( cd "$VIDEO_WORK" && export DATABASE_URL="$VIDEO_PG/$E2E_DB_NAME" APP_ENV_KIND=tutorial APP_ENV_NAME=tutorial \
       TEMPLATE_DIR="$ROOT/templates" MAIL_TRANSPORT=files MAIL_FILES_DIR="$VIDEO_WORK/outbox" POLL_SECONDS=3 RUST_LOG=warn \

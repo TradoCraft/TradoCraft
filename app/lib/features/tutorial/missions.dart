@@ -1,3 +1,4 @@
+import 'missions_ahead.dart';
 import 'missions_accounting.dart';
 import 'missions_assets.dart';
 import 'missions_attributes.dart';
@@ -64,6 +65,7 @@ final List<Mission> allMissions = [
   transferMission,
   cycleMission,
   recallMission,
+  aheadMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

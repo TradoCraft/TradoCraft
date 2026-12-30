@@ -7,4 +7,4 @@ phone | You reach Alpha by phone. Press the pencil, write down what you agreed, 
 write | Brightwheel doesn't answer, so write a mail. TradoCraft fills in what they received. Press Save and preview.
 send | Read it first: six sensors, with their lot and delivery note. Then confirm the mailing.
 finish | Brightwheel sends them back too. Mark them as dealt with, and only then can you close the recall.
-close | Nobody was forgotten. You have now seen the whole company at work. Enjoy TradoCraft.
+close | Nobody was forgotten. In part thirty-eight, you look ahead at what you will sell.

@@ -1,0 +1,10 @@
+hook | Nobody ordered anything yet, but you know that they will. In part thirty-eight, you buy and build before the order comes in.
+forecast | Open Planning proposals, and then Demand forecasts. You expect to sell twenty conveyors in the month after next. Save that.
+run | Now run the planning. Build twenty conveyors, and buy the parts. But the motors: order them on the day you need them? That is too late.
+supplier | TradoCraft does not know yet who delivers them. In the price list of Voltaic, make it the preferred supplier. It delivers in fourteen days.
+again | Run the planning again. Now the motors have a real date to order by, almost three weeks earlier.
+closed | Then Voltaic writes that it is closed for a week in that month. Add the closure, from the tenth to the sixteenth.
+earlier | And once more. The motors have to be ordered a week earlier, and you know it in time.
+order | There is Brightwheel, with an order for five. Look at the forecast: five ordered, fifteen still expected. Nothing counts twice.
+automatic | You do not have to press that button every day. Switch on automatic planning, and TradoCraft counts every working day.
+close | You are ahead, and you have now seen the whole company at work. Enjoy TradoCraft.

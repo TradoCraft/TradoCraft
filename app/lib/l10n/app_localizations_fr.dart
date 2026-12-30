@@ -14663,7 +14663,145 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutRecallDoneBody =>
-      'D\'un coup de téléphone à deux clients qui savent quoi faire, en quelques minutes. Du premier e-mail de Maya aux capteurs revenus : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'D\'un coup de téléphone à deux clients qui savent quoi faire, en quelques minutes. Ensuite : regarder plus loin, vers ce que vous allez vendre.';
+
+  @override
+  String get tutAheadTitle => 'Regarder plus loin';
+
+  @override
+  String get tutAheadSummary =>
+      'Casquette : planification. Personne n\'a encore commandé, mais vous savez que cela viendra. Achetez et fabriquez à temps, même quand le fournisseur est fermé.';
+
+  @override
+  String get tutAheadForecastTitle => 'Qu\'allez-vous vendre ?';
+
+  @override
+  String get tutAheadForecastBody =>
+      'Brightwheel continue de grandir. Vous pensez vendre 20 convoyeurs dans deux mois. Ouvrez Propositions de planification, cliquez sur Prévisions de vente puis sur Nouvelle prévision. Choisissez CONV-BELT-1M, prenez comme première période le mois qui suit le mois prochain, tapez 20 et enregistrez.';
+
+  @override
+  String get tutAheadForecastHint =>
+      'Une prévision est ce que vous attendez, pas une commande. Avez-vous choisi un autre mois ou un autre nombre ? Supprimez la prévision avec la corbeille et ajoutez-en une nouvelle.';
+
+  @override
+  String get tutAheadRunTitle => 'Laissez TradoCraft compter';
+
+  @override
+  String get tutAheadRunBody =>
+      'Revenez aux propositions de planification et cliquez sur Lancer la planification. TradoCraft compte maintenant aussi ce que vous pensez vendre.';
+
+  @override
+  String get tutAheadRunHint =>
+      'La planification regarde 90 jours en avant, et le mois de votre prévision en fait partie.';
+
+  @override
+  String get tutAheadReadTitle => 'Avant toute commande';
+
+  @override
+  String get tutAheadReadBody =>
+      'Fabriquer 20 convoyeurs, et acheter 20 moteurs et 18 variateurs : il en reste 2 en stock. Mais regardez les moteurs. La date de commande et la date du besoin sont les mêmes, car TradoCraft ne sait pas encore qui les livre. Cliquez sur Suivant.';
+
+  @override
+  String get tutAheadReadHint =>
+      'Voyez-vous d\'autres nombres ? Alors vous avez fabriqué, acheté ou utilisé un peu plus que dans l\'histoire. Ce n\'est pas grave.';
+
+  @override
+  String get tutAheadSupplierTitle => 'Qui livre les moteurs ?';
+
+  @override
+  String get tutAheadSupplierBody =>
+      'Vous achetez les moteurs chez Voltaic. Ouvrez Achats, puis Fournisseurs, et choisissez Voltaic Drives Ltd.';
+
+  @override
+  String get tutAheadSupplierHint =>
+      'Deux fournisseurs vendent ce moteur. Voltaic est moins cher, et Ironbridge est plus rapide.';
+
+  @override
+  String get tutAheadPreferredTitle => 'Toujours Voltaic';
+
+  @override
+  String get tutAheadPreferredBody =>
+      'Dans la liste de prix, cliquez sur le crayon à côté de MOT-3P-055. Le délai est de 14 jours. Activez Fournisseur préféré et enregistrez.';
+
+  @override
+  String get tutAheadPreferredHint =>
+      'Un produit a un seul fournisseur préféré. La planification y prend le délai et le prix, et ne demande plus chez qui vous achetez.';
+
+  @override
+  String get tutAheadAgainTitle => 'Compter à nouveau';
+
+  @override
+  String get tutAheadAgainBody =>
+      'Revenez aux propositions de planification et cliquez encore une fois sur Lancer la planification. Regardez la date sur la ligne des moteurs.';
+
+  @override
+  String get tutAheadAgainHint =>
+      'Le délai compte les jours où le fournisseur travaille : 14 jours font donc presque trois semaines.';
+
+  @override
+  String get tutAheadClosedTitle => 'Voltaic ferme une semaine';
+
+  @override
+  String get tutAheadClosedBody =>
+      'Les moteurs sont maintenant à commander environ trois semaines plus tôt. Mais Voltaic écrit qu\'il est fermé ce mois-là, du 10 au 16. Ouvrez Voltaic, cliquez sur Ajouter une fermeture, choisissez ces jours dans le mois avant votre prévision, et enregistrez.';
+
+  @override
+  String get tutAheadClosedHint =>
+      'Avez-vous enregistré d\'autres jours ? Supprimez la fermeture avec la corbeille et ajoutez-la à nouveau.';
+
+  @override
+  String get tutAheadEarlierTitle => 'Autour de la semaine fermée';
+
+  @override
+  String get tutAheadEarlierBody =>
+      'Lancez à nouveau la planification. Une semaine fermée ne compte pas : les moteurs sont donc à commander une semaine plus tôt.';
+
+  @override
+  String get tutAheadEarlierHint =>
+      'Chez le fournisseur, vous pouvez aussi choisir les jours où il prend les commandes. La planification ne propose jamais de commander un autre jour.';
+
+  @override
+  String get tutAheadOrderTitle => 'La première vraie commande';
+
+  @override
+  String get tutAheadOrderBody =>
+      'Les moteurs ont avancé d\'une semaine, et vous le savez à temps. Et voilà déjà Brightwheel, avec une commande de 5 convoyeurs dans le mois de votre prévision. Le bouton ci-dessous la met dans TradoCraft.';
+
+  @override
+  String get tutAheadOrderHint =>
+      'Le bouton crée un devis, le transforme en commande et la confirme. Les convoyeurs doivent être là le 10 de ce mois.';
+
+  @override
+  String get tutAheadOrderAction => 'Prendre la commande';
+
+  @override
+  String get tutAheadSoldTitle => 'Rien ne compte deux fois';
+
+  @override
+  String get tutAheadSoldBody =>
+      'Ouvrez à nouveau Prévisions de vente. Commandé : 5, encore attendu : 15. La commande utilise une partie de la prévision : vous en fabriquez donc toujours 20, et non 25. Cliquez sur Suivant.';
+
+  @override
+  String get tutAheadSoldHint =>
+      'Une commande compte pour la période où elle doit être livrée.';
+
+  @override
+  String get tutAheadAutomaticTitle => 'Chaque matin, tout seul';
+
+  @override
+  String get tutAheadAutomaticBody =>
+      'Ouvrez Propositions de planification et cliquez sur Planification automatique. Activez Planifier automatiquement et enregistrez. Désormais, TradoCraft compte chaque jour ouvrable, avant votre arrivée.';
+
+  @override
+  String get tutAheadAutomaticHint =>
+      'La page indique quand aura lieu la prochaine fois. Dans cet environnement d\'exercice, il se peut que rien ne se passe à ce moment, car le programme qui s\'en charge n\'est généralement pas lancé ici.';
+
+  @override
+  String get tutAheadDoneTitle => 'Vous avez de l\'avance';
+
+  @override
+  String get tutAheadDoneBody =>
+      'Ce que vous attendez, ce qui est commandé et quand un fournisseur est fermé : TradoCraft tient compte de tout, et c\'est vous qui décidez. Du premier e-mail de Maya aux commandes encore à venir : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
