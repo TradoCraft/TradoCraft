@@ -408,6 +408,7 @@ async fn send_report(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<JobDetail>> {
+    crate::require_work(&user)?;
     let mut tx = state.db.begin().await?;
     // Locked so a signature uploaded at the same moment is either in this report or refused.
     crate::lock_job(&mut tx, user.company_id, id).await?;

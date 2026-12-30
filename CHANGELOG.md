@@ -13,6 +13,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [Unreleased]
 
 ### Security
+- Repairs, field jobs and planning proposals: a colleague without the right is refused at once. Some answers told them whether a
+  record exists before refusing; nothing could be read or changed.
+- A test calls every route of the API and fails when one does not check the rights of the user (ADR 0164).
 - TLS uses `aws-lc-rs` instead of `ring`, with post-quantum key exchange preferred.
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 

@@ -79,7 +79,8 @@ Customers (portal web build)  ──HTTPS──▶  portal server (apps/portal-a
 * Every change of business significance writes `audit.events` in the same transaction.
 * Errors: JSON `{ "error": "<code>", "message": "..." }` with 401/403/404/409/422/500.
 * Permissions are checked in handlers (`user.require(Permission::...)`); roles map to permissions
-  per company.
+  per company. A handler asks for its right before anything else; a test calls every route to check it
+  ([ADR 0164](adr/0164-every-route-is-closed.md)).
 
 ## Roadmap
 

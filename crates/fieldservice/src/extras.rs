@@ -450,6 +450,7 @@ async fn sign_job(
     Query(p): Query<SignatureParams>,
     body: Bytes,
 ) -> AppResult<(StatusCode, Json<JobDetail>)> {
+    crate::require_work(&user)?;
     let name = p.signer_name.trim();
     if name.is_empty() {
         return Err(AppError::Validation(
@@ -568,6 +569,7 @@ async fn decline_signature(
     Path(id): Path<Uuid>,
     Json(input): Json<DeclinedInput>,
 ) -> AppResult<(StatusCode, Json<JobDetail>)> {
+    crate::require_work(&user)?;
     if input.reason.trim().is_empty() {
         return Err(AppError::Validation(
             "say why the customer did not sign".into(),

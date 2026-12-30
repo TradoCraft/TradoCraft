@@ -391,6 +391,12 @@ async fn load_detail(
 }
 
 /// Planners may do anything on a job; a technician only on jobs they are assigned to.
+/// The right to work on jobs at all; asked before a handler reads anything.
+/// [`ensure_can_work`] then checks the job itself.
+fn require_work(user: &CurrentUser) -> AppResult<()> {
+    user.require_any(&[Permission::FieldWork, Permission::FieldPlan])
+}
+
 async fn ensure_can_work(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1138,6 +1144,7 @@ async fn add_work_log(
     Path(id): Path<Uuid>,
     Json(input): Json<WorkLogInput>,
 ) -> AppResult<(StatusCode, Json<JobDetail>)> {
+    require_work(&user)?;
     check_one_of("kind", &input.kind, &["work", "travel"])?;
     if input.ended_at < input.started_at {
         return Err(AppError::Validation(
