@@ -124,6 +124,9 @@ pub fn RepairIntakePage() -> impl IntoView {
                 set_alive(loading_queue, false);
                 match res {
                     Ok(page) => {
+                        if let Some(last) = crate::pages::last_page(off, QUEUE_LIMIT, page.total) {
+                            queue_offset.set(last);
+                        }
                         let first_id = page.items.first().map(|p| p.id);
                         let cur = selected_id.get_untracked();
                         queue_total.set(page.total);

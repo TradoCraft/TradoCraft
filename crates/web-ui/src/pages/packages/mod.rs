@@ -172,6 +172,9 @@ pub fn PackagesPage() -> impl IntoView {
                 set_alive(loading, false);
                 match res {
                     Ok(page) => {
+                        if let Some(last) = crate::pages::last_page(off, PAGE_LIMIT, page.total) {
+                            offset.set(last);
+                        }
                         items.set(page.items);
                         total.set(page.total);
                     }

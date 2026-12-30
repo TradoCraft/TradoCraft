@@ -1476,8 +1476,8 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                             />
                                                                         </div>
 
-                                                                        <div class="tc-field">
-                                                                            <label class="tc-label">"Delivery date"</label>
+                                                                        <label class="tc-field">
+                                                                            <span class="tc-label">"Delivery date"</span>
                                                                             <input
                                                                                 class="tc-input"
                                                                                 data-target="quotation-line-delivery-date"
@@ -1510,7 +1510,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                                     }
                                                                                 }
                                                                             />
-                                                                        </div>
+                                                                        </label>
 
                                                                         <div class="tc-field tc-form-span-2">
                                                                             <label class="tc-label">"Description override"</label>

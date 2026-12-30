@@ -203,6 +203,13 @@ pub fn MrpForecastsPage() -> impl IntoView {
         };
         async move { client.list_mrp_forecasts(&params).await }
     });
+    // The last forecast of a full page: the next page comes after it.
+    let next = move || {
+        forecasts.with(|page| match page {
+            Some(Ok(page)) if page.len() == PAGE => page.last().map(|f| f.id),
+            _ => None,
+        })
+    };
     let writable = move || ui::can("production.write") || ui::can("purchasing.write");
     view! {
         <div>
@@ -221,8 +228,7 @@ pub fn MrpForecastsPage() -> impl IntoView {
                 </label>
             </div>
             {ui::loaded(forecasts, move |forecasts| {
-                let next = (forecasts.len() == PAGE).then(|| forecasts.last().map(|f| f.id)).flatten();
-                let table = ui::table(
+                ui::table(
                     &["Product", "Period", "Expected", "Sold", "Still expected", "Notes", "Actions"],
                     forecasts.into_iter().map(|f| {
                         let id = f.id;
@@ -244,17 +250,20 @@ pub fn MrpForecastsPage() -> impl IntoView {
                         ]
                     }).collect(),
                     "No forecasts.",
-                );
-                view! {
-                    {table}
-                    <div class="tc-phase-actions" aria-label="Pagination">
-                        <button type="button" class="tc-btn" disabled=move || cursors.with(|c| c.len() <= 1)
-                            on:click=move |_| cursors.update(|c| { c.pop(); })>"Previous"</button>
-                        <button type="button" class="tc-btn" disabled=next.is_none()
-                            on:click=move |_| cursors.update(|c| c.push(next))>"Next"</button>
-                    </div>
-                }.into_any()
+                )
             })}
+            // Outside the list: a page that can't be loaded still has a way back.
+            <div class="tc-phase-actions" aria-label="Pagination">
+                <button type="button" class="tc-btn" disabled=move || cursors.with(|c| c.len() <= 1)
+                    on:click=move |_| cursors.update(|c| { c.pop(); })>"Previous"</button>
+                <button type="button" class="tc-btn" disabled=move || next().is_none()
+                    on:click=move |_| {
+                        let next = untrack(next);
+                        if next.is_some() {
+                            cursors.update(|c| c.push(next));
+                        }
+                    }>"Next"</button>
+            </div>
         </div>
     }
 }

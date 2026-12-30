@@ -166,9 +166,6 @@ fn operation_row(
                 order_id: id,
                 operation_id: op_id,
                 title: op.name.clone(),
-                work_centre_id: op.work_centre_id,
-                start: op.planned_start,
-                end: op.planned_end,
             },
         )
     });

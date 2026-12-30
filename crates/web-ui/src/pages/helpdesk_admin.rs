@@ -873,7 +873,7 @@ pub fn HelpdeskCalendarPage() -> impl IntoView {
                                             } else {
                                                 view! {
                                                     <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
-                                                        disabled={move || busy.get() > 0}
+                                                        disabled={move || loaded_scope.get() != Some(Uuid::parse_str(team_id_str.get().trim()).ok()) || busy.get() > 0}
                                                         on:click=move |_| {
                                                             busy.update(|b| *b += 1);
                                                             spawn_api(

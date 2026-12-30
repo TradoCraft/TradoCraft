@@ -345,6 +345,11 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                 set_alive(loading, false);
                 match res {
                     Ok(page) => {
+                        if let Some(last) =
+                            crate::pages::last_page(off, INVOICES_PAGE_LIMIT, page.total)
+                        {
+                            offset.set(last);
+                        }
                         items.set(page.items);
                         total.set(page.total);
                     }

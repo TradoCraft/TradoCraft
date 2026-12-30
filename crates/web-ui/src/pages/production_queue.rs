@@ -9,15 +9,12 @@ use super::phase2::{self as ui, DialogPanel, Mutation, Status};
 use super::planning::today_date;
 use super::production_board::{conflict_texts, move_operation};
 
-/// An operation that has not started, and where it is planned now.
+/// An operation that has not started.
 #[derive(Clone)]
 pub(super) struct Planned {
     pub order_id: Uuid,
     pub operation_id: Uuid,
     pub title: String,
-    pub work_centre_id: Uuid,
-    pub start: NaiveDate,
-    pub end: NaiveDate,
 }
 
 impl From<&ProductionBoardOperation> for Planned {
@@ -26,9 +23,6 @@ impl From<&ProductionBoardOperation> for Planned {
             order_id: op.production_order_id,
             operation_id: op.id,
             title: format!("{} · {}", op.order_number, op.name),
-            work_centre_id: op.work_centre_id,
-            start: op.planned_start,
-            end: op.planned_end,
         }
     }
 }
@@ -63,9 +57,15 @@ fn FreeSlots(mutation: Mutation, planned: Planned, open: RwSignal<bool>) -> impl
     let found = ui::load(search, move |client| {
         let params = ProductionOperationSlotsParams { from: from.get() };
         async move {
-            client
+            let slots = client
                 .production_operation_slots(order_id, operation_id, &params)
-                .await
+                .await?;
+            // Where it is planned now: somebody may have moved it since the page was loaded.
+            let order = client.get_production_order(order_id).await?;
+            Ok((
+                slots,
+                order.operations.into_iter().find(|o| o.id == operation_id),
+            ))
         }
     });
     let choose = move |slot: &ProductionSlot| {
@@ -107,10 +107,10 @@ fn FreeSlots(mutation: Mutation, planned: Planned, open: RwSignal<bool>) -> impl
                     disabled=move || mutation.pending.get()
                     on:change=move |ev| from.set(event_target_value(&ev).parse().ok()) />
             </label>
-            {ui::loaded(found, move |found| {
+            {ui::loaded(found, move |(found, now)| {
                 let rows = found.slots.into_iter().map(|slot| {
-                    let here = slot.work_centre_id == planned.work_centre_id
-                        && slot.planned_start == planned.start && slot.planned_end == planned.end;
+                    let here = now.as_ref().is_some_and(|now| slot.work_centre_id == now.work_centre_id
+                        && slot.planned_start == now.planned_start && slot.planned_end == now.planned_end);
                     let warnings = conflict_texts(slot.conflicts.clone()).join(". ");
                     vec![
                         ui::text(format!("{} · {}", slot.work_centre_code, slot.work_centre_name)),
@@ -227,6 +227,8 @@ pub(super) fn DayQueue(
     });
     let dirty = Memo::new(move |_| order.get() != stored());
     let can_write = move || ui::can("production.write");
+    // While it is read again too: the answer replaces what is on the screen.
+    let busy = Memo::new(move |_| mutation.pending.get() || board.with(Option::is_none));
     let shift = move |id: Uuid, down: bool| {
         order.update(|order| {
             let Some(at) = order.iter().position(|o| *o == id) else {
@@ -278,7 +280,7 @@ pub(super) fn DayQueue(
                 .then(|| view! {<p>"No work is planned here in this period."</p>})}
             <Show when=move || day.get().is_some()>
                 <label class="tc-phase-field">"Day"
-                    <select class="tc-input" disabled=move || dirty.get() || mutation.pending.get()
+                    <select class="tc-input" disabled=move || dirty.get() || busy.get()
                         on:change=move |ev| {
                             day.set(event_target_value(&ev).parse().ok());
                             order.set(untrack(stored));
@@ -315,10 +317,10 @@ pub(super) fn DayQueue(
                                     <span>{format!("{name} · {} · {} min", op.product_name, op.planned_minutes)}</span>
                                     <Show when=move || can_write() && order.with(|o| o.len() > 1)>
                                         <button type="button" class="tc-btn tc-btn-sm" aria-label=format!("Earlier: {name}")
-                                            disabled=move || first() || mutation.pending.get()
+                                            disabled=move || first() || busy.get()
                                             on:click=move |_| shift(id, false)>"↑"</button>
                                         <button type="button" class="tc-btn tc-btn-sm" aria-label=format!("Later: {name}")
-                                            disabled=move || last() || mutation.pending.get()
+                                            disabled=move || last() || busy.get()
                                             on:click=move |_| shift(id, true)>"↓"</button>
                                     </Show>
                                 </div>
@@ -329,9 +331,9 @@ pub(super) fn DayQueue(
             </Show>
             <div class="tc-phase-actions">
                 <Show when=move || dirty.get()>
-                    <button type="button" class="tc-btn tc-btn-primary" disabled=move || mutation.pending.get()
+                    <button type="button" class="tc-btn tc-btn-primary" disabled=move || busy.get()
                         on:click=save>"Save order"</button>
-                    <button type="button" class="tc-btn" disabled=move || mutation.pending.get()
+                    <button type="button" class="tc-btn" disabled=move || busy.get()
                         on:click=move |_| order.set(untrack(stored))>"Undo"</button>
                 </Show>
                 <button type="button" class="tc-btn" disabled=move || mutation.pending.get()

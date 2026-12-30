@@ -62,6 +62,12 @@ pub(crate) fn parse_opt_decimal(label: &str, raw: &str) -> Result<Option<Decimal
         .map_err(|_| format!("{label} must be a valid decimal number."))
 }
 
+/// Where the last page starts when the page at `offset` has become empty because the list got
+/// shorter; `None` when `offset` is still in the list.
+pub(crate) fn last_page(offset: i64, limit: i64, total: i64) -> Option<i64> {
+    (offset > 0 && offset >= total).then(|| (total - 1).max(0) / limit * limit)
+}
+
 pub(crate) fn parse_decimal(label: &str, raw: &str, default: Decimal) -> Result<Decimal, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -117,3 +123,17 @@ pub mod production;
 pub mod production_board;
 pub mod production_detail;
 mod production_queue;
+
+#[cfg(test)]
+mod last_page_tests {
+    use super::last_page;
+
+    #[test]
+    fn an_empty_page_goes_back_to_the_last_one() {
+        assert_eq!(last_page(25, 25, 25), Some(0));
+        assert_eq!(last_page(75, 25, 30), Some(25));
+        assert_eq!(last_page(50, 25, 0), Some(0));
+        assert_eq!(last_page(25, 25, 26), None);
+        assert_eq!(last_page(0, 25, 0), None);
+    }
+}
