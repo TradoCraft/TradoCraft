@@ -13246,6 +13246,114 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutAheadDoneBody => _m('tutAheadDoneBody', const {}) ?? this.base.tutAheadDoneBody;
 
   @override
+  String get tutBenchesTitle => _m('tutBenchesTitle', const {}) ?? this.base.tutBenchesTitle;
+
+  @override
+  String get tutBenchesSummary => _m('tutBenchesSummary', const {}) ?? this.base.tutBenchesSummary;
+
+  @override
+  String get tutBenchesNeedsTitle => _m('tutBenchesNeedsTitle', const {}) ?? this.base.tutBenchesNeedsTitle;
+
+  @override
+  String get tutBenchesNeedsBody => _m('tutBenchesNeedsBody', const {}) ?? this.base.tutBenchesNeedsBody;
+
+  @override
+  String get tutBenchesFirstTitle => _m('tutBenchesFirstTitle', const {}) ?? this.base.tutBenchesFirstTitle;
+
+  @override
+  String get tutBenchesFirstBody => _m('tutBenchesFirstBody', const {}) ?? this.base.tutBenchesFirstBody;
+
+  @override
+  String get tutBenchesFirstHint => _m('tutBenchesFirstHint', const {}) ?? this.base.tutBenchesFirstHint;
+
+  @override
+  String get tutBenchesSecondTitle => _m('tutBenchesSecondTitle', const {}) ?? this.base.tutBenchesSecondTitle;
+
+  @override
+  String get tutBenchesSecondBody => _m('tutBenchesSecondBody', const {}) ?? this.base.tutBenchesSecondBody;
+
+  @override
+  String get tutBenchesSecondHint => _m('tutBenchesSecondHint', const {}) ?? this.base.tutBenchesSecondHint;
+
+  @override
+  String get tutBenchesRevisionTitle => _m('tutBenchesRevisionTitle', const {}) ?? this.base.tutBenchesRevisionTitle;
+
+  @override
+  String get tutBenchesRevisionBody => _m('tutBenchesRevisionBody', const {}) ?? this.base.tutBenchesRevisionBody;
+
+  @override
+  String get tutBenchesRevisionHint => _m('tutBenchesRevisionHint', const {}) ?? this.base.tutBenchesRevisionHint;
+
+  @override
+  String get tutBenchesStepsTitle => _m('tutBenchesStepsTitle', const {}) ?? this.base.tutBenchesStepsTitle;
+
+  @override
+  String get tutBenchesStepsBody => _m('tutBenchesStepsBody', const {}) ?? this.base.tutBenchesStepsBody;
+
+  @override
+  String get tutBenchesStepsHint => _m('tutBenchesStepsHint', const {}) ?? this.base.tutBenchesStepsHint;
+
+  @override
+  String get tutBenchesActivateTitle => _m('tutBenchesActivateTitle', const {}) ?? this.base.tutBenchesActivateTitle;
+
+  @override
+  String get tutBenchesActivateBody => _m('tutBenchesActivateBody', const {}) ?? this.base.tutBenchesActivateBody;
+
+  @override
+  String get tutBenchesActivateHint => _m('tutBenchesActivateHint', const {}) ?? this.base.tutBenchesActivateHint;
+
+  @override
+  String get tutBenchesCostTitle => _m('tutBenchesCostTitle', const {}) ?? this.base.tutBenchesCostTitle;
+
+  @override
+  String get tutBenchesCostBody => _m('tutBenchesCostBody', const {}) ?? this.base.tutBenchesCostBody;
+
+  @override
+  String get tutBenchesCostHint => _m('tutBenchesCostHint', const {}) ?? this.base.tutBenchesCostHint;
+
+  @override
+  String get tutBenchesBuildTitle => _m('tutBenchesBuildTitle', const {}) ?? this.base.tutBenchesBuildTitle;
+
+  @override
+  String get tutBenchesBuildBody => _m('tutBenchesBuildBody', const {}) ?? this.base.tutBenchesBuildBody;
+
+  @override
+  String get tutBenchesBuildHint => _m('tutBenchesBuildHint', const {}) ?? this.base.tutBenchesBuildHint;
+
+  @override
+  String get tutBenchesStartTitle => _m('tutBenchesStartTitle', const {}) ?? this.base.tutBenchesStartTitle;
+
+  @override
+  String get tutBenchesStartBody => _m('tutBenchesStartBody', const {}) ?? this.base.tutBenchesStartBody;
+
+  @override
+  String get tutBenchesStartHint => _m('tutBenchesStartHint', const {}) ?? this.base.tutBenchesStartHint;
+
+  @override
+  String get tutBenchesFinishTitle => _m('tutBenchesFinishTitle', const {}) ?? this.base.tutBenchesFinishTitle;
+
+  @override
+  String get tutBenchesFinishBody => _m('tutBenchesFinishBody', const {}) ?? this.base.tutBenchesFinishBody;
+
+  @override
+  String get tutBenchesFinishHint => _m('tutBenchesFinishHint', const {}) ?? this.base.tutBenchesFinishHint;
+
+  @override
+  String get tutBenchesCompareTitle => _m('tutBenchesCompareTitle', const {}) ?? this.base.tutBenchesCompareTitle;
+
+  @override
+  String get tutBenchesCompareBody => _m('tutBenchesCompareBody', const {}) ?? this.base.tutBenchesCompareBody;
+
+  @override
+  String get tutBenchesCompareHint => _m('tutBenchesCompareHint', const {}) ?? this.base.tutBenchesCompareHint;
+
+  @override
+  String get tutBenchesDoneTitle => _m('tutBenchesDoneTitle', const {}) ?? this.base.tutBenchesDoneTitle;
+
+  @override
+  String get tutBenchesDoneBody => _m('tutBenchesDoneBody', const {}) ?? this.base.tutBenchesDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22583,6 +22691,42 @@ const runtimeMessageKeys = <String>[
   'tutAheadAutomaticHint',
   'tutAheadDoneTitle',
   'tutAheadDoneBody',
+  'tutBenchesTitle',
+  'tutBenchesSummary',
+  'tutBenchesNeedsTitle',
+  'tutBenchesNeedsBody',
+  'tutBenchesFirstTitle',
+  'tutBenchesFirstBody',
+  'tutBenchesFirstHint',
+  'tutBenchesSecondTitle',
+  'tutBenchesSecondBody',
+  'tutBenchesSecondHint',
+  'tutBenchesRevisionTitle',
+  'tutBenchesRevisionBody',
+  'tutBenchesRevisionHint',
+  'tutBenchesStepsTitle',
+  'tutBenchesStepsBody',
+  'tutBenchesStepsHint',
+  'tutBenchesActivateTitle',
+  'tutBenchesActivateBody',
+  'tutBenchesActivateHint',
+  'tutBenchesCostTitle',
+  'tutBenchesCostBody',
+  'tutBenchesCostHint',
+  'tutBenchesBuildTitle',
+  'tutBenchesBuildBody',
+  'tutBenchesBuildHint',
+  'tutBenchesStartTitle',
+  'tutBenchesStartBody',
+  'tutBenchesStartHint',
+  'tutBenchesFinishTitle',
+  'tutBenchesFinishBody',
+  'tutBenchesFinishHint',
+  'tutBenchesCompareTitle',
+  'tutBenchesCompareBody',
+  'tutBenchesCompareHint',
+  'tutBenchesDoneTitle',
+  'tutBenchesDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

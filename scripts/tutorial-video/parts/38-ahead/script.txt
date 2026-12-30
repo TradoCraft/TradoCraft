@@ -7,4 +7,4 @@ closed | Then Voltaic writes that it is closed for a week in that month. Add the
 earlier | And once more. The motors have to be ordered a week earlier, and you know it in time.
 order | There is Brightwheel, with an order for five. Look at the forecast: five ordered, fifteen still expected. Nothing counts twice.
 automatic | You do not have to press that button every day. Switch on automatic planning, and TradoCraft counts every working day.
-close | You are ahead, and you have now seen the whole company at work. Enjoy TradoCraft.
+close | You are ahead. Next, we look at the workshop: where a conveyor is built, in which steps, and what that work costs.

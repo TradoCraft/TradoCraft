@@ -2430,4 +2430,301 @@ void main() {
       expect(step(c), 'done');
     });
   });
+
+  group('chapter 39', () {
+    const centres = '/production/work-centres';
+    var benches = <Map<String, Object?>>[];
+    var revisions = <Map<String, Object?>>[];
+    var routings = <String, Map<String, Object?>>{};
+    var orders = <Map<String, Object?>>[];
+    var firstStep = <String, Object?>{};
+    var old = <String, Object?>{};
+
+    Map<String, Object?> bench(String code, [String cost = '45.0000']) => {
+      'code': code,
+      'active': true,
+      'cost_per_hour': cost,
+    };
+
+    Map<String, Object?> work(int setup, String run, [String on = 'BENCH-1']) =>
+        {
+          'work_centre_code': on,
+          'setup_minutes': setup,
+          'run_minutes_per_unit': run,
+        };
+
+    final assemble = work(60, '60.0000');
+    final testRun = work(0, '15.0000');
+
+    Map<String, Object?> routing(
+      String bom,
+      String status,
+      List<Object> steps, [
+      String product = 'c1',
+    ]) => {
+      'bom_id': bom,
+      'product_id': product,
+      'bom_status': status,
+      'operations': steps,
+    };
+
+    Map<String, Object?> build({
+      String id = 'mo1',
+      String product = 'c1',
+      String quantity = '1.0000',
+      int steps = 2,
+      String status = 'released',
+    }) => {
+      'id': id,
+      'product_id': product,
+      'quantity': quantity,
+      'status': status,
+      'operation_count': steps,
+      'operations': [assemble, testRun].take(steps).toList(),
+    };
+
+    Map<String, Object?> order() => {
+      ...build(),
+      'operations': [
+        {...assemble, ...firstStep},
+        {...testRun, 'status': 'pending'},
+      ],
+    };
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'c1', 'code': 'CONV-BELT-1M'},
+        ],
+      },
+      'GET /api/v1$centres': (_) => benches,
+      'POST /api/v1$centres': (sent) => sent,
+      'PUT /api/v1$centres/w1': (sent) => sent,
+      'GET /api/v1/products/c1/boms': (_) => revisions,
+      'POST /api/v1/products/c1/boms': (_) => {'id': 'b2', 'status': 'draft'},
+      for (final id in ['b1', 'b2', 'b3']) ...{
+        'GET /api/v1/boms/$id': (_) =>
+            revisions.firstWhere((r) => r['id'] == id),
+        'GET /api/v1/boms/$id/routing': (_) => routings[id],
+        'PUT /api/v1/boms/$id/routing': (sent) => sent,
+        'POST /api/v1/boms/$id/activate': (_) => {'id': id},
+      },
+      'GET /api/v1/production-orders': (_) => {'items': orders},
+      'POST /api/v1/production-orders': (sent) => sent,
+      'GET /api/v1/production-orders/mo1': (_) => order(),
+      'GET /api/v1/production-orders/old': (_) => old,
+      for (final verb in ['start', 'finish'])
+        for (final op in ['o1', 'o2'])
+          'POST /api/v1/production-orders/mo1/operations/$op/$verb': (_) =>
+              order(),
+    });
+
+    setUp(() {
+      benches = [];
+      revisions = [
+        {'id': 'b1', 'status': 'active'},
+      ];
+      routings = {'b1': routing('b1', 'active', [])};
+      orders = [
+        build(id: 'mo0', quantity: '5.0000', steps: 0, status: 'completed'),
+      ];
+      firstStep = {'status': 'pending'};
+    });
+
+    test('from the first bench to what the work cost', () async {
+      final c = _boot(http(), active: 'benches');
+      await start(c);
+      expect(step(c), 'first', reason: 'the conveyor is there');
+
+      await send(c, 'POST', centres, bench('BENCH-1', '4.5'));
+      expect(step(c), 'first', reason: 'the texts count with 45');
+      benches = [bench('BENCH-1')];
+      await send(c, 'PUT', '$centres/w1', bench('BENCH-1'));
+      expect(step(c), 'second', reason: 'corrected');
+      await send(c, 'POST', centres, bench('BENCH-2'));
+      expect(step(c), 'revision');
+
+      await send(c, 'POST', '/products/c1/boms', null);
+      expect(step(c), 'steps');
+      for (final (wrong, why) in [
+        (routing('b2', 'draft', [assemble]), 'one step'),
+        (routing('b2', 'draft', [testRun, assemble]), 'the other way round'),
+        (
+          routing('b2', 'draft', [assemble, work(0, '15', 'BENCH-2')]),
+          'on the other bench',
+        ),
+        (routing('b2', 'draft', [work(60, '6'), testRun]), 'other minutes'),
+        (routing('b2', 'draft', [assemble, testRun], 'c2'), 'another product'),
+      ]) {
+        await send(c, 'PUT', '/boms/b2/routing', wrong);
+        expect(step(c), 'steps', reason: why);
+      }
+      revisions = [
+        {'id': 'b2', 'status': 'draft'},
+        ...revisions,
+      ];
+      await send(
+        c,
+        'PUT',
+        '/boms/b2/routing',
+        routing('b2', 'draft', [assemble, testRun]),
+      );
+      expect(step(c), 'activate');
+      await send(c, 'POST', '/boms/b2/activate', null);
+      expect(step(c), 'cost');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'build', reason: 'the order without steps is older');
+
+      for (final (wrong, why) in [
+        (build(quantity: '5'), 'the texts count with one'),
+        (build(steps: 0), 'without steps'),
+        (build(product: 'c2'), 'another product'),
+      ]) {
+        await send(c, 'POST', '/production-orders', wrong);
+        expect(step(c), 'build', reason: why);
+      }
+      await send(c, 'POST', '/production-orders', build());
+      expect(step(c), 'start');
+
+      const operations = '/production-orders/mo1/operations';
+      await send(c, 'POST', '$operations/o2/start', null);
+      expect(step(c), 'start', reason: 'the second step');
+      firstStep = {'status': 'in_progress'};
+      await send(c, 'POST', '$operations/o1/start', null);
+      expect(step(c), 'finish');
+      firstStep = {'status': 'done', 'actual_minutes': 120};
+      await send(c, 'POST', '$operations/o1/finish', null);
+      expect(step(c), 'finish', reason: 'the minutes that were planned');
+      firstStep = {'status': 'done', 'actual_minutes': 150};
+      await send(c, 'POST', '$operations/o1/finish', null);
+      expect(step(c), 'compare');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'done');
+    });
+
+    test('a step that is finished without a start', () async {
+      benches = [bench('BENCH-1'), bench('BENCH-2')];
+      revisions = [
+        {'id': 'b2', 'status': 'active'},
+      ];
+      routings = {
+        'b2': routing('b2', 'active', [assemble, testRun]),
+      };
+      orders = [build()];
+      final c = _boot(http(), active: 'benches');
+      await start(c);
+      expect(step(c), 'cost', reason: 'all of it is there');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'start');
+      firstStep = {'status': 'done', 'actual_minutes': 150};
+      await send(
+        c,
+        'POST',
+        '/production-orders/mo1/operations/o1/finish',
+        null,
+      );
+      expect(step(c), 'compare');
+    });
+
+    test(
+      'an old order is only used when the story can go on with it',
+      () async {
+        benches = [bench('BENCH-1'), bench('BENCH-2')];
+        revisions = [
+          {'id': 'b2', 'status': 'active'},
+        ];
+        routings = {
+          'b2': routing('b2', 'active', [assemble, testRun]),
+        };
+        Map<String, Object?> done(int minutes) => {
+          ...assemble,
+          'status': 'done',
+          'actual_minutes': minutes,
+        };
+        for (final (order, expected, why) in [
+          (
+            {
+              ...build(id: 'old', status: 'completed'),
+              'operations': [done(120), testRun],
+            },
+            'build',
+            'completed with other minutes, and closed for corrections',
+          ),
+          (
+            {
+              ...build(id: 'old', status: 'completed'),
+              'operations': [done(150), testRun],
+            },
+            'compare',
+            'completed as in the story',
+          ),
+          (build(id: 'old', status: 'cancelled'), 'build', 'cancelled'),
+          (
+            {
+              ...build(id: 'old'),
+              'operations': [work(0, '15'), testRun],
+            },
+            'build',
+            'released with the wrong steps',
+          ),
+          (
+            {
+              ...build(id: 'old'),
+              'operations': [
+                {...assemble, 'cost_rate': '4.5'},
+                testRun,
+              ],
+            },
+            'build',
+            'released when the bench had another cost',
+          ),
+          (
+            {
+              ...build(id: 'old', status: 'in_progress'),
+              'operations': [
+                {...done(120), 'cost_rate': '45.0000'},
+                testRun,
+              ],
+            },
+            'finish',
+            'its minutes can still be corrected',
+          ),
+        ]) {
+          old = order;
+          orders = [order];
+          final c = _boot(http(), active: 'benches');
+          await start(c);
+          expect(step(c), 'cost');
+          c.read(tutorialProvider.notifier).next();
+          await pumpEventQueue(times: 200);
+          expect(step(c), expected, reason: why);
+        }
+      },
+    );
+
+    test('wrong steps are corrected in one more revision', () async {
+      benches = [bench('BENCH-1'), bench('BENCH-2')];
+      // The first try went live with one step.
+      revisions = [
+        {'id': 'b2', 'status': 'active'},
+      ];
+      routings = {
+        'b2': routing('b2', 'active', [assemble]),
+      };
+      final c = _boot(http(), active: 'benches');
+      await start(c);
+      expect(step(c), 'revision');
+      await send(c, 'POST', '/products/c1/boms', null);
+      await send(
+        c,
+        'PUT',
+        '/boms/b3/routing',
+        routing('b3', 'draft', [assemble, testRun]),
+      );
+      expect(c.read(tutorialProvider).values['stepsBomId'], 'b3');
+    });
+  });
 }

@@ -231,11 +231,14 @@ class _ProductionQueuePageState extends ConsumerState<ProductionQueuePage> {
             onPressed: () => context.push('/mrp'),
           ),
         ),
-        IconButton(
-          key: const ValueKey('work-centres'),
-          tooltip: l.productionWorkCentres,
-          icon: const Icon(AppIcons.precisionManufacturing),
-          onPressed: () => context.push('/production/work-centres'),
+        TutorialTarget(
+          id: 'production-work-centres',
+          child: IconButton(
+            key: const ValueKey('work-centres'),
+            tooltip: l.productionWorkCentres,
+            icon: const Icon(AppIcons.precisionManufacturing),
+            onPressed: () => context.push('/production/work-centres'),
+          ),
         ),
         if (perms.contains('production.admin'))
           TutorialTarget(
