@@ -14712,7 +14712,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutAheadDoneBody =>
-      'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. From Maya\'s first e-mail to the orders that are still to come, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. Next: who builds it all, and what does that work cost?';
+
+  @override
+  String get tutBenchesTitle => 'Benches and work steps';
+
+  @override
+  String get tutBenchesSummary =>
+      'Hat: production planner. Tell TradoCraft where a conveyor is built, in which steps and how long that takes. Then you know what the work costs.';
+
+  @override
+  String get tutBenchesNeedsTitle => 'Chapter 1 first';
+
+  @override
+  String get tutBenchesNeedsBody =>
+      'This chapter needs the conveyor CONV-BELT-1M with its bill of materials, and could not find it. Finish chapter 1 (Conveyor belts & motors) first.';
+
+  @override
+  String get tutBenchesFirstTitle => 'The first bench';
+
+  @override
+  String get tutBenchesFirstBody =>
+      'The parts of a conveyor cost money, but so does the work. Open Production, then Work centres, and press Add work centre. Code BENCH-1, name Assembly bench 1, cost per hour 45. Save.';
+
+  @override
+  String get tutBenchesFirstHint =>
+      'A work centre is a place where work is done: a bench, a machine or a team. Did you save another code or cost? Correct it with the pencil.';
+
+  @override
+  String get tutBenchesSecondTitle => 'And a second one';
+
+  @override
+  String get tutBenchesSecondBody =>
+      'There are two benches in the workshop. Add the other one in the same way: code BENCH-2, name Assembly bench 2, cost per hour 45.';
+
+  @override
+  String get tutBenchesSecondHint =>
+      'Without hours of its own, a bench works from Monday to Friday, eight hours a day. The clock on the line changes that.';
+
+  @override
+  String get tutBenchesRevisionTitle => 'A new revision';
+
+  @override
+  String get tutBenchesRevisionBody =>
+      'Open CONV-BELT-1M, go to Bill of materials and press New revision. It starts with the same motor and drive.';
+
+  @override
+  String get tutBenchesRevisionHint =>
+      'A revision that is in use cannot be changed, so an order always shows how it was really built. You work on a draft instead.';
+
+  @override
+  String get tutBenchesStepsTitle => 'How do you build one?';
+
+  @override
+  String get tutBenchesStepsBody =>
+      'Under Routing, press Add operation twice. First Assemble: setup 60, run per unit 60. Then Test run: setup 0, run per unit 15. Both on BENCH-1. Press Save draft.';
+
+  @override
+  String get tutBenchesStepsHint =>
+      'Setup is the time to get the bench ready, once for each order. Run per unit is the time for each conveyor. The step is done when these numbers and the bench are right.';
+
+  @override
+  String get tutBenchesActivateTitle => 'From now on';
+
+  @override
+  String get tutBenchesActivateBody =>
+      'Press Activate. Every new production order for this conveyor gets these two steps.';
+
+  @override
+  String get tutBenchesActivateHint =>
+      'Orders that were released before keep the revision they started with.';
+
+  @override
+  String get tutBenchesCostTitle => 'What does the work cost?';
+
+  @override
+  String get tutBenchesCostBody =>
+      'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros of labour each, because you set up the bench only once. Close the window and press Next.';
+
+  @override
+  String get tutBenchesCostHint =>
+      'The motor and the drive only count once they have a standard cost. Without one, the material is 0 and the list at the bottom says so.';
+
+  @override
+  String get tutBenchesBuildTitle => 'Build one';
+
+  @override
+  String get tutBenchesBuildBody =>
+      'Open Production and press Build for stock. Choose CONV-BELT-1M, leave the quantity at 1 and release it.';
+
+  @override
+  String get tutBenchesBuildHint =>
+      'This chapter counts with one conveyor. Did you release another quantity? Then release one more order, for 1.';
+
+  @override
+  String get tutBenchesStartTitle => 'Start the first step';
+
+  @override
+  String get tutBenchesStartBody =>
+      'The order now shows two operations, each with its bench, its minutes and its day. Press the play button of Assemble.';
+
+  @override
+  String get tutBenchesStartHint =>
+      'The first step that starts also starts the order.';
+
+  @override
+  String get tutBenchesFinishTitle => 'It took longer';
+
+  @override
+  String get tutBenchesFinishBody =>
+      'Two hours were planned, but a bolt was stuck. Press the check mark of Assemble, change the minutes to 150 and finish it.';
+
+  @override
+  String get tutBenchesFinishHint =>
+      'Did you finish it with other minutes? Press the arrow to reopen the step, and finish it again.';
+
+  @override
+  String get tutBenchesCompareTitle => 'Planned and real';
+
+  @override
+  String get tutBenchesCompareBody =>
+      'Look at Cost, lower on the page. Planned: 101.25 euros of labour for the whole conveyor. Actual: 112.50 already, and the test run still has to come. Press Next.';
+
+  @override
+  String get tutBenchesCompareHint =>
+      'One late step says little. When it keeps happening, the time in the routing is too short and your price is too low.';
+
+  @override
+  String get tutBenchesDoneTitle => 'Now the work counts too';
+
+  @override
+  String get tutBenchesDoneBody =>
+      'The benches, the steps and the minutes: TradoCraft now knows what it takes to build a conveyor. From Maya\'s first e-mail to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';

@@ -528,20 +528,26 @@ class _BomTabState extends ConsumerState<BomTab> {
             if (_perms.contains('inventory.cost') &&
                 _canSeeRouting &&
                 _revisions.any((r) => r.status == 'active'))
-              OutlinedButton.icon(
-                key: const ValueKey('cost-rollup'),
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => CostRollupDialog(product: widget.product),
+              TutorialTarget(
+                id: 'bom-cost-rollup',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('cost-rollup'),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => CostRollupDialog(product: widget.product),
+                  ),
+                  icon: const Icon(AppIcons.calculate),
+                  label: Text(context.l10n.productionCostRollup),
                 ),
-                icon: const Icon(AppIcons.calculate),
-                label: Text(context.l10n.productionCostRollup),
               ),
             if (canWrite && _isDraft) ...[
-              OutlinedButton.icon(
-                onPressed: _saveDraft,
-                icon: const Icon(AppIcons.save),
-                label: Text(context.l10n.saveDraft),
+              TutorialTarget(
+                id: 'bom-save-draft',
+                child: OutlinedButton.icon(
+                  onPressed: _saveDraft,
+                  icon: const Icon(AppIcons.save),
+                  label: Text(context.l10n.saveDraft),
+                ),
               ),
               TutorialTarget(
                 id: 'bom-activate',
@@ -675,198 +681,237 @@ class _BomTabState extends ConsumerState<BomTab> {
       const Divider(height: 40),
       Text(l.productionRouting, style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      if (!loaded)
-        // Not known yet, or not readable: never shown as an empty routing.
-        if (_routingFailed)
-          Row(
+      TutorialTarget(
+        id: 'bom-routing',
+        // The colour makes the space between the parts count as the table too.
+        child: ColoredBox(
+          color: Colors.transparent,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  l.productionRoutingLoadFailed,
-                  style: theme.textTheme.bodySmall,
+              if (!loaded)
+                // Not known yet, or not readable: never shown as an empty routing.
+                if (_routingFailed)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.productionRoutingLoadFailed,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('retry-routing'),
+                        onPressed: () {
+                          setState(() => _routingFailed = false);
+                          _loadRouting(_bom!.id);
+                        },
+                        child: Text(l.retry),
+                      ),
+                    ],
+                  )
+                else
+                  const LinearProgressIndicator()
+              else if (_ops.isEmpty && !editable)
+                Text(l.productionRoutingNone, style: theme.textTheme.bodySmall)
+              else if (_ops.isNotEmpty)
+                Table(
+                  columnWidths: const {
+                    0: FixedColumnWidth(40),
+                    1: FlexColumnWidth(),
+                    2: FixedColumnWidth(220),
+                    3: FixedColumnWidth(110),
+                    4: FixedColumnWidth(130),
+                    5: FixedColumnWidth(144),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: [
+                    TableRow(
+                      children: [
+                        for (final h in [
+                          '#',
+                          l.productionRoutingOperation,
+                          l.productionWorkCentres,
+                          l.productionRoutingSetup,
+                          l.productionRoutingRun,
+                          '',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Text(h, style: theme.textTheme.labelLarge),
+                          ),
+                      ],
+                    ),
+                    for (final (i, o) in _ops.indexed)
+                      TableRow(
+                        key: ObjectKey(o),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Text('${i + 1}'),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: editable
+                                ? Semantics(
+                                    label:
+                                        '${l.productionRoutingOperation} ${i + 1}',
+                                    child: TextField(
+                                      key: ValueKey('op-name-$i'),
+                                      controller: o.name,
+                                      onChanged: (_) => _touchRouting(),
+                                    ),
+                                  )
+                                : Text(o.name.text),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: editable
+                                ? DropdownButton<String>(
+                                    key: ValueKey('op-centre-$i'),
+                                    isExpanded: true,
+                                    value:
+                                        centres.any((w) => w.id == o.centreId)
+                                        ? o.centreId
+                                        : null,
+                                    items: [
+                                      for (final w in centres.where(
+                                        (w) => w.active || w.id == o.centreId,
+                                      ))
+                                        DropdownMenuItem(
+                                          value: w.id,
+                                          enabled:
+                                              w.active || w.id == o.centreId,
+                                          child: Text('${w.code} · ${w.name}'),
+                                        ),
+                                    ],
+                                    onChanged: (v) => setState(() {
+                                      o.centreId = v;
+                                      _touchRouting();
+                                    }),
+                                  )
+                                : Text(centreLabel(o.centreId)),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: editable
+                                ? Semantics(
+                                    label:
+                                        '${l.productionRoutingSetup} ${i + 1}',
+                                    child: TextField(
+                                      key: ValueKey('op-setup-$i'),
+                                      controller: o.setup,
+                                      textAlign: TextAlign.right,
+                                      keyboardType: TextInputType.number,
+                                      onChanged: (_) => _touchRouting(),
+                                    ),
+                                  )
+                                : Text(
+                                    o.setup.text,
+                                    textAlign: TextAlign.right,
+                                  ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: editable
+                                ? Semantics(
+                                    label: '${l.productionRoutingRun} ${i + 1}',
+                                    child: TextField(
+                                      key: ValueKey('op-run-$i'),
+                                      controller: o.run,
+                                      textAlign: TextAlign.right,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      onChanged: (_) => _touchRouting(),
+                                    ),
+                                  )
+                                : Text(o.run.text, textAlign: TextAlign.right),
+                          ),
+                          editable
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      key: ValueKey('op-up-$i'),
+                                      tooltip: l.moveUp,
+                                      onPressed: i == 0
+                                          ? null
+                                          : () => setState(() {
+                                              _ops.insert(
+                                                i - 1,
+                                                _ops.removeAt(i),
+                                              );
+                                              _touchRouting();
+                                            }),
+                                      icon: const Icon(AppIcons.arrowUpward),
+                                    ),
+                                    IconButton(
+                                      key: ValueKey('op-down-$i'),
+                                      tooltip: l.moveDown,
+                                      onPressed: i == _ops.length - 1
+                                          ? null
+                                          : () => setState(() {
+                                              _ops.insert(
+                                                i + 1,
+                                                _ops.removeAt(i),
+                                              );
+                                              _touchRouting();
+                                            }),
+                                      icon: const Icon(AppIcons.arrowDownward),
+                                    ),
+                                    IconButton(
+                                      key: ValueKey('op-remove-$i'),
+                                      tooltip: l.remove,
+                                      onPressed: () => setState(() {
+                                        _dropOps([_ops.removeAt(i)]);
+                                        _touchRouting();
+                                      }),
+                                      icon: const Icon(AppIcons.close),
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox.shrink(),
+                        ],
+                      ),
+                  ],
                 ),
-              ),
-              TextButton(
-                key: const ValueKey('retry-routing'),
-                onPressed: () {
-                  setState(() => _routingFailed = false);
-                  _loadRouting(_bom!.id);
-                },
-                child: Text(l.retry),
-              ),
-            ],
-          )
-        else
-          const LinearProgressIndicator()
-      else if (_ops.isEmpty && !editable)
-        Text(l.productionRoutingNone, style: theme.textTheme.bodySmall)
-      else if (_ops.isNotEmpty)
-        Table(
-          columnWidths: const {
-            0: FixedColumnWidth(40),
-            1: FlexColumnWidth(),
-            2: FixedColumnWidth(220),
-            3: FixedColumnWidth(110),
-            4: FixedColumnWidth(130),
-            5: FixedColumnWidth(144),
-          },
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            TableRow(
-              children: [
-                for (final h in [
-                  '#',
-                  l.productionRoutingOperation,
-                  l.productionWorkCentres,
-                  l.productionRoutingSetup,
-                  l.productionRoutingRun,
-                  '',
-                ])
+              if (editable) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('add-operation'),
+                    onPressed: centres.where((w) => w.active).isEmpty
+                        ? null
+                        : () => setState(() {
+                            _ops.add(
+                              _EditOp(
+                                centreId: centres
+                                    .firstWhere((w) => w.active)
+                                    .id,
+                              ),
+                            );
+                            _touchRouting();
+                          }),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.productionRoutingAddOperation),
+                  ),
+                ),
+                if (centres.where((w) => w.active).isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Text(h, style: theme.textTheme.labelLarge),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      l.productionRoutingNoWorkCentres,
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
               ],
-            ),
-            for (final (i, o) in _ops.indexed)
-              TableRow(
-                key: ObjectKey(o),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Text('${i + 1}'),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: editable
-                        ? TextField(
-                            key: ValueKey('op-name-$i'),
-                            controller: o.name,
-                            onChanged: (_) => _touchRouting(),
-                          )
-                        : Text(o.name.text),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: editable
-                        ? DropdownButton<String>(
-                            key: ValueKey('op-centre-$i'),
-                            isExpanded: true,
-                            value: centres.any((w) => w.id == o.centreId)
-                                ? o.centreId
-                                : null,
-                            items: [
-                              for (final w in centres.where(
-                                (w) => w.active || w.id == o.centreId,
-                              ))
-                                DropdownMenuItem(
-                                  value: w.id,
-                                  enabled: w.active || w.id == o.centreId,
-                                  child: Text('${w.code} · ${w.name}'),
-                                ),
-                            ],
-                            onChanged: (v) => setState(() {
-                              o.centreId = v;
-                              _touchRouting();
-                            }),
-                          )
-                        : Text(centreLabel(o.centreId)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: editable
-                        ? TextField(
-                            key: ValueKey('op-setup-$i'),
-                            controller: o.setup,
-                            textAlign: TextAlign.right,
-                            keyboardType: TextInputType.number,
-                            onChanged: (_) => _touchRouting(),
-                          )
-                        : Text(o.setup.text, textAlign: TextAlign.right),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: editable
-                        ? TextField(
-                            key: ValueKey('op-run-$i'),
-                            controller: o.run,
-                            textAlign: TextAlign.right,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            onChanged: (_) => _touchRouting(),
-                          )
-                        : Text(o.run.text, textAlign: TextAlign.right),
-                  ),
-                  editable
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              key: ValueKey('op-up-$i'),
-                              tooltip: l.moveUp,
-                              onPressed: i == 0
-                                  ? null
-                                  : () => setState(() {
-                                      _ops.insert(i - 1, _ops.removeAt(i));
-                                      _touchRouting();
-                                    }),
-                              icon: const Icon(AppIcons.arrowUpward),
-                            ),
-                            IconButton(
-                              key: ValueKey('op-down-$i'),
-                              tooltip: l.moveDown,
-                              onPressed: i == _ops.length - 1
-                                  ? null
-                                  : () => setState(() {
-                                      _ops.insert(i + 1, _ops.removeAt(i));
-                                      _touchRouting();
-                                    }),
-                              icon: const Icon(AppIcons.arrowDownward),
-                            ),
-                            IconButton(
-                              key: ValueKey('op-remove-$i'),
-                              tooltip: l.remove,
-                              onPressed: () => setState(() {
-                                _dropOps([_ops.removeAt(i)]);
-                                _touchRouting();
-                              }),
-                              icon: const Icon(AppIcons.close),
-                            ),
-                          ],
-                        )
-                      : const SizedBox.shrink(),
-                ],
-              ),
-          ],
-        ),
-      if (editable) ...[
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('add-operation'),
-            onPressed: centres.where((w) => w.active).isEmpty
-                ? null
-                : () => setState(() {
-                    _ops.add(
-                      _EditOp(centreId: centres.firstWhere((w) => w.active).id),
-                    );
-                    _touchRouting();
-                  }),
-            icon: const Icon(AppIcons.add),
-            label: Text(l.productionRoutingAddOperation),
+            ],
           ),
         ),
-        if (centres.where((w) => w.active).isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              l.productionRoutingNoWorkCentres,
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-      ],
+      ),
     ];
   }
 

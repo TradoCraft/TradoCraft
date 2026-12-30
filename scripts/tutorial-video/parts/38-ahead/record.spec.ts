@@ -81,5 +81,5 @@ test('chapter 38: look ahead', async () => {
     await save();
     await expectStep(page, 'ahead', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

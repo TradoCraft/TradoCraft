@@ -8,6 +8,7 @@ import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 import '../planning/board_model.dart' show dateOnly;
 import '../planning/planning_adapter.dart' show clockText, minutesOfText;
 import 'production_page.dart';
@@ -72,11 +73,14 @@ class WorkCentresPage extends ConsumerWidget {
         ],
       ),
       floatingActionButton: admin
-          ? FloatingActionButton.extended(
-              key: const ValueKey('add-work-centre'),
-              onPressed: edit,
-              icon: const Icon(AppIcons.add),
-              label: Text(l.productionWorkCentreAdd),
+          ? TutorialTarget(
+              id: 'add-work-centre',
+              child: FloatingActionButton.extended(
+                key: const ValueKey('add-work-centre'),
+                onPressed: edit,
+                icon: const Icon(AppIcons.add),
+                label: Text(l.productionWorkCentreAdd),
+              ),
             )
           : null,
       body: !perms.contains('production.read')
@@ -321,10 +325,13 @@ class _WorkCentreDialogState extends ConsumerState<_WorkCentreDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('wc-save'),
-          onPressed: _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'wc-save',
+          child: FilledButton(
+            key: const ValueKey('wc-save'),
+            onPressed: _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );

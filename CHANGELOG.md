@@ -121,6 +121,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   recall. In all five languages.
 - Tutorial: the chapter **Look ahead**: plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by
   itself every working day. In all five languages.
+- Tutorial: the chapter **Benches and work steps**: add two work centres, say in which steps a conveyor is built, see what that work costs, and
+  compare the planned minutes with the real ones. In all five languages.
 - **Put away** and **Fill picking locations** no longer say for a moment that there are no warehouses while they load.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
@@ -334,6 +336,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
+  move can be reversed. The unit showed as in stock while the customer had it.
 - The lines of a delivery note cannot be changed while it is on an open pick list or has packages, and it does not
   ship with open picks or half packed (ADR 0144). Notes without either work as before.
 - Negative numbers in CSV exports are no longer written with an apostrophe in front, so a spreadsheet
@@ -366,6 +370,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Fixed
 - Web UI: buttons that could never be clicked work again. Among them are **Save Order**, **Confirm Cancel** and **Set Priority** on an order,
   adding a closure or rebate to a customer, adding helpdesk mailboxes, templates and rules, and **Next** under most lists.
+- Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.
+- Inventory: sending a receipt again whose unit cost has more than four decimals no longer fails as a different move, and a quantity too large to
+  convert to the stock unit is refused with a message.
 - Saving a draft quotation in the app no longer removes the delivery dates of its lines, and the server accepts the dates of supplier closures and lines as the
   app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a

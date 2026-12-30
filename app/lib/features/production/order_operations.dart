@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 import '../planning/board_model.dart' show dateOnly;
 import 'work_centre_queue.dart';
 import 'work_centres_page.dart' show workCentresProvider;
@@ -162,28 +163,34 @@ class OrderOperations extends ConsumerWidget {
                 : Wrap(
                     children: [
                       if (canRun && o.status == 'pending')
-                        IconButton(
-                          key: ValueKey('start-op-${o.id}'),
-                          tooltip: l.productionOperationStart,
-                          icon: const Icon(AppIcons.playArrow),
-                          onPressed: busy
-                              ? null
-                              : () => run(
-                                  () => _api(ref).startProductionOperation(
-                                    id: order.id,
-                                    operationId: o.id,
+                        TutorialTarget(
+                          id: 'operation-start-${o.position}',
+                          child: IconButton(
+                            key: ValueKey('start-op-${o.id}'),
+                            tooltip: l.productionOperationStart,
+                            icon: const Icon(AppIcons.playArrow),
+                            onPressed: busy
+                                ? null
+                                : () => run(
+                                    () => _api(ref).startProductionOperation(
+                                      id: order.id,
+                                      operationId: o.id,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       if (canRun &&
                           (o.status == 'pending' || o.status == 'in_progress'))
-                        IconButton(
-                          key: ValueKey('finish-op-${o.id}'),
-                          tooltip: l.productionOperationFinish,
-                          icon: const Icon(AppIcons.check),
-                          onPressed: busy
-                              ? null
-                              : () => _finish(context, ref, o),
+                        TutorialTarget(
+                          id: 'operation-finish-${o.position}',
+                          child: IconButton(
+                            key: ValueKey('finish-op-${o.id}'),
+                            tooltip: l.productionOperationFinish,
+                            icon: const Icon(AppIcons.check),
+                            onPressed: busy
+                                ? null
+                                : () => _finish(context, ref, o),
+                          ),
                         ),
                       if (canRun &&
                           (o.status == 'done' || o.status == 'skipped'))
@@ -298,10 +305,13 @@ class _FinishDialogState extends State<_FinishDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('finish-save'),
-          onPressed: _finish,
-          child: Text(l.productionOperationFinish),
+        TutorialTarget(
+          id: 'operation-finish-save',
+          child: FilledButton(
+            key: const ValueKey('finish-save'),
+            onPressed: _finish,
+            child: Text(l.productionOperationFinish),
+          ),
         ),
       ],
     );

@@ -14777,7 +14777,138 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutAheadDoneBody =>
-      'Lo que usted espera, lo que está pedido y cuándo cierra un proveedor: TradoCraft lo tiene todo en cuenta, y usted decide. Desde el primer correo de Maya hasta los pedidos que aún están por llegar: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Lo que usted espera, lo que está pedido y cuándo cierra un proveedor: TradoCraft lo tiene todo en cuenta, y usted decide. A continuación: ¿quién lo fabrica todo y cuánto cuesta ese trabajo?';
+
+  @override
+  String get tutBenchesTitle => 'Bancos y pasos de trabajo';
+
+  @override
+  String get tutBenchesSummary =>
+      'Sombrero: planificador de producción. Diga a TradoCraft dónde se fabrica una cinta transportadora, en qué pasos y cuánto tarda. Así sabrá cuánto cuesta el trabajo.';
+
+  @override
+  String get tutBenchesNeedsTitle => 'Primero el capítulo 1';
+
+  @override
+  String get tutBenchesNeedsBody =>
+      'Este capítulo necesita la cinta transportadora CONV-BELT-1M con su lista de materiales, y no la ha encontrado. Termine antes el capítulo 1 (Cintas transportadoras y motores).';
+
+  @override
+  String get tutBenchesFirstTitle => 'El primer banco';
+
+  @override
+  String get tutBenchesFirstBody =>
+      'Las piezas de una cinta transportadora cuestan dinero, pero el trabajo también. Abra Producción, luego Puestos de trabajo, y pulse Añadir puesto de trabajo. Código BENCH-1, nombre Banco de montaje 1, coste por hora 45. Guarde.';
+
+  @override
+  String get tutBenchesFirstHint =>
+      'Un puesto de trabajo es un lugar donde se trabaja: un banco, una máquina o un equipo. ¿Ha guardado otro código u otro coste? Corríjalo con el lápiz.';
+
+  @override
+  String get tutBenchesSecondTitle => 'Y un segundo';
+
+  @override
+  String get tutBenchesSecondBody =>
+      'En el taller hay dos bancos. Añada el otro de la misma manera: código BENCH-2, nombre Banco de montaje 2, coste por hora 45.';
+
+  @override
+  String get tutBenchesSecondHint =>
+      'Sin horario propio, un banco trabaja de lunes a viernes, ocho horas al día. Con el reloj de la línea puede cambiarlo.';
+
+  @override
+  String get tutBenchesRevisionTitle => 'Una nueva revisión';
+
+  @override
+  String get tutBenchesRevisionBody =>
+      'Abra CONV-BELT-1M, vaya a Lista de materiales y pulse Nueva revisión. Empieza con el mismo motor y el mismo variador.';
+
+  @override
+  String get tutBenchesRevisionHint =>
+      'Una revisión en uso no se puede cambiar: así una orden muestra siempre cómo se fabricó de verdad. Por eso trabaja en un borrador.';
+
+  @override
+  String get tutBenchesStepsTitle => '¿Cómo se fabrica una?';
+
+  @override
+  String get tutBenchesStepsBody =>
+      'En Ruta de fabricación, pulse dos veces Añadir operación. Primero Montar: preparación 60, duración por unidad 60. Luego Prueba: preparación 0, duración por unidad 15. Las dos en BENCH-1. Pulse Guardar borrador.';
+
+  @override
+  String get tutBenchesStepsHint =>
+      'La preparación es el tiempo para dejar listo el banco, una vez por orden. La duración por unidad es el tiempo para cada cinta transportadora. El paso termina cuando estos números y el banco son correctos.';
+
+  @override
+  String get tutBenchesActivateTitle => 'A partir de ahora';
+
+  @override
+  String get tutBenchesActivateBody =>
+      'Pulse Activar. Cada nueva orden de producción de esta cinta transportadora recibe estos dos pasos.';
+
+  @override
+  String get tutBenchesActivateHint =>
+      'Las órdenes que ya estaban liberadas conservan la revisión con la que empezaron.';
+
+  @override
+  String get tutBenchesCostTitle => '¿Cuánto cuesta el trabajo?';
+
+  @override
+  String get tutBenchesCostBody =>
+      'Pulse Cálculo de costes. La mano de obra de una cinta transportadora cuesta 101,25 euros. Escriba ahora 10 como cantidad y pulse Calcular: solo 60,75 euros de mano de obra por unidad, porque prepara el banco una sola vez. Cierre la ventana y pulse Siguiente.';
+
+  @override
+  String get tutBenchesCostHint =>
+      'El motor y el variador solo cuentan si tienen un coste estándar. Si no, el material está a 0 y lo dice la lista de abajo.';
+
+  @override
+  String get tutBenchesBuildTitle => 'Fabrique una';
+
+  @override
+  String get tutBenchesBuildBody =>
+      'Abra Producción y pulse Fabricar para stock. Elija CONV-BELT-1M, deje la cantidad en 1 y libere.';
+
+  @override
+  String get tutBenchesBuildHint =>
+      'Este capítulo cuenta con una sola cinta transportadora. ¿Ha liberado otra cantidad? Entonces libere otra orden, para 1.';
+
+  @override
+  String get tutBenchesStartTitle => 'Inicie el primer paso';
+
+  @override
+  String get tutBenchesStartBody =>
+      'La orden muestra ahora dos operaciones, cada una con su banco, sus minutos y su día. Pulse el botón de inicio de Montar.';
+
+  @override
+  String get tutBenchesStartHint =>
+      'El primer paso que se inicia también inicia la orden.';
+
+  @override
+  String get tutBenchesFinishTitle => 'Ha tardado más';
+
+  @override
+  String get tutBenchesFinishBody =>
+      'Estaban previstas dos horas, pero un tornillo estaba atascado. Pulse la marca de verificación de Montar, cambie los minutos a 150 y termine el paso.';
+
+  @override
+  String get tutBenchesFinishHint =>
+      '¿Lo ha terminado con otros minutos? Pulse la flecha para reabrir el paso y termínelo de nuevo.';
+
+  @override
+  String get tutBenchesCompareTitle => 'Previsto y real';
+
+  @override
+  String get tutBenchesCompareBody =>
+      'Mire en Coste, más abajo en la página. Previsto: 101,25 euros de mano de obra para toda la cinta transportadora. Real: ya 112,50, y la prueba aún está por hacer. Pulse Siguiente.';
+
+  @override
+  String get tutBenchesCompareHint =>
+      'Un paso que tarda más dice poco. Si se repite, el tiempo de la ruta de fabricación es demasiado corto y su precio, demasiado bajo.';
+
+  @override
+  String get tutBenchesDoneTitle => 'Ahora el trabajo también cuenta';
+
+  @override
+  String get tutBenchesDoneBody =>
+      'Los bancos, los pasos y los minutos: TradoCraft ya sabe qué hace falta para fabricar una cinta transportadora. Desde el primer correo de Maya hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

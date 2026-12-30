@@ -196,9 +196,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-seven: call back a bad lot](docs/media/tutorial-part-37-recall.jpg)](docs/media/tradocraft-tutorial-part-thirty-seven-call-back-a-bad-lot.mp4)
 
-**Tutorial, part thirty-eight: look ahead** (1:13): plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by itself.
+**Tutorial, part thirty-eight: look ahead** (1:16): plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by itself.
 
 [![TradoCraft tutorial part thirty-eight: look ahead](docs/media/tutorial-part-38-ahead.jpg)](docs/media/tradocraft-tutorial-part-thirty-eight-look-ahead.mp4)
+
+**Tutorial, part thirty-nine: benches and work steps** (1:20): say on which bench and in which steps a conveyor is built, and see what that work costs, planned and real.
+
+[![TradoCraft tutorial part thirty-nine: benches and work steps](docs/media/tutorial-part-39-benches.jpg)](docs/media/tradocraft-tutorial-part-thirty-nine-benches-and-work-steps.mp4)
 
 ## Repository layout
 

@@ -5597,3 +5597,132 @@ async fn stopping_a_lot_waits_for_a_shipment_of_it(db: PgPool) {
         StatusCode::CONFLICT
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Ledger review: reversals, retries and conversions
+// ---------------------------------------------------------------------------------------------
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn reversing_shipments_makes_the_order_line_reservable_again(db: PgPool) {
+    let e = env(db).await;
+    let (_, line) = confirmed_order_with_stock(&e, FRAME, "7", "7").await;
+    let ship = |quantity: &str| {
+        post(
+            &e.app,
+            STORES,
+            "/inventory/issues",
+            json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": quantity, "reason": "shipment", "consume_reservation_line": line }),
+        )
+    };
+    // Two shipments from one reservation, a third from a second one for the same line.
+    assert_eq!(reserve(&e.app, &line, "4").await.0, StatusCode::OK);
+    let mut shipped = Vec::new();
+    for quantity in ["2", "2"] {
+        let (status, m) = ship(quantity).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        shipped.push(m["id"].as_str().unwrap().to_string());
+    }
+    assert_eq!(reserve(&e.app, &line, "3").await.0, StatusCode::OK);
+    let (status, m) = ship("3").await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    shipped.push(m["id"].as_str().unwrap().to_string());
+
+    // Reversed oldest first; a retry of a reversal gives nothing back twice.
+    for (id, consumed) in shipped.iter().zip(["5", "3", "0"]) {
+        let body = json!({ "id": uid(), "note": "booked by mistake" });
+        let uri = format!("/inventory/moves/{id}/reverse");
+        for expected in [StatusCode::CREATED, StatusCode::OK] {
+            let (status, r) = post(&e.app, ADMIN, &uri, body.clone()).await;
+            assert_eq!(status, expected, "{r}");
+            let (_, r) = get(
+                &e.app,
+                SALES,
+                &format!("/inventory/order-lines/{line}/reservation"),
+            )
+            .await;
+            assert_eq!(dec(&r["consumed"]), q(consumed));
+            assert_eq!(dec(&r["reserved"]), q("0"), "the stock is not held again");
+        }
+    }
+    let (status, r) = reserve(&e.app, &line, "7").await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(dec(&r["reserved"]), q("7"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_old_shipment_of_a_unit_that_moved_on_cannot_be_reversed(db: PgPool) {
+    let e = env(db).await;
+    // After its return the unit is either scrapped or shipped again.
+    for (serial, last, expected) in [
+        ("P-OLD-1", "scrap", "scrapped"),
+        ("P-OLD-2", "shipment", "delivered"),
+    ] {
+        let (status, m) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": serial })).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        let unit = m["serial_unit_id"].as_str().unwrap().to_string();
+        let issue = |reason: &str| {
+            post(
+                &e.app,
+                STORES,
+                "/inventory/issues",
+                json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": reason, "customer_id": ALPHA }),
+            )
+        };
+        let (status, first) = issue("shipment").await;
+        assert_eq!(status, StatusCode::CREATED, "{first}");
+        let (status, r) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "return" })).await;
+        assert_eq!(status, StatusCode::CREATED, "{r}");
+        let (status, latest) = issue(last).await;
+        assert_eq!(status, StatusCode::CREATED, "{latest}");
+
+        let reverse = async |m: &Value| {
+            let uri = format!("/inventory/moves/{}/reverse", m["id"].as_str().unwrap());
+            let body = json!({ "id": uid(), "note": "booked by mistake" });
+            post(&e.app, ADMIN, &uri, body).await
+        };
+        let (status, err) = reverse(&first).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{err}");
+        let (_, d) = get(&e.app, ADMIN, &format!("/serials/{unit}")).await;
+        assert_eq!(d["unit"]["status"], expected);
+        // The unit's last move can still be undone.
+        let (status, r) = reverse(&latest).await;
+        assert_eq!(status, StatusCode::CREATED, "{r}");
+        let (_, d) = get(&e.app, ADMIN, &format!("/serials/{unit}")).await;
+        assert_eq!(d["unit"]["status"], "in_stock");
+    }
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_retry_with_a_long_unit_cost_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "12", "unit_cost": "0.83333" });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/receipts", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let (status, again) = post(&e.app, ADMIN, "/inventory/receipts", body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["id"], m["id"]);
+    // A cost that is stored differently is still another move.
+    let mut other = body;
+    other["unit_cost"] = json!("0.8334");
+    let (status, err) = post(&e.app, ADMIN, "/inventory/receipts", other).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(e.totals(FRAME).await.0, q("12"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_quantity_too_large_to_convert_is_refused(db: PgPool) {
+    let e = env(db).await;
+    let (status, u) = api(
+        &e.app,
+        ADMIN,
+        Method::PUT,
+        &format!("/inventory/products/{FRAME}/uoms"),
+        Some(json!({ "uoms": [{ "uom_code": "set", "factor": "12" }] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    let (status, err) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "79228162514264337593543950335", "uom": "set" })).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+}
