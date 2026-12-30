@@ -17,6 +17,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Purchasing: **order days and closures of a supplier** in the app. On a supplier, choose the weekdays on which it takes orders, and add the
+  periods in which it is closed. The planning works around them.
+- Sales: **a delivery date per line** in the app, on draft quotations and draft orders. A line without one follows the order.
 - Planning: **demand forecasts** (ADR 0109). **Planning proposals > Demand forecasts** says how many of a product you expect to sell per month or
   week. The planning proposes what to buy and build for it in time; confirmed orders due in the period are taken off, so nothing counts twice.
 - Planning: **automatic planning** (ADR 0108). Under **Planning proposals**, click **Automatic planning** and choose the days and times. The worker
@@ -347,6 +350,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Saving a draft quotation in the app no longer removes the delivery dates of its lines, and the server accepts the dates of supplier closures and lines as the
+  app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
   move that got no answer: that move is sent again first.
 - Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.

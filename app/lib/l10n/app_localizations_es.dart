@@ -20177,4 +20177,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recallReopen => 'Volver a abrir';
+
+  @override
+  String get lineDeliveryDate => 'Fecha de entrega';
+
+  @override
+  String get lineDeliveryAsOrder => 'Como el pedido';
+
+  @override
+  String lineDeliveryOn(String date) {
+    return 'Entrega $date';
+  }
+
+  @override
+  String get lineDeliveryClear => 'Usar la fecha del pedido';
+
+  @override
+  String get purchOrderDays => 'Días de pedido';
+
+  @override
+  String get purchOrderDaysHelp =>
+      'La planificación solo propone fechas de pedido en estos días y cuenta el plazo de entrega en ellos.';
+
+  @override
+  String get purchOrderDaysRequired => 'Elija al menos un día de pedido.';
+
+  @override
+  String get purchClosuresHelp =>
+      'En estos días el proveedor no acepta pedidos ni entrega nada. La planificación lo tiene en cuenta.';
 }

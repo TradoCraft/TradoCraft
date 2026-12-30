@@ -861,3 +861,53 @@ async fn a_contact_who_loses_the_order_while_requesting_a_priority_is_refused(db
     .unwrap();
     assert_eq!(n, 0);
 }
+
+/// The app sends dates as `2027-03-01T00:00:00.000`; both quotation and order lines take them.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn lines_keep_change_and_lose_their_delivery_date(db: PgPool) {
+    let app = setup(db).await;
+    let (status, q) = staff(
+        &app,
+        Method::POST,
+        "/quotations",
+        Some(json!({ "customer_id": ALPHA, "lines": [
+            { "product_id": UNIT_100, "quantity": "1", "delivery_date": "2027-03-01T00:00:00.000" } ] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{q}");
+    assert_eq!(q["lines"][0]["delivery_date"], "2027-03-01");
+    let qid = q["id"].as_str().unwrap();
+    staff(&app, Method::POST, &format!("/quotations/{qid}/send"), None).await;
+    let (status, o) = staff(
+        &app,
+        Method::POST,
+        &format!("/quotations/{qid}/convert"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{o}");
+    assert_eq!(o["lines"][0]["delivery_date"], "2027-03-01");
+
+    for (change, expected) in [
+        (json!({}), json!("2027-03-01")),
+        (
+            json!({ "delivery_date": "2027-04-02T00:00:00.000" }),
+            json!("2027-04-02"),
+        ),
+        (json!({ "clear_delivery_date": true }), Value::Null),
+    ] {
+        let mut line = json!({ "position": 1, "quantity": "1" });
+        line.as_object_mut()
+            .unwrap()
+            .extend(change.as_object().unwrap().clone());
+        let (status, e) = staff(
+            &app,
+            Method::PUT,
+            &format!("/orders/{}", id(&o)),
+            Some(json!({ "lines": [line] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{e}");
+        assert_eq!(e["lines"][0]["delivery_date"], expected, "{change}");
+    }
+}

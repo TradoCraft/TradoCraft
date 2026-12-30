@@ -277,6 +277,132 @@ void main() {
     expect(find.byKey(const ValueKey('supplier-name')), findsOneWidget);
   });
 
+  FakeHttp calendarHttp(List<Object?> closures) => FakeHttp({
+    'GET /api/v1/me': (_) => meJson(['purchasing.read', 'purchasing.write']),
+    'GET /api/v1/suppliers/s1': (_) => _supplier(),
+    'PUT /api/v1/suppliers/s1': (_) => _supplier(),
+    'GET /api/v1/suppliers/s1/products': (_) => <Object?>[],
+    'GET /api/v1/suppliers/s1/closures': (_) => closures,
+  });
+
+  testWidgets('the order days of a supplier are shown and changed', (
+    tester,
+  ) async {
+    final http = calendarHttp(const []);
+    await _app(tester, http, initial: '/suppliers/s1');
+    expect(
+      find.text('Monday, Tuesday, Wednesday, Thursday, Friday'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('supplier-edit')));
+    await tester.pumpAndSettle();
+    Future<void> toggle(int day) async {
+      await tester.tap(find.byKey(ValueKey('supplier-order-day-$day')));
+      await tester.pumpAndSettle();
+    }
+
+    for (var d = 1; d <= 5; d++) {
+      await toggle(d);
+    }
+    await tester.tap(find.byKey(const ValueKey('supplier-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose at least one order day.'), findsOneWidget);
+    expect(http.bodies.containsKey('PUT /api/v1/suppliers/s1'), isFalse);
+
+    await toggle(6);
+    await toggle(2);
+    await tester.tap(find.byKey(const ValueKey('supplier-save')));
+    await tester.pumpAndSettle();
+    expect(
+      (http.bodies['PUT /api/v1/suppliers/s1']! as Map)['order_weekdays'],
+      [2, 6],
+    );
+  });
+
+  testWidgets('closures of a supplier are listed, added and removed', (
+    tester,
+  ) async {
+    Map<String, Object?> closure(String id, String from, String to) => {
+      'id': id,
+      'company_id': 'co',
+      'supplier_id': 's1',
+      'starts_on': from,
+      'ends_on': to,
+      'reason': 'Reason $id',
+      'created_at': '2027-01-01T00:00:00Z',
+    };
+    final closures = <Object?>[
+      closure('next', '2099-07-01', '2099-07-21'),
+      closure('past', '2020-07-01', '2020-07-01'),
+    ];
+    final http = calendarHttp(closures);
+    http.routes['POST /api/v1/suppliers/s1/closures'] = (_) {
+      final c = closure('new', '2098-01-01', '2098-01-02');
+      closures.add(c);
+      return c;
+    };
+    http.routes['DELETE /api/v1/suppliers/s1/closures/next'] = (_) {
+      closures.removeAt(0);
+      return null;
+    };
+    await _app(tester, http, initial: '/suppliers/s1');
+    expect(find.text('01/07/2099 – 21/07/2099'), findsOneWidget);
+    expect(find.text('Reason past'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('closures-past')));
+    await tester.pumpAndSettle();
+    expect(find.text('01/07/2020'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('closure-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('closure-reason')),
+      ' Summer ',
+    );
+    await tester.tap(find.byKey(const ValueKey('closure-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/suppliers/s1/closures']! as Map;
+    expect(body['reason'], 'Summer');
+    expect(body['starts_on'], body['ends_on']);
+    expect(find.text('Reason new'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('closure-remove-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('closure-remove-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Reason next'), findsNothing);
+  });
+
+  testWidgets('reloading the supplier reads its closures again', (
+    tester,
+  ) async {
+    const list = 'GET /api/v1/suppliers/s1/closures';
+    final http = calendarHttp(const []);
+    http.routes['PUT /api/v1/suppliers/s1'] = (_) => const FakeStatus(409, {
+      'code': 'record_changed',
+      'error': 'conflict',
+      'message': 'changed',
+    });
+    await _app(tester, http, initial: '/suppliers/s1');
+    expect(http.requests.where((r) => r == list), hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('supplier-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('supplier-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(http.requests.where((r) => r == list), hasLength(2));
+  });
+
+  testWidgets('without the write right closures are only shown', (
+    tester,
+  ) async {
+    final http = calendarHttp(const []);
+    http.routes['GET /api/v1/me'] = (_) => meJson(['purchasing.read']);
+    await _app(tester, http, initial: '/suppliers/s1');
+    expect(find.text('No closures recorded.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('closure-add')), findsNothing);
+  });
+
   testWidgets('edits a supplier', (tester) async {
     var current = _supplier();
     final http = FakeHttp({
@@ -469,13 +595,21 @@ void main() {
       ],
     };
     final sets = <Map<String, Object?>>[
-      set('2099-01-01', planned: true, breaks: [
-        ['10', '14.0000'],
-      ]),
-      set('2026-01-01', inEffect: true, breaks: [
-        ['10', '12.5000'],
-        ['100', '11.0000'],
-      ]),
+      set(
+        '2099-01-01',
+        planned: true,
+        breaks: [
+          ['10', '14.0000'],
+        ],
+      ),
+      set(
+        '2026-01-01',
+        inEffect: true,
+        breaks: [
+          ['10', '12.5000'],
+          ['100', '11.0000'],
+        ],
+      ),
     ];
     final http = FakeHttp({
       'GET /api/v1/me': (_) => meJson(['purchasing.read', 'purchasing.write']),

@@ -6404,5 +6404,13 @@
   "recallMailHelp": "Esto se envía a cada cliente de la retirada que aún no esté resuelto, también a quienes se dieron de baja de los envíos. Escriba solo sobre la retirada. El marcador goods enumera lo que recibió cada cliente.",
   "recallNoDocument": "Sin PDF",
   "recallClose": "Cerrar la retirada",
-  "recallReopen": "Volver a abrir"
+  "recallReopen": "Volver a abrir",
+  "lineDeliveryDate": "Fecha de entrega",
+  "lineDeliveryAsOrder": "Como el pedido",
+  "lineDeliveryOn": "Entrega {date}",
+  "lineDeliveryClear": "Usar la fecha del pedido",
+  "purchOrderDays": "Días de pedido",
+  "purchOrderDaysHelp": "La planificación solo propone fechas de pedido en estos días y cuenta el plazo de entrega en ellos.",
+  "purchOrderDaysRequired": "Elija al menos un día de pedido.",
+  "purchClosuresHelp": "En estos días el proveedor no acepta pedidos ni entrega nada. La planificación lo tiene en cuenta."
 }

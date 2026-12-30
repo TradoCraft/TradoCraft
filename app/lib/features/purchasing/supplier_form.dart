@@ -21,6 +21,9 @@ class SupplierDraft {
       phone = TextEditingController(text: s?.phone ?? ''),
       contact = TextEditingController(text: s?.contactPerson ?? ''),
       notes = TextEditingController(text: s?.notes ?? ''),
+      orderDays = {
+        ...s?.orderWeekdays ?? const [1, 2, 3, 4, 5],
+      },
       active = s?.active ?? true;
 
   /// Supplier name (required).
@@ -52,6 +55,9 @@ class SupplierDraft {
 
   /// Free notes.
   final TextEditingController notes;
+
+  /// The weekdays on which the supplier takes orders: 1 (Monday) to 7 (Sunday).
+  final Set<int> orderDays;
 
   /// Whether the supplier is active (edit mode only).
   bool active;
@@ -94,6 +100,7 @@ class SupplierDraft {
     if (terms.text.trim().isNotEmpty && (days == null || days < 0)) {
       return l.purchTermsInvalid;
     }
+    if (orderDays.isEmpty) return l.purchOrderDaysRequired;
     return null;
   }
 
@@ -111,6 +118,7 @@ class SupplierDraft {
     phone: phone.text.trim(),
     contactPerson: contact.text.trim(),
     notes: notes.text.trim(),
+    orderWeekdays: orderDays.toList()..sort(),
   );
 
   /// The payload that updates a supplier from the draft (every field is sent).
@@ -126,6 +134,7 @@ class SupplierDraft {
     contactPerson: contact.text.trim(),
     notes: notes.text.trim(),
     active: active,
+    orderWeekdays: orderDays.toList()..sort(),
     expectedVersion: expectedVersion,
   );
 }
@@ -138,6 +147,7 @@ class SupplierFields extends ConsumerWidget {
     required this.draft,
     this.showActive = false,
     this.onActiveChanged,
+    this.onOrderDaysChanged,
     this.enabled = true,
     this.supplierId,
   });
@@ -154,6 +164,9 @@ class SupplierFields extends ConsumerWidget {
 
   /// Called when the active switch is toggled.
   final ValueChanged<bool>? onActiveChanged;
+
+  /// Called after an order day was switched on or off in the draft.
+  final VoidCallback? onOrderDaysChanged;
 
   /// False while a request is pending: all inputs are disabled.
   final bool enabled;
@@ -232,6 +245,37 @@ class SupplierFields extends ConsumerWidget {
         _field('email', draft.email, l.email),
         _field('phone', draft.phone, l.phone),
         _field('notes', draft.notes, l.notes, width: 500, maxLines: 3),
+        SizedBox(
+          width: 720,
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: l.purchOrderDays,
+              helperText: l.purchOrderDaysHelp,
+              helperMaxLines: 3,
+              border: InputBorder.none,
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (var d = DateTime.monday; d <= DateTime.sunday; d++)
+                  FilterChip(
+                    key: ValueKey('supplier-order-day-$d'),
+                    label: Text(l.weekdayName(d)),
+                    selected: draft.orderDays.contains(d),
+                    onSelected: enabled
+                        ? (on) {
+                            on
+                                ? draft.orderDays.add(d)
+                                : draft.orderDays.remove(d);
+                            onOrderDaysChanged?.call();
+                          }
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        ),
         if (showActive)
           SizedBox(
             width: 240,
@@ -322,7 +366,11 @@ class _NewSupplierDialogState extends ConsumerState<_NewSupplierDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SupplierFields(draft: _draft, enabled: !_busy),
+              SupplierFields(
+                draft: _draft,
+                enabled: !_busy,
+                onOrderDaysChanged: () => setState(() {}),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -339,11 +387,14 @@ class _NewSupplierDialogState extends ConsumerState<_NewSupplierDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        TutorialTarget(id: 'supplier-form-save', child: FilledButton(
-          key: const ValueKey('supplier-save'),
-          onPressed: _busy ? null : _save,
-          child: Text(l.save),
-        )),
+        TutorialTarget(
+          id: 'supplier-form-save',
+          child: FilledButton(
+            key: const ValueKey('supplier-save'),
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
+        ),
       ],
     );
   }

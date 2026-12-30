@@ -216,7 +216,93 @@ Future<FakeHttp> _screen(
   return http;
 }
 
+Future<void> _pickDay(WidgetTester tester, String day) async {
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(
+      of: find.byType(DatePickerDialog),
+      matching: find.text(day),
+    ),
+  );
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
+
+Map<String, Object?> _datedOrder(String? line, {String? promised}) {
+  final o = _order('draft');
+  return {
+    ...o,
+    'order': {
+      ...o['order']! as Map<String, Object?>,
+      'promised_date': promised,
+    },
+    'lines': [
+      {..._line('1'), 'delivery_date': line},
+    ],
+  };
+}
+
 void main() {
+  final lineDate = find.byKey(const ValueKey('line-date-1'));
+  Finder inLine(Finder f) => find.descendant(of: lineDate, matching: f);
+  Map<Object?, Object?> sentLine(FakeHttp http) =>
+      ((http.bodies['PUT /api/v1/orders/o1'] as Map)['lines'] as List).single
+          as Map;
+
+  testWidgets('a line shows its own delivery date, else that of the order', (
+    tester,
+  ) async {
+    await _screen(tester, 'draft');
+    expect(inLine(find.text('06/11/2026')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _screen(
+      tester,
+      'draft',
+      extra: {
+        'GET /api/v1/orders/o1': (_) =>
+            _datedOrder(null, promised: '2026-12-01'),
+      },
+    );
+    expect(inLine(find.text('01/12/2026')), findsOneWidget);
+    expect(inLine(find.byType(TextButton)), findsNothing);
+  });
+
+  testWidgets('a line gets a delivery date', (tester) async {
+    final http = await _screen(
+      tester,
+      'draft',
+      extra: {'GET /api/v1/orders/o1': (_) => _datedOrder('2026-12-10')},
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(inLine(find.byType(TextButton)));
+    await _pickDay(tester, '18');
+    expect(inLine(find.text('18/12/2026')), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(sentLine(http)['delivery_date'], startsWith('2026-12-18'));
+    expect(sentLine(http).containsKey('clear_delivery_date'), isFalse);
+  });
+
+  testWidgets('taking the delivery date of a line away is said', (
+    tester,
+  ) async {
+    final http = await _screen(
+      tester,
+      'draft',
+      extra: {'GET /api/v1/orders/o1': (_) => _datedOrder('2026-12-10')},
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Use the date of the order'));
+    await tester.pumpAndSettle();
+    expect(inLine(find.text('06/11/2026')), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(sentLine(http)['clear_delivery_date'], true);
+    expect(sentLine(http).containsKey('delivery_date'), isFalse);
+  });
+
   testWidgets('a draft can be edited and sent, not revised or confirmed', (
     tester,
   ) async {

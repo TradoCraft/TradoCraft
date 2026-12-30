@@ -20,6 +20,7 @@ import '../../shared/grid_key_nav.dart';
 import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
+import '../../shared/line_date_field.dart';
 import '../../framework/form/many2one_field.dart';
 import '../../framework/form/record_form_controller.dart';
 import '../../framework/form/record_form_view.dart';
@@ -54,7 +55,9 @@ class _Line {
     this.parent,
     this.percentOfParent,
     this.percentBase,
-  }) : quantity = DecimalInputController(text: quantity),
+    DateTime? deliveryDate,
+  }) : deliveryDate = ValueNotifier(deliveryDate),
+       quantity = DecimalInputController(text: quantity),
        discount = DecimalInputController(
          text: discount,
          scale: 2,
@@ -83,6 +86,9 @@ class _Line {
   /// the description.
   final TextEditingController productionRemark;
   final TextEditingController customerRemark;
+
+  /// When this line is to be delivered; null: together with the order.
+  final ValueNotifier<DateTime?> deliveryDate;
 
   /// The structure of a configured quotation, kept as it was loaded so that previews and saves
   /// send it back: section heading, comment, parent line and percent-of-parent pricing.
@@ -133,6 +139,7 @@ class _Line {
     price.dispose();
     productionRemark.dispose();
     customerRemark.dispose();
+    deliveryDate.dispose();
   }
 }
 
@@ -163,6 +170,7 @@ List<_Line> _linesFromQuotation(
       description: l.description,
       productionRemark: l.productionRemark,
       customerRemark: l.customerRemark ?? '',
+      deliveryDate: l.deliveryDate,
       section: l.section,
       comment: l.comment,
       parent: parent,
@@ -551,6 +559,16 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     }
   }
 
+  /// A remark or delivery date was changed while a save was running: its dialog can be open when
+  /// an autosave starts, and the save no longer takes the change along.
+  bool _editedDuringSave = false;
+
+  void _onDialogEdit() {
+    _changed = true;
+    if (_form.busy) _editedDuringSave = true;
+    _setDirty(true);
+  }
+
   /// Builds the line inputs; returns null (and sets an error) if a field is invalid.
   List<QuotationLineInput>? _lineInputs() {
     final inputs = <QuotationLineInput>[];
@@ -578,6 +596,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
           unitPrice: price,
           productionRemark: l.productionRemark.text.trim(),
           customerRemark: l.customerRemark.text.trim(),
+          deliveryDate: l.deliveryDate.value,
           section: l.section,
           comment: l.comment,
           parentPosition: parent < 0 ? null : parent + 1,
@@ -678,6 +697,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     final form = _form;
     final id = _id;
     final saved = await form.save((expectedVersion) async {
+      _editedDuringSave = false;
       final inputs = _lineInputs();
       if (_customer == null || inputs == null || inputs.isEmpty) {
         throw context.l10n.chooseCustomerAndLine;
@@ -729,7 +749,9 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
       );
       return q;
     });
-    if (mounted && identical(form, _form) && saved != null) _changed = true;
+    if (!mounted || !identical(form, _form) || saved == null) return;
+    _changed = true;
+    if (_editedDuringSave) _setDirty(true);
   }
 
   Future<void> _transition(Future<Quotation> Function(String id) call) =>
@@ -1323,7 +1345,11 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               code: l.product.code,
               level: l.level,
               description: l.description ?? l.product.name,
-              detail: l.sectionAndComment,
+              detail: [
+                ?l.sectionAndComment,
+                // With the remarks open below the line, the date is there.
+                if (_singleLineItems) ?_deliveryDetail(l.deliveryDate.value),
+              ].join('\n'),
               quantity: _numField(
                 l.quantity,
                 l.product.unit,
@@ -1369,7 +1395,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               remarkKey: l.product.id,
               hasRemarks:
                   l.customerRemark.text.trim().isNotEmpty ||
-                  l.productionRemark.text.trim().isNotEmpty,
+                  l.productionRemark.text.trim().isNotEmpty ||
+                  l.deliveryDate.value != null,
               onRemarks: _singleLineItems ? () => _openRemarksDialog(l) : null,
               extra: _singleLineItems ? null : _remarkFields(l),
             ),
@@ -1879,14 +1906,31 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               onPressed: () => _pickRemark(l, kind, c),
             ),
           ),
-          onChanged: (_) {
-            _changed = true;
-            _setDirty(true);
-          },
+          onChanged: (_) => _onDialogEdit(),
         ),
       );
       return expand ? Expanded(child: tf) : tf;
     }
+
+    final deliveryDate = ValueListenableBuilder(
+      valueListenable: l.deliveryDate,
+      builder: (context, value, _) => InputDecorator(
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: l10n.lineDeliveryDate,
+        ),
+        child: LineDateField(
+          key: ValueKey('delivery-date-${l.product.id}'),
+          value: value,
+          inherited: l10n.lineDeliveryAsOrder,
+          onChanged: (d) {
+            // The row shows the date too.
+            setState(() => l.deliveryDate.value = d);
+            _onDialogEdit();
+          },
+        ),
+      ),
+    );
 
     if (!padded) {
       return Column(
@@ -1907,6 +1951,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
             l10n.remarkProductionHelp,
             expand: false,
           ),
+          const SizedBox(height: 12),
+          deliveryDate,
         ],
       );
     }
@@ -1930,6 +1976,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               l10n.remarkProduction,
               l10n.remarkProductionHelp,
             ),
+            const SizedBox(width: 12),
+            SizedBox(width: 220, child: deliveryDate),
           ],
         ),
       ),
@@ -1999,8 +2047,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     );
     if (text == null || !mounted) return;
     setState(() => field.text = text);
-    _changed = true;
-    _setDirty(true);
+    _onDialogEdit();
   }
 
   /// The remarks of a stored line, under its description (read-only view).
@@ -2023,6 +2070,10 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
       ),
     );
   }
+
+  /// Says when a line with a delivery date of its own is delivered.
+  String? _deliveryDetail(DateTime? d) =>
+      d == null ? null : context.l10n.lineDeliveryOn(date(d));
 
   /// Depth of a stored line below its parents.
   int _levelIn(List<QuotationLine> all, QuotationLine l) {
@@ -2047,6 +2098,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
       level: level,
       code: l.productCode,
       description: l.description,
+      detail: _deliveryDetail(l.deliveryDate),
       remarkKey: 'ro-${l.position}',
       hasRemarks: hasRemarks,
       onRemarks: singleLine && hasRemarks
@@ -2268,7 +2320,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
                                         r.description,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      if (r.detail != null)
+                                      if (r.detail?.isNotEmpty ?? false)
                                         Text(
                                           r.detail!,
                                           overflow: TextOverflow.ellipsis,

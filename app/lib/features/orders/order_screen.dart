@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
+import '../../shared/line_date_field.dart';
 import '../../shared/order_widgets.dart';
 import '../../shared/power_grid_field.dart';
 import '../../shared/sales_hints.dart';
@@ -59,6 +60,9 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
   final _discount = <int, DecimalInputController>{};
   final _desc = <int, TextEditingController>{};
   final _removed = <int>{};
+
+  /// The delivery date per line position while editing; null: the line follows the order.
+  final _dates = <int, DateTime?>{};
   final _notes = TextEditingController();
   final _reference = TextEditingController();
   final _country = TextEditingController();
@@ -102,6 +106,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
     _discount.clear();
     _desc.clear();
     _removed.clear();
+    _dates.clear();
   }
 
   Future<void> _load(Future<Order> Function() call) async {
@@ -184,6 +189,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
         percentagePoints: true,
       );
       _desc[line.position] = TextEditingController(text: line.description);
+      _dates[line.position] = line.deliveryDate;
     }
     _notes.text = o.notes;
     _reference.text = o.order.customerReference;
@@ -219,6 +225,12 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
           quantity: qty,
           description: _desc[line.position]!.text.trim(),
           lineDiscountPercent: discount,
+          deliveryDate: _dates[line.position],
+          // Omitting the date keeps the stored one, so taking it away must be said.
+          clearDeliveryDate:
+              line.deliveryDate != null && _dates[line.position] == null
+              ? true
+              : null,
         ),
       );
     }
@@ -662,6 +674,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
           if (editing) DataColumn(label: Text(l.lineDiscount), numeric: true),
           DataColumn(label: Text(l.netPrice), numeric: true),
           DataColumn(label: Text(l.total), numeric: true),
+          DataColumn(label: Text(l.lineDeliveryDate)),
           if (editing) const DataColumn(label: SizedBox.shrink()),
         ],
         rows: [
@@ -693,6 +706,18 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
                     Text(money(line.netUnitPrice, currency: o.currency)),
                   ),
                   DataCell(Text(money(line.lineTotal, currency: o.currency))),
+                  DataCell(
+                    LineDateField(
+                      key: ValueKey('line-date-${line.position}'),
+                      value: editing
+                          ? _dates[line.position]
+                          : line.deliveryDate,
+                      inherited: date(o.promisedDate ?? o.orderDate),
+                      onChanged: editing && !_locked
+                          ? (d) => setState(() => _dates[line.position] = d)
+                          : null,
+                    ),
+                  ),
                   if (editing)
                     DataCell(
                       IconButton(
@@ -922,7 +947,10 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
                       showSelectedIcon: false,
                       segments: [
                         for (final p in const ['installation', 'stock'])
-                          ButtonSegment(value: p, label: Text(l.purposeName(p))),
+                          ButtonSegment(
+                            value: p,
+                            label: Text(l.purposeName(p)),
+                          ),
                       ],
                       selected: {_purpose},
                       onSelectionChanged: (s) =>

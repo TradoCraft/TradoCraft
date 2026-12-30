@@ -457,7 +457,9 @@ pub struct SupplierClosure {
 /// Payload to add a closure range to a supplier.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct NewSupplierClosureInput {
+    #[serde(deserialize_with = "tradocraft_core::serde_util::date")]
     pub starts_on: NaiveDate,
+    #[serde(deserialize_with = "tradocraft_core::serde_util::date")]
     pub ends_on: NaiveDate,
     pub reason: Option<String>,
 }

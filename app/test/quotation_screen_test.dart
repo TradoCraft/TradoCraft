@@ -23,7 +23,11 @@ const _quotationId = 'q1';
 const _customerId = 'c1';
 const _productId = 'p1';
 
+/// The delivery date the stored quotation line has.
+String? _storedDeliveryDate;
+
 Map<String, Object?> _line(String qty, String total) => {
+  'delivery_date': ?_storedDeliveryDate,
   'position': 1,
   'product_id': _productId,
   'product_code': 'UNIT-100',
@@ -1184,6 +1188,99 @@ void main() {
     final line = (body['lines'] as List).first as Map;
     expect(line['customer_remark'], 'Call before delivery');
     expect(line['production_remark'], 'Weld first');
+  });
+
+  testWidgets('the delivery date of a line is kept, changed and removed', (
+    tester,
+  ) async {
+    _storedDeliveryDate = '2026-12-10';
+    addTearDown(() => _storedDeliveryDate = null);
+    final fake = await _pump(tester, 'draft');
+    Map<Object?, Object?> saved() =>
+        ((fake.bodies['PUT /api/v1/quotations/$_quotationId'] as Map)['lines']
+                    as List)
+                .first
+            as Map;
+    expect(find.text('Delivery 10/12/2026'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '1'), '2');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Save draft'));
+    await tester.pumpAndSettle();
+    expect(saved()['delivery_date'], startsWith('2026-12-10'));
+
+    final field = find.byKey(const ValueKey('delivery-date-$_productId'));
+    Finder inField(Finder f) => find.descendant(of: field, matching: f);
+    await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));
+    await tester.pumpAndSettle();
+    await tester.tap(inField(find.byType(TextButton)));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('18'),
+      ),
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(inField(find.text('18/12/2026')), findsOneWidget);
+    expect(find.text('Delivery 18/12/2026'), findsOneWidget);
+    await tester.tap(find.byTooltip('Use the date of the order'));
+    await tester.pumpAndSettle();
+    expect(inField(find.text('As the order')), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save draft'));
+    await tester.pumpAndSettle();
+    expect(saved().containsKey('delivery_date'), isFalse);
+  });
+
+  testWidgets('a delivery date picked during an autosave is saved after it', (
+    tester,
+  ) async {
+    _storedDeliveryDate = '2026-12-10';
+    addTearDown(() => _storedDeliveryDate = null);
+    const put = 'PUT /api/v1/quotations/$_quotationId';
+    final fake = await _pump(tester, 'draft');
+    String date() =>
+        ((fake.bodies[put] as Map)['lines'] as List).first['delivery_date']
+            as String;
+    int saves() => fake.requests.where((r) => r == put).length;
+    await tester.enterText(find.widgetWithText(TextField, '1'), '2');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('delivery-date-$_productId')),
+        matching: find.byType(TextButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The autosave starts while the date picker is open.
+    fake.saveGate = Completer<void>();
+    await tester.pump(const Duration(minutes: 5));
+    expect(saves(), 1);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('18'),
+      ),
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(seconds: 1));
+    fake.saveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(date(), startsWith('2026-12-10'));
+
+    // Still unsaved, so the next autosave takes it along.
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    expect(saves(), 2);
+    expect(date(), startsWith('2026-12-18'));
+    // And then nothing is left to save.
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    expect(saves(), 2);
   });
 
   testWidgets('Mark as Sent saves unsaved edits first', (tester) async {

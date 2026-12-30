@@ -20070,4 +20070,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recallReopen => 'Open again';
+
+  @override
+  String get lineDeliveryDate => 'Delivery date';
+
+  @override
+  String get lineDeliveryAsOrder => 'As the order';
+
+  @override
+  String lineDeliveryOn(String date) {
+    return 'Delivery $date';
+  }
+
+  @override
+  String get lineDeliveryClear => 'Use the date of the order';
+
+  @override
+  String get purchOrderDays => 'Order days';
+
+  @override
+  String get purchOrderDaysHelp =>
+      'The planning proposes order dates on these days only, and counts the lead time in them.';
+
+  @override
+  String get purchOrderDaysRequired => 'Choose at least one order day.';
+
+  @override
+  String get purchClosuresHelp =>
+      'On these days the supplier takes no orders and delivers nothing. The planning works around them.';
 }

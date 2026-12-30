@@ -34745,6 +34745,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open again'**
   String get recallReopen;
+
+  /// No description provided for @lineDeliveryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get lineDeliveryDate;
+
+  /// No description provided for @lineDeliveryAsOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'As the order'**
+  String get lineDeliveryAsOrder;
+
+  /// No description provided for @lineDeliveryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery {date}'**
+  String lineDeliveryOn(String date);
+
+  /// No description provided for @lineDeliveryClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the date of the order'**
+  String get lineDeliveryClear;
+
+  /// No description provided for @purchOrderDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Order days'**
+  String get purchOrderDays;
+
+  /// No description provided for @purchOrderDaysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The planning proposes order dates on these days only, and counts the lead time in them.'**
+  String get purchOrderDaysHelp;
+
+  /// No description provided for @purchOrderDaysRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one order day.'**
+  String get purchOrderDaysRequired;
+
+  /// No description provided for @purchClosuresHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On these days the supplier takes no orders and delivers nothing. The planning works around them.'**
+  String get purchClosuresHelp;
 }
 
 class _AppLocalizationsDelegate

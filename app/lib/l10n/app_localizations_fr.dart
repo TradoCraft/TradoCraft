@@ -20201,4 +20201,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recallReopen => 'Rouvrir';
+
+  @override
+  String get lineDeliveryDate => 'Date de livraison';
+
+  @override
+  String get lineDeliveryAsOrder => 'Comme la commande';
+
+  @override
+  String lineDeliveryOn(String date) {
+    return 'Livraison $date';
+  }
+
+  @override
+  String get lineDeliveryClear => 'Utiliser la date de la commande';
+
+  @override
+  String get purchOrderDays => 'Jours de commande';
+
+  @override
+  String get purchOrderDaysHelp =>
+      'La planification ne propose des dates de commande que ces jours-là et compte le délai de livraison dans ces jours.';
+
+  @override
+  String get purchOrderDaysRequired =>
+      'Choisissez au moins un jour de commande.';
+
+  @override
+  String get purchClosuresHelp =>
+      'Ces jours-là, le fournisseur ne prend pas de commandes et ne livre rien. La planification en tient compte.';
 }

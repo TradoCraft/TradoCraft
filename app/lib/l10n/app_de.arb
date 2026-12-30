@@ -6404,5 +6404,13 @@
   "recallMailHelp": "Dies geht an jeden Kunden des Rückrufs, der noch nicht erledigt ist, auch an die, die sich von Mailings abgemeldet haben. Schreiben Sie nur über den Rückruf. Der Platzhalter goods führt auf, was jeder Kunde erhalten hat.",
   "recallNoDocument": "Kein PDF",
   "recallClose": "Rückruf abschließen",
-  "recallReopen": "Wieder öffnen"
+  "recallReopen": "Wieder öffnen",
+  "lineDeliveryDate": "Liefertermin",
+  "lineDeliveryAsOrder": "Wie der Auftrag",
+  "lineDeliveryOn": "Lieferung {date}",
+  "lineDeliveryClear": "Termin des Auftrags verwenden",
+  "purchOrderDays": "Bestelltage",
+  "purchOrderDaysHelp": "Die Planung schlägt nur an diesen Tagen Bestelltermine vor und zählt die Lieferzeit in diesen Tagen.",
+  "purchOrderDaysRequired": "Wählen Sie mindestens einen Bestelltag.",
+  "purchClosuresHelp": "An diesen Tagen nimmt der Lieferant keine Bestellungen an und liefert nichts. Die Planung berücksichtigt das."
 }

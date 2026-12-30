@@ -6404,5 +6404,13 @@
   "recallMailHelp": "Dit gaat naar elke klant van de terugroeping die nog niet is afgehandeld, ook naar wie zich uitschreef voor mailings. Schrijf alleen over de terugroeping. De plaatshouder goods somt op wat elke klant kreeg.",
   "recallNoDocument": "Geen pdf",
   "recallClose": "Terugroeping afsluiten",
-  "recallReopen": "Opnieuw openen"
+  "recallReopen": "Opnieuw openen",
+  "lineDeliveryDate": "Leverdatum",
+  "lineDeliveryAsOrder": "Zoals de order",
+  "lineDeliveryOn": "Levering {date}",
+  "lineDeliveryClear": "De datum van de order gebruiken",
+  "purchOrderDays": "Besteldagen",
+  "purchOrderDaysHelp": "De planning stelt alleen op deze dagen besteldatums voor en telt de levertijd in deze dagen.",
+  "purchOrderDaysRequired": "Kies minstens één besteldag.",
+  "purchClosuresHelp": "Op deze dagen neemt de leverancier geen bestellingen aan en levert die niets. De planning houdt er rekening mee."
 }

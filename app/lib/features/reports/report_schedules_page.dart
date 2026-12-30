@@ -45,7 +45,7 @@ final reportSchedulesProvider =
     );
 
 extension _ScheduleLabels on AppLocalizations {
-  String weekdayName(int d) => switch (d) {
+  String scheduleWeekday(int d) => switch (d) {
     1 => rsMon,
     2 => rsTue,
     3 => rsWed,
@@ -105,7 +105,7 @@ extension _ScheduleLabels on AppLocalizations {
 String scheduleWhen(AppLocalizations l, ReportSchedule s) =>
     switch (s.frequency) {
       'weekly' =>
-        '${l.rsWeekly}, ${l.weekdayName(s.weekday ?? 1)} ${s.sendTime}',
+        '${l.rsWeekly}, ${l.scheduleWeekday(s.weekday ?? 1)} ${s.sendTime}',
       'monthly' => '${l.rsMonthly}, ${s.dayOfMonth ?? 1} · ${s.sendTime}',
       _ => '${l.rsDaily}, ${s.sendTime}',
     };
@@ -669,7 +669,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                           for (var d = 1; d <= 7; d++)
                             DropdownMenuItem(
                               value: d,
-                              child: Text(l.weekdayName(d)),
+                              child: Text(l.scheduleWeekday(d)),
                             ),
                         ],
                         onChanged: (v) => setState(() => _weekday = v ?? 1),

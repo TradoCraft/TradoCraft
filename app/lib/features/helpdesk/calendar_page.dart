@@ -115,16 +115,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
-String _weekday(AppLocalizations l, int n) => switch (n) {
-  1 => l.weekdayMonday,
-  2 => l.weekdayTuesday,
-  3 => l.weekdayWednesday,
-  4 => l.weekdayThursday,
-  5 => l.weekdayFriday,
-  6 => l.weekdaySaturday,
-  _ => l.weekdaySunday,
-};
-
 final _time = RegExp(r'^([01]?\d|2[0-3]):[0-5]\d$');
 
 class _HoursCard extends ConsumerStatefulWidget {
@@ -249,7 +239,7 @@ class _HoursCardState extends ConsumerState<_HoursCard> {
                       controlAffinity: ListTileControlAffinity.leading,
                       value: _open[d],
                       onChanged: (v) => setState(() => _open[d] = v ?? false),
-                      title: Text(_weekday(l, d)),
+                      title: Text(l.weekdayName(d)),
                     ),
                   ),
                   SizedBox(

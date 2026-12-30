@@ -13,6 +13,7 @@ import '../../shared/format.dart';
 import '../../shared/record_history.dart';
 import '../tutorial/controller.dart';
 import '../tutorial/targets.dart';
+import 'supplier_closures.dart';
 import 'supplier_form.dart';
 import 'supplier_price_dialog.dart';
 import 'supplier_price_sets_dialog.dart';
@@ -34,6 +35,9 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
   bool _formBusy = false;
   List<SupplierProduct> _prices = const [];
   int _priceGeneration = 0;
+
+  /// Counts the (re)loads of the supplier: its closures are read again with it.
+  int _reloads = 0;
   SupplierDraft? _draft;
   bool _loading = true;
   // Whether the additional fields hold a draft that is not saved (the tab says so).
@@ -66,7 +70,10 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
 
   Future<void> _load() async {
     final generation = ++_priceGeneration;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _reloads++;
+    });
     final s = await _form.reload(() => _api.getSupplier(id: widget.id));
     if (!mounted) return;
     if (s != null) {
@@ -257,6 +264,10 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                 setState(() => _draft!.active = v);
                 _form.markDirty();
               },
+              onOrderDaysChanged: () {
+                setState(() {});
+                _form.markDirty();
+              },
             )
           else
             _Facts(supplier: s),
@@ -264,6 +275,12 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             entity: CustomFieldEntity.supplier,
             recordId: widget.id,
             dirty: _fieldsDirty,
+          ),
+          const Divider(height: 32),
+          SupplierClosures(
+            supplierId: widget.id,
+            canWrite: canWrite,
+            generation: _reloads,
           ),
           const Divider(height: 32),
           Row(
@@ -322,6 +339,10 @@ class _Facts extends StatelessWidget {
         InfoItem(l.contactPerson, s.contactPerson),
         InfoItem(l.email, s.email),
         InfoItem(l.phone, s.phone),
+        InfoItem(
+          l.purchOrderDays,
+          [for (final d in s.orderWeekdays) l.weekdayName(d)].join(', '),
+        ),
         InfoItem(l.notes, s.notes),
       ],
     );

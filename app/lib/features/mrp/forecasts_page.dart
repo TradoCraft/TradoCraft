@@ -343,9 +343,12 @@ class _NewForecastDialogState extends ConsumerState<_NewForecastDialog> {
     super.dispose();
   }
 
+  /// Taken once: with the dialog left open past midnight the chosen period stays the same.
+  final _today = DateTime.now();
+
   /// The month or week so many after the current one.
   (DateTime, DateTime) _period(int n) {
-    final now = DateTime.now();
+    final now = _today;
     if (_weeks) {
       final monday = now.day - now.weekday + 1 + 7 * n;
       return (

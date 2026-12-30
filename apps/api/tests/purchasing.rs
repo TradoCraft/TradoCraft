@@ -1682,3 +1682,34 @@ async fn a_retried_goods_receipt_is_booked_once(db: PgPool) {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(e.on_hand(FRAME).await, q("5"));
 }
+
+/// The app sends dates as `2027-07-01T00:00:00.000`.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn supplier_closures_are_added_listed_and_removed(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("One", "S1").await;
+    let uri = format!("/suppliers/{s}/closures");
+    let input = json!({ "starts_on": "2027-07-01T00:00:00.000", "ends_on": "2027-07-21",
+                        "reason": " Summer " });
+    let (status, _) = post(&e.app, VIEWER, &uri, input.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, c) = post(&e.app, BUYER, &uri, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{c}");
+    assert_eq!(c["starts_on"], "2027-07-01");
+    assert_eq!(c["ends_on"], "2027-07-21");
+    assert_eq!(c["reason"], "Summer");
+    let (status, err) = post(
+        &e.app,
+        BUYER,
+        &uri,
+        json!({ "starts_on": "2027-07-02", "ends_on": "2027-07-01" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+
+    let one = format!("{uri}/{}", c["id"].as_str().unwrap());
+    let (status, _) = api(&e.app, BUYER, Method::DELETE, &one, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, list) = get(&e.app, BUYER, &uri).await;
+    assert_eq!(list, json!([]));
+}

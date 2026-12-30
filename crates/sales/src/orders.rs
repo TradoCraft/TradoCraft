@@ -182,7 +182,7 @@ pub struct OrderLineEdit {
     pub description: Option<String>,
     /// Sets or updates the line's delivery date; omitted keeps the current one unless
     /// `clear_delivery_date` is `true` (ADR 0107).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub delivery_date: Option<NaiveDate>,
     /// `true` clears the line's delivery date so it inherits the order's promised date.
     #[serde(default)]
