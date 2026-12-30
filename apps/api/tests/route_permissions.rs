@@ -52,12 +52,12 @@ const VALUES: &[(&str, &str, &str)] = &[
     ("/api/v1/translations/", "language", "en"),
 ];
 
-/// Routes that are not in the OpenAPI document: file, path as it is written there, and the
-/// operations to call. None to call: it holds no data of a company.
+/// Routes that are not in the OpenAPI document: file, path as it is written there, and per method
+/// the operation to call. A method alone is not called: it holds no data of a company.
 const UNDOCUMENTED: &[(&str, &str, &[&str])] = &[
-    ("apps/api/src/lib.rs", "/api-docs/openapi.json", &[]),
-    ("apps/api/src/lib.rs", "/app", &[]),
-    ("apps/api/src/lib.rs", "/health", &[]),
+    ("apps/api/src/lib.rs", "/api-docs/openapi.json", &["GET"]),
+    ("apps/api/src/lib.rs", "/app", &["GET"]),
+    ("apps/api/src/lib.rs", "/health", &["GET"]),
     (
         "crates/imports/src/scripts.rs",
         "/imports/scripts",
@@ -202,7 +202,9 @@ fn documented() -> Vec<Operation> {
 fn operations() -> Vec<Operation> {
     let mut all = documented();
     for name in UNDOCUMENTED.iter().flat_map(|(_, _, ops)| *ops) {
-        let (method, path) = name.split_once(' ').unwrap();
+        let Some((method, path)) = name.split_once(' ') else {
+            continue;
+        };
         all.push(Operation {
             name: name.to_string(),
             method: method.into(),
@@ -432,14 +434,76 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The paths of `.route("...", ...)` calls, also when the path is on the next line.
-fn added_routes(src: &str) -> Vec<String> {
-    src.split(".route(")
-        .skip(1)
-        .filter_map(|rest| rest.trim_start().strip_prefix('"'))
-        .filter_map(|rest| rest.split('"').next())
-        .map(str::to_string)
-        .collect()
+/// Path and method of the `.route("...", get(a).post(b))` calls, also over several lines. Whatever
+/// else is called on the route, such as `any` or `layer`, counts as a method too, and a route
+/// without a call has an empty one: neither is in [`UNDOCUMENTED`], so it is noticed.
+fn added_routes(src: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for rest in src.split(".route(").skip(1) {
+        let Some((path, handlers)) = rest
+            .trim_start()
+            .strip_prefix('"')
+            .and_then(|r| r.split_once('"'))
+        else {
+            continue;
+        };
+        let (mut depth, mut in_text, mut word) = (0, false, String::new());
+        let mut methods = Vec::new();
+        for c in handlers.chars() {
+            match c {
+                '"' => in_text = !in_text,
+                _ if in_text => {}
+                '(' => {
+                    if depth == 0 {
+                        methods.push(word.to_uppercase());
+                    }
+                    depth += 1;
+                }
+                ')' if depth == 0 => break,
+                ')' => depth -= 1,
+                _ => {}
+            }
+            if c.is_alphanumeric() || c == '_' {
+                word.push(c);
+            } else {
+                word.clear();
+            }
+        }
+        if methods.is_empty() {
+            methods.push(String::new());
+        }
+        out.extend(methods.into_iter().map(|m| (path.to_string(), m)));
+    }
+    out
+}
+
+#[test]
+fn every_method_of_an_added_route_is_found() {
+    let src = r#"
+        Router::new()
+            .route("/a", get(list).post(create))
+            .route(
+                "/b",
+                axum::routing::put(|| async { reply("(", None) }).delete(remove),
+            )
+            .route("/c", any(all))
+            .route("/d", handlers)
+            .layer(cors());
+        kind.route(id);
+    "#;
+    let found = added_routes(src);
+    let found: Vec<(&str, &str)> = found.iter().map(|(p, m)| (&p[..], &m[..])).collect();
+    assert_eq!(
+        found,
+        [
+            ("/a", "GET"),
+            ("/a", "POST"),
+            ("/b", "PUT"),
+            ("/b", "DELETE"),
+            ("/c", "ANY"),
+            ("/d", ""),
+        ]
+    );
 }
 
 #[test]
@@ -457,17 +521,21 @@ fn routes_beside_the_document_are_known() {
             .unwrap()
             .to_string_lossy()
             .into_owned();
-        for path in added_routes(&std::fs::read_to_string(&f).unwrap()) {
-            found.insert((rel.replace('\\', "/"), path));
+        for (path, method) in added_routes(&std::fs::read_to_string(&f).unwrap()) {
+            found.insert((rel.replace('\\', "/"), path, method));
         }
     }
-    let known: BTreeSet<(String, String)> = UNDOCUMENTED
+    let known: BTreeSet<(String, String, String)> = UNDOCUMENTED
         .iter()
-        .map(|(f, p, _)| (f.to_string(), p.to_string()))
+        .flat_map(|(file, path, ops)| ops.iter().map(move |op| (file, path, op)))
+        .map(|(file, path, op)| {
+            let method = op.split(' ').next().unwrap();
+            (file.to_string(), path.to_string(), method.to_string())
+        })
         .collect();
     assert_eq!(
         found, known,
-        "a route outside the OpenAPI document has to be in UNDOCUMENTED"
+        "every method of a route outside the OpenAPI document has to be in UNDOCUMENTED"
     );
 }
 
