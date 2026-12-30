@@ -2727,4 +2727,268 @@ void main() {
       expect(c.read(tutorialProvider).values['stepsBomId'], 'b3');
     });
   });
+
+  group('chapter 40', () {
+    String day(int from) {
+      final now = DateTime.now();
+      return DateTime.utc(
+        now.year,
+        now.month,
+        now.day + from,
+      ).toIso8601String().substring(0, 10);
+    }
+
+    final toMonday = 8 - DateTime.now().weekday;
+    final monday = day(toMonday), nextMonday = day(toMonday + 7);
+
+    var benches = <Map<String, Object?>>[];
+    var routing = <String, Object?>{};
+    var orders = <Map<String, Object?>>[];
+    var load = <String, int>{};
+    // The order in which the test runs are to be done on the first bench.
+    var tests = <String>[];
+
+    Map<String, Object?> bench(String code, {String? division}) => {
+      'code': code,
+      'active': true,
+      'division_id': division,
+    };
+
+    Map<String, Object?> work(
+      int setup,
+      String run,
+      String start, [
+      String on = 'BENCH-1',
+    ]) => {
+      'work_centre_code': on,
+      'setup_minutes': setup,
+      'run_minutes_per_unit': run,
+      'status': 'pending',
+      'planned_start': start,
+      'planned_end': start,
+    };
+
+    Map<String, Object?> build(
+      String id,
+      Object? quantity,
+      String start, {
+      String notes = 'TUT-BENCH',
+    }) => {
+      'id': id,
+      'product_code': 'CONV-BELT-1M',
+      'quantity': '$quantity',
+      'status': 'released',
+      'notes': notes,
+      'operations': [work(60, '60', start), work(0, '15', start)],
+    };
+
+    Map<String, Object?> board() => {
+      'centres': [
+        {
+          'id': 'w1',
+          'code': 'BENCH-1',
+          'days': [
+            {'date': monday},
+          ],
+        },
+      ],
+      'operations': [
+        for (final id in tests)
+          {
+            'production_order_id': id,
+            'work_centre_id': 'w1',
+            'planned_start': monday,
+            'position': 2,
+          },
+      ],
+    };
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'c1', 'code': 'CONV-BELT-1M'},
+        ],
+      },
+      'GET /api/v1/production/work-centres': (_) => benches,
+      'PUT /api/v1/production/work-centres/w2': (sent) => sent,
+      'GET /api/v1/products/c1/boms': (_) => [
+        {'id': 'b2', 'status': 'active'},
+      ],
+      'GET /api/v1/boms/b2/routing': (_) => routing,
+      'POST /api/v1/boms/b2/activate': (_) => {'id': 'b2'},
+      'GET /api/v1/production-orders': (_) => {'items': orders},
+      for (final id in ['old', 'mo1', 'mo2', 'mo3'])
+        'GET /api/v1/production-orders/$id': (_) =>
+            orders.firstWhere((o) => o['id'] == id),
+      'GET /api/v1/production/capacity': (_) => {
+        'centres': [
+          for (final code in ['BENCH-1', 'BENCH-2'])
+            {
+              'code': code,
+              'days': [
+                for (var w = 0; w < 8; w++)
+                  {
+                    'date': day(toMonday + 7 * w),
+                    'available_minutes': 480,
+                    'load_minutes': code == 'BENCH-1'
+                        ? load[day(toMonday + 7 * w)] ?? 0
+                        : 0,
+                  },
+              ],
+            },
+        ],
+      },
+      'POST /api/v1/production-orders': (sent) {
+        final o = sent! as Map;
+        final made = {
+          ...build(
+            'mo${orders.length + 1}',
+            o['quantity'],
+            '${o['start_date']}',
+          ),
+          'notes': o['notes'],
+          'planned_ready_date': o['planned_ready_date'],
+        };
+        orders = [...orders, made];
+        return made;
+      },
+      'GET /api/v1/production/planning-board': (_) => board(),
+      'PUT /api/v1/production-orders/mo2/operations/o1/move': (_) => {
+        'applied': true,
+        'order': orders[1],
+      },
+      'PUT /api/v1/production/work-centres/w1/queue': (_) => null,
+    });
+
+    void routed(String on) => routing = {
+      'product_id': 'c1',
+      'operations': [work(60, '60', '', on), work(0, '15', '', on)],
+    };
+
+    void moveAssembly(String on, String start) => orders = [
+      orders.first,
+      {
+        ...orders[1],
+        'operations': [work(60, '60', start, on), work(0, '15', monday)],
+      },
+    ];
+
+    Future<void> press(ProviderContainer c) async {
+      await c.read(tutorialProvider.notifier).runAction();
+      await pumpEventQueue(times: 200);
+    }
+
+    setUp(() {
+      benches = [bench('BENCH-1'), bench('BENCH-2')];
+      routed('BENCH-1');
+      orders = [];
+      load = {};
+      tests = [];
+    });
+
+    test('from a day that is too full to one that fits', () async {
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'orders', reason: 'chapter 39 is done');
+      await press(c);
+      expect(step(c), 'open');
+      expect(
+        [for (final o in orders) '${o['quantity']} ${o['planned_ready_date']}'],
+        ['5 ${day(toMonday + 4)}', '3 ${day(toMonday + 4)}'],
+      );
+      expect(c.read(tutorialProvider).values, containsPair('benchDay', monday));
+
+      tests = ['mo1', 'mo2'];
+      await send(c, 'GET', '/production/planning-board', null);
+      expect(step(c), 'full');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'move');
+
+      const move = '/production-orders/mo2/operations/o1/move';
+      await send(c, 'PUT', move, null);
+      expect(step(c), 'move', reason: 'it is where it was');
+      moveAssembly('BENCH-2', day(toMonday + 1));
+      await send(c, 'PUT', move, null);
+      expect(step(c), 'move', reason: 'after its own test run');
+      moveAssembly('BENCH-2', monday);
+      await send(c, 'PUT', move, null);
+      expect(step(c), 'queue');
+
+      const queue = '/production/work-centres/w1/queue';
+      await send(c, 'PUT', queue, null);
+      expect(step(c), 'queue', reason: 'the big order is still first');
+      tests = ['mo2', 'mo1'];
+      await send(c, 'PUT', queue, null);
+      expect(step(c), 'done');
+    });
+
+    test('goes on with what is there already', () async {
+      tests = ['mo2', 'mo1'];
+      orders = [build('mo1', 5, monday), build('mo2', '3.0000', monday)];
+      moveAssembly('BENCH-2', day(0));
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'open');
+      await send(c, 'GET', '/production/planning-board', null);
+      expect(step(c), 'full');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'done', reason: 'a free slot before that day is fine');
+    });
+
+    test('needs the benches and the steps of chapter 39', () async {
+      benches = [bench('BENCH-1', division: 'd1'), bench('BENCH-2')];
+      routed('BENCH-2');
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'needs', reason: 'not in one division');
+      benches = [bench('BENCH-1'), bench('BENCH-2')];
+      await send(c, 'PUT', '/production/work-centres/w2', const {});
+      expect(step(c), 'routing', reason: 'the steps are on the other bench');
+      routed('BENCH-1');
+      await send(c, 'POST', '/boms/b2/activate', null);
+      expect(step(c), 'orders');
+    });
+
+    test('the button takes a free Monday', () async {
+      load = {monday: 15};
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      await press(c);
+      expect(
+        c.read(tutorialProvider).values,
+        containsPair('benchDay', nextMonday),
+      );
+    });
+
+    test('the button finishes what stopped halfway', () async {
+      orders = [
+        build('old', 3, day(-1)),
+        build('mo2', 5, nextMonday),
+      ];
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'orders', reason: 'the small order is of yesterday');
+      await press(c);
+      expect(orders, hasLength(3));
+      expect(orders.last['quantity'], '3');
+      expect(c.read(tutorialProvider).values, {
+        ...c.read(tutorialProvider).values,
+        'bigOrderId': 'mo2',
+        'smallOrderId': 'mo3',
+        'benchDay': nextMonday,
+      });
+    });
+
+    test('an order somebody made by hand is left alone', () async {
+      orders = [
+        build('mo1', 5, monday, notes: ''),
+        build('mo2', 3, monday, notes: ''),
+      ];
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'orders');
+    });
+  });
 }

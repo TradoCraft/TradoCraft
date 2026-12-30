@@ -216,11 +216,14 @@ class _ProductionQueuePageState extends ConsumerState<ProductionQueuePage> {
             _list.currentState?.reload();
           },
         ),
-        IconButton(
-          key: const ValueKey('capacity'),
-          tooltip: l.productionCapacity,
-          icon: const Icon(AppIcons.barChart),
-          onPressed: () => context.push('/production/capacity'),
+        TutorialTarget(
+          id: 'production-capacity',
+          child: IconButton(
+            key: const ValueKey('capacity'),
+            tooltip: l.productionCapacity,
+            icon: const Icon(AppIcons.barChart),
+            onPressed: () => context.push('/production/capacity'),
+          ),
         ),
         TutorialTarget(
           id: 'mrp-open',

@@ -2,7 +2,9 @@ import 'model.dart';
 import 'simulated_orders.dart';
 
 const _centres = '/production/work-centres';
-const _bench1 = 'BENCH-1';
+
+/// The two benches of the workshop.
+const tutorialBench1 = 'BENCH-1', tutorialBench2 = 'BENCH-2';
 const _order = '/production-orders/{benchOrderId}';
 
 num? _number(Object? value) => num.tryParse('$value');
@@ -35,15 +37,15 @@ MissionStep _bench(String id, String code) => MissionStep(
 
 /// Whether [json] holds the two work steps of the story: 60 minutes and 60 for each conveyor, and
 /// then 15 for each conveyor, both on the first bench. What they are called does not matter.
-bool _hasSteps(Object? json, MissionContext ctx) {
+bool tutorialHasBenchSteps(Object? json, MissionContext ctx) {
   if (json is! Map || json['product_id'] != ctx.values['cartId']) return false;
   final steps = tutorialRecords(json['operations']).toList();
-  return _storyMinutes(steps) &&
-      steps.every((s) => s['work_centre_code'] == _bench1);
+  return tutorialBenchMinutes(steps) &&
+      steps.every((s) => s['work_centre_code'] == tutorialBench1);
 }
 
 /// Whether [steps] are the two of the story: 60 minutes and 60 for each conveyor, then 15 for each.
-bool _storyMinutes(List<Map> steps) {
+bool tutorialBenchMinutes(List<Map> steps) {
   bool takes(Map step, num setup, num run) =>
       _number(step['setup_minutes']) == setup &&
       _number(step['run_minutes_per_unit']) == run;
@@ -91,7 +93,7 @@ bool _isBuild(Object? o, MissionContext ctx) {
   }
   final steps = tutorialRecords(o['operations']).toList();
   // Without the right to see costs there is no cost per hour in the answer.
-  return _storyMinutes(steps) &&
+  return tutorialBenchMinutes(steps) &&
       steps.every((s) => const {null, 45}.contains(_number(s['cost_rate']))) &&
       // The minutes of a completed order can no longer be corrected.
       (const {'released', 'in_progress'}.contains(o['status']) ||
@@ -131,8 +133,8 @@ final benchesMission = Mission(
         },
       ),
     ),
-    _bench('first', _bench1),
-    _bench('second', 'BENCH-2'),
+    _bench('first', tutorialBench1),
+    _bench('second', tutorialBench2),
     MissionStep(
       id: 'revision',
       hasHint: true,
@@ -141,7 +143,8 @@ final benchesMission = Mission(
       completion: const OnApi('POST', '/products/{cartId}/boms'),
       probe: _routings(
         done: (r, ctx) =>
-            r is Map && r['bom_status'] == 'draft' || _hasSteps(r, ctx),
+            r is Map && r['bom_status'] == 'draft' ||
+            tutorialHasBenchSteps(r, ctx),
       ),
     ),
     MissionStep(
@@ -153,10 +156,10 @@ final benchesMission = Mission(
       completion: const OnApi(
         'PUT',
         '/boms/[^/]+/routing',
-        predicate: _hasSteps,
+        predicate: tutorialHasBenchSteps,
       ),
       capture: _revisionId,
-      probe: _routings(done: _hasSteps, capture: true),
+      probe: _routings(done: tutorialHasBenchSteps, capture: true),
     ),
     MissionStep(
       id: 'activate',

@@ -14908,7 +14908,97 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutBenchesDoneBody =>
-      'Los bancos, los pasos y los minutos: TradoCraft ya sabe qué hace falta para fabricar una cinta transportadora. Desde el primer correo de Maya hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Los bancos, los pasos y los minutos: TradoCraft ya sabe qué hace falta para fabricar una cinta transportadora. A continuación: ¿qué hace cuando un banco tiene demasiado trabajo?';
+
+  @override
+  String get tutFullBenchTitle => 'Un banco lleno';
+
+  @override
+  String get tutFullBenchSummary =>
+      'Sombrero: planificador de producción. Un banco recibe más trabajo del que cabe en un día. Busque sitio en el otro y decida qué se hace primero.';
+
+  @override
+  String get tutFullBenchNeedsTitle => 'Primero el capítulo 39';
+
+  @override
+  String get tutFullBenchNeedsBody =>
+      'Este capítulo necesita los bancos BENCH-1 y BENCH-2, los dos activos y en la misma división, y no los ha encontrado. Termine antes el capítulo 39 (Bancos y pasos de trabajo), o corrija los bancos con el lápiz en Puestos de trabajo.';
+
+  @override
+  String get tutFullBenchRoutingTitle => 'Primero el capítulo 39';
+
+  @override
+  String get tutFullBenchRoutingBody =>
+      'La cinta transportadora CONV-BELT-1M no tiene los dos pasos de trabajo del capítulo 39 en BENCH-1: Montar (preparación 60, duración por unidad 60) y Prueba (preparación 0, duración por unidad 15). Cree una nueva revisión con estos pasos y actívela.';
+
+  @override
+  String get tutFullBenchOrdersTitle => 'Dos órdenes para un mismo lunes';
+
+  @override
+  String get tutFullBenchOrdersBody =>
+      'Dos clientes quieren cintas transportadoras en la misma semana. Pulse el botón de abajo: libera una orden de 5 cintas y otra de 3, las dos a partir del primer lunes libre.';
+
+  @override
+  String get tutFullBenchOrdersHint =>
+      'TradoCraft planifica los pasos en el banco de la lista de materiales. No mueve trabajo por su cuenta cuando un día se llena demasiado: eso lo decide usted.';
+
+  @override
+  String get tutFullBenchOrdersAction => 'Liberar las dos órdenes';
+
+  @override
+  String get tutFullBenchOpenTitle => 'Abra la planificación';
+
+  @override
+  String get tutFullBenchOpenBody =>
+      'Abra Producción, luego Capacidad y luego Planificación de centros de trabajo. Pulse la flecha a la derecha hasta ver la semana de ese lunes.';
+
+  @override
+  String get tutFullBenchOpenHint =>
+      'Llévame allí abre directamente la semana correcta.';
+
+  @override
+  String get tutFullBenchFullTitle => 'Demasiado para un día';
+
+  @override
+  String get tutFullBenchFullBody =>
+      'El lunes de BENCH-1 está en rojo. Las dos órdenes necesitan allí 720 minutos en total, y un día tiene 480. BENCH-2 no tiene nada que hacer. Mire los cuatro bloques y pulse Siguiente.';
+
+  @override
+  String get tutFullBenchFullHint =>
+      'El porcentaje junto a un banco es de toda la semana. Por eso puede ser bajo mientras un día está demasiado lleno.';
+
+  @override
+  String get tutFullBenchMoveTitle => 'Busque un hueco libre';
+
+  @override
+  String get tutFullBenchMoveBody =>
+      'Pulse la lista numerada junto a BENCH-1. Busque el montaje de 4 horas y pulse su lupa. Pulse No antes del y elija ese lunes. BENCH-2 está libre el mismo día, BENCH-1 solo más tarde: pulse Mover aquí en BENCH-2.';
+
+  @override
+  String get tutFullBenchMoveHint =>
+      'También puede arrastrar el bloque a la fila de BENCH-2 en la planificación. Si eso causa un problema, TradoCraft lo dice antes de que lo suelte.';
+
+  @override
+  String get tutFullBenchQueueTitle => '¿Qué se hace primero?';
+
+  @override
+  String get tutFullBenchQueueBody =>
+      'El lunes está ahora justo lleno: 480 minutos. Las 3 cintas están listas a mediodía en BENCH-2, así que pruébelas primero. En la lista de BENCH-1, arrastre la prueba de 45 minutos por encima de la de 75 minutos. Después pulse Cerrar.';
+
+  @override
+  String get tutFullBenchQueueHint =>
+      '¿Lista cerrada? Pulse otra vez la lista numerada junto a BENCH-1. Una prueba no puede ir antes del montaje de la misma orden en el mismo banco: TradoCraft lo rechaza.';
+
+  @override
+  String get tutFullBenchDoneTitle => 'El día cabe';
+
+  @override
+  String get tutFullBenchDoneBody =>
+      'Ningún banco está demasiado lleno y todos saben qué va primero. Desde el primer correo de Maya hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutFullBenchDoneHint =>
+      'El trabajo que debía estar terminado antes de esta semana aparece a la derecha de la planificación, en Operaciones atrasadas.';
 
   @override
   String get cbAddLine => 'Añadir línea';

@@ -14932,7 +14932,97 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutBenchesDoneBody =>
-      'Les établis, les étapes et les minutes : TradoCraft sait maintenant ce qu\'il faut pour fabriquer un convoyeur. Du premier e-mail de Maya au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Les établis, les étapes et les minutes : TradoCraft sait maintenant ce qu\'il faut pour fabriquer un convoyeur. Ensuite : que faire quand un établi a trop de travail ?';
+
+  @override
+  String get tutFullBenchTitle => 'Un établi trop chargé';
+
+  @override
+  String get tutFullBenchSummary =>
+      'Casquette : planificateur de production. Un établi reçoit plus de travail qu\'il ne peut en faire en un jour. Trouvez de la place sur l\'autre, et décidez ce qui se fait d\'abord.';
+
+  @override
+  String get tutFullBenchNeedsTitle => 'D\'abord le chapitre 39';
+
+  @override
+  String get tutFullBenchNeedsBody =>
+      'Ce chapitre a besoin des établis BENCH-1 et BENCH-2, tous deux actifs et dans la même division, et ne les a pas trouvés. Terminez d\'abord le chapitre 39 (Établis et étapes de travail), ou corrigez les établis avec le crayon sous Postes de travail.';
+
+  @override
+  String get tutFullBenchRoutingTitle => 'D\'abord le chapitre 39';
+
+  @override
+  String get tutFullBenchRoutingBody =>
+      'Le convoyeur CONV-BELT-1M n\'a pas les deux étapes de travail du chapitre 39 sur BENCH-1 : Assembler (réglage 60, durée par unité 60) et Essai (réglage 0, durée par unité 15). Créez une nouvelle révision avec ces étapes et activez-la.';
+
+  @override
+  String get tutFullBenchOrdersTitle => 'Deux ordres pour un même lundi';
+
+  @override
+  String get tutFullBenchOrdersBody =>
+      'Deux clients veulent des convoyeurs la même semaine. Appuyez sur le bouton ci-dessous : il lance un ordre pour 5 convoyeurs et un autre pour 3, tous deux à partir du premier lundi libre.';
+
+  @override
+  String get tutFullBenchOrdersHint =>
+      'TradoCraft planifie les étapes sur l\'établi de la nomenclature. Il ne déplace pas de travail lui-même quand un jour est trop chargé : c\'est à vous de décider.';
+
+  @override
+  String get tutFullBenchOrdersAction => 'Lancer les deux ordres';
+
+  @override
+  String get tutFullBenchOpenTitle => 'Ouvrez le planning';
+
+  @override
+  String get tutFullBenchOpenBody =>
+      'Ouvrez Production, puis Capacité, puis Planning des postes de travail. Appuyez sur la flèche de droite jusqu\'à la semaine de ce lundi.';
+
+  @override
+  String get tutFullBenchOpenHint =>
+      'M\'y emmener ouvre tout de suite la bonne semaine.';
+
+  @override
+  String get tutFullBenchFullTitle => 'Trop pour un seul jour';
+
+  @override
+  String get tutFullBenchFullBody =>
+      'Le lundi de BENCH-1 est rouge. Les deux ordres y demandent ensemble 720 minutes, et une journée en compte 480. BENCH-2 n\'a rien à faire. Regardez les quatre blocs et appuyez sur Suivant.';
+
+  @override
+  String get tutFullBenchFullHint =>
+      'Le pourcentage à côté d\'un établi porte sur toute la semaine. Il peut donc être bas alors qu\'un jour est trop chargé.';
+
+  @override
+  String get tutFullBenchMoveTitle => 'Cherchez un créneau libre';
+
+  @override
+  String get tutFullBenchMoveBody =>
+      'Appuyez sur la liste numérotée à côté de BENCH-1. Cherchez l\'assemblage de 4 heures et appuyez sur sa loupe. Appuyez sur Pas avant et choisissez ce lundi. BENCH-2 est libre le même jour, BENCH-1 seulement plus tard : appuyez sur Déplacer ici pour BENCH-2.';
+
+  @override
+  String get tutFullBenchMoveHint =>
+      'Vous pouvez aussi faire glisser le bloc vers la ligne de BENCH-2 dans le planning. Si cela pose un problème, TradoCraft le dit avant que vous ne lâchiez.';
+
+  @override
+  String get tutFullBenchQueueTitle => 'Que fait-on d\'abord ?';
+
+  @override
+  String get tutFullBenchQueueBody =>
+      'Le lundi est maintenant juste plein : 480 minutes. Les 3 convoyeurs sont prêts à midi sur BENCH-2, testez-les donc d\'abord. Dans la liste de BENCH-1, faites glisser l\'essai de 45 minutes au-dessus de celui de 75 minutes. Appuyez ensuite sur Fermer.';
+
+  @override
+  String get tutFullBenchQueueHint =>
+      'Liste fermée ? Appuyez de nouveau sur la liste numérotée à côté de BENCH-1. Un essai ne peut pas passer avant l\'assemblage du même ordre sur le même établi : TradoCraft le refuse.';
+
+  @override
+  String get tutFullBenchDoneTitle => 'La journée tient';
+
+  @override
+  String get tutFullBenchDoneBody =>
+      'Aucun établi n\'est trop chargé, et chacun sait ce qui passe d\'abord. Du premier e-mail de Maya au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+
+  @override
+  String get tutFullBenchDoneHint =>
+      'Le travail qui devait être terminé avant cette semaine se trouve à droite du planning, sous Opérations en retard.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

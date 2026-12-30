@@ -14907,7 +14907,97 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutBenchesDoneBody =>
-      'De werkbanken, de stappen en de minuten: TradoCraft weet nu wat er nodig is om een transportband te maken. Van Maya\'s eerste e-mail tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'De werkbanken, de stappen en de minuten: TradoCraft weet nu wat er nodig is om een transportband te maken. Hierna: wat doe je als een werkbank te veel werk heeft?';
+
+  @override
+  String get tutFullBenchTitle => 'Een volle werkbank';
+
+  @override
+  String get tutFullBenchSummary =>
+      'Hoed: productieplanner. Eén werkbank krijgt meer werk dan er in een dag past. Zoek plaats op de andere, en beslis wat eerst gebeurt.';
+
+  @override
+  String get tutFullBenchNeedsTitle => 'Eerst hoofdstuk 39';
+
+  @override
+  String get tutFullBenchNeedsBody =>
+      'Dit hoofdstuk heeft de werkbanken BENCH-1 en BENCH-2 nodig, allebei actief en in dezelfde afdeling, en vond die niet. Rond eerst hoofdstuk 39 (Werkbanken en werkstappen) af, of verbeter de werkbanken met het potlood bij Werkplekken.';
+
+  @override
+  String get tutFullBenchRoutingTitle => 'Eerst hoofdstuk 39';
+
+  @override
+  String get tutFullBenchRoutingBody =>
+      'De transportband CONV-BELT-1M heeft niet de twee werkstappen van hoofdstuk 39 op BENCH-1: Monteren (opstellen 60, looptijd per eenheid 60) en Proefdraaien (opstellen 0, looptijd per eenheid 15). Maak een nieuwe revisie met deze stappen en activeer die.';
+
+  @override
+  String get tutFullBenchOrdersTitle => 'Twee orders voor één maandag';
+
+  @override
+  String get tutFullBenchOrdersBody =>
+      'Twee klanten willen transportbanden in dezelfde week. Druk op de knop hieronder: die geeft een order voor 5 transportbanden vrij en een voor 3, allebei vanaf de eerste vrije maandag.';
+
+  @override
+  String get tutFullBenchOrdersHint =>
+      'TradoCraft plant de stappen op de werkbank van de stuklijst. Het verschuift zelf geen werk als een dag te vol wordt: dat beslis jij.';
+
+  @override
+  String get tutFullBenchOrdersAction => 'Geef de twee orders vrij';
+
+  @override
+  String get tutFullBenchOpenTitle => 'Open de planning';
+
+  @override
+  String get tutFullBenchOpenBody =>
+      'Open Productie, dan Capaciteit, dan Werkplekplanning. Druk op de pijl naar rechts tot je de week van die maandag ziet.';
+
+  @override
+  String get tutFullBenchOpenHint =>
+      'Breng me erheen opent meteen de juiste week.';
+
+  @override
+  String get tutFullBenchFullTitle => 'Te veel voor één dag';
+
+  @override
+  String get tutFullBenchFullBody =>
+      'Maandag is rood bij BENCH-1. De twee orders samen vragen daar 720 minuten, en een dag heeft er 480. BENCH-2 heeft niets te doen. Bekijk de vier blokken en druk op Volgende.';
+
+  @override
+  String get tutFullBenchFullHint =>
+      'Het percentage naast een werkbank gaat over de hele week. Het kan dus laag zijn terwijl één dag te vol is.';
+
+  @override
+  String get tutFullBenchMoveTitle => 'Zoek een vrije plaats';
+
+  @override
+  String get tutFullBenchMoveBody =>
+      'Druk op de genummerde lijst naast BENCH-1. Zoek het Monteren van 4 uur en druk op het vergrootglas ernaast. Druk op Niet vóór en kies die maandag. BENCH-2 is dezelfde dag vrij, BENCH-1 pas later: druk bij BENCH-2 op Hierheen verplaatsen.';
+
+  @override
+  String get tutFullBenchMoveHint =>
+      'Je kunt het blok ook op de planning naar de rij van BENCH-2 slepen. Geeft dat een probleem, dan zegt TradoCraft het voordat je loslaat.';
+
+  @override
+  String get tutFullBenchQueueTitle => 'Wat gebeurt eerst?';
+
+  @override
+  String get tutFullBenchQueueBody =>
+      'Maandag is nu precies vol: 480 minuten. De 3 transportbanden zijn om 12 uur klaar op BENCH-2, dus test die eerst. Sleep in de lijst van BENCH-1 het Proefdraaien van 45 minuten boven dat van 75 minuten. Druk dan op Sluiten.';
+
+  @override
+  String get tutFullBenchQueueHint =>
+      'Lijst gesloten? Druk weer op de genummerde lijst naast BENCH-1. Proefdraaien kan niet vóór het monteren van dezelfde order op dezelfde werkbank: dat weigert TradoCraft.';
+
+  @override
+  String get tutFullBenchDoneTitle => 'De dag past';
+
+  @override
+  String get tutFullBenchDoneBody =>
+      'Geen werkbank is te vol, en iedereen weet wat eerst komt. Van Maya\'s eerste e-mail tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutFullBenchDoneHint =>
+      'Werk dat vóór deze week klaar had moeten zijn, staat rechts van de planning, onder Achterstallige bewerkingen.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';
