@@ -727,6 +727,7 @@ pub fn OrdersPage() -> impl IntoView {
                                                                     <th>"#"</th>
                                                                     <th>"Product"</th>
                                                                     <th class="tc-num">"Qty"</th>
+                                                                    <th>"Delivery"</th>
                                                                     <th class="tc-num">"Net"</th>
                                                                     <th class="tc-num">"Total"</th>
                                                                 </tr>
@@ -740,6 +741,7 @@ pub fn OrdersPage() -> impl IntoView {
                                                                             <div class="tc-text-xs">{line.description.clone()}</div>
                                                                         </td>
                                                                         <td class="tc-num tc-mono">{format!("{} {}", line.quantity, line.unit)}</td>
+                                                                        <td class="tc-mono">{line.delivery_date.map(|d| d.to_string()).unwrap_or_default()}</td>
                                                                         <td class="tc-num tc-mono">{line.net_unit_price.to_string()}</td>
                                                                         <td class="tc-num tc-mono">{line.line_total.to_string()}</td>
                                                                     </tr>

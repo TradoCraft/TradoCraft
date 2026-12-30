@@ -621,7 +621,7 @@ fn ClosuresPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                                 <td>
                                     <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
                                         data-target=format!("closure-delete-{id}")
-                                        disabled=move || busy.get() > 0
+                                        disabled={move || busy.get() > 0}
                                         on:click=move |_| {
                                             busy.update(|b| *b += 1);
                                             spawn_api(
@@ -659,7 +659,7 @@ fn ClosuresPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                         <input class="tc-input" data-target="closure-notes" prop:value=move || notes.get() on:input=move |ev| notes.set(event_target_value(&ev)) /></label>
                 </div>
                 <div class="tc-form-actions">
-                    <button type="submit" class="tc-btn tc-btn-primary" data-target="closure-add" disabled=move || busy.get() > 0>"Add closure"</button>
+                    <button type="submit" class="tc-btn tc-btn-primary" data-target="closure-add" disabled={move || busy.get() > 0}>"Add closure"</button>
                 </div>
             </form>
             <div class="tc-toolbar">
@@ -797,7 +797,7 @@ fn RebatesPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoView
                                 <td>
                                     <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
                                         data-target=format!("rebate-delete-{id}")
-                                        disabled=move || busy.get() > 0
+                                        disabled={move || busy.get() > 0}
                                         on:click=move |_| {
                                             busy.update(|b| *b += 1);
                                             spawn_api(
@@ -845,7 +845,7 @@ fn RebatesPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoView
                         <input class="tc-input" data-target="rebate-notes" prop:value=move || notes.get() on:input=move |ev| notes.set(event_target_value(&ev)) /></label>
                 </div>
                 <div class="tc-form-actions">
-                    <button type="submit" class="tc-btn tc-btn-primary" data-target="rebate-add" disabled=move || busy.get() > 0>"Add rebate"</button>
+                    <button type="submit" class="tc-btn tc-btn-primary" data-target="rebate-add" disabled={move || busy.get() > 0}>"Add rebate"</button>
                 </div>
             </form>
             <AnnualRebatePanel customer_id=customer_id />
@@ -988,7 +988,7 @@ fn AnnualRebatePanel(customer_id: Uuid) -> impl IntoView {
                         on:input=move |ev| hist_sales.set(event_target_value(&ev)) /></label>
                 <div class="tc-form-actions tc-self-end">
                     <button type="button" class="tc-btn tc-btn-sm" data-target="annual-hist-save"
-                        disabled=move || busy.get() > 0
+                        disabled={move || busy.get() > 0}
                         on:click=move |_| {
                             match (
                                 hist_year.get_untracked().trim().parse::<i32>(),

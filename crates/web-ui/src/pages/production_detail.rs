@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::phase2::{self as ui, Field, FieldType, Mutation, Status};
 use super::production::{order_link, production_nav};
+use super::production_queue::{free_slots, Planned};
 use crate::components::files::save_file;
 
 #[component]
@@ -158,6 +159,16 @@ fn operation_row(
             },
         )
     });
+    let slot = (open && op.status == "pending" && ui::can("production.write")).then(|| {
+        free_slots(
+            mutation,
+            Planned {
+                order_id: id,
+                operation_id: op_id,
+                title: op.name.clone(),
+            },
+        )
+    });
     let status_action = if open {
         match op.status.as_str() {
             "pending" => Some(ui::action(
@@ -198,7 +209,7 @@ fn operation_row(
         ui::text(op.planned_minutes),
         ui::text(op.actual_minutes.map(|n| n.to_string()).unwrap_or_default()),
         ui::text(op.status.replace('_', " ")),
-        view! {<div class="tc-phase-actions">{edit}{status_action}</div>}.into_any(),
+        view! {<div class="tc-phase-actions">{edit}{slot}{status_action}</div>}.into_any(),
     ]
 }
 

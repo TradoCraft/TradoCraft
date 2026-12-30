@@ -1,6 +1,7 @@
 //! Order deep-parity extras: edit order, cancel order, revisions + revision PDF,
 //! priority updates, priority history, and portal priority requests.
 
+use chrono::NaiveDate;
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use tradocraft_api_client::sales::{
@@ -15,6 +16,38 @@ use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::files::download_api_pdf;
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
+
+/// The delivery date of a line in the edit form.
+#[derive(Clone)]
+struct LineDate {
+    position: i32,
+    name: String,
+    /// What the line had when the form was opened.
+    opened: Option<NaiveDate>,
+    typed: String,
+}
+
+impl LineDate {
+    fn new(position: i32, name: &str, opened: Option<NaiveDate>) -> Self {
+        Self {
+            position,
+            name: name.to_owned(),
+            opened,
+            typed: opened.map(|d| d.to_string()).unwrap_or_default(),
+        }
+    }
+
+    /// The date to save. One that was not changed here stays as it is `now`: a colleague may have
+    /// changed it since the form was opened.
+    fn to_save(&self, now: Option<NaiveDate>) -> Option<NaiveDate> {
+        let typed = self.typed.parse().ok();
+        if typed == self.opened {
+            now
+        } else {
+            typed
+        }
+    }
+}
 
 /// Deep-parity controls for an open order drawer.
 #[component]
@@ -31,6 +64,7 @@ pub fn OrderDetailExtras(
     let edit_ref = RwSignal::new(String::new());
     let edit_notes = RwSignal::new(String::new());
     let edit_country = RwSignal::new(String::new());
+    let edit_lines = RwSignal::new(Vec::<LineDate>::new());
 
     // Cancel form state
     let show_cancel = RwSignal::new(false);
@@ -94,13 +128,21 @@ pub fn OrderDetailExtras(
         let lines = o
             .lines
             .iter()
-            .map(|l| OrderLineEdit {
-                position: l.position,
-                quantity: l.quantity,
-                line_discount_percent: l.line_discount_percent,
-                description: Some(l.description.clone()),
-                delivery_date: l.delivery_date,
-                clear_delivery_date: false,
+            .map(|l| {
+                let delivery_date = edit_lines.with_untracked(|lines| {
+                    lines
+                        .iter()
+                        .find(|line| line.position == l.position)
+                        .map_or(l.delivery_date, |line| line.to_save(l.delivery_date))
+                });
+                OrderLineEdit {
+                    position: l.position,
+                    quantity: l.quantity,
+                    line_discount_percent: l.line_discount_percent,
+                    description: Some(l.description.clone()),
+                    delivery_date,
+                    clear_delivery_date: delivery_date.is_none(),
+                }
             })
             .collect();
         let req = OrderEditInput {
@@ -216,13 +258,19 @@ pub fn OrderDetailExtras(
                         <div class="tc-toolbar tc-wrap">
                             {(rev_status == "draft" && !is_cancelled).then(|| view! {
                                 <button type="button" class="tc-btn tc-btn-sm" data-target="order-edit-toggle"
-                                    on:click=move |_| show_edit.update(|v| *v = !*v)>
+                                    on:click=move |_| {
+                                        // Opened again: from what is stored now.
+                                        edit_lines.set(order.with_untracked(|o| o.iter().flat_map(|o| &o.lines)
+                                            .map(|l| LineDate::new(l.position, &l.description, l.delivery_date))
+                                            .collect()));
+                                        show_edit.update(|v| *v = !*v);
+                                    }>
                                     "Edit Order"
                                 </button>
                             })}
                             {(!is_cancelled).then(|| view! {
                                 <button type="button" class="tc-btn tc-btn-sm" data-target="order-create-revision"
-                                    disabled=move || busy.get() > 0
+                                    disabled={move || busy.get() > 0}
                                     on:click=move |_| {
                                         busy.update(|b| *b += 1);
                                         spawn_api(
@@ -266,9 +314,28 @@ pub fn OrderDetailExtras(
                                 <label class="tc-field"><span>"Notes"</span>
                                     <input class="tc-input" data-target="order-edit-notes" prop:value=move || edit_notes.get()
                                         on:input=move |ev| edit_notes.set(event_target_value(&ev)) /></label>
+                                <fieldset class="tc-phase-fieldset">
+                                    <legend>"Delivery dates per line"</legend>
+                                    <p class="tc-text-xs">"A line without a date follows the order."</p>
+                                    <For each=move || edit_lines.get().into_iter().map(|line| (line.position, line.name))
+                                        key=Clone::clone children=move |(position, name)| view! {
+                                        <label class="tc-field"><span>{format!("{position}. {name}")}</span>
+                                            <input class="tc-input" type="date" data-target=format!("order-edit-line-date-{position}")
+                                                prop:value=move || edit_lines.with(|lines| lines.iter()
+                                                    .find(|line| line.position == position).map(|line| line.typed.clone()).unwrap_or_default())
+                                                on:input=move |ev| {
+                                                    let typed = event_target_value(&ev);
+                                                    edit_lines.update(|lines| {
+                                                        if let Some(line) = lines.iter_mut().find(|line| line.position == position) {
+                                                            line.typed = typed;
+                                                        }
+                                                    });
+                                                } /></label>
+                                    } />
+                                </fieldset>
                                 <div class="tc-form-actions">
                                     <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" data-target="order-edit-save"
-                                        disabled=move || busy.get() > 0>"Save Order"</button>
+                                        disabled={move || busy.get() > 0}>"Save Order"</button>
                                 </div>
                             </form>
                         </Show>
@@ -280,7 +347,7 @@ pub fn OrderDetailExtras(
                                         on:input=move |ev| cancel_reason.set(event_target_value(&ev)) /></label>
                                 <div class="tc-form-actions">
                                     <button type="submit" class="tc-btn tc-btn-danger tc-btn-sm" data-target="order-cancel-submit"
-                                        disabled=move || busy.get() > 0>"Confirm Cancel"</button>
+                                        disabled={move || busy.get() > 0}>"Confirm Cancel"</button>
                                 </div>
                             </form>
                         </Show>
@@ -344,7 +411,7 @@ pub fn OrderDetailExtras(
                                         on:input=move |ev| priority_reason.set(event_target_value(&ev)) /></label>
                                 <div class="tc-form-actions tc-self-end">
                                     <button type="submit" class="tc-btn tc-btn-sm" data-target="order-priority-save"
-                                        disabled=move || busy.get() > 0>"Set Priority"</button>
+                                        disabled={move || busy.get() > 0}>"Set Priority"</button>
                                 </div>
                             </div>
                         </form>
@@ -424,5 +491,24 @@ pub fn OrderDetailExtras(
                 }
             })}
         </Show>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_date_changed_in_the_form_is_saved() {
+        let [old, new]: [NaiveDate; 2] = ["2027-01-04", "2027-02-01"].map(|d| d.parse().unwrap());
+        let mut line = LineDate::new(1, "Pump", None);
+        // A colleague entered a date meanwhile.
+        assert_eq!(line.to_save(Some(new)), Some(new));
+        line.typed = old.to_string();
+        assert_eq!(line.to_save(Some(new)), Some(old));
+        let mut line = LineDate::new(1, "Pump", Some(old));
+        assert_eq!(line.to_save(Some(old)), Some(old));
+        line.typed = String::new();
+        assert_eq!(line.to_save(Some(old)), None);
     }
 }

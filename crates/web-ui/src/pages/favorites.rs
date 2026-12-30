@@ -227,7 +227,12 @@ pub fn FavoritesPage() -> impl IntoView {
                 match res {
                     Ok(f) => {
                         fb.ok("Updated item remark.");
-                        set_alive(selected, Some(f));
+                        // Another favorite may have been opened meanwhile: the form is about that one.
+                        selected.try_update(|s| {
+                            if s.as_ref().is_some_and(|s| s.id == f.id) {
+                                *s = Some(f);
+                            }
+                        });
                         nonce.try_update(|n| *n = n.wrapping_add(1));
                     }
                     Err(e) => {
@@ -286,7 +291,7 @@ pub fn FavoritesPage() -> impl IntoView {
                                     <td>
                                         <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
                                             data-target=format!("favorite-delete-{id}")
-                                            disabled=move || busy.get() > 0
+                                            disabled={move || busy.get() > 0}
                                             on:click=move |_| {
                                                 busy.update(|b| *b += 1);
                                                 spawn_api(
@@ -361,7 +366,7 @@ pub fn FavoritesPage() -> impl IntoView {
                             </div>
                             <div class="tc-form-actions">
                                 <button type="submit" class="tc-btn tc-btn-primary" data-target="fav-remark-save"
-                                    disabled=move || busy.get() > 0>"Save remark"</button>
+                                    disabled={move || busy.get() > 0}>"Save remark"</button>
                             </div>
                         </form>
                     </div>
@@ -401,7 +406,7 @@ pub fn FavoritesPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="fav-new-submit"
-                            disabled=move || busy.get() > 0>"Create favorite"</button>
+                            disabled={move || busy.get() > 0}>"Create favorite"</button>
                     </div>
                 </form>
             </div>

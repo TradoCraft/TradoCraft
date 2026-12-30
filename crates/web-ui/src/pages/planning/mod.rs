@@ -547,6 +547,7 @@ pub fn PlanningPage() -> impl IntoView {
                                     .collect();
                                 ResourceRow {
                                     label: tech.display_name.clone(),
+                                    action: None,
                                     cells,
                                 }
                             })

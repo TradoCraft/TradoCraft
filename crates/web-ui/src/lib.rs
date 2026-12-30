@@ -608,6 +608,12 @@ pub fn App() -> impl IntoView {
                     }
                 />
                 <Route
+                    path=path!("/mrp/forecasts")
+                    view=|| view! {
+                        <AppShell><pages::mrp_forecasts::MrpForecastsPage /></AppShell>
+                    }
+                />
+                <Route
                     path=path!("/mrp")
                     view=|| view! {
                         <AppShell>

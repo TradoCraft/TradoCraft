@@ -3,6 +3,8 @@ use leptos::prelude::*;
 /// A resource label followed by one cell per time bucket, in column order.
 pub struct ResourceRow {
     pub label: String,
+    /// Shown under the label.
+    pub action: Option<AnyView>,
     pub cells: Vec<AnyView>,
 }
 
@@ -23,7 +25,7 @@ pub fn ResourceBoard(
                 <tbody>
                     {rows.into_iter().map(|row| view! {
                         <tr>
-                            <th scope="row">{row.label}</th>
+                            <th scope="row">{row.label}{row.action}</th>
                             {row.cells.into_iter().map(|cell| view! {<td>{cell}</td>}).collect_view()}
                         </tr>
                     }).collect_view()}

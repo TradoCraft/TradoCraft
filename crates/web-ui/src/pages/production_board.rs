@@ -1,33 +1,15 @@
-use chrono::{Days, NaiveDate};
+use chrono::Days;
 use leptos::prelude::*;
 use serde_json::json;
 use tradocraft_api_client::production::*;
 use uuid::Uuid;
 
 use super::phase2::{self as ui, Field, FieldType, Mutation, Status};
+use super::planning::today_date;
 use super::production::{order_link, production_nav};
+use super::production_queue::{free_slots, DayQueue, Planned};
+use crate::api::{ApiError, Client};
 use crate::components::resource_board::{ResourceBoard, ResourceRow};
-
-#[cfg(target_arch = "wasm32")]
-fn today() -> NaiveDate {
-    let date = js_sys::Date::new_0();
-    NaiveDate::from_ymd_opt(
-        date.get_full_year() as i32,
-        date.get_month() + 1,
-        date.get_date(),
-    )
-    .expect("browser date is valid")
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn today() -> NaiveDate {
-    let days = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs()
-        / 86_400;
-    NaiveDate::from_ymd_opt(1970, 1, 1).unwrap() + Days::new(days)
-}
 
 #[component]
 pub fn ProductionCapacityPage() -> impl IntoView {
@@ -43,8 +25,8 @@ pub fn ProductionBoardPage() -> impl IntoView {
 fn CapacityBoard(planning: bool) -> impl IntoView {
     let revision = RwSignal::new(0);
     let mutation = Mutation::new(revision);
-    let from = RwSignal::new(today());
-    let to = RwSignal::new(today() + Days::new(13));
+    let from = RwSignal::new(today_date());
+    let to = RwSignal::new(today_date() + Days::new(13));
     let division = RwSignal::new(None::<Uuid>);
     let divisions = ui::load(RwSignal::new(0), |client| async move {
         client.list_divisions().await
@@ -63,7 +45,7 @@ fn CapacityBoard(planning: bool) -> impl IntoView {
         let division_id = division.get();
         async move {
             if to < from {
-                return Err(crate::api::ApiError::InvalidConfig(
+                return Err(ApiError::InvalidConfig(
                     "The end date must be on or after the start date.".into(),
                 ));
             }
@@ -92,6 +74,8 @@ fn CapacityBoard(planning: bool) -> impl IntoView {
             }
         }
     });
+    // The work centre whose days are open, with its code and the period of the board.
+    let queue = RwSignal::new(None::<(Uuid, String)>);
     view! {
         <div>
             <h1>{if planning {"Production planning board"} else {"Production capacity"}}</h1>
@@ -117,6 +101,13 @@ fn CapacityBoard(planning: bool) -> impl IntoView {
                 </label>
             </div>
             <Status mutation=mutation />
+            {move || queue.get().map(|(centre, code)| view! {
+                <DayQueue centre code from=from.get_untracked() to=to.get_untracked()
+                    on_close=Callback::new(move |changed| {
+                        queue.set(None);
+                        if changed {revision.update(|n| *n = n.wrapping_add(1));}
+                    }) />
+            })}
             {ui::loaded(data,move |board| {
                 if board.centres.is_empty() {return ui::text("No work centres in this range.");}
                 let dates=board.from.iter_days().take_while(|date|*date<=board.to).collect::<Vec<_>>();
@@ -130,7 +121,7 @@ fn CapacityBoard(planning: bool) -> impl IntoView {
                         let operations=board.operations.iter().filter(|op|op.work_centre_id==centre.id
                             &&op.planned_start<=*date&&op.planned_end>=*date).map(|op| {
                             if *date==op.planned_start.max(board.from) {
-                                let edit=(!op.locked).then(||move_editor(mutation,op,&choices));
+                                let edit=(!op.locked).then(||operation_actions(mutation,op,&choices));
                                 let label=format!("{} · {}",op.order_number,op.name);
                                 view! {<li>{order_link(op.production_order_id,label)}
                                     <div>{format!("{} · {} min{}",op.product_name,op.planned_minutes,if op.late {" · Late"}else{""})}</div>
@@ -143,13 +134,101 @@ fn CapacityBoard(planning: bool) -> impl IntoView {
                         view! {<span class:tc-phase-overloaded=day.is_some_and(|d|d.overloaded)>{capacity}</span><ul>{operations}</ul>}.into_any()
                     }).collect();
                     ResourceRow {label:format!("{} · {} · {} / {} min",centre.code,centre.name,
-                        centre.total_load_minutes,centre.total_available_minutes),cells}
+                        centre.total_load_minutes,centre.total_available_minutes),
+                        action:planning.then(|| {
+                            let (id,code)=(centre.id,centre.code.clone());
+                            view! {<div><button type="button" class="tc-btn tc-btn-sm"
+                                on:click=move |_|queue.set(Some((id,code.clone())))>"Order of the work"</button></div>}.into_any()
+                        }),cells}
                 }).collect();
                 let label=if planning {"Scheduled operations by work centre"} else {"Capacity and load by work centre"};
-                view! {<ResourceBoard label columns rows />}.into_any()
+                // Planned to end before the first day shown, and still to be done.
+                let late=board.operations.iter().filter(|op|op.late).map(|op| {
+                    let centre=board.centres.iter().find(|c|c.id==op.work_centre_id).map(|c|c.code.clone()).unwrap_or_default();
+                    vec![order_link(op.production_order_id,format!("{} · {}",op.order_number,op.name)),ui::text(&op.product_name),
+                        ui::text(centre),ui::text(op.planned_start),ui::text(op.planned_end),ui::text(op.planned_minutes),
+                        (!op.locked).then(||operation_actions(mutation,op,&choices)).into_any()]
+                }).collect::<Vec<_>>();
+                view! {
+                    {(!late.is_empty()).then(||view! {
+                        <section class="tc-phase-section"><h2>"Late"</h2>
+                            {ui::table(&["Operation","Product","Work centre","Start","End","Minutes","Actions"],late,"")}
+                        </section>
+                    })}
+                    <ResourceBoard label columns rows />
+                }.into_any()
             })}
         </div>
     }
+}
+
+/// Moves the operation when nothing is in the way, or `force` says to do it all the same; else only
+/// says what is in the way.
+pub(super) async fn move_operation(
+    client: &Client,
+    production_id: Uuid,
+    operation_id: Uuid,
+    body: ProductionOperationUpdate,
+    force: bool,
+) -> Result<ProductionOperationMove, ApiError> {
+    let preview = client
+        .move_production_operation(
+            production_id,
+            operation_id,
+            &MoveProductionOperationParams {
+                dry_run: Some(true),
+                force: Some(false),
+            },
+            &body,
+        )
+        .await?;
+    if preview.conflicts.iter().any(|c| c.severity == "error") && !force {
+        return Ok(preview);
+    }
+    client
+        .move_production_operation(
+            production_id,
+            operation_id,
+            &MoveProductionOperationParams {
+                dry_run: Some(false),
+                force: Some(force),
+            },
+            &body,
+        )
+        .await
+}
+
+pub(super) fn conflict_texts(conflicts: Vec<ProductionMoveConflict>) -> Vec<String> {
+    conflicts
+        .into_iter()
+        .map(|c| {
+            let kind = match c.kind.as_str() {
+                "overload" => "Capacity exceeded",
+                "before_predecessor" => "Starts before preceding operation ends",
+                "after_successor" => "Ends after following operation starts",
+                "later_than_ready" => "Finishes after the order is due",
+                "on_closure" => "Work centre is closed",
+                _ => &c.kind,
+            };
+            c.day
+                .map_or_else(|| kind.to_owned(), |d| format!("{kind} ({d})"))
+        })
+        .collect()
+}
+
+/// What can be done with an operation that has not started.
+fn operation_actions(
+    mutation: Mutation,
+    op: &ProductionBoardOperation,
+    centres: &[WorkCentre],
+) -> AnyView {
+    view! {
+        <div class="tc-phase-actions">
+            {move_editor(mutation, op, centres)}
+            {ui::can("production.write").then(|| free_slots(mutation, Planned::from(op)))}
+        </div>
+    }
+    .into_any()
 }
 
 fn move_editor(
@@ -190,49 +269,10 @@ fn move_editor(
             let force = value["force"].as_bool() == Some(true);
             mutation.run(
                 move |client| async move {
-                    let preview = client
-                        .move_production_operation(
-                            production_id,
-                            op_id,
-                            &MoveProductionOperationParams {
-                                dry_run: Some(true),
-                                force: Some(false),
-                            },
-                            &body,
-                        )
-                        .await?;
-                    if preview.conflicts.iter().any(|c| c.severity == "error") && !force {
-                        return Ok(preview);
-                    }
-                    client
-                        .move_production_operation(
-                            production_id,
-                            op_id,
-                            &MoveProductionOperationParams {
-                                dry_run: Some(false),
-                                force: Some(force),
-                            },
-                            &body,
-                        )
-                        .await
+                    move_operation(&client, production_id, op_id, body, force).await
                 },
                 move |result| {
-                    let conflicts = result
-                        .conflicts
-                        .into_iter()
-                        .map(|c| {
-                            let kind = match c.kind.as_str() {
-                                "overload" => "Capacity exceeded",
-                                "before_predecessor" => "Starts before preceding operation ends",
-                                "after_successor" => "Ends after following operation starts",
-                                "later_than_ready" => "Finishes after the order is due",
-                                "on_closure" => "Work centre is closed",
-                                _ => &c.kind,
-                            };
-                            c.day
-                                .map_or_else(|| kind.to_owned(), |d| format!("{kind} ({d})"))
-                        })
-                        .collect::<Vec<_>>();
+                    let conflicts = conflict_texts(result.conflicts);
                     if result.applied {
                         open.set(false);
                         let message = if conflicts.is_empty() {

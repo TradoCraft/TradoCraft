@@ -207,6 +207,9 @@ pub fn RepairsPage() -> impl IntoView {
                 set_alive(loading, false);
                 match res {
                     Ok(page) => {
+                        if let Some(last) = crate::pages::last_page(off, PAGE_LIMIT, page.total) {
+                            offset.set(last);
+                        }
                         items.set(page.items);
                         total.set(page.total);
                     }
@@ -526,7 +529,7 @@ pub fn RepairsPage() -> impl IntoView {
                                         <button
                                             type="button"
                                             class="tc-btn tc-btn-sm"
-                                            disabled=move || offset.get() + PAGE_LIMIT >= total.get() || loading.get()
+                                            disabled={move || offset.get() + PAGE_LIMIT >= total.get() || loading.get()}
                                             on:click=move |_| offset.update(|o| *o += PAGE_LIMIT)
                                         >
                                             "Next"

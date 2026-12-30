@@ -47,5 +47,4 @@ cannot see what to do first.
   locked.
 
 **Not done yet.** A re-flow of the queue after a move; the subassembly dependencies in the check of a move (the
-search for a slot has them); clock times within a day; which work centres can do which work; both functions in
-the web user interface, which does show the order of the day.
+search for a slot has them); clock times within a day; which work centres can do which work.

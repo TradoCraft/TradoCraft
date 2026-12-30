@@ -691,6 +691,18 @@ pub struct WorkCentreHoursInput {
     pub slots: Vec<WorkCentreHoursSlot>,
 }
 
+/// A move that is refused (409) answers with what is in the way, not with an [`crate::ErrorBody`].
+fn refused_move(error: ApiError) -> Result<ProductionOperationMove, ApiError> {
+    match &error {
+        ApiError::Http {
+            status: 409,
+            raw_body,
+            ..
+        } => serde_json::from_str(raw_body).map_err(|_| error),
+        _ => Err(error),
+    }
+}
+
 impl Client {
     /// `GET /api/v1/boms/{id}/routing`.
     pub async fn get_routing(&self, id: Uuid) -> Result<BomRouting, ApiError> {
@@ -830,6 +842,7 @@ impl Client {
             body,
         )
         .await
+        .or_else(refused_move)
     }
 
     /// `GET /api/v1/production-orders/{id}/operations/{operation_id}/slots`.
@@ -1063,5 +1076,28 @@ impl Client {
     ) -> Result<WorkCentre, ApiError> {
         self.put_json(&format!("/api/v1/production/work-centres/{id}/hours"), body)
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_move_says_what_is_in_the_way() {
+        let refused = |status, raw_body: &str| {
+            refused_move(ApiError::Http {
+                status,
+                body: None,
+                raw_body: raw_body.into(),
+            })
+        };
+        let report = r#"{"applied":false,"conflicts":[{"day":"2027-01-04","kind":"overload",
+            "message_key":"production.conflict.overload","severity":"error"}],"order":null}"#;
+        let moved = refused(409, report).unwrap();
+        assert!(!moved.applied);
+        assert_eq!(moved.conflicts[0].kind, "overload");
+        assert!(refused(409, r#"{"error":"conflict","message":"closed"}"#).is_err());
+        assert!(refused(500, report).is_err());
     }
 }

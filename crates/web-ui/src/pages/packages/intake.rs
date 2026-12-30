@@ -124,6 +124,9 @@ pub fn RepairIntakePage() -> impl IntoView {
                 set_alive(loading_queue, false);
                 match res {
                     Ok(page) => {
+                        if let Some(last) = crate::pages::last_page(off, QUEUE_LIMIT, page.total) {
+                            queue_offset.set(last);
+                        }
                         let first_id = page.items.first().map(|p| p.id);
                         let cur = selected_id.get_untracked();
                         queue_total.set(page.total);
@@ -556,7 +559,7 @@ pub fn RepairIntakePage() -> impl IntoView {
                                         <button
                                             type="button"
                                             class="tc-btn tc-btn-sm"
-                                            disabled=move || queue_offset.get() + QUEUE_LIMIT >= queue_total.get()
+                                            disabled={move || queue_offset.get() + QUEUE_LIMIT >= queue_total.get()}
                                             data-target="intake-queue-next"
                                             on:click=move |_| queue_offset.update(|o| *o += QUEUE_LIMIT)
                                         >

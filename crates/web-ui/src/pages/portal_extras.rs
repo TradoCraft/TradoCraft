@@ -208,7 +208,7 @@ pub fn PortalRepairsPage() -> impl IntoView {
                                 on:input=move |ev| fault.set(event_target_value(&ev)) /></label>
                         <div class="tc-form-actions">
                             <button type="submit" class="tc-btn tc-btn-primary" data-target="portal-repair-submit"
-                                disabled=move || busy.get() > 0>"Announce repair"</button>
+                                disabled={move || busy.get() > 0}>"Announce repair"</button>
                         </div>
                     </form>
                 </div>

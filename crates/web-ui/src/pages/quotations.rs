@@ -1476,6 +1476,42 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                             />
                                                                         </div>
 
+                                                                        <label class="tc-field">
+                                                                            <span class="tc-label">"Delivery date"</span>
+                                                                            <input
+                                                                                class="tc-input"
+                                                                                data-target="quotation-line-delivery-date"
+                                                                                title="Empty: the line follows the order"
+                                                                                type="date"
+                                                                                disabled={
+                                                                                    let tid_d = tid.clone();
+                                                                                    move || !read_quotation_tab(&open_tabs, &tid_d, QuotationTab::can_edit).unwrap_or(false)
+                                                                                }
+                                                                                prop:value={
+                                                                                    let tid_r = tid.clone();
+                                                                                    move || read_quotation_tab(&open_tabs, &tid_r, |t| {
+                                                                                        t.line_drafts.iter().find(|l| l.key == line_key).and_then(|l| l.delivery_date).map(|d| d.to_string()).unwrap_or_default()
+                                                                                    }).unwrap_or_default()
+                                                                                }
+                                                                                on:input={
+                                                                                    let tid_w = tid.clone();
+                                                                                    move |ev| {
+                                                                                        let v = event_target_value(&ev);
+                                                                                        update_quotation_tab(&open_tabs, &tid_w, |t| {
+                                                                                            if !t.can_edit() {
+                                                                                                return;
+                                                                                            }
+                                                                                            if let Some(l) = t.line_drafts.iter_mut().find(|l| l.key == line_key) {
+                                                                                                l.delivery_date = v.parse().ok();
+                                                                                            }
+                                                                                            t.dirty = true;
+                                                                                            t.autosave_remarks(ctx);
+                                                                                        });
+                                                                                    }
+                                                                                }
+                                                                            />
+                                                                        </label>
+
                                                                         <div class="tc-field tc-form-span-2">
                                                                             <label class="tc-label">"Description override"</label>
                                                                             <input
@@ -1620,6 +1656,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                 <th>"#"</th>
                                                                 <th>"Product"</th>
                                                                 <th class="tc-num">"Qty"</th>
+                                                                <th>"Delivery"</th>
                                                                 <th class="tc-num">"Net"</th>
                                                                 <th class="tc-num">"Total"</th>
                                                             </tr>
@@ -1633,6 +1670,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                         <div class="tc-text-xs">{line.description}</div>
                                                                     </td>
                                                                     <td class="tc-num tc-mono">{format!("{} {}", line.quantity, line.unit)}</td>
+                                                                    <td class="tc-mono">{line.delivery_date.map(|d| d.to_string()).unwrap_or_default()}</td>
                                                                     <td class="tc-num tc-mono">{line.net_unit_price.to_string()}</td>
                                                                     <td class="tc-num tc-mono">{line.line_total.to_string()}</td>
                                                                 </tr>
