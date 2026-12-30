@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
+import '../tutorial/targets.dart';
 
 String _period(SupplierClosure c) => c.startsOn == c.endsOn
     ? date(c.startsOn)
@@ -130,11 +131,14 @@ class _SupplierClosuresState extends ConsumerState<SupplierClosures> {
             Text(l.closures, style: theme.textTheme.titleLarge),
             const Spacer(),
             if (widget.canWrite)
-              OutlinedButton.icon(
-                key: const ValueKey('closure-add'),
-                onPressed: _add,
-                icon: const Icon(AppIcons.add),
-                label: Text(l.addClosure),
+              TutorialTarget(
+                id: 'closure-add',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('closure-add'),
+                  onPressed: _add,
+                  icon: const Icon(AppIcons.add),
+                  label: Text(l.addClosure),
+                ),
               ),
           ],
         ),
@@ -308,10 +312,13 @@ class _ClosureDialogState extends ConsumerState<_ClosureDialog> {
           onPressed: _saving ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('closure-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'closure-save',
+          child: FilledButton(
+            key: const ValueKey('closure-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );

@@ -9,6 +9,7 @@ import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 
 /// How many forecasts a page holds.
 const forecastPageSize = 100;
@@ -152,11 +153,14 @@ class _ForecastsPageState extends ConsumerState<ForecastsPage> {
                 },
               ),
               if (canWrite)
-                FilledButton.icon(
-                  key: const ValueKey('forecast-new'),
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.mrpForecastNew),
-                  onPressed: () => _edit(null),
+                TutorialTarget(
+                  id: 'forecast-new',
+                  child: FilledButton.icon(
+                    key: const ValueKey('forecast-new'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.mrpForecastNew),
+                    onPressed: () => _edit(null),
+                  ),
                 ),
             ],
           ),
@@ -306,10 +310,13 @@ class _SaveDialogState extends State<_SaveDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('forecast-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'forecast-save',
+            child: FilledButton(
+              key: const ValueKey('forecast-save'),
+              onPressed: _saving ? null : _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),

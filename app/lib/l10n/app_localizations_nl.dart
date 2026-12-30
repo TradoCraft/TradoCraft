@@ -14601,7 +14601,145 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutRecallDoneBody =>
-      'Van een telefoontje naar twee klanten die weten wat ze moeten doen, in een paar minuten. Van Maya\'s eerste e-mail tot de sensoren die terugkwamen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Van een telefoontje naar twee klanten die weten wat ze moeten doen, in een paar minuten. Hierna: vooruitkijken naar wat je gaat verkopen.';
+
+  @override
+  String get tutAheadTitle => 'Vooruitkijken';
+
+  @override
+  String get tutAheadSummary =>
+      'Hoed: planner. Er is nog niets besteld, maar je weet dat het komt. Koop en maak op tijd, ook als de leverancier gesloten is.';
+
+  @override
+  String get tutAheadForecastTitle => 'Wat ga je verkopen?';
+
+  @override
+  String get tutAheadForecastBody =>
+      'Brightwheel blijft groeien. Je verwacht over twee maanden 20 transportbanden te verkopen. Open Planningsvoorstellen, druk op Verkoopprognoses en dan op Nieuwe prognose. Kies CONV-BELT-1M, neem als eerste periode de maand na de volgende maand, typ 20 en sla op.';
+
+  @override
+  String get tutAheadForecastHint =>
+      'Een prognose is wat je verwacht, geen order. Heb je een andere maand of een ander aantal gekozen? Verwijder de prognose met de prullenbak en voeg een nieuwe toe.';
+
+  @override
+  String get tutAheadRunTitle => 'Laat TradoCraft rekenen';
+
+  @override
+  String get tutAheadRunBody =>
+      'Ga terug naar de planningsvoorstellen en druk op Planning uitvoeren. TradoCraft telt nu ook mee wat je verwacht te verkopen.';
+
+  @override
+  String get tutAheadRunHint =>
+      'De planning kijkt 90 dagen vooruit, en de maand van je prognose valt daarbinnen.';
+
+  @override
+  String get tutAheadReadTitle => 'Nog voor iemand bestelt';
+
+  @override
+  String get tutAheadReadBody =>
+      'Maak 20 transportbanden, en koop 20 motoren en 18 regelaars: er liggen er nog 2 in voorraad. Maar kijk naar de motoren. Bestellen tegen en Nodig tonen dezelfde dag, want TradoCraft weet nog niet wie ze levert. Druk op Volgende.';
+
+  @override
+  String get tutAheadReadHint =>
+      'Zie je andere aantallen? Dan heb je iets meer gemaakt, gekocht of gebruikt dan in het verhaal. Dat is prima.';
+
+  @override
+  String get tutAheadSupplierTitle => 'Wie levert de motoren?';
+
+  @override
+  String get tutAheadSupplierBody =>
+      'Je koopt de motoren bij Voltaic. Open Inkoop, dan Leveranciers, en kies Voltaic Drives Ltd.';
+
+  @override
+  String get tutAheadSupplierHint =>
+      'Twee leveranciers verkopen deze motor. Voltaic is goedkoper, en Ironbridge is sneller.';
+
+  @override
+  String get tutAheadPreferredTitle => 'Altijd Voltaic';
+
+  @override
+  String get tutAheadPreferredBody =>
+      'Druk in de prijslijst op het potlood naast MOT-3P-055. De levertijd is 14 dagen. Zet Voorkeursleverancier aan en sla op.';
+
+  @override
+  String get tutAheadPreferredHint =>
+      'Een product heeft één voorkeursleverancier. De planning neemt daar de levertijd en de prijs van over, en vraagt niet meer bij wie je koopt.';
+
+  @override
+  String get tutAheadAgainTitle => 'Reken opnieuw';
+
+  @override
+  String get tutAheadAgainBody =>
+      'Ga terug naar de planningsvoorstellen en druk nog eens op Planning uitvoeren. Let op de datum op de regel van de motoren.';
+
+  @override
+  String get tutAheadAgainHint =>
+      'De levertijd telt de dagen waarop de leverancier werkt, dus 14 dagen zijn bijna drie weken.';
+
+  @override
+  String get tutAheadClosedTitle => 'Voltaic sluit een week';
+
+  @override
+  String get tutAheadClosedBody =>
+      'Bij de motoren staat nu Bestellen tegen een dag die ongeveer drie weken eerder valt. Maar Voltaic schrijft dat het die maand gesloten is, van de 10e tot en met de 16e. Open Voltaic, druk op Sluiting toevoegen, kies die dagen in de maand voor je prognose, en sla op.';
+
+  @override
+  String get tutAheadClosedHint =>
+      'Heb je andere dagen opgeslagen? Verwijder de sluiting met de prullenbak en voeg ze opnieuw toe.';
+
+  @override
+  String get tutAheadEarlierTitle => 'Om de gesloten week heen';
+
+  @override
+  String get tutAheadEarlierBody =>
+      'Voer de planning opnieuw uit. Een gesloten week telt niet mee, dus de motoren moeten een week eerder besteld worden.';
+
+  @override
+  String get tutAheadEarlierHint =>
+      'Bij de leverancier kun je ook de dagen kiezen waarop hij bestellingen aanneemt. De planning stelt nooit voor om op een andere dag te bestellen.';
+
+  @override
+  String get tutAheadOrderTitle => 'De eerste echte order';
+
+  @override
+  String get tutAheadOrderBody =>
+      'De motoren zijn een week naar voren geschoven, en je weet het op tijd. En daar is Brightwheel al, met een order voor 5 transportbanden in de maand van je prognose. De knop hieronder zet ze in TradoCraft.';
+
+  @override
+  String get tutAheadOrderHint =>
+      'De knop maakt een offerte, zet die om in een order en bevestigt die. De transportbanden moeten er zijn op de 10e van die maand.';
+
+  @override
+  String get tutAheadOrderAction => 'Neem de order aan';
+
+  @override
+  String get tutAheadSoldTitle => 'Niets telt dubbel';
+
+  @override
+  String get tutAheadSoldBody =>
+      'Open Verkoopprognoses opnieuw. Besteld: 5, nog verwacht: 15. De order gebruikt een deel van de prognose, dus je maakt er nog altijd 20 en geen 25. Druk op Volgende.';
+
+  @override
+  String get tutAheadSoldHint =>
+      'Een order telt mee in de periode waarin hij geleverd moet worden.';
+
+  @override
+  String get tutAheadAutomaticTitle => 'Elke ochtend vanzelf';
+
+  @override
+  String get tutAheadAutomaticBody =>
+      'Open Planningsvoorstellen en druk op Automatische planning. Zet Automatisch plannen aan en sla op. Vanaf nu rekent TradoCraft elke werkdag, nog voor je binnenkomt.';
+
+  @override
+  String get tutAheadAutomaticHint =>
+      'De pagina toont wanneer de volgende keer is. In deze oefenomgeving gebeurt er op dat moment misschien niets, omdat het programma dat het doet hier meestal niet draait.';
+
+  @override
+  String get tutAheadDoneTitle => 'Je bent voor';
+
+  @override
+  String get tutAheadDoneBody =>
+      'Wat je verwacht, wat er besteld is en wanneer een leverancier gesloten is: TradoCraft weegt het allemaal af, en jij beslist. Van Maya\'s eerste e-mail tot de orders die nog moeten komen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

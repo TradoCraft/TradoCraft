@@ -44,11 +44,7 @@ final planningMission = Mission(
       probe: Probe(
         '/api/v1/orders',
         query: const {'q': tutorialPlanReference, 'limit': 20},
-        done: (json, _) =>
-            switch (tutorialPickOrder(json, tutorialPlanReference)?['status']) {
-              null || 'draft' || 'sent' => false,
-              _ => true,
-            },
+        done: (json, _) => tutorialOrderCounts(json, tutorialPlanReference),
       ),
     ),
     MissionStep(

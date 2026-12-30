@@ -83,5 +83,5 @@ test('chapter 37: call back a bad lot', async () => {
     await press('Close the recall');
     await expectStep(page, 'recall', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

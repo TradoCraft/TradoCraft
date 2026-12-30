@@ -14634,7 +14634,145 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutRecallDoneBody =>
-      'Von einem Anruf zu zwei Kunden, die wissen, was zu tun ist, in wenigen Minuten. Von Mayas erster E-Mail bis zu den Sensoren, die zurückkamen: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Von einem Anruf zu zwei Kunden, die wissen, was zu tun ist, in wenigen Minuten. Als Nächstes: vorausschauen auf das, was Sie verkaufen werden.';
+
+  @override
+  String get tutAheadTitle => 'Vorausschauen';
+
+  @override
+  String get tutAheadSummary =>
+      'Hut: Planung. Noch hat niemand bestellt, aber Sie wissen, dass es kommt. Kaufen und fertigen Sie rechtzeitig, auch wenn der Lieferant geschlossen hat.';
+
+  @override
+  String get tutAheadForecastTitle => 'Was werden Sie verkaufen?';
+
+  @override
+  String get tutAheadForecastBody =>
+      'Brightwheel wächst weiter. Sie erwarten, im übernächsten Monat 20 Förderbänder zu verkaufen. Öffnen Sie Planungsvorschläge, klicken Sie auf Absatzprognosen und dann auf Neue Prognose. Wählen Sie CONV-BELT-1M, nehmen Sie als ersten Zeitraum den übernächsten Monat, geben Sie 20 ein und speichern Sie.';
+
+  @override
+  String get tutAheadForecastHint =>
+      'Eine Prognose ist, was Sie erwarten, kein Auftrag. Haben Sie einen anderen Monat oder eine andere Menge gewählt? Entfernen Sie die Prognose mit dem Papierkorb und fügen Sie eine neue hinzu.';
+
+  @override
+  String get tutAheadRunTitle => 'TradoCraft rechnen lassen';
+
+  @override
+  String get tutAheadRunBody =>
+      'Gehen Sie zurück zu den Planungsvorschlägen und klicken Sie auf Planung ausführen. TradoCraft rechnet jetzt auch mit, was Sie zu verkaufen erwarten.';
+
+  @override
+  String get tutAheadRunHint =>
+      'Die Planung schaut 90 Tage voraus, und der Monat Ihrer Prognose liegt darin.';
+
+  @override
+  String get tutAheadReadTitle => 'Bevor jemand bestellt';
+
+  @override
+  String get tutAheadReadBody =>
+      '20 Förderbänder fertigen, dazu 20 Motoren und 18 Umrichter kaufen: 2 Umrichter liegen noch auf Lager. Aber sehen Sie sich die Motoren an. Bestelltag und Bedarfstag sind derselbe, denn TradoCraft weiß noch nicht, wer sie liefert. Klicken Sie auf Weiter.';
+
+  @override
+  String get tutAheadReadHint =>
+      'Sehen Sie andere Mengen? Dann haben Sie etwas mehr gefertigt, gekauft oder verbraucht als in der Geschichte. Das ist in Ordnung.';
+
+  @override
+  String get tutAheadSupplierTitle => 'Wer liefert die Motoren?';
+
+  @override
+  String get tutAheadSupplierBody =>
+      'Sie kaufen die Motoren bei Voltaic. Öffnen Sie Einkauf, dann Lieferanten, und wählen Sie Voltaic Drives Ltd.';
+
+  @override
+  String get tutAheadSupplierHint =>
+      'Zwei Lieferanten verkaufen diesen Motor. Voltaic ist günstiger, und Ironbridge ist schneller.';
+
+  @override
+  String get tutAheadPreferredTitle => 'Immer Voltaic';
+
+  @override
+  String get tutAheadPreferredBody =>
+      'Klicken Sie in der Preisliste auf den Stift neben MOT-3P-055. Die Lieferzeit beträgt 14 Tage. Schalten Sie Bevorzugter Lieferant ein und speichern Sie.';
+
+  @override
+  String get tutAheadPreferredHint =>
+      'Ein Produkt hat einen bevorzugten Lieferanten. Die Planung übernimmt von dort die Lieferzeit und den Preis und fragt nicht mehr, bei wem Sie kaufen.';
+
+  @override
+  String get tutAheadAgainTitle => 'Noch einmal rechnen';
+
+  @override
+  String get tutAheadAgainBody =>
+      'Gehen Sie zurück zu den Planungsvorschlägen und klicken Sie noch einmal auf Planung ausführen. Achten Sie auf das Datum in der Zeile der Motoren.';
+
+  @override
+  String get tutAheadAgainHint =>
+      'Die Lieferzeit zählt die Tage, an denen der Lieferant arbeitet. 14 Tage sind also fast drei Wochen.';
+
+  @override
+  String get tutAheadClosedTitle => 'Voltaic schließt eine Woche';
+
+  @override
+  String get tutAheadClosedBody =>
+      'Die Motoren sind jetzt etwa drei Wochen früher zu bestellen. Aber Voltaic schreibt, dass in diesem Monat vom 10. bis zum 16. geschlossen ist. Öffnen Sie Voltaic, klicken Sie auf Schließzeit hinzufügen, wählen Sie diese Tage im Monat vor Ihrer Prognose, und speichern Sie.';
+
+  @override
+  String get tutAheadClosedHint =>
+      'Haben Sie andere Tage gespeichert? Entfernen Sie die Schließzeit mit dem Papierkorb und fügen Sie sie neu hinzu.';
+
+  @override
+  String get tutAheadEarlierTitle => 'Um die geschlossene Woche herum';
+
+  @override
+  String get tutAheadEarlierBody =>
+      'Führen Sie die Planung noch einmal aus. Eine geschlossene Woche zählt nicht mit, also müssen die Motoren eine Woche früher bestellt werden.';
+
+  @override
+  String get tutAheadEarlierHint =>
+      'Beim Lieferanten können Sie auch die Tage wählen, an denen er Bestellungen annimmt. Die Planung schlägt nie vor, an einem anderen Tag zu bestellen.';
+
+  @override
+  String get tutAheadOrderTitle => 'Der erste echte Auftrag';
+
+  @override
+  String get tutAheadOrderBody =>
+      'Die Motoren sind eine Woche nach vorne gerückt, und Sie wissen es rechtzeitig. Und da ist Brightwheel schon, mit einem Auftrag über 5 Förderbänder im Monat Ihrer Prognose. Die Schaltfläche unten legt ihn in TradoCraft an.';
+
+  @override
+  String get tutAheadOrderHint =>
+      'Die Schaltfläche erstellt ein Angebot, macht daraus einen Auftrag und bestätigt ihn. Die Förderbänder müssen am 10. dieses Monats da sein.';
+
+  @override
+  String get tutAheadOrderAction => 'Auftrag annehmen';
+
+  @override
+  String get tutAheadSoldTitle => 'Nichts zählt doppelt';
+
+  @override
+  String get tutAheadSoldBody =>
+      'Öffnen Sie die Absatzprognosen noch einmal. Bestellt: 5, noch erwartet: 15. Der Auftrag verbraucht einen Teil der Prognose, also fertigen Sie weiterhin 20 und nicht 25. Klicken Sie auf Weiter.';
+
+  @override
+  String get tutAheadSoldHint =>
+      'Ein Auftrag zählt für den Zeitraum, in dem er geliefert werden muss.';
+
+  @override
+  String get tutAheadAutomaticTitle => 'Jeden Morgen von selbst';
+
+  @override
+  String get tutAheadAutomaticBody =>
+      'Öffnen Sie Planungsvorschläge und klicken Sie auf Automatische Planung. Schalten Sie Automatisch planen ein und speichern Sie. Ab jetzt rechnet TradoCraft an jedem Arbeitstag, bevor Sie kommen.';
+
+  @override
+  String get tutAheadAutomaticHint =>
+      'Die Seite zeigt, wann es das nächste Mal so weit ist. In dieser Übungsumgebung passiert dann vielleicht nichts, weil das Programm dafür hier meistens nicht läuft.';
+
+  @override
+  String get tutAheadDoneTitle => 'Sie sind voraus';
+
+  @override
+  String get tutAheadDoneBody =>
+      'Was Sie erwarten, was bestellt ist und wann ein Lieferant geschlossen hat: TradoCraft berücksichtigt alles, und Sie entscheiden. Von Mayas erster E-Mail bis zu den Aufträgen, die noch kommen: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

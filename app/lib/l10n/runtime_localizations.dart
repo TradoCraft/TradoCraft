@@ -13100,6 +13100,120 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutRecallDoneBody => _m('tutRecallDoneBody', const {}) ?? this.base.tutRecallDoneBody;
 
   @override
+  String get tutAheadTitle => _m('tutAheadTitle', const {}) ?? this.base.tutAheadTitle;
+
+  @override
+  String get tutAheadSummary => _m('tutAheadSummary', const {}) ?? this.base.tutAheadSummary;
+
+  @override
+  String get tutAheadForecastTitle => _m('tutAheadForecastTitle', const {}) ?? this.base.tutAheadForecastTitle;
+
+  @override
+  String get tutAheadForecastBody => _m('tutAheadForecastBody', const {}) ?? this.base.tutAheadForecastBody;
+
+  @override
+  String get tutAheadForecastHint => _m('tutAheadForecastHint', const {}) ?? this.base.tutAheadForecastHint;
+
+  @override
+  String get tutAheadRunTitle => _m('tutAheadRunTitle', const {}) ?? this.base.tutAheadRunTitle;
+
+  @override
+  String get tutAheadRunBody => _m('tutAheadRunBody', const {}) ?? this.base.tutAheadRunBody;
+
+  @override
+  String get tutAheadRunHint => _m('tutAheadRunHint', const {}) ?? this.base.tutAheadRunHint;
+
+  @override
+  String get tutAheadReadTitle => _m('tutAheadReadTitle', const {}) ?? this.base.tutAheadReadTitle;
+
+  @override
+  String get tutAheadReadBody => _m('tutAheadReadBody', const {}) ?? this.base.tutAheadReadBody;
+
+  @override
+  String get tutAheadReadHint => _m('tutAheadReadHint', const {}) ?? this.base.tutAheadReadHint;
+
+  @override
+  String get tutAheadSupplierTitle => _m('tutAheadSupplierTitle', const {}) ?? this.base.tutAheadSupplierTitle;
+
+  @override
+  String get tutAheadSupplierBody => _m('tutAheadSupplierBody', const {}) ?? this.base.tutAheadSupplierBody;
+
+  @override
+  String get tutAheadSupplierHint => _m('tutAheadSupplierHint', const {}) ?? this.base.tutAheadSupplierHint;
+
+  @override
+  String get tutAheadPreferredTitle => _m('tutAheadPreferredTitle', const {}) ?? this.base.tutAheadPreferredTitle;
+
+  @override
+  String get tutAheadPreferredBody => _m('tutAheadPreferredBody', const {}) ?? this.base.tutAheadPreferredBody;
+
+  @override
+  String get tutAheadPreferredHint => _m('tutAheadPreferredHint', const {}) ?? this.base.tutAheadPreferredHint;
+
+  @override
+  String get tutAheadAgainTitle => _m('tutAheadAgainTitle', const {}) ?? this.base.tutAheadAgainTitle;
+
+  @override
+  String get tutAheadAgainBody => _m('tutAheadAgainBody', const {}) ?? this.base.tutAheadAgainBody;
+
+  @override
+  String get tutAheadAgainHint => _m('tutAheadAgainHint', const {}) ?? this.base.tutAheadAgainHint;
+
+  @override
+  String get tutAheadClosedTitle => _m('tutAheadClosedTitle', const {}) ?? this.base.tutAheadClosedTitle;
+
+  @override
+  String get tutAheadClosedBody => _m('tutAheadClosedBody', const {}) ?? this.base.tutAheadClosedBody;
+
+  @override
+  String get tutAheadClosedHint => _m('tutAheadClosedHint', const {}) ?? this.base.tutAheadClosedHint;
+
+  @override
+  String get tutAheadEarlierTitle => _m('tutAheadEarlierTitle', const {}) ?? this.base.tutAheadEarlierTitle;
+
+  @override
+  String get tutAheadEarlierBody => _m('tutAheadEarlierBody', const {}) ?? this.base.tutAheadEarlierBody;
+
+  @override
+  String get tutAheadEarlierHint => _m('tutAheadEarlierHint', const {}) ?? this.base.tutAheadEarlierHint;
+
+  @override
+  String get tutAheadOrderTitle => _m('tutAheadOrderTitle', const {}) ?? this.base.tutAheadOrderTitle;
+
+  @override
+  String get tutAheadOrderBody => _m('tutAheadOrderBody', const {}) ?? this.base.tutAheadOrderBody;
+
+  @override
+  String get tutAheadOrderHint => _m('tutAheadOrderHint', const {}) ?? this.base.tutAheadOrderHint;
+
+  @override
+  String get tutAheadOrderAction => _m('tutAheadOrderAction', const {}) ?? this.base.tutAheadOrderAction;
+
+  @override
+  String get tutAheadSoldTitle => _m('tutAheadSoldTitle', const {}) ?? this.base.tutAheadSoldTitle;
+
+  @override
+  String get tutAheadSoldBody => _m('tutAheadSoldBody', const {}) ?? this.base.tutAheadSoldBody;
+
+  @override
+  String get tutAheadSoldHint => _m('tutAheadSoldHint', const {}) ?? this.base.tutAheadSoldHint;
+
+  @override
+  String get tutAheadAutomaticTitle => _m('tutAheadAutomaticTitle', const {}) ?? this.base.tutAheadAutomaticTitle;
+
+  @override
+  String get tutAheadAutomaticBody => _m('tutAheadAutomaticBody', const {}) ?? this.base.tutAheadAutomaticBody;
+
+  @override
+  String get tutAheadAutomaticHint => _m('tutAheadAutomaticHint', const {}) ?? this.base.tutAheadAutomaticHint;
+
+  @override
+  String get tutAheadDoneTitle => _m('tutAheadDoneTitle', const {}) ?? this.base.tutAheadDoneTitle;
+
+  @override
+  String get tutAheadDoneBody => _m('tutAheadDoneBody', const {}) ?? this.base.tutAheadDoneBody;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22389,6 +22503,44 @@ const runtimeMessageKeys = <String>[
   'tutRecallCloseHint',
   'tutRecallDoneTitle',
   'tutRecallDoneBody',
+  'tutAheadTitle',
+  'tutAheadSummary',
+  'tutAheadForecastTitle',
+  'tutAheadForecastBody',
+  'tutAheadForecastHint',
+  'tutAheadRunTitle',
+  'tutAheadRunBody',
+  'tutAheadRunHint',
+  'tutAheadReadTitle',
+  'tutAheadReadBody',
+  'tutAheadReadHint',
+  'tutAheadSupplierTitle',
+  'tutAheadSupplierBody',
+  'tutAheadSupplierHint',
+  'tutAheadPreferredTitle',
+  'tutAheadPreferredBody',
+  'tutAheadPreferredHint',
+  'tutAheadAgainTitle',
+  'tutAheadAgainBody',
+  'tutAheadAgainHint',
+  'tutAheadClosedTitle',
+  'tutAheadClosedBody',
+  'tutAheadClosedHint',
+  'tutAheadEarlierTitle',
+  'tutAheadEarlierBody',
+  'tutAheadEarlierHint',
+  'tutAheadOrderTitle',
+  'tutAheadOrderBody',
+  'tutAheadOrderHint',
+  'tutAheadOrderAction',
+  'tutAheadSoldTitle',
+  'tutAheadSoldBody',
+  'tutAheadSoldHint',
+  'tutAheadAutomaticTitle',
+  'tutAheadAutomaticBody',
+  'tutAheadAutomaticHint',
+  'tutAheadDoneTitle',
+  'tutAheadDoneBody',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

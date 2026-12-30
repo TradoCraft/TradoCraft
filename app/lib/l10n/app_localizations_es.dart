@@ -14601,7 +14601,145 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutRecallDoneBody =>
-      'De una llamada a dos clientes que saben qué hacer, en unos minutos. Desde el primer correo de Maya hasta los sensores que volvieron: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'De una llamada a dos clientes que saben qué hacer, en unos minutos. A continuación: mirar hacia delante, a lo que va a vender.';
+
+  @override
+  String get tutAheadTitle => 'Mirar hacia delante';
+
+  @override
+  String get tutAheadSummary =>
+      'Sombrero: planificación. Nadie ha pedido nada todavía, pero usted sabe que llegará. Compre y fabrique a tiempo, también cuando el proveedor cierra.';
+
+  @override
+  String get tutAheadForecastTitle => '¿Qué va a vender?';
+
+  @override
+  String get tutAheadForecastBody =>
+      'Brightwheel sigue creciendo. Usted espera vender 20 cintas transportadoras dentro de dos meses. Abra Propuestas de planificación, pulse Previsiones de venta y después Nueva previsión. Elija CONV-BELT-1M, tome como primer período el mes siguiente al próximo, escriba 20 y guarde.';
+
+  @override
+  String get tutAheadForecastHint =>
+      'Una previsión es lo que usted espera, no un pedido. ¿Eligió otro mes u otra cantidad? Elimine la previsión con la papelera y añada una nueva.';
+
+  @override
+  String get tutAheadRunTitle => 'Deje que TradoCraft calcule';
+
+  @override
+  String get tutAheadRunBody =>
+      'Vuelva a las propuestas de planificación y pulse Ejecutar la planificación. TradoCraft cuenta ahora también lo que usted espera vender.';
+
+  @override
+  String get tutAheadRunHint =>
+      'La planificación mira 90 días hacia delante, y el mes de su previsión entra en ese plazo.';
+
+  @override
+  String get tutAheadReadTitle => 'Antes de que nadie pida';
+
+  @override
+  String get tutAheadReadBody =>
+      'Fabricar 20 cintas transportadoras y comprar 20 motores y 18 variadores: quedan 2 en stock. Pero mire los motores. El día para pedirlos y el día en que se necesitan son el mismo, porque TradoCraft aún no sabe quién los entrega. Pulse Siguiente.';
+
+  @override
+  String get tutAheadReadHint =>
+      '¿Ve otras cantidades? Entonces ha fabricado, comprado o usado algo más que en la historia. No pasa nada.';
+
+  @override
+  String get tutAheadSupplierTitle => '¿Quién entrega los motores?';
+
+  @override
+  String get tutAheadSupplierBody =>
+      'Usted compra los motores a Voltaic. Abra Compras, después Proveedores, y elija Voltaic Drives Ltd.';
+
+  @override
+  String get tutAheadSupplierHint =>
+      'Dos proveedores venden este motor. Voltaic es más barato, e Ironbridge es más rápido.';
+
+  @override
+  String get tutAheadPreferredTitle => 'Siempre Voltaic';
+
+  @override
+  String get tutAheadPreferredBody =>
+      'En la lista de precios, pulse el lápiz junto a MOT-3P-055. El plazo de entrega es de 14 días. Active Proveedor preferido y guarde.';
+
+  @override
+  String get tutAheadPreferredHint =>
+      'Un producto tiene un solo proveedor preferido. La planificación toma de ahí el plazo y el precio, y ya no pregunta a quién se lo compra.';
+
+  @override
+  String get tutAheadAgainTitle => 'Calcular otra vez';
+
+  @override
+  String get tutAheadAgainBody =>
+      'Vuelva a las propuestas de planificación y pulse otra vez Ejecutar la planificación. Fíjese en la fecha de la línea de los motores.';
+
+  @override
+  String get tutAheadAgainHint =>
+      'El plazo cuenta los días en que el proveedor trabaja, así que 14 días son casi tres semanas.';
+
+  @override
+  String get tutAheadClosedTitle => 'Voltaic cierra una semana';
+
+  @override
+  String get tutAheadClosedBody =>
+      'Los motores hay que pedirlos ahora unas tres semanas antes. Pero Voltaic escribe que ese mes cierra, del 10 al 16. Abra Voltaic, pulse Añadir cierre, elija esos días del mes anterior a su previsión y guarde.';
+
+  @override
+  String get tutAheadClosedHint =>
+      '¿Guardó otros días? Elimine el cierre con la papelera y añádalo de nuevo.';
+
+  @override
+  String get tutAheadEarlierTitle => 'Alrededor de la semana cerrada';
+
+  @override
+  String get tutAheadEarlierBody =>
+      'Ejecute otra vez la planificación. Una semana cerrada no cuenta, así que los motores hay que pedirlos una semana antes.';
+
+  @override
+  String get tutAheadEarlierHint =>
+      'En el proveedor también puede elegir los días en que acepta pedidos. La planificación nunca propone pedir otro día.';
+
+  @override
+  String get tutAheadOrderTitle => 'El primer pedido de verdad';
+
+  @override
+  String get tutAheadOrderBody =>
+      'Los motores se han adelantado una semana, y usted lo sabe a tiempo. Y ahí está ya Brightwheel, con un pedido de 5 cintas transportadoras en el mes de su previsión. El botón de abajo lo pone en TradoCraft.';
+
+  @override
+  String get tutAheadOrderHint =>
+      'El botón crea un presupuesto, lo convierte en pedido y lo confirma. Las cintas tienen que estar el día 10 de ese mes.';
+
+  @override
+  String get tutAheadOrderAction => 'Aceptar el pedido';
+
+  @override
+  String get tutAheadSoldTitle => 'Nada cuenta dos veces';
+
+  @override
+  String get tutAheadSoldBody =>
+      'Abra de nuevo Previsiones de venta. Pedido: 5, aún previsto: 15. El pedido gasta una parte de la previsión, así que sigue fabricando 20 y no 25. Pulse Siguiente.';
+
+  @override
+  String get tutAheadSoldHint =>
+      'Un pedido cuenta para el período en que hay que entregarlo.';
+
+  @override
+  String get tutAheadAutomaticTitle => 'Cada mañana, solo';
+
+  @override
+  String get tutAheadAutomaticBody =>
+      'Abra Propuestas de planificación y pulse Planificación automática. Active Planificar automáticamente y guarde. Desde ahora, TradoCraft calcula cada día laborable, antes de que usted llegue.';
+
+  @override
+  String get tutAheadAutomaticHint =>
+      'La página muestra cuándo será la próxima vez. En este entorno de práctica quizá no ocurra nada en ese momento, porque el programa que lo hace normalmente no está en marcha aquí.';
+
+  @override
+  String get tutAheadDoneTitle => 'Va por delante';
+
+  @override
+  String get tutAheadDoneBody =>
+      'Lo que usted espera, lo que está pedido y cuándo cierra un proveedor: TradoCraft lo tiene todo en cuenta, y usted decide. Desde el primer correo de Maya hasta los pedidos que aún están por llegar: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

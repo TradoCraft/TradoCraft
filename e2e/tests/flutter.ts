@@ -242,19 +242,19 @@ export async function startNextChapter(page: Page) {
 }
 
 /**
- * In an open date picker, picks the 15th of `months` months after the shown one, which is that of a week from now
+ * In an open date picker, picks the 15th (or another `date`) of `months` months after the shown one, which is that of a week from now
  * (`ahead` days).
  * While the calendar slides, both months are there: each slide has to end before the next click.
  */
-export async function pickLaterMonth(page: Page, months: number, ahead = 7) {
+export async function pickLaterMonth(page: Page, months: number, ahead = 7, date = 15) {
   const shown = new Date();
   // The pickers that open today (ahead 0) take the date in UTC, as the server does.
   if (ahead === 0) shown.setMinutes(shown.getMinutes() + shown.getTimezoneOffset());
   shown.setDate(shown.getDate() + ahead);
   const day = (month: number) => {
-    const d = new Date(shown.getFullYear(), shown.getMonth() + month, 15);
+    const d = new Date(shown.getFullYear(), shown.getMonth() + month, date);
     const name = d.toLocaleString('en', { month: 'long' });
-    return page.getByRole('button', { name: new RegExp(`^15, .*${name} 15, ${d.getFullYear()}`) });
+    return page.getByRole('button', { name: new RegExp(`^${date}, .*${name} ${date}, ${d.getFullYear()}`) });
   };
   for (let i = 1; i <= months; i++) {
     await page.getByRole('button', { name: 'Next month' }).click();
@@ -299,4 +299,25 @@ export async function drawSignature(page: Page) {
     await page.mouse.move(...at(40 + i * 3.6 + 13 * Math.sin(i / 1.6), 80 - height * Math.cos(i / 1.6)));
   }
   await page.mouse.up();
+}
+
+/** In the window for a new forecast, fills in what is expected of a product in the month so many months from now. */
+export async function fillForecast(page: Page, code: string, months: number, quantity: string) {
+  await searchPick(page, 'Product', code, new RegExp(`^${code} ·`));
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth() + months).toLocaleString('en', { month: 'long', year: 'numeric' });
+  await choose(page, /First period/, month);
+  await typeInto(field(page, 'Expected per period'), quantity);
+}
+
+/** In the window for a new closure of a supplier, chooses the days `from` to `until` of next month. */
+export async function fillClosure(page: Page, from: number, until: number) {
+  const ok = () => page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.getByRole('button', { name: /^From / }).click();
+  await pickLaterMonth(page, 1, 0, from);
+  await ok();
+  // The end moved along to that day, so its calendar opens in the right month.
+  await page.getByRole('button', { name: /^Until / }).click();
+  await page.getByRole('button', { name: new RegExp(`^${until}, `) }).click();
+  await ok();
 }

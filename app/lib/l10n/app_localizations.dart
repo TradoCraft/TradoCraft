@@ -25353,8 +25353,236 @@ abstract class AppLocalizations {
   /// No description provided for @tutRecallDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'From a phone call to two customers who know what to do, in a few minutes. From Maya\'s first e-mail to the sensors that came back, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'From a phone call to two customers who know what to do, in a few minutes. Next: look ahead at what you will sell.'**
   String get tutRecallDoneBody;
+
+  /// No description provided for @tutAheadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look ahead'**
+  String get tutAheadTitle;
+
+  /// No description provided for @tutAheadSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: planner. Nobody has ordered yet, but you know that they will. Buy and build in time, also when the supplier is closed.'**
+  String get tutAheadSummary;
+
+  /// No description provided for @tutAheadForecastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What will you sell?'**
+  String get tutAheadForecastTitle;
+
+  /// No description provided for @tutAheadForecastBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel keeps growing. You expect to sell 20 conveyors in the month after next. Open Planning proposals, press Demand forecasts and then New forecast. Choose CONV-BELT-1M, take the month after next as the first period, type 20 and save.'**
+  String get tutAheadForecastBody;
+
+  /// No description provided for @tutAheadForecastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A forecast is what you expect, not an order. Did you choose another month or another number? Remove the forecast with the bin and add a new one.'**
+  String get tutAheadForecastHint;
+
+  /// No description provided for @tutAheadRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let TradoCraft count'**
+  String get tutAheadRunTitle;
+
+  /// No description provided for @tutAheadRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the planning proposals and press Run planning. TradoCraft now counts what you expect to sell as well.'**
+  String get tutAheadRunBody;
+
+  /// No description provided for @tutAheadRunHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The planning looks 90 days ahead, and the month after next is within that.'**
+  String get tutAheadRunHint;
+
+  /// No description provided for @tutAheadReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before anyone ordered'**
+  String get tutAheadReadTitle;
+
+  /// No description provided for @tutAheadReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build 20 conveyors, and buy 20 motors and 18 drives: 2 drives are still in stock. But look at the motors. Order by and Needed show the same day, because TradoCraft does not know yet who delivers them. Press Next.'**
+  String get tutAheadReadBody;
+
+  /// No description provided for @tutAheadReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you see other numbers? Then you built, bought or used something more than the story does. That is fine.'**
+  String get tutAheadReadHint;
+
+  /// No description provided for @tutAheadSupplierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who delivers the motors?'**
+  String get tutAheadSupplierTitle;
+
+  /// No description provided for @tutAheadSupplierBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You buy the motors from Voltaic. Open Purchasing, then Suppliers, and choose Voltaic Drives Ltd.'**
+  String get tutAheadSupplierBody;
+
+  /// No description provided for @tutAheadSupplierHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Two suppliers sell this motor. Voltaic is cheaper, and Ironbridge is faster.'**
+  String get tutAheadSupplierHint;
+
+  /// No description provided for @tutAheadPreferredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always Voltaic'**
+  String get tutAheadPreferredTitle;
+
+  /// No description provided for @tutAheadPreferredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In the price list, press the pencil next to MOT-3P-055. The lead time is 14 days. Switch on Preferred supplier and save.'**
+  String get tutAheadPreferredBody;
+
+  /// No description provided for @tutAheadPreferredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A product has one preferred supplier. The planning takes the lead time and the price from there, and no longer asks who you buy it from.'**
+  String get tutAheadPreferredHint;
+
+  /// No description provided for @tutAheadAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again'**
+  String get tutAheadAgainTitle;
+
+  /// No description provided for @tutAheadAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the planning proposals and press Run planning once more. Watch the date on the line of the motors.'**
+  String get tutAheadAgainBody;
+
+  /// No description provided for @tutAheadAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The lead time counts the days on which the supplier works, so 14 days are almost three weeks.'**
+  String get tutAheadAgainHint;
+
+  /// No description provided for @tutAheadClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltaic closes for a week'**
+  String get tutAheadClosedTitle;
+
+  /// No description provided for @tutAheadClosedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The motors now say Order by a day about three weeks earlier. But Voltaic writes that it is closed that month, from the 10th to the 16th. Open Voltaic, press Add closure, choose those days in the month before your forecast, and save.'**
+  String get tutAheadClosedBody;
+
+  /// No description provided for @tutAheadClosedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you save other days? Remove the closure with the bin and add it again.'**
+  String get tutAheadClosedHint;
+
+  /// No description provided for @tutAheadEarlierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the closed week'**
+  String get tutAheadEarlierTitle;
+
+  /// No description provided for @tutAheadEarlierBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the planning again. A closed week does not count, so the motors have to be ordered a week earlier.'**
+  String get tutAheadEarlierBody;
+
+  /// No description provided for @tutAheadEarlierHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the supplier you can also choose the days on which it takes orders. The planning never proposes to order on another day.'**
+  String get tutAheadEarlierHint;
+
+  /// No description provided for @tutAheadOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The first real order'**
+  String get tutAheadOrderTitle;
+
+  /// No description provided for @tutAheadOrderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The motors moved up by a week, and you know it in time. And there is Brightwheel already, with an order for 5 conveyors in the month of your forecast. The button below puts it in TradoCraft.'**
+  String get tutAheadOrderBody;
+
+  /// No description provided for @tutAheadOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button makes a quotation, turns it into an order and confirms it. The conveyors have to be there on the 10th of that month.'**
+  String get tutAheadOrderHint;
+
+  /// No description provided for @tutAheadOrderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the order'**
+  String get tutAheadOrderAction;
+
+  /// No description provided for @tutAheadSoldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing counts twice'**
+  String get tutAheadSoldTitle;
+
+  /// No description provided for @tutAheadSoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Demand forecasts again. Ordered: 5, still expected: 15. The order uses up a part of the forecast, so you still build 20 and not 25. Press Next.'**
+  String get tutAheadSoldBody;
+
+  /// No description provided for @tutAheadSoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An order counts for the period in which it has to be delivered.'**
+  String get tutAheadSoldHint;
+
+  /// No description provided for @tutAheadAutomaticTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every morning by itself'**
+  String get tutAheadAutomaticTitle;
+
+  /// No description provided for @tutAheadAutomaticBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Planning proposals and press Automatic planning. Switch on Plan automatically and save. From now on TradoCraft counts every working day, before you come in.'**
+  String get tutAheadAutomaticBody;
+
+  /// No description provided for @tutAheadAutomaticHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The page shows when the next run is. In this practice environment nothing may happen at that time, because the program that does it is usually not running here.'**
+  String get tutAheadAutomaticHint;
+
+  /// No description provided for @tutAheadDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are ahead'**
+  String get tutAheadDoneTitle;
+
+  /// No description provided for @tutAheadDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. From Maya\'s first e-mail to the orders that are still to come, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutAheadDoneBody;
 
   /// No description provided for @cbAddLine.
   ///
