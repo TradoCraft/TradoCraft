@@ -49,6 +49,24 @@ bool _written(Object? json, MissionContext ctx) =>
           '${r['body']}'.contains(tutorialRecallLot),
     );
 
+/// Whether a saved mail still goes to somebody who was dealt with since: the server then refuses to
+/// send it until it is saved again. [answers] holds the recall and the saved mail.
+bool _outdated(List<Object?> answers) {
+  final handled = {
+    for (final json in answers)
+      for (final c in tutorialRecords(json is Map ? json['customers'] : null))
+        if (c['handled_at'] != null) c['customer_id'],
+  };
+  return answers.any(
+    (json) => tutorialRecords(json is Map ? json['audience'] : null).any(
+      (r) =>
+          handled.contains(r['customer_id']) &&
+          r['issues'] is List &&
+          (r['issues'] as List).isEmpty,
+    ),
+  );
+}
+
 bool _closed(Object? json, MissionContext _) =>
     json is Map &&
     json['recall'] is Map &&
@@ -189,7 +207,8 @@ final recallMission = Mission(
         ],
         done: (json, ctx) =>
             json is List &&
-            json.any((r) => _mailed(r, ctx) || _written(r, ctx)),
+            (json.any((r) => _mailed(r, ctx)) ||
+                json.any((r) => _written(r, ctx)) && !_outdated(json)),
       ),
       recheckOn: const [OnApi('GET', _path)],
     ),
