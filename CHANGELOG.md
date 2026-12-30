@@ -331,6 +331,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
+  move can be reversed. The unit showed as in stock while the customer had it.
 - The lines of a delivery note cannot be changed while it is on an open pick list or has packages, and it does not
   ship with open picks or half packed (ADR 0144). Notes without either work as before.
 - Negative numbers in CSV exports are no longer written with an apostrophe in front, so a spreadsheet
@@ -361,8 +363,6 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
-- Inventory: a shipment or scrapping of a serial unit can no longer be reversed once the unit moved again. The unit showed as in stock while the
-  customer had it.
 - Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.
 - Inventory: sending a receipt again whose unit cost has more than four decimals no longer fails as a different move, and a quantity too large to
   convert to the stock unit is refused with a message.
