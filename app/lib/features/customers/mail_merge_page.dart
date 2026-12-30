@@ -7,6 +7,7 @@ import '../../app/api.dart';
 import '../../app/workspace.dart' show TabScope;
 import '../../l10n/l10n.dart';
 import '../../shared/file_export.dart';
+import '../tutorial/targets.dart';
 import 'mailing_opt_outs_dialog.dart';
 
 class MailMergePage extends ConsumerStatefulWidget {
@@ -209,9 +210,12 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
             onPressed: () => Navigator.pop(context, false),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.mergeQueue),
+          TutorialTarget(
+            id: 'mail-queue',
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.mergeQueue),
+            ),
           ),
         ],
       ),
@@ -383,23 +387,29 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
           const SizedBox(height: 12),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: FilledButton(
-              onPressed:
-                  _busy ||
-                      (_revision == null && !(_recall && _document == null))
-                  ? null
-                  : _save,
-              child: Text(l.mergeSavePreview),
+            child: TutorialTarget(
+              id: 'mail-preview',
+              child: FilledButton(
+                onPressed:
+                    _busy ||
+                        (_revision == null && !(_recall && _document == null))
+                    ? null
+                    : _save,
+                child: Text(l.mergeSavePreview),
+              ),
             ),
           ),
           if (canSend && _approvalId != null)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.tonal(
-                onPressed: _busy || _dirty || eligible == 0
-                    ? null
-                    : () => _confirm(eligible),
-                child: Text(l.mergeConfirm),
+              child: TutorialTarget(
+                id: 'mail-confirm',
+                child: FilledButton.tonal(
+                  onPressed: _busy || _dirty || eligible == 0
+                      ? null
+                      : () => _confirm(eligible),
+                  child: Text(l.mergeConfirm),
+                ),
               ),
             ),
           if (_dirty && _audience.isNotEmpty) Text(l.mergePreviewStale),

@@ -14534,7 +14534,136 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutCycleDoneBody =>
-      'Compter un peu chaque jour, et le plus souvent là où se trouve l\'argent : ainsi le stock reste juste toute l\'année. Du premier e-mail de Maya au moteur derrière le carton : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Compter un peu chaque jour, et le plus souvent là où se trouve l\'argent : ainsi le stock reste juste toute l\'année. Au chapitre suivant, un fournisseur appelle avec une mauvaise nouvelle sur des marchandises que vous avez déjà vendues.';
+
+  @override
+  String get tutRecallTitle => 'Rappeler un mauvais lot';
+
+  @override
+  String get tutRecallSummary =>
+      'Un lot se révèle mauvais : bloquez-le, voyez quels clients l\'ont, et joignez-les tous.';
+
+  @override
+  String get tutRecallGoodsTitle => 'Mauvaise nouvelle pour un lot';
+
+  @override
+  String get tutRecallGoodsBody =>
+      'Voltaic appelle. Les capteurs de lumière du lot LS-2024-07 tombent en panne quand ils chauffent. Une partie est déjà vendue. Le bouton ci-dessous met ces capteurs dans TradoCraft : 20 sont entrés, 6 sont partis chez Brightwheel et 4 chez Alpha Installaties.';
+
+  @override
+  String get tutRecallGoodsHint =>
+      'Le bouton crée le produit TUT-SENSOR, suivi par lot, et en met un lot dans l\'entrepôt TUT. Un lot est un groupe de marchandises fabriquées ensemble, qui partagent un numéro. Ensuite, il expédie deux commandes.';
+
+  @override
+  String get tutRecallGoodsAction => 'Préparer les capteurs';
+
+  @override
+  String get tutRecallOpenTitle => 'Trouver le lot';
+
+  @override
+  String get tutRecallOpenBody =>
+      'Allez dans Stock et cliquez sur Lots. Ouvrez le lot LS-2024-07. Vous voyez qu\'il reste 10 capteurs.';
+
+  @override
+  String get tutRecallOpenHint =>
+      'Vous ne le voyez pas ? Tapez LS-2024 dans le champ de recherche.';
+
+  @override
+  String get tutRecallBlockTitle => 'D\'abord l\'arrêter';
+
+  @override
+  String get tutRecallBlockBody =>
+      'Personne ne doit expédier les 10 capteurs qui restent. Cliquez sur Bloquer, tapez Panne à la chaleur comme motif, et cliquez encore sur Bloquer.';
+
+  @override
+  String get tutRecallBlockHint =>
+      'Un lot bloqué ne peut être ni réservé, ni expédié, ni utilisé, où qu\'il se trouve. Seul un administrateur du stock peut le libérer.';
+
+  @override
+  String get tutRecallTraceTitle => 'Qui a les autres ?';
+
+  @override
+  String get tutRecallTraceBody =>
+      'Cliquez sur Traçabilité. TradoCraft suit le lot : ce qui est entré, ce qui est sorti, et quels clients l\'ont reçu. Vous voyez Alpha Installaties et Brightwheel. Cliquez sur Suivant.';
+
+  @override
+  String get tutRecallTraceHint =>
+      'Les capteurs ont-ils été montés dans un produit qui a son propre numéro de lot ou de série ? Alors le suivi continue à partir de là, jusqu\'à celui qui l\'a. Si quelqu\'un peut manquer, c\'est indiqué.';
+
+  @override
+  String get tutRecallCallTitle => 'Rappelez-les';
+
+  @override
+  String get tutRecallCallBody =>
+      'Sur cette page, cliquez sur Rappeler les produits. Tapez Panne à la chaleur comme motif et cliquez encore sur Rappeler les produits. TradoCraft crée un rappel, avec les deux clients et ce que chacun a reçu.';
+
+  @override
+  String get tutRecallCallHint =>
+      'Un rappel garde cette liste, pour que personne ne soit oublié. Un seul numéro de série se rappelle de la même façon.';
+
+  @override
+  String get tutRecallPhoneTitle => 'Alpha au téléphone';
+
+  @override
+  String get tutRecallPhoneBody =>
+      'Vous appelez Alpha Installaties, qui renvoie ses 4 capteurs aujourd\'hui. Cliquez sur le crayon à côté d\'Alpha Installaties. Tapez Appelé, renvoie les capteurs comme remarque, activez Traité, et enregistrez.';
+
+  @override
+  String get tutRecallPhoneHint =>
+      'Avez-vous choisi Brightwheel par erreur ? Cliquez sur le crayon à côté de Brightwheel et désactivez Traité.';
+
+  @override
+  String get tutRecallWriteTitle => 'Un e-mail aux autres';
+
+  @override
+  String tutRecallWriteBody(String goods) {
+    return 'Brightwheel ne répond pas au téléphone. Cliquez sur Écrire aux clients. Comme objet, tapez Please send back your sensors. Comme message, tapez You received: $goods et cliquez sur Enregistrer et prévisualiser.';
+  }
+
+  @override
+  String tutRecallWriteHint(String goods) {
+    return 'TradoCraft remplace $goods par ce que chaque client a reçu. L\'aperçu dit-il qu\'il manque quelque chose ? Brightwheel reçoit le texte dans sa propre langue, alors choisissez-la d\'abord sous Langue.';
+  }
+
+  @override
+  String get tutRecallSendTitle => 'Lire, puis envoyer';
+
+  @override
+  String get tutRecallSendBody =>
+      'Ouvrez Brightwheel dans l\'aperçu : voilà les 6 capteurs, avec leur lot et leur bon de livraison. Alpha n\'est pas dans la liste, car il est traité. Cliquez sur Confirmer le publipostage, puis sur Mettre en file.';
+
+  @override
+  String get tutRecallSendHint =>
+      'Rien ne quitte vraiment cet environnement d\'exercice. Un rappel est aussi envoyé aux clients désabonnés des publipostages, car ils doivent le savoir.';
+
+  @override
+  String get tutRecallAnswerTitle => 'Brightwheel répond';
+
+  @override
+  String get tutRecallAnswerBody =>
+      'Brightwheel renvoie aussi ses capteurs. Un e-mail envoyé ne le dit pas, alors faites-le vous-même. Revenez au rappel, cliquez sur le crayon à côté de Brightwheel, activez Traité, et enregistrez.';
+
+  @override
+  String get tutRecallAnswerHint =>
+      'Le rappel montre pour chaque client si l\'e-mail a été envoyé, et ce qui a été convenu.';
+
+  @override
+  String get tutRecallCloseTitle => 'Tout le monde est joint';
+
+  @override
+  String get tutRecallCloseBody =>
+      '2 sur 2 traités. C\'est seulement maintenant que vous pouvez cliquer sur Clôturer le rappel.';
+
+  @override
+  String get tutRecallCloseHint =>
+      'Tant qu\'un client attend, le rappel ne peut pas être clôturé. Est-il indiqué que l\'e-mail à Brightwheel n\'a pas été envoyé ? Cet environnement d\'exercice n\'envoie pas d\'e-mails lui-même, et TradoCraft arrête un e-mail en attente quand le client est déjà traité.';
+
+  @override
+  String get tutRecallDoneTitle => 'Personne n\'a été oublié';
+
+  @override
+  String get tutRecallDoneBody =>
+      'D\'un coup de téléphone à deux clients qui savent quoi faire, en quelques minutes. Du premier e-mail de Maya aux capteurs revenus : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

@@ -288,3 +288,125 @@ Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async {
   );
   return {'planOrderId': '${(order['order'] as Map)['id']}'};
 }
+
+/// The customer references of the two orders of the recall chapter, by the code of the customer.
+const tutorialRecallOrders = [
+  // Gets the mail.
+  (reference: 'TUT-RECALL-1', customer: 'TUT-CUST', quantity: 6),
+  // Is called.
+  (reference: 'TUT-RECALL-2', customer: 'C0001', quantity: 4),
+];
+
+/// The bad lot of the recall chapter.
+const tutorialRecallLot = 'LS-2024-07';
+
+/// The lot of the recall chapter in a page of lots.
+Map? tutorialLot(Object? json) => tutorialRecords(json)
+    .where(
+      (l) =>
+          l['lot_number'] == tutorialRecallLot && l['product_code'] == _sensor,
+    )
+    .firstOrNull;
+
+const _sensor = 'TUT-SENSOR';
+const _sensorPlace = 'C-01';
+const _sensorStock = 20;
+const _sensorPrice = '24.00';
+
+/// Makes the goods of the recall chapter: a lot of light sensors, of which two customers received
+/// some. Pressed again after a failure, it goes on where it stopped.
+Future<Map<String, String>> prepareTutorialRecall(ActionHost host) async {
+  final (:read, :post) = _api(host);
+  final warehouse =
+      tutorialRecords(await read('/inventory/warehouses'))
+          .where((w) => w['code'] == tutorialPickWarehouse)
+          .firstOrNull ??
+      await post('/inventory/warehouses', {
+        'code': tutorialPickWarehouse,
+        'name': 'Spare parts',
+      });
+  final location =
+      tutorialRecords(warehouse['locations'])
+          .where((l) => l['code'] == _sensorPlace)
+          .firstOrNull ??
+      await post('/inventory/locations', {
+        'warehouse_id': warehouse['id'],
+        'code': _sensorPlace,
+        'zone': 'BACK',
+        'pick_sequence': 40,
+      });
+  final product =
+      tutorialRecords(await read('/products', {'q': _sensor, 'limit': 20}))
+          .where((p) => p['code'] == _sensor)
+          .firstOrNull ??
+      await post('/products', {
+        'code': _sensor,
+        'name': 'Light sensor',
+        'product_type': 'purchased',
+        'vat_rate': '21',
+        'price_on_request': true,
+        'tracking': 'lot',
+      });
+  // The place gets its stock once: the server knows a receipt by its id.
+  await post('/inventory/receipts', {
+    'id': location['id'],
+    'location_id': location['id'],
+    'product_id': product['id'],
+    'quantity': '$_sensorStock',
+    'lot_number': tutorialRecallLot,
+    'unit_cost': '12.00',
+  });
+  final lot = tutorialLot(
+    await read('/inventory/lots/page', {'q': tutorialRecallLot, 'limit': 50}),
+  );
+  if (lot == null) throw StateError('Lot $tutorialRecallLot is missing.');
+  final customers = <String>[];
+  for (final o in tutorialRecallOrders) {
+    var id = tutorialPickOrder(
+      await read('/orders', {'q': o.reference, 'limit': 20}),
+      o.reference,
+    )?['id'];
+    var note = id == null
+        ? null
+        : tutorialPickNote(await read('/orders/$id/deliveries'));
+    if (note == null) {
+      final order = await _confirmedOrder(
+        host,
+        id: id,
+        reference: o.reference,
+        customer: o.customer,
+        lines: [
+          {
+            'product_id': product['id'],
+            'quantity': '${o.quantity}',
+            'unit_price': _sensorPrice,
+          },
+        ],
+      );
+      id = (order['order'] as Map)['id'];
+      for (final line in tutorialRecords(order['lines'])) {
+        await host.dio.put<Object?>(
+          '/api/v1/inventory/order-lines/${line['id']}/reservation',
+          data: {
+            'quantity': line['quantity'],
+            'location_id': location['id'],
+            'lot_id': lot['id'],
+          },
+        );
+      }
+      note = await post('/orders/$id/deliveries', {
+        'carrier': tutorialPickCarrier,
+      });
+    }
+    if (note['status'] != 'shipped') {
+      await post('/deliveries/${note['id']}/ship');
+    }
+    final order = await read('/orders/$id') as Map;
+    customers.add('${(order['order'] as Map)['customer_id']}');
+  }
+  return {
+    'lotId': '${lot['id']}',
+    'mailCustomerId': customers.first,
+    'phoneCustomerId': customers.last,
+  };
+}

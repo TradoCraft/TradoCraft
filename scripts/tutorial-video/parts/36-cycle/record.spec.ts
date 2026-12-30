@@ -54,5 +54,5 @@ test('chapter 36: count a little every day', async () => {
     await press('Next');
     await expectStep(page, 'cycle', 'done');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

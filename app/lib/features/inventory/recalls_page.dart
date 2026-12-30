@@ -10,6 +10,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import 'lots_page.dart' show ReasonDialog;
 import 'trace_screen.dart' show traceLocation;
@@ -263,11 +264,17 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
           ],
         ),
         trailing: canEdit
-            ? IconButton(
-                key: ValueKey('recall-edit-${c.customerId}'),
-                tooltip: l.edit,
-                icon: const Icon(AppIcons.edit),
-                onPressed: _busy ? null : () => _edit(c),
+            ? TutorialTarget(
+                // The tutorial points at the first customer who waits.
+                id: !handled && c == _d?.customers.first
+                    ? 'recall-edit'
+                    : 'recall-edit-other',
+                child: IconButton(
+                  key: ValueKey('recall-edit-${c.customerId}'),
+                  tooltip: l.edit,
+                  icon: const Icon(AppIcons.edit),
+                  onPressed: _busy ? null : () => _edit(c),
+                ),
               )
             : null,
         onTap: () => context.push('/customers/${c.customerId}'),
@@ -374,16 +381,19 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
             runSpacing: 8,
             children: [
               if (canMail)
-                FilledButton.icon(
-                  key: const ValueKey('recall-mail'),
-                  icon: const Icon(AppIcons.mail),
-                  label: Text(l.recallMail),
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          await context.push('/stock/recalls/${r.id}/mail');
-                          if (mounted) await _reload();
-                        },
+                TutorialTarget(
+                  id: 'recall-mail',
+                  child: FilledButton.icon(
+                    key: const ValueKey('recall-mail'),
+                    icon: const Icon(AppIcons.mail),
+                    label: Text(l.recallMail),
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            await context.push('/stock/recalls/${r.id}/mail');
+                            if (mounted) await _reload();
+                          },
+                  ),
                 ),
               OutlinedButton.icon(
                 key: const ValueKey('recall-trace'),
@@ -418,23 +428,26 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                 ),
               ],
               if (mayRecall(ref))
-                OutlinedButton(
-                  key: const ValueKey('recall-status'),
-                  // Everybody has to be dealt with before it is over.
-                  onPressed:
-                      _busy || (open && (waiting > 0 || d.newCustomers > 0))
-                      ? null
-                      : () => _change(
-                          (api) => api.setRecallStatus(
-                            id: r.id,
-                            body: RecallStatusInput(
-                              status: open
-                                  ? RecallStatus.closed
-                                  : RecallStatus.open,
+                TutorialTarget(
+                  id: 'recall-status',
+                  child: OutlinedButton(
+                    key: const ValueKey('recall-status'),
+                    // Everybody has to be dealt with before it is over.
+                    onPressed:
+                        _busy || (open && (waiting > 0 || d.newCustomers > 0))
+                        ? null
+                        : () => _change(
+                            (api) => api.setRecallStatus(
+                              id: r.id,
+                              body: RecallStatusInput(
+                                status: open
+                                    ? RecallStatus.closed
+                                    : RecallStatus.open,
+                              ),
                             ),
                           ),
-                        ),
-                  child: Text(open ? l.recallClose : l.recallReopen),
+                    child: Text(open ? l.recallClose : l.recallReopen),
+                  ),
                 ),
             ],
           ),
@@ -578,13 +591,16 @@ class _CustomerDialogState extends State<_CustomerDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('recall-save'),
-          onPressed: () => Navigator.pop(
-            context,
-            RecallCustomerUpdate(handled: _handled, note: _note.text.trim()),
+        TutorialTarget(
+          id: 'recall-save',
+          child: FilledButton(
+            key: const ValueKey('recall-save'),
+            onPressed: () => Navigator.pop(
+              context,
+              RecallCustomerUpdate(handled: _handled, note: _note.text.trim()),
+            ),
+            child: Text(l.save),
           ),
-          child: Text(l.save),
         ),
       ],
     );

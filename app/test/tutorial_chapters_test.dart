@@ -76,7 +76,8 @@ void main() {
           );
           expect(
             tutorialTextOrNull(l, k),
-            arb[k],
+            // What the learner has to type; an ARB text cannot hold these braces itself.
+            (arb[k] as String).replaceAll('{goods}', '{{goods}}'),
             reason: '$k is not in strings.dart (or differs) for $code',
           );
         }
@@ -121,8 +122,14 @@ void main() {
 
   group('chapter 1: conveyor belts & motors', () {
     test('SVG assembly diagram renders with or without motor', () {
-      final with3p = buildConveyorAssemblySvg(withMotor: true, threePhase: true);
-      final with1p = buildConveyorAssemblySvg(withMotor: true, threePhase: false);
+      final with3p = buildConveyorAssemblySvg(
+        withMotor: true,
+        threePhase: true,
+      );
+      final with1p = buildConveyorAssemblySvg(
+        withMotor: true,
+        threePhase: false,
+      );
       final without = buildConveyorAssemblySvg(withMotor: false);
       expect(with3p, contains('MOT-3P-055'));
       expect(with3p, contains('VFD'));
@@ -374,7 +381,10 @@ void main() {
         t.routeChanged('/products');
         await pumpEventQueue(times: 200);
         expect(c.read(tutorialProvider).stepIndex, 1);
-        expect(c.read(tutorialProvider).values.containsKey('motor1pId'), isFalse);
+        expect(
+          c.read(tutorialProvider).values.containsKey('motor1pId'),
+          isFalse,
+        );
       },
     );
 
@@ -391,8 +401,7 @@ void main() {
             'id': 'b',
             'status': 'draft',
             'lines': [
-              for (final id in ['m1', 'zzz'])
-                {'component_product_id': id},
+              for (final id in ['m1', 'zzz']) {'component_product_id': id},
             ],
           },
         });
@@ -401,11 +410,7 @@ void main() {
             'completed': ['welcome'],
             'active': 'conveyors',
             'step': 8,
-            'values': {
-              'motorId': 'm1',
-              'frameId': 'v1',
-              'cartId': 'k1',
-            },
+            'values': {'motorId': 'm1', 'frameId': 'v1', 'cartId': 'k1'},
           });
         final c = _boot(http, kv: kv);
         final t = c.read(tutorialProvider.notifier);
@@ -428,7 +433,10 @@ void main() {
       container: c,
       child: MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: child),
       ),
@@ -465,87 +473,93 @@ void main() {
   });
 
   group('chapter 14: custom product properties', () {
-    test('assist creates attribute definitions and fills PLC-BASE properties', () async {
-      final defs = <Map<String, Object?>>[];
-      final ctrlAttrs = <Map<String, Object?>>[];
-      final http = FakeHttp({
-        'GET /api/v1/products': (_) => {
-          'items': [_product('ctrl1', 'PLC-BASE', 'purchased')],
-          'total': 1,
-        },
-        'GET /api/v1/attribute-definitions': (_) => defs,
-        'POST /api/v1/attribute-definitions': (body) {
-          final input = Map<String, Object?>.from(body as Map);
-          final created = {'id': 'def-${defs.length + 1}', ...input};
-          defs.add(created);
-          return created;
-        },
-        'GET /api/v1/products/ctrl1/attributes': (_) => ctrlAttrs,
-        'PUT /api/v1/products/ctrl1/attributes': (body) {
-          ctrlAttrs
-            ..clear()
-            ..addAll((body as List).cast<Map<String, Object?>>());
-          return ctrlAttrs;
-        },
-      });
-      final c = _boot(http);
-      final t = c.read(tutorialProvider.notifier);
-      await t.ready;
-      for (final m in allMissions) {
-        if (m.id == 'attributes') break;
-        await t.skipChapter(m.id);
-      }
-      expect(await t.start('attributes'), StartResult.started);
-      await pumpEventQueue();
-      // `needs` probe captures controllerId and advances to `intro`.
-      expect(c.read(tutorialProvider).stepIndex, 1);
-      expect(c.read(tutorialProvider).values['controllerId'], 'ctrl1');
+    test(
+      'assist creates attribute definitions and fills PLC-BASE properties',
+      () async {
+        final defs = <Map<String, Object?>>[];
+        final ctrlAttrs = <Map<String, Object?>>[];
+        final http = FakeHttp({
+          'GET /api/v1/products': (_) => {
+            'items': [_product('ctrl1', 'PLC-BASE', 'purchased')],
+            'total': 1,
+          },
+          'GET /api/v1/attribute-definitions': (_) => defs,
+          'POST /api/v1/attribute-definitions': (body) {
+            final input = Map<String, Object?>.from(body as Map);
+            final created = {'id': 'def-${defs.length + 1}', ...input};
+            defs.add(created);
+            return created;
+          },
+          'GET /api/v1/products/ctrl1/attributes': (_) => ctrlAttrs,
+          'PUT /api/v1/products/ctrl1/attributes': (body) {
+            ctrlAttrs
+              ..clear()
+              ..addAll((body as List).cast<Map<String, Object?>>());
+            return ctrlAttrs;
+          },
+        });
+        final c = _boot(http);
+        final t = c.read(tutorialProvider.notifier);
+        await t.ready;
+        for (final m in allMissions) {
+          if (m.id == 'attributes') break;
+          await t.skipChapter(m.id);
+        }
+        expect(await t.start('attributes'), StartResult.started);
+        await pumpEventQueue();
+        // `needs` probe captures controllerId and advances to `intro`.
+        expect(c.read(tutorialProvider).stepIndex, 1);
+        expect(c.read(tutorialProvider).values['controllerId'], 'ctrl1');
 
-      // `intro` -> `openAdmin` -> `relays`
-      t.next();
-      expect(c.read(tutorialProvider).stepIndex, 2);
-      t.routeChanged('/admin');
-      expect(c.read(tutorialProvider).stepIndex, 3);
+        // `intro` -> `openAdmin` -> `relays`
+        t.next();
+        expect(c.read(tutorialProvider).stepIndex, 2);
+        t.routeChanged('/admin');
+        expect(c.read(tutorialProvider).stepIndex, 3);
 
-      // Assist each of the 7 attribute definition steps.
-      for (final expectedKey in [
-        'relay_count',
-        'fet_count',
-        'digital_inputs',
-        'analog_4_20ma_inputs',
-        'rs485_ports',
-        'i2c_bus',
-        'licensed_outputs_tier',
-      ]) {
+        // Assist each of the 7 attribute definition steps.
+        for (final expectedKey in [
+          'relay_count',
+          'fet_count',
+          'digital_inputs',
+          'analog_4_20ma_inputs',
+          'rs485_ports',
+          'i2c_bus',
+          'licensed_outputs_tier',
+        ]) {
+          await t.runAction();
+          expect(defs.map((d) => d['key']), contains(expectedKey));
+        }
+
+        // `openController` -> `suitabilityTab` -> `fillProperties` -> `done`
+        t.routeChanged('/products/ctrl1');
+        expect(c.read(tutorialProvider).stepIndex, 11);
+        t.next();
+        expect(c.read(tutorialProvider).stepIndex, 12);
         await t.runAction();
-        expect(defs.map((d) => d['key']), contains(expectedKey));
-      }
-
-      // `openController` -> `suitabilityTab` -> `fillProperties` -> `done`
-      t.routeChanged('/products/ctrl1');
-      expect(c.read(tutorialProvider).stepIndex, 11);
-      t.next();
-      expect(c.read(tutorialProvider).stepIndex, 12);
-      await t.runAction();
-      expect(c.read(tutorialProvider).stepIndex, 13);
-      expect(
-        ctrlAttrs.map((a) => '${a['key']}=${a['value']}'),
-        containsAll([
-          'relay_count=4',
-          'fet_count=6',
-          'digital_inputs=8',
-          'analog_4_20ma_inputs=2',
-          'rs485_ports=2',
-          'i2c_bus=true',
-          'licensed_outputs_tier=10',
-        ]),
-      );
-      t.next();
-      expect(c.read(tutorialProvider).completed, contains('attributes'));
-    });
+        expect(c.read(tutorialProvider).stepIndex, 13);
+        expect(
+          ctrlAttrs.map((a) => '${a['key']}=${a['value']}'),
+          containsAll([
+            'relay_count=4',
+            'fet_count=6',
+            'digital_inputs=8',
+            'analog_4_20ma_inputs=2',
+            'rs485_ports=2',
+            'i2c_bus=true',
+            'licensed_outputs_tier=10',
+          ]),
+        );
+        t.next();
+        expect(c.read(tutorialProvider).completed, contains('attributes'));
+      },
+    );
 
     test('assist reactivates inactive attribute definition and refuses inactive PLC-BASE', () async {
-      final inactiveCtrl = {..._product('ctrl1', 'PLC-BASE', 'purchased'), 'active': false};
+      final inactiveCtrl = {
+        ..._product('ctrl1', 'PLC-BASE', 'purchased'),
+        'active': false,
+      };
       final products = [inactiveCtrl];
       final defs = <Map<String, Object?>>[
         {

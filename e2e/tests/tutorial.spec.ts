@@ -1712,7 +1712,65 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'cycle', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Count a little every day complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 37: call back a bad lot', async () => {
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    const dialog = page.getByRole('alertdialog');
+    await expectStep(page, 'recall', 'goods');
+    await button('Prepare the sensors').click();
+    // Two orders from quotation to delivery take a while on a busy machine.
+    await expectStep(page, 'recall', 'open', 60_000);
+    await railTo(page, 'Stock');
+    await overviewTab(page);
+    await button('Lots').click();
+    await page.getByRole('button', { name: /LS-2024-07/ }).first().click();
+    await expectStep(page, 'recall', 'block');
+    await button('Block').click();
+    await typeInto(field(page, 'Reason'), 'Fails when warm');
+    await dialog.getByRole('button', { name: 'Block', exact: true }).click();
+    await expectStep(page, 'recall', 'trace');
+    await button('Trace').click();
+    await seen(page, 'Brightwheel Logistics BV');
+    await seen(page, 'Alpha Installaties NV');
+    await next(page);
+    await expectStep(page, 'recall', 'call');
+    await button('Call back').click();
+    await typeInto(field(page, 'Reason'), 'Fails when warm');
+    await dialog.getByRole('button', { name: 'Call back', exact: true }).click();
+    await expectStep(page, 'recall', 'phone');
+    // The customers who wait come first, by name.
+    await button('Edit').first().click();
+    await typeInto(field(page, 'Note'), 'Called, sends them back');
+    await dialog.getByRole('switch', { name: /^Dealt with/ }).click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'recall', 'write');
+    await button('Write to the customers').click();
+    await typeInto(field(page, 'Subject'), 'Please send back your sensors');
+    await typeInto(field(page, 'Message'), 'You received: {{goods}}');
+    await button('Save and preview').click();
+    await expectStep(page, 'recall', 'send');
+    await page.getByRole('button', { name: /^Brightwheel Logistics BV/ }).click();
+    // The text can be selected, so it is not in the semantics tree: ask the server for the same preview.
+    const recalls = await (await request.get(`${api}/inventory/recalls?q=LS-2024-07`, { headers })).json();
+    const preview = await request.get(`${api}/customers/mail-merge?recall_id=${recalls.items[0].id}`, { headers });
+    const { audience } = await preview.json();
+    expect(audience).toHaveLength(1);
+    expect(audience[0].body).toContain('TUT-SENSOR Light sensor · LS-2024-07 · 6 pcs');
+    await button('Confirm mailing').click();
+    await dialog.getByRole('button', { name: 'Queue mailing', exact: true }).click();
+    await expectStep(page, 'recall', 'answer');
+    await takeMeThere(page);
+    await button('Edit').first().click();
+    await dialog.getByRole('switch', { name: /^Dealt with/ }).click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'recall', 'close');
+    await seen(page, '2 of 2 dealt with');
+    await button('Close the recall').click();
+    await expectStep(page, 'recall', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Call back a bad lot complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

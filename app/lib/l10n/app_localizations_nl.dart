@@ -14509,7 +14509,136 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutCycleDoneBody =>
-      'Elke dag een beetje tellen, en het vaakst waar het geld zit: zo blijft de voorraad het hele jaar juist. Van Maya\'s eerste e-mail tot de motor achter de doos: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Elke dag een beetje tellen, en het vaakst waar het geld zit: zo blijft de voorraad het hele jaar juist. In het volgende hoofdstuk belt een leverancier met slecht nieuws over goederen die je al verkocht hebt.';
+
+  @override
+  String get tutRecallTitle => 'Een slecht lot terugroepen';
+
+  @override
+  String get tutRecallSummary =>
+      'Een lot blijkt slecht te zijn: blokkeer het, bekijk welke klanten het hebben, en bereik ze allemaal.';
+
+  @override
+  String get tutRecallGoodsTitle => 'Slecht nieuws over een lot';
+
+  @override
+  String get tutRecallGoodsBody =>
+      'Voltaic belt. De lichtsensoren van lot LS-2024-07 vallen uit als ze warm worden. Een deel is al verkocht. De knop hieronder zet die sensoren in TradoCraft: er kwamen er 20 binnen, 6 gingen naar Brightwheel en 4 naar Alpha Installaties.';
+
+  @override
+  String get tutRecallGoodsHint =>
+      'De knop maakt het product TUT-SENSOR, dat per lot wordt bijgehouden, en legt er een lot van in het magazijn TUT. Een lot is een groep goederen die samen gemaakt zijn en één nummer delen. Daarna verzendt de knop twee orders.';
+
+  @override
+  String get tutRecallGoodsAction => 'Zet de sensoren klaar';
+
+  @override
+  String get tutRecallOpenTitle => 'Zoek het lot';
+
+  @override
+  String get tutRecallOpenBody =>
+      'Ga naar Voorraad en druk op Loten. Open het lot LS-2024-07. Je ziet dat er nog 10 sensoren zijn.';
+
+  @override
+  String get tutRecallOpenHint =>
+      'Zie je het niet? Typ LS-2024 in het zoekveld.';
+
+  @override
+  String get tutRecallBlockTitle => 'Eerst tegenhouden';
+
+  @override
+  String get tutRecallBlockBody =>
+      'Niemand mag de 10 sensoren die er nog zijn verzenden. Druk op Blokkeren, typ Valt uit bij warmte als reden, en druk nog eens op Blokkeren.';
+
+  @override
+  String get tutRecallBlockHint =>
+      'Een geblokkeerd lot kan niet gereserveerd, verzonden of gebruikt worden, waar het ook ligt. Alleen een voorraadbeheerder kan het weer vrijgeven.';
+
+  @override
+  String get tutRecallTraceTitle => 'Wie heeft de andere?';
+
+  @override
+  String get tutRecallTraceBody =>
+      'Druk op Herkomst en bestemming. TradoCraft volgt het lot: wat er binnenkwam, wat er buitenging, en welke klanten het kregen. Je ziet Alpha Installaties en Brightwheel. Druk op Volgende.';
+
+  @override
+  String get tutRecallTraceHint =>
+      'Zijn de sensoren ingebouwd in iets met een eigen lot- of serienummer? Dan gaat het spoor vanaf daar verder, tot bij wie dat heeft. Als er iemand kan ontbreken, staat dat erbij.';
+
+  @override
+  String get tutRecallCallTitle => 'Roep ze terug';
+
+  @override
+  String get tutRecallCallBody =>
+      'Druk op deze pagina op Terugroepen. Typ Valt uit bij warmte als reden en druk nog eens op Terugroepen. TradoCraft maakt een terugroeping, met beide klanten en wat elk van hen kreeg.';
+
+  @override
+  String get tutRecallCallHint =>
+      'Een terugroeping bewaart deze lijst, zodat niemand vergeten wordt. Eén serienummer roep je op dezelfde manier terug.';
+
+  @override
+  String get tutRecallPhoneTitle => 'Alpha aan de telefoon';
+
+  @override
+  String get tutRecallPhoneBody =>
+      'Je belt Alpha Installaties, en zij sturen hun 4 sensoren vandaag terug. Druk op het potlood naast Alpha Installaties. Typ Gebeld, stuurt ze terug als opmerking, zet Afgehandeld aan, en sla op.';
+
+  @override
+  String get tutRecallPhoneHint =>
+      'Heb je per ongeluk Brightwheel gekozen? Druk op het potlood naast Brightwheel en zet Afgehandeld weer uit.';
+
+  @override
+  String get tutRecallWriteTitle => 'Een mail naar de anderen';
+
+  @override
+  String tutRecallWriteBody(String goods) {
+    return 'Brightwheel neemt de telefoon niet op. Druk op De klanten schrijven. Typ als onderwerp Please send back your sensors. Typ als bericht You received: $goods en druk op Opslaan en bekijken.';
+  }
+
+  @override
+  String tutRecallWriteHint(String goods) {
+    return 'TradoCraft vervangt $goods door wat elke klant kreeg. Zegt het voorbeeld dat er iets ontbreekt? Brightwheel krijgt de tekst in de eigen taal, dus kies die eerst bij Taal.';
+  }
+
+  @override
+  String get tutRecallSendTitle => 'Eerst lezen, dan versturen';
+
+  @override
+  String get tutRecallSendBody =>
+      'Open Brightwheel in het voorbeeld: daar staan de 6 sensoren, met hun lot en leveringsbon. Alpha staat er niet bij, want die is afgehandeld. Druk op Mailing bevestigen en dan op Mailing klaarzetten.';
+
+  @override
+  String get tutRecallSendHint =>
+      'Er gaat niets echt weg uit deze oefenomgeving. Een terugroeping gaat ook naar klanten die zich voor mailings hebben uitgeschreven, want zij moeten het weten.';
+
+  @override
+  String get tutRecallAnswerTitle => 'Brightwheel antwoordt';
+
+  @override
+  String get tutRecallAnswerBody =>
+      'Ook Brightwheel stuurt de sensoren terug. Een verstuurde mail zegt dat niet, dus dat doe jij. Ga terug naar de terugroeping, druk op het potlood naast Brightwheel, zet Afgehandeld aan, en sla op.';
+
+  @override
+  String get tutRecallAnswerHint =>
+      'De terugroeping toont voor elke klant of de mail verstuurd is, en wat er is afgesproken.';
+
+  @override
+  String get tutRecallCloseTitle => 'Iedereen is bereikt';
+
+  @override
+  String get tutRecallCloseBody =>
+      '2 van 2 afgehandeld. Pas nu kun je op Terugroeping afsluiten drukken.';
+
+  @override
+  String get tutRecallCloseHint =>
+      'Zolang er één klant wacht, kan de terugroeping niet afgesloten worden. Staat er dat de mail naar Brightwheel niet verstuurd is? Deze oefenomgeving verstuurt zelf geen mails, en TradoCraft houdt een wachtende mail tegen als de klant al is afgehandeld.';
+
+  @override
+  String get tutRecallDoneTitle => 'Niemand is vergeten';
+
+  @override
+  String get tutRecallDoneBody =>
+      'Van een telefoontje naar twee klanten die weten wat ze moeten doen, in een paar minuten. Van Maya\'s eerste e-mail tot de sensoren die terugkwamen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';
