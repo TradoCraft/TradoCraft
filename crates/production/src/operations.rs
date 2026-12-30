@@ -285,12 +285,13 @@ pub(crate) async fn place_pending(
             "UPDATE production.order_operations
              SET planned_start = $2, planned_end = $3,
                  day_rank = CASE WHEN $4 THEN NULL ELSE day_rank END
-             WHERE id = $1",
+             WHERE id = $1 AND company_id = $5",
         )
         .bind(p.id)
         .bind(at.start)
         .bind(at.end)
         .bind(moved)
+        .bind(company_id)
         .execute(&mut *conn)
         .await?;
     }

@@ -276,13 +276,13 @@ async fn set_work_centre_queue(
     let queue: Vec<&Queued> = input.operation_ids.iter().map(|w| by_id[w]).collect();
     let mut reached: HashMap<Uuid, &Queued> = HashMap::new();
     for q in &queue {
-        if let Some(before) = reached.insert(q.production_order_id, q) {
-            if before.position > q.position {
-                return Err(AppError::Validation(format!(
-                    "production order {}: \"{}\" comes before \"{}\"",
-                    q.order_number, q.name, before.name
-                )));
-            }
+        if let Some(before) = reached.insert(q.production_order_id, q)
+            && before.position > q.position
+        {
+            return Err(AppError::Validation(format!(
+                "production order {}: \"{}\" comes before \"{}\"",
+                q.order_number, q.name, before.name
+            )));
         }
     }
     let ranks: Vec<i32> = (1..).take(queue.len()).collect();
