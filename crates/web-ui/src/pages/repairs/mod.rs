@@ -526,7 +526,7 @@ pub fn RepairsPage() -> impl IntoView {
                                         <button
                                             type="button"
                                             class="tc-btn tc-btn-sm"
-                                            disabled=move || offset.get() + PAGE_LIMIT >= total.get() || loading.get()
+                                            disabled={move || offset.get() + PAGE_LIMIT >= total.get() || loading.get()}
                                             on:click=move |_| offset.update(|o| *o += PAGE_LIMIT)
                                         >
                                             "Next"

@@ -233,7 +233,7 @@ pub fn KbDocumentsPage() -> impl IntoView {
                                     } /></label>
                             <div class="tc-form-actions tc-self-end">
                                 <button type="button" class="tc-btn tc-btn-primary" data-target="kb-doc-publish"
-                                    disabled=move || busy.get() > 0
+                                    disabled={move || busy.get() > 0}
                                     on:click=move |_| {
                                         busy.update(|b| *b += 1);
                                         spawn_api(ctx, move |c| async move { c.publish_kb_document(doc_id).await }, move |res| {
@@ -254,7 +254,7 @@ pub fn KbDocumentsPage() -> impl IntoView {
                         {published_revisions.into_iter().rev().map(|(revision, shareable)| view! {
                             <Show when=move || can_share.get()>
                                 <button type="button" class="tc-btn tc-btn-sm"
-                                    disabled=move || busy.get() > 0
+                                    disabled={move || busy.get() > 0}
                                     on:click=move |_| _set_customer_sharing(doc_id, revision, !shareable)>
                                     {if shareable {
                                         format!("Remove revision {revision} from customer replies")
@@ -308,7 +308,7 @@ pub fn KbDocumentsPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="kb-doc-create-btn"
-                            disabled=move || busy.get() > 0>"Create document"</button>
+                            disabled={move || busy.get() > 0}>"Create document"</button>
                     </div>
                 </form>
             </div>
@@ -466,7 +466,7 @@ pub fn KbCategoriesPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="kb-cat-create"
-                            disabled=move || busy.get() > 0>"Add category"</button>
+                            disabled={move || busy.get() > 0}>"Add category"</button>
                     </div>
                 </form>
             </div>

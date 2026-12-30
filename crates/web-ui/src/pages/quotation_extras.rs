@@ -50,7 +50,7 @@ pub fn QuotationDetailExtras(
                     type="button"
                     class="tc-btn tc-btn-sm"
                     data-target="quotation-repricing-btn"
-                    disabled=move || busy.get() > 0
+                    disabled={move || busy.get() > 0}
                     on:click=move |_| {
                         let token = repricing_guard.bump();
                         busy.update(|b| *b += 1);
@@ -82,7 +82,7 @@ pub fn QuotationDetailExtras(
                         type="button"
                         class="tc-btn tc-btn-sm tc-btn-danger"
                         data-target="quotation-reject"
-                        disabled=move || busy.get() > 0
+                        disabled={move || busy.get() > 0}
                         on:click=move |_| {
                             busy.update(|b| *b += 1);
                             spawn_api(
@@ -122,7 +122,7 @@ pub fn QuotationDetailExtras(
                             type="button"
                             class="tc-btn tc-btn-sm"
                             data-target="quotation-revise"
-                            disabled=move || busy.get() > 0
+                            disabled={move || busy.get() > 0}
                             on:click=move |_| {
                                 let pricing = if pricing_mode.get_untracked() == "keep" {
                                     RevisionPricing::Keep

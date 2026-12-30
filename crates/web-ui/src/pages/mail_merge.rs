@@ -253,7 +253,7 @@ pub fn MailMergePage() -> impl IntoView {
                                     <td>
                                         <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
                                             data-target=format!("optout-remove-{}", o.email)
-                                            disabled=move || busy.get() > 0
+                                            disabled={move || busy.get() > 0}
                                             on:click=move |_| {
                                                 let email = email.clone();
                                                 busy.update(|b| *b += 1);
@@ -285,7 +285,7 @@ pub fn MailMergePage() -> impl IntoView {
                             prop:value=move || email_in.get()
                             on:input=move |ev| email_in.set(event_target_value(&ev)) /></label>
                     <div class="tc-form-actions">
-                        <button type="submit" class="tc-btn" data-target="optout-add" disabled=move || busy.get() > 0>"Add opt-out"</button>
+                        <button type="submit" class="tc-btn" data-target="optout-add" disabled={move || busy.get() > 0}>"Add opt-out"</button>
                     </div>
                 </form>
             </section>

@@ -463,7 +463,7 @@ pub fn HelpdeskSettingsPage() -> impl IntoView {
                                     <td>
                                         <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
                                             data-target=format!("mailbox-delete-{id}")
-                                            disabled=move || busy.get() > 0
+                                            disabled={move || busy.get() > 0}
                                             on:click=move |_| {
                                                 busy.update(|b| *b += 1);
                                                 spawn_api(
@@ -528,7 +528,7 @@ pub fn HelpdeskSettingsPage() -> impl IntoView {
                     </Show>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="mb-add"
-                            disabled=move || busy.get() > 0>"Add mailbox"</button>
+                            disabled={move || busy.get() > 0}>"Add mailbox"</button>
                     </div>
                 </form>
             </section>
@@ -629,7 +629,7 @@ pub fn HelpdeskSettingsPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="tpl-add"
-                            disabled=move || busy.get() > 0>"Create template"</button>
+                            disabled={move || busy.get() > 0}>"Create template"</button>
                     </div>
                 </form>
             </section>
@@ -873,7 +873,7 @@ pub fn HelpdeskCalendarPage() -> impl IntoView {
                                             } else {
                                                 view! {
                                                     <button type="button" class="tc-btn tc-btn-sm tc-btn-danger"
-                                                        disabled=move || busy.get() > 0
+                                                        disabled={move || busy.get() > 0}
                                                         on:click=move |_| {
                                                             busy.update(|b| *b += 1);
                                                             spawn_api(
@@ -908,7 +908,7 @@ pub fn HelpdeskCalendarPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="hol-add"
-                            disabled=move || busy.get() > 0>"Add holiday"</button>
+                            disabled={move || busy.get() > 0}>"Add holiday"</button>
                     </div>
                 </form>
             </div>
@@ -1080,7 +1080,7 @@ pub fn HelpdeskAutomationPage() -> impl IntoView {
                                     <td class="tc-flex-gap-xs">
                                         {(idx > 0).then(|| view! {
                                             <button type="button" class="tc-btn tc-btn-sm"
-                                                disabled=move || busy.get() > 0
+                                                disabled={move || busy.get() > 0}
                                                 on:click=move |_| {
                                                     let mut ids: Vec<Uuid> = rules.with_untracked(|l| l.iter().map(|x| x.id).collect());
                                                     ids.swap(idx, idx - 1);
@@ -1096,7 +1096,7 @@ pub fn HelpdeskAutomationPage() -> impl IntoView {
                                         })}
                                         {(idx + 1 < len).then(|| view! {
                                             <button type="button" class="tc-btn tc-btn-sm"
-                                                disabled=move || busy.get() > 0
+                                                disabled={move || busy.get() > 0}
                                                 on:click=move |_| {
                                                     let mut ids: Vec<Uuid> = rules.with_untracked(|l| l.iter().map(|x| x.id).collect());
                                                     ids.swap(idx, idx + 1);
@@ -1150,7 +1150,7 @@ pub fn HelpdeskAutomationPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn tc-btn-primary" data-target="auto-create-btn"
-                            disabled=move || busy.get() > 0>"Create rule"</button>
+                            disabled={move || busy.get() > 0}>"Create rule"</button>
                     </div>
                 </form>
             </div>
@@ -1172,7 +1172,7 @@ pub fn HelpdeskAutomationPage() -> impl IntoView {
                     </div>
                     <div class="tc-form-actions">
                         <button type="submit" class="tc-btn" data-target="dry-run-submit"
-                            disabled=move || busy.get() > 0>"Run dry-run"</button>
+                            disabled={move || busy.get() > 0}>"Run dry-run"</button>
                     </div>
                 </form>
                 {move || dry_result.get().map(|r| view! {

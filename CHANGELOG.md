@@ -20,6 +20,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **planning screens that so far were only in the app**. A delivery date per line on draft quotations and draft orders; **Demand
+  forecasts** under Planning; **Find a free slot** on the planning board and the production order; and **Order of the work** per work centre on
+  the planning board. The planning board now also lists late work.
 - Production: **find a free slot** for an operation (ADR 0163), on the work-centre board and on the production order. It lists the first free days on
   the work centres of the same division, around the work planned there, and moves the operation to the one you choose.
 - Production: **the order of work within a day** (ADR 0163). On the work-centre board, open the work of a work centre and drag it into the order in
@@ -361,6 +364,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Web UI: buttons that could never be clicked work again. Among them are **Save Order**, **Confirm Cancel** and **Set Priority** on an order,
+  adding a closure or rebate to a customer, adding helpdesk mailboxes, templates and rules, and **Next** under most lists.
 - Saving a draft quotation in the app no longer removes the delivery dates of its lines, and the server accepts the dates of supplier closures and lines as the
   app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a

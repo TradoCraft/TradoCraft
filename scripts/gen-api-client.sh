@@ -252,6 +252,10 @@ def check_symbol(rs_path, pattern, label):
     assert re.search(pattern, text, re.M), f"Missing {label} in {rs_path}"
 
 endpoints = [
+    # Demand forecasts
+    ("/api/v1/mrp/forecasts", "get", None, None, "[MrpForecast]"),
+    ("/api/v1/mrp/forecasts", "post", None, "MrpForecastInput", "[MrpForecast]"),
+    ("/api/v1/mrp/forecasts/{id}", "put", None, "MrpForecastUpdate", "MrpForecast"),
     # Auth / meta
     ("/api/v1/auth/providers", "get", None, None, "[PublicProvider]"),
     ("/api/v1/meta/environment", "get", None, None, "EnvironmentInfo"),
@@ -1115,6 +1119,11 @@ for path, method, query_params, req_schema, resp_schema in endpoints:
     check_path(path, method, query_params, req_schema, resp_schema)
 
 checks = [
+    # Demand forecasts
+    ("crates/api-client/src/mrp.rs", "MrpForecast", "MrpForecast"),
+    ("crates/api-client/src/mrp.rs", "MrpForecastPeriod", "MrpForecastPeriod"),
+    ("crates/api-client/src/mrp.rs", "MrpForecastInput", "MrpForecastInput"),
+    ("crates/api-client/src/mrp.rs", "MrpForecastUpdate", "MrpForecastUpdate"),
     # Error & Auth
     ("crates/api-client/src/error.rs", "ErrorBody", "ErrorBody"),
     ("crates/api-client/src/auth.rs", "PublicProvider", "PublicProvider"),

@@ -112,6 +112,8 @@ mod product_media;
 mod product_tabs;
 
 pub mod mrp;
+pub mod mrp_forecasts;
 pub mod production;
 pub mod production_board;
 pub mod production_detail;
+mod production_queue;

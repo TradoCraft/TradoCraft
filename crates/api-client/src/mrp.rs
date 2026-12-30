@@ -1,5 +1,6 @@
 //! Mrp API types and endpoints.
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -110,7 +111,91 @@ pub struct MrpRunInput {
     pub mode: Option<RunMode>,
 }
 
+/// What the company expects to sell of a product in a period.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MrpForecast {
+    pub id: Uuid,
+    pub notes: String,
+    pub period_end: NaiveDate,
+    pub period_start: NaiveDate,
+    pub product_code: String,
+    pub product_id: Uuid,
+    pub product_name: String,
+    pub quantity: String,
+    pub remaining: String,
+    pub sold: String,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct ListMrpForecastsParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub product_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub past: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<Uuid>,
+}
+
+/// A period, both days included, and what is expected to be sold in it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MrpForecastPeriod {
+    pub period_end: NaiveDate,
+    pub period_start: NaiveDate,
+    pub quantity: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MrpForecastInput {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    pub periods: Vec<MrpForecastPeriod>,
+    pub product_id: Uuid,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MrpForecastUpdate {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    pub period_end: NaiveDate,
+    pub period_start: NaiveDate,
+    pub quantity: String,
+}
+
 impl Client {
+    /// `GET /api/v1/mrp/forecasts`.
+    pub async fn list_mrp_forecasts(
+        &self,
+        params: &ListMrpForecastsParams,
+    ) -> Result<Vec<MrpForecast>, ApiError> {
+        self.get_json("/api/v1/mrp/forecasts", params).await
+    }
+
+    /// `POST /api/v1/mrp/forecasts`.
+    pub async fn create_mrp_forecasts(
+        &self,
+        body: &MrpForecastInput,
+    ) -> Result<Vec<MrpForecast>, ApiError> {
+        self.post_json("/api/v1/mrp/forecasts", body).await
+    }
+
+    /// `PUT /api/v1/mrp/forecasts/{id}`.
+    pub async fn update_mrp_forecast(
+        &self,
+        id: Uuid,
+        body: &MrpForecastUpdate,
+    ) -> Result<MrpForecast, ApiError> {
+        self.put_json(&format!("/api/v1/mrp/forecasts/{id}"), body)
+            .await
+    }
+
+    /// `DELETE /api/v1/mrp/forecasts/{id}`.
+    pub async fn delete_mrp_forecast(&self, id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/mrp/forecasts/{id}"))
+            .await
+    }
+
     /// `GET /api/v1/mrp/proposals`.
     pub async fn list_mrp_proposals(
         &self,

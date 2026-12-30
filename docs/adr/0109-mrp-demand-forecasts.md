@@ -36,4 +36,4 @@ the planning engine.
 - Only sales use a forecast up. A forecast of a component is on top of what the builds need, so forecast
   what is sold; components follow from the bills of materials.
 - Near the end of a period the remainder is still needed at once. Shorter periods follow the sales closer.
-- Not built: importing forecasts, computing them from past sales, and a page in the web UI.
+- Not built: importing forecasts and computing them from past sales.

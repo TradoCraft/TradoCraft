@@ -1,11 +1,21 @@
 use leptos::prelude::*;
 use serde_json::json;
 use tradocraft_api_client::mrp::*;
-use tradocraft_api_client::{ApiError, ListSuppliersParams, Supplier};
+use tradocraft_api_client::{ListSuppliersParams, Supplier};
 use uuid::Uuid;
 
 use super::phase2::{self as ui, Field, FieldType, Mutation, Status};
 use super::production::order_link;
+
+pub(super) fn mrp_nav() -> AnyView {
+    view! {
+        <nav class="tc-phase-actions" aria-label="Planning sections">
+            {ui::link("Proposals","/mrp")}
+            {ui::link("Demand forecasts","/mrp/forecasts")}
+        </nav>
+    }
+    .into_any()
+}
 
 #[component]
 pub fn MrpPage() -> impl IntoView {
@@ -44,6 +54,7 @@ pub fn MrpPage() -> impl IntoView {
     view! {
         <div>
             <h1>"Material requirements planning"</h1>
+            {mrp_nav()}
             <Status mutation=mutation />
             {ui::save(mutation,"Run MRP",vec![Field::new("horizon_days","Planning horizon (days)",FieldType::Integer)],
                 json!({"horizon_days":90}),|client,body|async move {client.start_mrp_run(&body).await})}
@@ -86,7 +97,7 @@ pub fn MrpPage() -> impl IntoView {
                         let id=p.id;
                         let convert=(p.status=="open").then(||conversion_editor(mutation,&p,&divisions,&suppliers,conversion));
                         let dismiss=(p.status=="open").then(||ui::action(mutation,"Dismiss",Some("Dismiss this proposal?"),
-                            move |client|async move {or_reload(mutation,client.dismiss_mrp_proposal(id).await)}));
+                            move |client|async move {ui::or_reload(mutation,client.dismiss_mrp_proposal(id).await)}));
                         let demand=view! {<ul>{p.pegging.into_iter().map(|d|view! {
                             <li>{format!("{} · {} · {}",d.kind,d.number,d.quantity)}</li>
                         }).collect_view()}</ul>}.into_any();
@@ -112,16 +123,6 @@ pub fn MrpPage() -> impl IntoView {
             })}
         </div>
     }
-}
-
-/// A run may have replaced the proposal since: then the new ones are loaded, under the refusal.
-fn or_reload<T>(mutation: Mutation, result: Result<T, ApiError>) -> Result<T, ApiError> {
-    if matches!(&result, Err(ApiError::Http { status: 409, .. })) {
-        mutation
-            .revision
-            .try_update(|value| *value = value.wrapping_add(1));
-    }
-    result
 }
 
 fn conversion_editor(
@@ -190,7 +191,7 @@ fn conversion_editor(
             let kind = kind.clone();
             mutation.run(
                 move |client| async move {
-                    or_reload(mutation, client.convert_mrp_proposal(id, &body).await)
+                    ui::or_reload(mutation, client.convert_mrp_proposal(id, &body).await)
                 },
                 move |result| {
                     open.set(false);

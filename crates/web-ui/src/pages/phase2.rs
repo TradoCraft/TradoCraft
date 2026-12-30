@@ -122,6 +122,17 @@ impl Mutation {
     }
 }
 
+/// Somebody else may have changed the record since: after a refusal (409) what is there now is
+/// loaded, under the reason.
+pub(super) fn or_reload<T>(mutation: Mutation, result: Result<T, ApiError>) -> Result<T, ApiError> {
+    if matches!(&result, Err(ApiError::Http { status: 409, .. })) {
+        mutation
+            .revision
+            .try_update(|value| *value = value.wrapping_add(1));
+    }
+    result
+}
+
 #[component]
 pub(super) fn Status(mutation: Mutation) -> impl IntoView {
     move || {
@@ -179,7 +190,7 @@ pub(super) fn pager(offset: RwSignal<i64>, limit: i64, total: i64) -> AnyView {
             <button type="button" class="tc-btn" disabled=move || offset.get() == 0
                 on:click=move |_| offset.update(|n| *n = (*n - limit).max(0))>"Previous"</button>
             <span>{move || format!("{}–{} of {total}", (offset.get() + 1).min(total), (offset.get() + limit).min(total))}</span>
-            <button type="button" class="tc-btn" disabled=move || offset.get() + limit >= total
+            <button type="button" class="tc-btn" disabled={move || offset.get() + limit >= total}
                 on:click=move |_| offset.update(|n| *n += limit)>"Next"</button>
         </div>
     }.into_any()

@@ -748,7 +748,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                 <button
                                     type="button"
                                     class="tc-btn tc-btn-sm"
-                                    disabled=move || offset.get() + INVOICES_PAGE_LIMIT >= total.get() || loading.get()
+                                    disabled={move || offset.get() + INVOICES_PAGE_LIMIT >= total.get() || loading.get()}
                                     on:click=move |_| offset.update(|o| *o += INVOICES_PAGE_LIMIT)
                                 >
                                     "Next"

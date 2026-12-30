@@ -556,7 +556,7 @@ pub fn RepairIntakePage() -> impl IntoView {
                                         <button
                                             type="button"
                                             class="tc-btn tc-btn-sm"
-                                            disabled=move || queue_offset.get() + QUEUE_LIMIT >= queue_total.get()
+                                            disabled={move || queue_offset.get() + QUEUE_LIMIT >= queue_total.get()}
                                             data-target="intake-queue-next"
                                             on:click=move |_| queue_offset.update(|o| *o += QUEUE_LIMIT)
                                         >
