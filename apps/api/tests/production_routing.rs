@@ -4748,6 +4748,6 @@ async fn putting_a_day_in_order_waits_for_a_move_that_is_under_way(db: PgPool) {
     // The day now has the sawing too, so the list is out of date.
     let (status, r) = queue.await;
     assert_eq!(status, StatusCode::CONFLICT, "{r}");
-    assert_eq!(e.day_of(&weld_centre, MONDAY).await, [&cut, &weld]);
+    assert_eq!(e.day_of(&weld_centre, MONDAY).await, [cut, weld.clone()]);
     assert!(e.day_of(&saw, MONDAY).await.is_empty());
 }
