@@ -8730,6 +8730,38 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get productionBoardRefusedTitle => _m('productionBoardRefusedTitle', const {}) ?? this.base.productionBoardRefusedTitle;
 
   @override
+  String get productionSlotFind => _m('productionSlotFind', const {}) ?? this.base.productionSlotFind;
+
+  @override
+  String productionSlotNotBefore(String day) =>
+      _m('productionSlotNotBefore', {'day': day}) ?? this.base.productionSlotNotBefore(day);
+
+  @override
+  String get productionSlotHelp => _m('productionSlotHelp', const {}) ?? this.base.productionSlotHelp;
+
+  @override
+  String get productionSlotMove => _m('productionSlotMove', const {}) ?? this.base.productionSlotMove;
+
+  @override
+  String get productionSlotCurrent => _m('productionSlotCurrent', const {}) ?? this.base.productionSlotCurrent;
+
+  @override
+  String get productionSlotNone => _m('productionSlotNone', const {}) ?? this.base.productionSlotNone;
+
+  @override
+  String get productionQueue => _m('productionQueue', const {}) ?? this.base.productionQueue;
+
+  @override
+  String get productionQueueHelp => _m('productionQueueHelp', const {}) ?? this.base.productionQueueHelp;
+
+  @override
+  String get productionQueueEmpty => _m('productionQueueEmpty', const {}) ?? this.base.productionQueueEmpty;
+
+  @override
+  String productionQueueSince(String day) =>
+      _m('productionQueueSince', {'day': day}) ?? this.base.productionQueueSince(day);
+
+  @override
   String get productionConflictInactiveWorkCentre => _m('productionConflictInactiveWorkCentre', const {}) ?? this.base.productionConflictInactiveWorkCentre;
 
   @override
@@ -20977,6 +21009,16 @@ const runtimeMessageKeys = <String>[
   'productionBoardConfirmBody',
   'productionBoardMoveAnyway',
   'productionBoardRefusedTitle',
+  'productionSlotFind',
+  'productionSlotNotBefore',
+  'productionSlotHelp',
+  'productionSlotMove',
+  'productionSlotCurrent',
+  'productionSlotNone',
+  'productionQueue',
+  'productionQueueHelp',
+  'productionQueueEmpty',
+  'productionQueueSince',
   'productionConflictInactiveWorkCentre',
   'productionConflictOperationStarted',
   'productionConflictOnClosure',

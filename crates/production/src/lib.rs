@@ -18,6 +18,7 @@ pub mod finite;
 pub mod operations;
 pub mod orders;
 pub mod pdf;
+pub mod queue;
 pub mod routing;
 pub mod schedule;
 pub mod work_centres;
@@ -34,6 +35,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(operations::router())
         .merge(capacity::router())
         .merge(board::router())
+        .merge(queue::router())
         .merge(cost::router())
         .merge(pdf::router())
         .merge(complete::router())

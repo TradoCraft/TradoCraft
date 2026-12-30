@@ -9537,6 +9537,43 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deze bewerking kan niet verplaatst worden';
 
   @override
+  String get productionSlotFind => 'Vrije plaats zoeken';
+
+  @override
+  String productionSlotNotBefore(String day) {
+    return 'Niet vóór $day';
+  }
+
+  @override
+  String get productionSlotHelp =>
+      'De eerste vrije dagen op de werkplekken van dezelfde afdeling, rond het werk dat daar gepland is.';
+
+  @override
+  String get productionSlotMove => 'Hierheen verplaatsen';
+
+  @override
+  String get productionSlotCurrent => 'Nu hier gepland';
+
+  @override
+  String get productionSlotNone =>
+      'Op deze werkplekken is binnen twee jaar geen plaats gevonden.';
+
+  @override
+  String get productionQueue => 'Volgorde van het werk';
+
+  @override
+  String get productionQueueHelp =>
+      'Sleep het werk dat op deze dag begint in de volgorde waarin het gedaan moet worden.';
+
+  @override
+  String get productionQueueEmpty => 'Hier is deze week niets gepland.';
+
+  @override
+  String productionQueueSince(String day) {
+    return 'sinds $day';
+  }
+
+  @override
   String get productionConflictInactiveWorkCentre =>
       'De werkplek is niet actief.';
 

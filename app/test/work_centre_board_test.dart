@@ -77,6 +77,32 @@ Map<String, Object?> _board() => {
   ],
 };
 
+/// The production order PO-2 after a move.
+Map<String, Object?> _order() => {
+  'id': 'p-PO-2',
+  'number': 'PO-2',
+  'quantity': '1',
+  'bom_revision': 1,
+  'created_at': '2026-11-01T08:00:00Z',
+  'operation_count': 0,
+  'operations_done': 0,
+  'order_cancelled': false,
+  'behind_schedule': false,
+  'priority': 'normal',
+  'product_code': 'FRAME',
+  'product_id': 'f1',
+  'product_name': 'Frame',
+  'product_tracking': 'none',
+  'short_components': 0,
+  'status': 'released',
+  'components': const <Object>[],
+  'sub_orders': const <Object>[],
+  'notes': '',
+  'unit': 'pcs',
+  'outputs': const <Object>[],
+  'operations': const <Object>[],
+};
+
 /// A server for the board: moving anything onto WELD on Wednesday is an overload.
 FakeHttp _server({
   List<String> permissions = const ['production.read', 'production.write'],
@@ -441,5 +467,258 @@ void main() {
     expect(find.byKey(const ValueKey('wc-agenda')), findsOneWidget);
     expect(find.byType(ResourceBoard), findsNothing);
     expect(find.text('SAW · Work centre SAW'), findsOneWidget);
+  });
+
+  group('free slots and the order of work', () {
+    const slots = 'GET /api/v1/production-orders/p-PO-2/operations/o3/slots';
+    const move = 'PUT /api/v1/production-orders/p-PO-2/operations/o3/move';
+    const queue = 'PUT /api/v1/production/work-centres/c1/queue';
+
+    Map<String, Object?> slot(String centre, String code, int day) => {
+      'work_centre_id': centre,
+      'work_centre_code': code,
+      'work_centre_name': 'Work centre $code',
+      'planned_start': _d(day),
+      'planned_end': _d(day),
+      'conflicts': [
+        if (centre == 'c1')
+          {
+            'kind': 'later_than_ready',
+            'severity': 'warning',
+            'message_key': 'production.conflict.later_than_ready',
+            'day': _d(10),
+          },
+      ],
+    };
+
+    testWidgets('late work is moved to a free slot', (tester) async {
+      final http = _server();
+      http.routes[slots] = (_) => {
+        'from': _d(9),
+        'slots': [slot('c2', 'WELD', 10), slot('c1', 'SAW', 12)],
+      };
+      var refuse = true;
+      http.routes[move] = (_) => refuse
+          ? FakeStatus(409, {
+              'applied': false,
+              'conflicts': [
+                {
+                  'kind': 'overload',
+                  'severity': 'error',
+                  'message_key': 'production.conflict.overload',
+                  'day': _d(12),
+                },
+              ],
+              'order': null,
+            })
+          : {'applied': true, 'conflicts': const <Object>[], 'order': _order()};
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
+      await tester.pumpAndSettle();
+      expect(find.text('WELD · Work centre WELD'), findsOneWidget);
+      expect(find.textContaining('Tue 10 Nov'), findsWidgets);
+      expect(
+        find.textContaining(
+          'It would end after the planned-ready date (Tue 10 Nov).',
+        ),
+        findsOneWidget,
+      );
+      // Somebody else took the day: the reason stays and the search is done again.
+      await tester.tap(find.byKey(const ValueKey('slot-move-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Thu 12 Nov would be overloaded.'), findsOneWidget);
+      expect(http.requests.where((r) => r == slots), hasLength(2));
+      refuse = false;
+      await tester.tap(find.byKey(const ValueKey('slot-move-c1')));
+      await tester.pumpAndSettle();
+      final body = http.bodies[move]! as Map;
+      expect(body['work_centre_id'], 'c1');
+      expect(body['planned_start'], startsWith('2026-11-12'));
+      expect(body['planned_end'], startsWith('2026-11-12'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Operation moved.'), findsOneWidget);
+      expect(
+        http.requests.where((r) => r.contains('planning-board')),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('no slot and a failed search are said', (tester) async {
+      final http = _server();
+      http.routes[slots] = (_) => {'from': _d(9), 'slots': const <Object>[]};
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No slot was found'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      http.routes[slots] = (_) => const FakeStatus(409, {
+        'error': 'conflict',
+        'message': 'no longer to be planned',
+      });
+      await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
+      await tester.pumpAndSettle();
+      expect(find.text('no longer to be planned'), findsOneWidget);
+    });
+
+    /// SAW on Monday: a running operation, then Cut, Drill and Bend waiting.
+    FakeHttp busyDay({List<String>? permissions}) {
+      final http = permissions == null
+          ? _server()
+          : _server(permissions: permissions);
+      http.routes['GET /api/v1/production/planning-board'] = (_) => {
+        ..._board(),
+        'operations': [
+          _op('r1', 'PO-0', 'Plan', 'c1', 9, 10, status: 'in_progress'),
+          _op('o1', 'PO-1', 'Cut', 'c1', 9, 9),
+          _op('o4', 'PO-2', 'Drill', 'c1', 9, 9),
+          _op('o5', 'PO-3', 'Bend', 'c1', 9, 9),
+        ],
+      };
+      return http;
+    }
+
+    Future<void> dragDown(WidgetTester tester, String id, double by) async {
+      final g = await tester.startGesture(
+        tester.getCenter(
+          find.descendant(
+            of: find.byKey(ValueKey('queue-$id')),
+            matching: find.byIcon(Icons.drag_handle),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(Offset(0, by / 10));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the work of a day is dragged into another order', (
+      tester,
+    ) async {
+      final http = busyDay();
+      http.routes[queue] = (_) => null;
+      await _pump(tester, http);
+      // The board shows the day from top to bottom in the order of the list.
+      double top(String id) =>
+          tester.getTopLeft(find.byKey(ValueKey('block-$id-2026-11-09'))).dy;
+      expect(top('r1') < top('o1') && top('o1') < top('o4'), isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('wc-queue-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Order of work · SAW'), findsOneWidget);
+      expect(find.text('1. PO-1 · Cut'), findsOneWidget);
+      expect(find.byKey(const ValueKey('queue-fixed-r1')), findsOneWidget);
+      await dragDown(tester, 'o1', 90);
+      final body = http.bodies[queue]! as Map;
+      expect(body['date'], startsWith('2026-11-09'));
+      expect(body['operation_ids'], ['o4', 'o1', 'o5']);
+      expect(find.text('1. PO-2 · Drill'), findsOneWidget);
+      expect(find.text('2. PO-1 · Cut'), findsOneWidget);
+
+      // On Tuesday only the running work goes on.
+      await tester.tap(find.byKey(const ValueKey('queue-day-2026-11-10')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('since Mon 9 Nov'), findsOneWidget);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(
+        http.requests.where((r) => r.contains('planning-board')),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('a refused order goes back and shows what is there now', (
+      tester,
+    ) async {
+      final http = busyDay();
+      http.routes[queue] = (_) => const FakeStatus(409, {
+        'error': 'conflict',
+        'message': 'the operations have changed',
+      });
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-queue-c1')));
+      await tester.pumpAndSettle();
+      await dragDown(tester, 'o1', 90);
+      expect(find.text('the operations have changed'), findsOneWidget);
+      expect(find.text('1. PO-1 · Cut'), findsOneWidget);
+      expect(
+        http.requests.where((r) => r.contains('planning-board')),
+        hasLength(2),
+      );
+    });
+
+    /// Neither Close, a tap beside the dialog nor the back button closes it.
+    Future<void> staysOpen(WidgetTester tester) async {
+      await tester.tap(find.text('Close'));
+      await tester.tapAt(const Offset(5, 5));
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+    }
+
+    testWidgets('the slots stay open until a move is done', (tester) async {
+      final http = _server();
+      final answer = Completer<Object?>();
+      http.routes[slots] = (_) => {
+        'from': _d(9),
+        'slots': [slot('c1', 'SAW', 12)],
+      };
+      http.routes[move] = (_) => answer.future;
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('slot-move-c1')));
+      await tester.pump(const Duration(seconds: 1));
+      await staysOpen(tester);
+      answer.complete({
+        'applied': true,
+        'conflicts': const <Object>[],
+        'order': _order(),
+      });
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Operation moved.'), findsOneWidget);
+    });
+
+    testWidgets('the order of a day stays open until it is saved', (
+      tester,
+    ) async {
+      final http = busyDay();
+      final answer = Completer<Object?>();
+      http.routes[queue] = (_) => answer.future;
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-queue-c1')));
+      await tester.pumpAndSettle();
+      await dragDown(tester, 'o1', 90);
+      await staysOpen(tester);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        http.requests.where((r) => r.contains('planning-board')),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('who may only read sees the order, also on a phone', (
+      tester,
+    ) async {
+      final http = busyDay(permissions: const ['production.read']);
+      await _pump(tester, http, size: const Size(400, 900));
+      expect(find.byKey(const ValueKey('wc-slot-o1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('wc-queue-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('3. PO-3 · Bend'), findsOneWidget);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      expect(find.byKey(const ValueKey('queue-slot-o1')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

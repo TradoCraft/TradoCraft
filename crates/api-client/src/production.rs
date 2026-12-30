@@ -365,6 +365,36 @@ pub struct ProductionMoveConflict {
     pub severity: String,
 }
 
+/// The first free days for an operation on one work centre.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductionSlot {
+    pub conflicts: Vec<ProductionMoveConflict>,
+    pub planned_end: chrono::NaiveDate,
+    pub planned_start: chrono::NaiveDate,
+    pub work_centre_code: String,
+    pub work_centre_id: Uuid,
+    pub work_centre_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductionOperationSlots {
+    pub from: chrono::NaiveDate,
+    pub slots: Vec<ProductionSlot>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct ProductionOperationSlotsParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<chrono::NaiveDate>,
+}
+
+/// The order of the work that starts on a day of a work centre.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductionQueueInput {
+    pub date: chrono::NaiveDate,
+    pub operation_ids: Vec<Uuid>,
+}
+
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct MoveProductionOperationParams {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -800,6 +830,30 @@ impl Client {
             body,
         )
         .await
+    }
+
+    /// `GET /api/v1/production-orders/{id}/operations/{operation_id}/slots`.
+    pub async fn production_operation_slots(
+        &self,
+        id: Uuid,
+        operation_id: Uuid,
+        params: &ProductionOperationSlotsParams,
+    ) -> Result<ProductionOperationSlots, ApiError> {
+        self.get_json(
+            &format!("/api/v1/production-orders/{id}/operations/{operation_id}/slots"),
+            params,
+        )
+        .await
+    }
+
+    /// `PUT /api/v1/production/work-centres/{id}/queue`.
+    pub async fn set_work_centre_queue(
+        &self,
+        id: Uuid,
+        body: &ProductionQueueInput,
+    ) -> Result<(), ApiError> {
+        self.put_json_empty(&format!("/api/v1/production/work-centres/{id}/queue"), body)
+            .await
     }
 
     /// `POST /api/v1/production-orders/{id}/operations/{operation_id}/reopen`.

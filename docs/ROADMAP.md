@@ -96,7 +96,8 @@ v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
 - The MRP supplier and delivery-date fields in the Flutter app.
 - U1: the ticket record screen on the generic form view, a one2many line editor beyond invoices,
   the calendar view, live board updates, attachments on activities.
-- C3 work-centre board: earliest-free-slot suggestions, queue re-flow, sequencing within a day.
+- C3 work-centre board: queue re-flow after a move. (Free-slot suggestions and the order of work within a day are done in the app,
+  [ADR 0163](adr/0163-free-slots-and-the-order-of-a-day.md); the web user interface shows the order but cannot change it.)
 - Passkeys and customer portal MFA.
 
 ## Leptos release gate for v0.4.0
@@ -167,7 +168,7 @@ The existing [Leptos Helpdesk](../crates/web-ui/src/pages/helpdesk.rs) and
 | C1b Work centres, routings, operations | Done, [ADR 0063](adr/0063-work-centres-routings-and-operations.md) |
 | C2 MRP | Done, [ADR 0091](adr/0091-material-requirements-planning.md): a run nets open order lines, production components, stock and open purchase and production orders per product down the BOMs and proposes what to buy or build (`/mrp`); safety stock and order multiple on the product; a proposal becomes a draft purchase order or a released production order. Since v0.5.1: routing times and work-centre calendars in lead times ([ADR 0104](adr/0104-mrp-routing-lead-times.md)), supplier order days and closures ([ADR 0105](adr/0105-mrp-supplier-calendars.md)), per-line delivery dates ([ADR 0107](adr/0107-sales-order-line-delivery-dates.md)) and reschedule proposals ([ADR 0106](adr/0106-mrp-reschedule-proposals.md)) (PRs #234, #236). Net-change runs and automatic runs by the worker are implemented ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)). Demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)) count as requirements until orders use them up |
 | C3 Planning board, field-jobs half (calendars, absences, skills, conflicts, suggestions, drag-and-drop board) | Done, [ADR 0024](adr/0024-planning-board.md) |
-| C3 Planning board, work-centre half (finite loading, drag-and-drop board) | Done, [ADR 0090](adr/0090-work-centre-planning-board.md): `GET /production/planning-board`, a dry-run `PUT .../operations/{id}/move` with `force`, a `finite` re-schedule and the board in the app (`ResourceBoard`, day granularity). Suggestions of the earliest free slot, a re-flow of the queue after a move, per-hour sequencing and parent/subassembly dependencies follow |
+| C3 Planning board, work-centre half (finite loading, drag-and-drop board) | Done, [ADR 0090](adr/0090-work-centre-planning-board.md): `GET /production/planning-board`, a dry-run `PUT .../operations/{id}/move` with `force`, a `finite` re-schedule and the board in the app (`ResourceBoard`, day granularity). Suggestions of the earliest free slot and the order of work within a day are done ([ADR 0163](adr/0163-free-slots-and-the-order-of-a-day.md)). A re-flow of the queue after a move, clock times and parent/subassembly dependencies in the checks follow |
 | D1 Worker heartbeat and "worker was down" alert | Done, [ADR 0052](adr/0052-worker-heartbeat.md) |
 | D2 Backup and restore runbook | Done, [ADR 0056](adr/0056-backup-and-restore.md) |
 | D3 Concurrent-edit protection on records | Done for customers, quotations, orders and tickets (shared SSE push channel + Flutter UI), [ADR 0073](adr/0073-concurrent-edit-protection.md); suppliers, products, contacts and opportunities followed in PR #240; other records follow |
@@ -387,9 +388,9 @@ Remaining knowledge base gaps (ADR 0018): non-image attachments, analytics, sema
   Resource calendars are the shared backend piece.
 - Field-jobs half: Done ([ADR 0024](adr/0024-planning-board.md)). Work-centre half: Done
   ([ADR 0090](adr/0090-work-centre-planning-board.md)): finite loading (`production::finite`), the checked
-  move with `dry_run` and `force`, a `finite` re-schedule and the board on `ResourceBoard`. Still to do:
-  suggestions (earliest free slot or centre), a re-flow of the queue after a move, sequencing within a day,
-  and the parent/subassembly dependencies in the checks.
+  move with `dry_run` and `force`, a `finite` re-schedule and the board on `ResourceBoard`. Free-slot
+  suggestions and the order of work within a day: Done ([ADR 0163](adr/0163-free-slots-and-the-order-of-a-day.md)).
+  Still to do: a re-flow of the queue after a move, and the parent/subassembly dependencies in the checks.
 
 ## Track D - Platform and operations (independent of A, B and C)
 

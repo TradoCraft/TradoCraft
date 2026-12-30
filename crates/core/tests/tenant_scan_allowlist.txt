@@ -312,7 +312,6 @@ crates/production/src/divisions.rs | load_all: the row (or its parent) was loade
 crates/production/src/divisions.rs | set_members: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM production.division_members WHERE division_id = $1
 
 # crates/production/src/operations.rs
-crates/production/src/operations.rs | place_pending: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.order_operations SET planned_start = $2, planned_end = $3 WHERE id = $1
 crates/production/src/operations.rs | start_production_operation: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.order_operations SET status = 'in_progress', started_at = now() WHERE id = $1
 crates/production/src/operations.rs | finish_production_operation: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.order_operations SET status = 'done', started_at = COALESCE(started_at, now()), completed_at = now(), completed_by = $2, actual_minutes = $3, notes = CASE WHEN $4 = '' THEN notes ELSE concat_ws(E'\n', NULLIF(notes, ''), $4) END WHERE id = $1
 crates/production/src/operations.rs | reopen_production_operation: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.order_operations SET status = CASE WHEN status = 'done' THEN 'in_progress' ELSE 'pending' END, completed_at = NULL, completed_by = NULL, actual_minutes = NULL WHERE id = $1

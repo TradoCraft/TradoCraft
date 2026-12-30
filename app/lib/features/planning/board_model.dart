@@ -154,7 +154,11 @@ class BoardPreview {
 /// Returns the lane of each interval, in the order given, and the number of lanes.
 ({List<int> lanes, int count}) assignLanes(List<(DateTime, DateTime)> spans) {
   final order = List<int>.generate(spans.length, (i) => i)
-    ..sort((a, b) => spans[a].$1.compareTo(spans[b].$1));
+    // At the same start the order given counts: the order of work within a day (ADR 0163).
+    ..sort((a, b) {
+      final byStart = spans[a].$1.compareTo(spans[b].$1);
+      return byStart != 0 ? byStart : a.compareTo(b);
+    });
   final laneEnds = <DateTime>[];
   final lanes = List<int>.filled(spans.length, 0);
   for (final i in order) {

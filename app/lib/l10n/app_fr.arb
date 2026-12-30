@@ -3232,6 +3232,30 @@
   "productionBoardConfirmBody": "Ce déplacement comporte des erreurs :",
   "productionBoardMoveAnyway": "Déplacer quand même",
   "productionBoardRefusedTitle": "Cette opération ne peut pas être déplacée",
+  "productionSlotFind": "Chercher un créneau libre",
+  "productionSlotNotBefore": "Pas avant le {day}",
+  "@productionSlotNotBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productionSlotHelp": "Les premiers jours libres sur les postes de travail de la même division, autour du travail qui y est planifié.",
+  "productionSlotMove": "Déplacer ici",
+  "productionSlotCurrent": "Planifiée ici",
+  "productionSlotNone": "Aucun créneau n'a été trouvé sur ces postes de travail dans les deux ans.",
+  "productionQueue": "Ordre du travail",
+  "productionQueueHelp": "Faites glisser le travail qui commence ce jour-là dans l'ordre où il doit être fait.",
+  "productionQueueEmpty": "Rien n'est planifié ici cette semaine.",
+  "productionQueueSince": "depuis le {day}",
+  "@productionQueueSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "productionConflictInactiveWorkCentre": "Le poste de travail n'est pas actif.",
   "productionConflictOperationStarted": "L'opération a commencé et ne peut pas être déplacée.",
   "productionConflictOnClosure": "Le poste de travail ne travaille pas le {day}.",

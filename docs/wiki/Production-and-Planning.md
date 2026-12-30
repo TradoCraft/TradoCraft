@@ -78,6 +78,7 @@ Use the buttons on an operation:
 - **Start operation** (only on a not-started operation).
 - **Finish operation**: enter the **Minutes worked**.
 - **Reopen operation**: bring a finished or skipped one back.
+- **Find a free slot**: see the first free days and move the operation there (see below).
 - **Move operation**: change its planned dates (see the work-centre board below).
 - **Schedule again** places the operations that have not started again.
 
@@ -121,6 +122,16 @@ What the board checks:
 - The first and last day must be working days (not a closure or day off).
 - A day must not be overloaded.
 - It must not start before the previous operation ends. It should not end after the next operation starts, or after the planned-ready date (these two are warnings).
+
+#### Where is there room for an operation?
+
+Click **Find a free slot** (the magnifying glass) on a late operation, in the order of work of a work centre, or on an operation of a production order. You see the first free days on its own work centre and on the other active ones of the same division; what is done first is at the top. TradoCraft counts the work that is planned there and the work that is late, and does not go before the previous operation or before the subassemblies are ready. Choose another day under **Not before** to search from then on. Check that the work centre can do the job, then click **Move here**. A text under the days is a warning, for example that it would end after the planned-ready date.
+
+#### In which order is the work of a day done?
+
+Click the numbered list next to a work centre and choose the day. Drag the operations into the order in which they are to be done; it is kept at once, and the board shows them from top to bottom in that order. Work that was started, or goes on from an earlier day, comes first and stays there. The operations of one production order stay in the order of its routing. An operation that you move to another day or work centre joins the end there.
+
+Everybody who sees production sees the order. Only planners change it.
 
 After a move you see "Operation moved." Use **Previous**, **Today** and **Next** to change the period.
 
