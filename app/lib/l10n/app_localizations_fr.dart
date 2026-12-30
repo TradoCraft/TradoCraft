@@ -14877,11 +14877,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutBenchesCostBody =>
-      'Appuyez sur Calcul du coût. La main-d\'œuvre pour un convoyeur coûte 101,25 euros. Tapez maintenant 10 comme quantité et appuyez sur Calculer : plus que 60,75 euros par pièce, car vous ne réglez l\'établi qu\'une fois. Fermez la fenêtre et appuyez sur Suivant.';
+      'Appuyez sur Calcul du coût. La main-d\'œuvre pour un convoyeur coûte 101,25 euros. Tapez maintenant 10 comme quantité et appuyez sur Calculer : plus que 60,75 euros de main-d\'œuvre par pièce, car vous ne réglez l\'établi qu\'une fois. Fermez la fenêtre et appuyez sur Suivant.';
 
   @override
   String get tutBenchesCostHint =>
-      'La matière est à 0 ici, car le moteur et le variateur n\'ont pas encore de coût standard. La liste en bas le dit.';
+      'Le moteur et le variateur ne comptent que s\'ils ont un coût standard. Sinon, la matière est à 0 et la liste en bas le dit.';
 
   @override
   String get tutBenchesBuildTitle => 'Fabriquez-en un';

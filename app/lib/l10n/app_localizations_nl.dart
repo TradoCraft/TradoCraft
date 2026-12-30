@@ -14852,11 +14852,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutBenchesCostBody =>
-      'Druk op Kostprijsberekening. De arbeid voor één transportband kost 101,25 euro. Typ nu 10 als hoeveelheid en druk op Berekenen: nog maar 60,75 euro per stuk, want je stelt de werkbank maar één keer op. Sluit het venster en druk op Volgende.';
+      'Druk op Kostprijsberekening. De arbeid voor één transportband kost 101,25 euro. Typ nu 10 als hoeveelheid en druk op Berekenen: nog maar 60,75 euro arbeid per stuk, want je stelt de werkbank maar één keer op. Sluit het venster en druk op Volgende.';
 
   @override
   String get tutBenchesCostHint =>
-      'Het materiaal is hier 0, omdat de motor en de regelaar nog geen standaardkost hebben. Dat staat in de lijst onderaan.';
+      'De motor en de regelaar tellen pas mee als ze een standaardkost hebben. Anders is het materiaal 0 en staat dat in de lijst onderaan.';
 
   @override
   String get tutBenchesBuildTitle => 'Maak er een';

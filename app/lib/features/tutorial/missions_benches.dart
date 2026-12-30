@@ -38,12 +38,18 @@ MissionStep _bench(String id, String code) => MissionStep(
 bool _hasSteps(Object? json, MissionContext ctx) {
   if (json is! Map || json['product_id'] != ctx.values['cartId']) return false;
   final steps = tutorialRecords(json['operations']).toList();
-  if (steps.length != 2) return false;
+  return _storyMinutes(steps) &&
+      steps.every((s) => s['work_centre_code'] == _bench1);
+}
+
+/// Whether [steps] are the two of the story: 60 minutes and 60 for each conveyor, then 15 for each.
+bool _storyMinutes(List<Map> steps) {
   bool takes(Map step, num setup, num run) =>
-      step['work_centre_code'] == _bench1 &&
       _number(step['setup_minutes']) == setup &&
       _number(step['run_minutes_per_unit']) == run;
-  return takes(steps.first, 60, 60) && takes(steps.last, 0, 15);
+  return steps.length == 2 &&
+      takes(steps.first, 60, 60) &&
+      takes(steps.last, 0, 15);
 }
 
 Map<String, String> _revisionId(Object? json) => {
@@ -68,13 +74,29 @@ Probe _routings({
       : null,
 );
 
-/// Whether [o] is an order for one conveyor that has work steps.
-bool _isBuild(Object? o, MissionContext ctx) =>
-    o is Map &&
+/// Whether [o], from the list of orders, can be the order of this chapter: one conveyor, in two
+/// steps. Which steps, only the order itself tells.
+bool _mayBeBuild(Map o, MissionContext ctx) =>
     o['product_id'] == ctx.values['cartId'] &&
-    o['status'] != 'cancelled' &&
     _number(o['quantity']) == 1 &&
-    (_number(o['operation_count']) ?? 0) > 0;
+    _number(o['operation_count']) == 2;
+
+/// Whether [o] is an order for one conveyor with the work steps of the story. An order keeps the
+/// steps and the cost per hour it was released with, whatever the bill of materials says now.
+bool _isBuild(Object? o, MissionContext ctx) {
+  if (o is! Map ||
+      o['product_id'] != ctx.values['cartId'] ||
+      _number(o['quantity']) != 1) {
+    return false;
+  }
+  final steps = tutorialRecords(o['operations']).toList();
+  // Without the right to see costs there is no cost per hour in the answer.
+  return _storyMinutes(steps) &&
+      steps.every((s) => const {null, 45}.contains(_number(s['cost_rate']))) &&
+      // The minutes of a completed order can no longer be corrected.
+      (const {'released', 'in_progress'}.contains(o['status']) ||
+          o['status'] == 'completed' && _finished(o, ctx));
+}
 
 Map<String, String> _buildId(Object? o) => {
   'benchOrderId': '${(o! as Map)['id']}',
@@ -167,6 +189,10 @@ final benchesMission = Mission(
       probe: Probe(
         '/api/v1/production-orders',
         query: const {'q': tutorialConveyorCode, 'limit': 100},
+        expand: (json, ctx) => [
+          for (final o in tutorialRecords(json))
+            if (_mayBeBuild(o, ctx)) '/api/v1/production-orders/${o['id']}',
+        ],
         done: (json, ctx) => tutorialRecords(json).any((o) => _isBuild(o, ctx)),
         capture: (json, ctx) =>
             _buildId(tutorialRecords(json).firstWhere((o) => _isBuild(o, ctx))),

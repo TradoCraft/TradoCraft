@@ -14853,11 +14853,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutBenchesCostBody =>
-      'Pulse Cálculo de costes. La mano de obra de una cinta transportadora cuesta 101,25 euros. Escriba ahora 10 como cantidad y pulse Calcular: solo 60,75 euros por unidad, porque prepara el banco una sola vez. Cierre la ventana y pulse Siguiente.';
+      'Pulse Cálculo de costes. La mano de obra de una cinta transportadora cuesta 101,25 euros. Escriba ahora 10 como cantidad y pulse Calcular: solo 60,75 euros de mano de obra por unidad, porque prepara el banco una sola vez. Cierre la ventana y pulse Siguiente.';
 
   @override
   String get tutBenchesCostHint =>
-      'El material está a 0 aquí, porque el motor y el variador aún no tienen coste estándar. Lo dice la lista de abajo.';
+      'El motor y el variador solo cuentan si tienen un coste estándar. Si no, el material está a 0 y lo dice la lista de abajo.';
 
   @override
   String get tutBenchesBuildTitle => 'Fabrique una';

@@ -2438,6 +2438,7 @@ void main() {
     var routings = <String, Map<String, Object?>>{};
     var orders = <Map<String, Object?>>[];
     var firstStep = <String, Object?>{};
+    var old = <String, Object?>{};
 
     Map<String, Object?> bench(String code, [String cost = '45.0000']) => {
       'code': code,
@@ -2479,13 +2480,14 @@ void main() {
       'quantity': quantity,
       'status': status,
       'operation_count': steps,
+      'operations': [assemble, testRun].take(steps).toList(),
     };
 
     Map<String, Object?> order() => {
       ...build(),
       'operations': [
-        firstStep,
-        {'status': 'pending'},
+        {...assemble, ...firstStep},
+        {...testRun, 'status': 'pending'},
       ],
     };
 
@@ -2510,6 +2512,7 @@ void main() {
       'GET /api/v1/production-orders': (_) => {'items': orders},
       'POST /api/v1/production-orders': (sent) => sent,
       'GET /api/v1/production-orders/mo1': (_) => order(),
+      'GET /api/v1/production-orders/old': (_) => old,
       for (final verb in ['start', 'finish'])
         for (final op in ['o1', 'o2'])
           'POST /api/v1/production-orders/mo1/operations/$op/$verb': (_) =>
@@ -2625,6 +2628,82 @@ void main() {
       );
       expect(step(c), 'compare');
     });
+
+    test(
+      'an old order is only used when the story can go on with it',
+      () async {
+        benches = [bench('BENCH-1'), bench('BENCH-2')];
+        revisions = [
+          {'id': 'b2', 'status': 'active'},
+        ];
+        routings = {
+          'b2': routing('b2', 'active', [assemble, testRun]),
+        };
+        Map<String, Object?> done(int minutes) => {
+          ...assemble,
+          'status': 'done',
+          'actual_minutes': minutes,
+        };
+        for (final (order, expected, why) in [
+          (
+            {
+              ...build(id: 'old', status: 'completed'),
+              'operations': [done(120), testRun],
+            },
+            'build',
+            'completed with other minutes, and closed for corrections',
+          ),
+          (
+            {
+              ...build(id: 'old', status: 'completed'),
+              'operations': [done(150), testRun],
+            },
+            'compare',
+            'completed as in the story',
+          ),
+          (build(id: 'old', status: 'cancelled'), 'build', 'cancelled'),
+          (
+            {
+              ...build(id: 'old'),
+              'operations': [work(0, '15'), testRun],
+            },
+            'build',
+            'released with the wrong steps',
+          ),
+          (
+            {
+              ...build(id: 'old'),
+              'operations': [
+                {...assemble, 'cost_rate': '4.5'},
+                testRun,
+              ],
+            },
+            'build',
+            'released when the bench had another cost',
+          ),
+          (
+            {
+              ...build(id: 'old', status: 'in_progress'),
+              'operations': [
+                {...done(120), 'cost_rate': '45.0000'},
+                testRun,
+              ],
+            },
+            'finish',
+            'its minutes can still be corrected',
+          ),
+        ]) {
+          old = order;
+          orders = [order];
+          final c = _boot(http(), active: 'benches');
+          await start(c);
+          expect(step(c), 'cost');
+          c.read(tutorialProvider.notifier).next();
+          await pumpEventQueue(times: 200);
+          expect(step(c), expected, reason: why);
+        }
+      },
+    );
 
     test('wrong steps are corrected in one more revision', () async {
       benches = [bench('BENCH-1'), bench('BENCH-2')];

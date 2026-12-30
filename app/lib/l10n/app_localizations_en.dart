@@ -14788,11 +14788,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutBenchesCostBody =>
-      'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros each, because you set up the bench only once. Close the window and press Next.';
+      'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros of labour each, because you set up the bench only once. Close the window and press Next.';
 
   @override
   String get tutBenchesCostHint =>
-      'The material is 0 here, because the motor and the drive have no standard cost yet. The list at the bottom says so.';
+      'The motor and the drive only count once they have a standard cost. Without one, the material is 0 and the list at the bottom says so.';
 
   @override
   String get tutBenchesBuildTitle => 'Build one';

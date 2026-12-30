@@ -14885,11 +14885,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutBenchesCostBody =>
-      'Drücken Sie Kostenzusammenstellung. Die Arbeit für ein Förderband kostet 101,25 Euro. Geben Sie jetzt 10 als Menge ein und drücken Sie Berechnen: nur noch 60,75 Euro pro Stück, denn Sie rüsten die Werkbank nur einmal. Schließen Sie das Fenster und drücken Sie Weiter.';
+      'Drücken Sie Kostenzusammenstellung. Die Arbeit für ein Förderband kostet 101,25 Euro. Geben Sie jetzt 10 als Menge ein und drücken Sie Berechnen: nur noch 60,75 Euro Arbeit pro Stück, denn Sie rüsten die Werkbank nur einmal. Schließen Sie das Fenster und drücken Sie Weiter.';
 
   @override
   String get tutBenchesCostHint =>
-      'Das Material steht hier auf 0, weil der Motor und der Umrichter noch keine Standardkosten haben. Das steht in der Liste unten.';
+      'Der Motor und der Umrichter zählen erst mit, wenn sie Standardkosten haben. Sonst steht das Material auf 0, und die Liste unten sagt es.';
 
   @override
   String get tutBenchesBuildTitle => 'Bauen Sie eines';

@@ -25767,13 +25767,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutBenchesCostBody.
   ///
   /// In en, this message translates to:
-  /// **'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros each, because you set up the bench only once. Close the window and press Next.'**
+  /// **'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros of labour each, because you set up the bench only once. Close the window and press Next.'**
   String get tutBenchesCostBody;
 
   /// No description provided for @tutBenchesCostHint.
   ///
   /// In en, this message translates to:
-  /// **'The material is 0 here, because the motor and the drive have no standard cost yet. The list at the bottom says so.'**
+  /// **'The motor and the drive only count once they have a standard cost. Without one, the material is 0 and the list at the bottom says so.'**
   String get tutBenchesCostHint;
 
   /// No description provided for @tutBenchesBuildTitle.
