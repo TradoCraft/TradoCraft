@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
@@ -64,7 +64,8 @@ pub struct ProductionPlanningBoard {
     /// Capacity against load per work centre and day, as `GET /production/capacity`.
     pub centres: Vec<ProductionCapacityCentre>,
     /// Open operations of released and in-progress orders on those work centres that start on or
-    /// before `to`, in order of start.
+    /// before `to`, in order of start; those of one work centre that start on the same day in the
+    /// order in which they are to be done (started ones first).
     pub operations: Vec<ProductionBoardOperation>,
 }
 
@@ -90,7 +91,7 @@ async fn production_planning_board(
         "SELECT * FROM (
             SELECT o.id, o.production_order_id, po.number AS order_number, p.name AS product_name,
                    o.position, o.name, o.status, o.work_centre_id, o.planned_minutes,
-                   o.planned_start, o.planned_end,
+                   o.planned_start, o.planned_end, o.day_rank,
                    lag(o.planned_end) OVER w AS predecessor_end,
                    lead(o.planned_start) OVER w AS successor_start,
                    po.planned_ready_date
@@ -102,7 +103,8 @@ async fn production_planning_board(
          ) x
          WHERE x.status IN ('pending', 'in_progress') AND x.planned_start <= $2
            AND x.work_centre_id = ANY($3)
-         ORDER BY x.planned_start, x.order_number, x.position",
+         ORDER BY x.planned_start, (x.status = 'pending'), x.day_rank NULLS LAST, x.order_number,
+                  x.position",
     )
     .bind(user.company_id)
     .bind(p.to)
@@ -120,6 +122,38 @@ async fn production_planning_board(
         centres: capacity.centres,
         operations,
     }))
+}
+
+/// The dates around an operation of an order that the checks of a move look at.
+#[derive(FromRow)]
+pub(crate) struct Neighbours {
+    pub predecessor_end: Option<NaiveDate>,
+    pub successor_start: Option<NaiveDate>,
+    pub ready_date: Option<NaiveDate>,
+}
+
+pub(crate) async fn neighbours(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    production_order_id: Uuid,
+    position: i32,
+) -> AppResult<Neighbours> {
+    Ok(sqlx::query_as(
+        "SELECT
+            (SELECT planned_end FROM production.order_operations
+             WHERE production_order_id = $1 AND company_id = $3 AND position < $2
+             ORDER BY position DESC LIMIT 1) AS predecessor_end,
+            (SELECT planned_start FROM production.order_operations
+             WHERE production_order_id = $1 AND company_id = $3 AND position > $2
+             ORDER BY position LIMIT 1) AS successor_start,
+            (SELECT planned_ready_date FROM production.production_orders
+             WHERE id = $1 AND company_id = $3) AS ready_date",
+    )
+    .bind(production_order_id)
+    .bind(position)
+    .bind(company_id)
+    .fetch_one(conn)
+    .await?)
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -225,26 +259,7 @@ async fn move_production_operation(
             "the work centre does not exist".into(),
         ));
     };
-    let (predecessor_end, successor_start, ready_date): (
-        Option<NaiveDate>,
-        Option<NaiveDate>,
-        Option<NaiveDate>,
-    ) = sqlx::query_as(
-        "SELECT
-            (SELECT planned_end FROM production.order_operations
-             WHERE production_order_id = $1 AND company_id = $3 AND position < $2
-             ORDER BY position DESC LIMIT 1),
-            (SELECT planned_start FROM production.order_operations
-             WHERE production_order_id = $1 AND company_id = $3 AND position > $2
-             ORDER BY position LIMIT 1),
-            (SELECT planned_ready_date FROM production.production_orders
-             WHERE id = $1 AND company_id = $3)",
-    )
-    .bind(id)
-    .bind(op.position)
-    .bind(user.company_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let around = neighbours(&mut tx, user.company_id, id, op.position).await?;
     // The bookings first: a closure inside a booking's range changes how its minutes are spread,
     // so the calendar reaches back to the earliest booking that overlaps the new dates.
     let bookings =
@@ -267,9 +282,9 @@ async fn move_production_operation(
             end,
             work_centre_active: active,
             operation_open: op.status == "pending",
-            predecessor_end,
-            successor_start,
-            ready_date,
+            predecessor_end: around.predecessor_end,
+            successor_start: around.successor_start,
+            ready_date: around.ready_date,
         },
         &cal,
         &others,

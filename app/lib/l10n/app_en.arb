@@ -5150,6 +5150,30 @@
   "productionBoardConfirmBody": "This move has errors:",
   "productionBoardMoveAnyway": "Move anyway",
   "productionBoardRefusedTitle": "This operation cannot be moved",
+  "productionSlotFind": "Find a free slot",
+  "productionSlotNotBefore": "Not before {day}",
+  "@productionSlotNotBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productionSlotHelp": "The first free days on the work centres of the same division, around the work that is planned there.",
+  "productionSlotMove": "Move here",
+  "productionSlotCurrent": "Planned here now",
+  "productionSlotNone": "None of these work centres has free time in the next two years.",
+  "productionQueue": "Order of work",
+  "productionQueueHelp": "Drag the work that starts on this day into the order in which it is to be done.",
+  "productionQueueEmpty": "Nothing is planned here in this week.",
+  "productionQueueSince": "since {day}",
+  "@productionQueueSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "productionConflictInactiveWorkCentre": "The work centre is not active.",
   "productionConflictOperationStarted": "The operation has started and cannot be moved.",
   "productionConflictOnClosure": "The work centre does not work on {day}.",

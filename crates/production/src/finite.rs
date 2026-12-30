@@ -106,6 +106,48 @@ pub fn schedule_finite(
     Ok(out)
 }
 
+/// The first range of days, from `start` on, in which an operation of `minutes` fits on one work
+/// centre (ADR 0163). `booked` is what the other operations take per day; `late` is the work that
+/// should have been done before `today` and still has to be: it takes the first free minutes from
+/// `today` on. None when nothing is free within [`MAX_DAYS`].
+pub fn earliest_slot(
+    minutes: i64,
+    cal: &Calendar,
+    mut booked: HashMap<NaiveDate, i64>,
+    mut late: i64,
+    today: NaiveDate,
+    start: NaiveDate,
+) -> Option<Placement> {
+    let start = start.max(today);
+    if minutes <= 0 {
+        // Nothing to fit in, but it is still put on a day the work centre works.
+        let day = start
+            .iter_days()
+            .take(MAX_DAYS as usize)
+            .find(|d| cal.minutes_on(*d) > 0)?;
+        return Some(Placement {
+            start: day,
+            end: day,
+        });
+    }
+    for day in today.iter_days().take(MAX_DAYS as usize) {
+        if late <= 0 {
+            break;
+        }
+        let used = booked.entry(day).or_insert(0);
+        let part = late.min((cal.capacity_minutes_on(day) - *used).max(0));
+        *used += part;
+        late -= part;
+    }
+    let op = OpSpec {
+        minutes,
+        calendar: 0,
+    };
+    schedule_finite(&[op], std::slice::from_ref(cal), &vec![booked], start)
+        .ok()?
+        .pop()
+}
+
 /// How bad a conflict is. Errors need an explicit override (`force`), warnings do not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
@@ -490,5 +532,38 @@ mod tests {
         ];
         let keys: std::collections::HashSet<_> = all.iter().map(|k| k.message_key()).collect();
         assert_eq!(keys.len(), all.len());
+    }
+
+    #[test]
+    fn a_slot_is_the_first_range_that_fits_around_the_rest() {
+        let at = |booked: &[(u32, i64)], late, start| {
+            let booked = booked.iter().map(|(day, m)| (d(*day), *m)).collect();
+            earliest_slot(300, &cal(1), booked, late, d(1), start).map(|p| (p.start, p.end))
+        };
+        assert_eq!(at(&[], 0, d(1)), Some((d(1), d(1))));
+        assert_eq!(at(&[(1, 480), (2, 400)], 0, d(1)), Some((d(3), d(3))));
+        // Never before today, whatever is asked.
+        assert_eq!(
+            at(&[], 0, NaiveDate::from_ymd_opt(2026, 1, 5).unwrap()),
+            Some((d(1), d(1)))
+        );
+        // A day and a half of late work goes first: Monday and half of Tuesday.
+        assert_eq!(at(&[], 720, d(1)), Some((d(2), d(3))));
+        assert_eq!(at(&[(2, 240)], 720, d(1)), Some((d(3), d(3))));
+        // It also takes its days when the search starts later.
+        assert_eq!(at(&[], 720, d(3)), Some((d(3), d(3))));
+    }
+
+    #[test]
+    fn a_slot_without_minutes_is_a_working_day_and_a_closed_centre_has_none() {
+        let p = earliest_slot(0, &cal(1), HashMap::new(), 0, d(1), d(6)).unwrap();
+        assert_eq!((p.start, p.end), (d(8), d(8)), "saturday goes to monday");
+        let closed = Calendar::new(vec![], vec![(d(1), d(1) + chrono::Days::new(800))], 1);
+        for minutes in [0, 60] {
+            assert_eq!(
+                earliest_slot(minutes, &closed, HashMap::new(), 60, d(1), d(1)),
+                None
+            );
+        }
     }
 }

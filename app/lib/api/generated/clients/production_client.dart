@@ -17,10 +17,12 @@ import '../models/production_capacity.dart';
 import '../models/production_cost_rollup.dart';
 import '../models/production_operation_finish.dart';
 import '../models/production_operation_move.dart';
+import '../models/production_operation_slots.dart';
 import '../models/production_operation_update.dart';
 import '../models/production_order.dart';
 import '../models/production_page.dart';
 import '../models/production_planning_board.dart';
+import '../models/production_queue_input.dart';
 import '../models/production_schedule_input.dart';
 import '../models/production_serial_candidate.dart';
 import '../models/production_to_release.dart';
@@ -171,6 +173,18 @@ abstract class ProductionClient {
   Future<ProductionOrder> reopenProductionOperation({
     @Path('id') required String id,
     @Path('operation_id') required String operationId,
+  });
+
+  /// The earliest free slot for an operation that has not started: on its own work centre and on.
+  /// the other active work centres of the same division, around the work that is planned there.
+  /// Nothing is changed; the planner moves the operation to the slot that suits.
+  ///
+  /// [from] - Not before this day; today when it is left out or in the past.
+  @GET('/api/v1/production-orders/{id}/operations/{operation_id}/slots')
+  Future<ProductionOperationSlots> productionOperationSlots({
+    @Path('id') required String id,
+    @Path('operation_id') required String operationId,
+    @Query('from') DateTime? from,
   });
 
   /// Starts an operation. Starting the first one starts the production order.
@@ -364,5 +378,15 @@ abstract class ProductionClient {
   Future<WorkCentre> setWorkCentreHours({
     @Path('id') required String id,
     @Body() required WorkCentreHoursInput body,
+  });
+
+  /// Puts the operations that start on a day of a work centre in order. The dates and the load do.
+  /// not change. The list must name exactly the operations that are waiting there: when somebody.
+  /// moved or started one in the meantime the answer is 409 and nothing changes. Operations of one.
+  /// production order stay in the order of its routing.
+  @PUT('/api/v1/production/work-centres/{id}/queue')
+  Future<void> setWorkCentreQueue({
+    @Path('id') required String id,
+    @Body() required ProductionQueueInput body,
   });
 }

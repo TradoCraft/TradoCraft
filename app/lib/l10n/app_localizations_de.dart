@@ -9561,6 +9561,43 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieser Arbeitsgang kann nicht verschoben werden';
 
   @override
+  String get productionSlotFind => 'Freien Platz suchen';
+
+  @override
+  String productionSlotNotBefore(String day) {
+    return 'Nicht vor $day';
+  }
+
+  @override
+  String get productionSlotHelp =>
+      'Die ersten freien Tage auf den Arbeitsplätzen derselben Abteilung, um die dort geplante Arbeit herum.';
+
+  @override
+  String get productionSlotMove => 'Hierher verschieben';
+
+  @override
+  String get productionSlotCurrent => 'Jetzt hier geplant';
+
+  @override
+  String get productionSlotNone =>
+      'Keiner dieser Arbeitsplätze hat in den nächsten zwei Jahren freie Zeit.';
+
+  @override
+  String get productionQueue => 'Reihenfolge der Arbeit';
+
+  @override
+  String get productionQueueHelp =>
+      'Ziehen Sie die Arbeit, die an diesem Tag beginnt, in die Reihenfolge, in der sie erledigt werden soll.';
+
+  @override
+  String get productionQueueEmpty => 'Hier ist diese Woche nichts geplant.';
+
+  @override
+  String productionQueueSince(String day) {
+    return 'seit $day';
+  }
+
+  @override
   String get productionConflictInactiveWorkCentre =>
       'Der Arbeitsplatz ist nicht aktiv.';
 

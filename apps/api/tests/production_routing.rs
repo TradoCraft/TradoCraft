@@ -3450,6 +3450,11 @@ fn the_new_endpoints_are_in_the_api_contract_without_name_clashes() {
         ),
         ("/api/v1/production-orders/{id}/pdf", "get"),
         ("/api/v1/production/capacity", "get"),
+        ("/api/v1/production/work-centres/{id}/queue", "put"),
+        (
+            "/api/v1/production-orders/{id}/operations/{operation_id}/slots",
+            "get",
+        ),
         ("/api/v1/production/products/{id}/cost-rollup", "get"),
     ] {
         let operation = paths[path]
@@ -4324,4 +4329,326 @@ async fn a_booking_that_starts_before_a_closure_is_spread_with_it(db: PgPool) {
         .unwrap()["days"][0]
         .clone();
     assert_eq!(day["load_minutes"], 120 + 370, "{cap}");
+}
+
+// ---- Free slots and the order of work within a day (ADR 0163) ----
+
+/// A Monday far enough ahead never to be in the past.
+const MONDAY: &str = "2031-03-03";
+const TUESDAY: &str = "2031-03-04";
+
+impl Env {
+    async fn slots(&self, who: &str, po: &str, op: &str, query: &str) -> (StatusCode, Value) {
+        let uri = format!("/production-orders/{po}/operations/{op}/slots{query}");
+        get(&self.app, who, &uri).await
+    }
+
+    async fn queue(&self, centre: &str, date: &str, ops: &[&str]) -> (StatusCode, Value) {
+        put(
+            &self.app,
+            PLANNER,
+            &format!("/production/work-centres/{centre}/queue"),
+            json!({ "date": date, "operation_ids": ops }),
+        )
+        .await
+    }
+
+    /// The operations that start on the day on a work centre, in the order of the board.
+    async fn day_of(&self, centre: &str, date: &str) -> Vec<String> {
+        let (status, b) = self.board(PLANNER, &format!("from={date}&to={date}")).await;
+        assert_eq!(status, StatusCode::OK, "{b}");
+        b["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|o| o["work_centre_id"] == centre && o["planned_start"] == date)
+            .map(id)
+            .collect()
+    }
+
+    async fn other_company_user(&self) -> &'static str {
+        let other = Uuid::now_v7();
+        sqlx::query("INSERT INTO core.companies (id, name, country_code, currency) VALUES ($1, 'Other BV', 'BE', 'EUR')")
+            .bind(other)
+            .execute(&self.db)
+            .await
+            .unwrap();
+        let user = Uuid::now_v7();
+        sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, 'other@example.com', 'Other')")
+            .bind(user)
+            .execute(&self.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO core.user_companies (user_id, company_id, roles, is_default) VALUES ($1, $2, '{admin}', true)")
+            .bind(user)
+            .bind(other)
+            .execute(&self.db)
+            .await
+            .unwrap();
+        "other@example.com"
+    }
+}
+
+fn slot_list(r: &Value) -> Vec<(String, String, String)> {
+    let text = |s: &Value, k: &str| s[k].as_str().unwrap().to_string();
+    r["slots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            (
+                text(s, "work_centre_code"),
+                text(s, "planned_start"),
+                text(s, "planned_end"),
+            )
+        })
+        .collect()
+}
+
+fn slot(code: &str, start: &str, end: &str) -> (String, String, String) {
+    (code.into(), start.into(), end.into())
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_earliest_free_slot_is_found_on_the_work_centres_of_the_division(db: PgPool) {
+    let e = env(db).await;
+    e.board_parts().await;
+    let (saw, _) = e.frame_routing().await;
+    let division = e.division("D9").await;
+    e.work_centre("LASER", json!({ "division_id": division }))
+        .await;
+    e.work_centre("OLD", json!({ "active": false })).await;
+    // SAW is full on Monday; WELD is busy with the big order from Tuesday on.
+    let big = e.release_frames_from("45", MONDAY).await;
+    let po = e.release_frames_from("2", MONDAY).await;
+    let n = id(&po);
+    let cut = id(operation(&po, "Cut"));
+    let weld = id(operation(&po, "Weld"));
+
+    // Not the centre of another division, not the inactive one; what is done first comes first.
+    let from = format!("?from={MONDAY}");
+    let (status, r) = e.slots(PLANNER, &n, &cut, &from).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(r["from"], MONDAY);
+    assert_eq!(
+        slot_list(&r),
+        [slot("WELD", MONDAY, MONDAY), slot("SAW", TUESDAY, TUESDAY)]
+    );
+    assert_eq!(r["slots"][0]["conflicts"], json!([]));
+    // Welding is planned on Monday, so sawing on Tuesday comes with a warning, not an error.
+    assert_eq!(conflict_kinds(&r["slots"][1]), ["after_successor"]);
+    assert_eq!(r["slots"][1]["conflicts"][0]["severity"], "warning");
+    // Nothing was moved, and the slot is accepted without force.
+    assert_eq!(
+        dates(&e.production_order(PLANNER, &n).await, "Cut").0,
+        MONDAY
+    );
+    let (status, m) = put(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{n}/operations/{cut}/move"),
+        json!({ "work_centre_id": saw, "planned_start": TUESDAY, "planned_end": TUESDAY }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{m}");
+
+    // The next operation is not proposed before the previous one ends.
+    let (_, r) = e.slots(PLANNER, &n, &weld, &from).await;
+    assert_eq!(r["from"], TUESDAY, "{r}");
+    // Nor before the subassembly it waits for is ready.
+    sqlx::query(
+        "UPDATE production.production_orders SET parent_order_id = $1::uuid WHERE id = $2::uuid",
+    )
+    .bind(&n)
+    .bind(id(&big))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let ready = dates(&big, "Weld").1;
+    let (_, r) = e.slots(PLANNER, &n, &weld, &from).await;
+    assert!(r["from"].as_str().unwrap() > ready.as_str(), "{r}");
+
+    // Who may not see production, another company, and work that has started.
+    assert_eq!(
+        e.slots(TECHNICIAN, &n, &cut, "").await.0,
+        StatusCode::FORBIDDEN
+    );
+    let other = e.other_company_user().await;
+    assert_eq!(e.slots(other, &n, &cut, "").await.0, StatusCode::NOT_FOUND);
+    let (status, s) = post(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{n}/operations/{cut}/start"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    assert_eq!(e.slots(PLANNER, &n, &cut, "").await.0, StatusCode::CONFLICT);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn late_work_takes_the_first_free_time_before_a_slot_is_proposed(db: PgPool) {
+    use chrono::Datelike;
+    let e = env(db).await;
+    e.board_parts().await;
+    e.frame_routing().await;
+    let big = e.release_frames_from("45", MONDAY).await;
+    let po = e.release_frames_from("2", MONDAY).await;
+    // A full day of sawing should have been done long ago.
+    sqlx::query(
+        "UPDATE production.order_operations SET planned_start = '2020-01-06', planned_end = '2020-01-06'
+         WHERE id = $1::uuid",
+    )
+    .bind(id(operation(&big, "Cut")))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let second_working_day = tradocraft_core::today()
+        .iter_days()
+        .filter(|d| d.weekday().number_from_monday() <= 5)
+        .nth(1)
+        .unwrap()
+        .to_string();
+    let (_, r) = e
+        .slots(
+            PLANNER,
+            &id(&po),
+            &id(operation(&po, "Cut")),
+            "?from=2020-01-01",
+        )
+        .await;
+    assert!(
+        slot_list(&r).contains(&slot("SAW", &second_working_day, &second_working_day)),
+        "{r}"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_work_of_a_day_is_put_in_order(db: PgPool) {
+    let e = env(db).await;
+    e.board_parts().await;
+    let (saw, _) = e.frame_routing().await;
+    let mut orders = Vec::new();
+    for _ in 0..3 {
+        orders.push(e.release_frames_from("1", MONDAY).await);
+    }
+    let cuts: Vec<String> = orders.iter().map(|o| id(operation(o, "Cut"))).collect();
+    let (a, b, c) = (cuts[0].as_str(), cuts[1].as_str(), cuts[2].as_str());
+    let mv = |o: &Value, op: &str| format!("/production-orders/{}/operations/{op}/move", id(o));
+    // By order number until a planner decides otherwise.
+    assert_eq!(e.day_of(&saw, MONDAY).await, [a, b, c]);
+    let (status, r) = e.queue(&saw, MONDAY, &[c, a, b]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
+    assert_eq!(e.day_of(&saw, MONDAY).await, [c, a, b]);
+    // Saying the same again is not a change.
+    e.queue(&saw, MONDAY, &[c, a, b]).await;
+    let events: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM audit.events WHERE action = 'queue_ordered'")
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(events, 1);
+
+    // The list has to be the work that waits there, each once.
+    assert_eq!(e.queue(&saw, MONDAY, &[c, a]).await.0, StatusCode::CONFLICT);
+    assert_eq!(
+        e.queue(&saw, TUESDAY, &[c, a, b]).await.0,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        e.queue(&saw, MONDAY, &[c, a, a]).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(e.day_of(&saw, MONDAY).await, [c, a, b]);
+
+    // Moved away and back again, an operation joins the end of the queue.
+    for day in [TUESDAY, MONDAY] {
+        let (status, r) = put(
+            &e.app,
+            PLANNER,
+            &mv(&orders[2], c),
+            json!({ "planned_start": day, "planned_end": day }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+    }
+    assert_eq!(e.day_of(&saw, MONDAY).await, [a, b, c]);
+    // Scheduled again on the same day it keeps its place; on another day it does not.
+    e.queue(&saw, MONDAY, &[b, c, a]).await;
+    for (day, expected) in [
+        (MONDAY, vec![b, c, a]),
+        (TUESDAY, vec![c, a]),
+        (MONDAY, vec![c, a, b]),
+    ] {
+        let (status, r) = post(
+            &e.app,
+            PLANNER,
+            &format!("/production-orders/{}/schedule", id(&orders[1])),
+            json!({ "start_date": day }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        assert_eq!(e.day_of(&saw, MONDAY).await, expected, "after {day}");
+    }
+
+    // Two operations of one order on the same work centre stay in the order of the routing, also
+    // when the first one comes back to a day on which the second had a place.
+    let weld = id(operation(&orders[0], "Weld"));
+    let (status, r) = put(
+        &e.app,
+        PLANNER,
+        &mv(&orders[0], &weld),
+        json!({ "work_centre_id": saw, "planned_start": MONDAY, "planned_end": MONDAY }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, r) = e.queue(&saw, MONDAY, &[&weld, a, b, c]).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let (status, r) = e.queue(&saw, MONDAY, &[a, &weld, b, c]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
+    for day in [TUESDAY, MONDAY] {
+        put(
+            &e.app,
+            PLANNER,
+            &format!("{}?force=true", mv(&orders[0], a)),
+            json!({ "planned_start": day, "planned_end": day }),
+        )
+        .await;
+    }
+    assert_eq!(e.day_of(&saw, MONDAY).await, [b, c, a, &weld]);
+
+    // Started work is first and is no longer in the list.
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{}/operations/{c}/start", id(&orders[2])),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(e.day_of(&saw, MONDAY).await, [c, b, a, &weld]);
+    assert_eq!(
+        e.queue(&saw, MONDAY, &[c, b, a, &weld]).await.0,
+        StatusCode::CONFLICT
+    );
+
+    // Planners only, and only their own company.
+    let uri = format!("/production/work-centres/{saw}/queue");
+    let body = json!({ "date": MONDAY, "operation_ids": [b, a, weld] });
+    assert_eq!(
+        put(&e.app, STORES, &uri, body.clone()).await.0,
+        StatusCode::FORBIDDEN
+    );
+    let other = e.other_company_user().await;
+    assert_eq!(
+        put(&e.app, other, &uri, body.clone()).await.0,
+        StatusCode::NOT_FOUND
+    );
+    // The app sends a day with a time.
+    let mut timed = body;
+    timed["date"] = json!(format!("{MONDAY}T00:00:00.000"));
+    assert_eq!(
+        put(&e.app, PLANNER, &uri, timed).await.0,
+        StatusCode::NO_CONTENT
+    );
 }

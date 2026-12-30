@@ -44563,6 +44563,80 @@
         }
       }
     },
+    "/api/v1/production-orders/{id}/operations/{operation_id}/slots": {
+      "get": {
+        "tags": [
+          "production"
+        ],
+        "summary": "The earliest free slot for an operation that has not started: on its own work centre and on\nthe other active work centres of the same division, around the work that is planned there.\nNothing is changed; the planner moves the operation to the slot that suits.",
+        "operationId": "production_operation_slots",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Not before this day; today when it is left out or in the past.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOperationSlots"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/production-orders/{id}/operations/{operation_id}/start": {
       "post": {
         "tags": [
@@ -45815,6 +45889,71 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/work-centres/{id}/queue": {
+      "put": {
+        "tags": [
+          "production"
+        ],
+        "summary": "Puts the operations that start on a day of a work centre in order. The dates and the load do\nnot change. The list must name exactly the operations that are waiting there: when somebody\nmoved or started one in the meantime the answer is 409 and nothing changes. Operations of one\nproduction order stay in the order of its routing.",
+        "operationId": "set_work_centre_queue",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionQueueInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -85998,6 +86137,27 @@
           }
         }
       },
+      "ProductionOperationSlots": {
+        "type": "object",
+        "required": [
+          "from",
+          "slots"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the search started on: not before today, the previous operation of the order and\nthe subassemblies it waits for."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionSlot"
+            },
+            "description": "The one that is done first comes first. A work centre with nothing free in the next two\nyears is left out."
+          }
+        }
+      },
       "ProductionOperationUpdate": {
         "type": "object",
         "description": "What a planner may change on an operation that is not finished. What is left out stays.",
@@ -86304,7 +86464,7 @@
             "items": {
               "$ref": "#/components/schemas/ProductionBoardOperation"
             },
-            "description": "Open operations of released and in-progress orders on those work centres that start on or\nbefore `to`, in order of start."
+            "description": "Open operations of released and in-progress orders on those work centres that start on or\nbefore `to`, in order of start; those of one work centre that start on the same day in the\norder in which they are to be done (started ones first)."
           },
           "to": {
             "type": "string",
@@ -86330,6 +86490,29 @@
           },
           "subject": {
             "type": "string"
+          }
+        }
+      },
+      "ProductionQueueInput": {
+        "type": "object",
+        "description": "The order of the work of one day.",
+        "required": [
+          "date",
+          "operation_ids"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the operations start on."
+          },
+          "operation_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Every operation that starts on the work centre that day and has not been started, in the\norder in which they are to be done."
           }
         }
       },
@@ -86371,6 +86554,45 @@
             "format": "uuid"
           },
           "serial_number": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductionSlot": {
+        "type": "object",
+        "description": "The first free days for an operation on one work centre.",
+        "required": [
+          "work_centre_id",
+          "work_centre_code",
+          "work_centre_name",
+          "planned_start",
+          "planned_end",
+          "conflicts"
+        ],
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionMoveConflict"
+            },
+            "description": "What a move to these days would warn about. Never an error: such days are not proposed."
+          },
+          "planned_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "planned_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "work_centre_code": {
+            "type": "string"
+          },
+          "work_centre_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_centre_name": {
             "type": "string"
           }
         }

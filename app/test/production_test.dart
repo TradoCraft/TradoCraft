@@ -1282,6 +1282,44 @@ void main() {
       );
     });
 
+    testWidgets('a planner moves an operation to a free slot', (tester) async {
+      const move = 'PUT /api/v1/production-orders/po1/operations/op1/move';
+      Map<String, Object?> slot(String id, String day) => {
+        'work_centre_id': id,
+        'work_centre_code': id.toUpperCase(),
+        'work_centre_name': 'Centre $id',
+        'planned_start': day,
+        'planned_end': day,
+        'conflicts': const <Object>[],
+      };
+      final http = opsHttp(
+        _planner,
+        extra: {
+          'GET /api/v1/production-orders/po1/operations/op1/slots': (_) => {
+            'from': '2099-03-01',
+            'slots': [slot('wc1', '2099-03-01'), slot('wc2', '2099-03-02')],
+          },
+          move: (_) => {
+            'applied': true,
+            'conflicts': const <Object>[],
+            'order': _order(status: 'in_progress', operations: ops),
+          },
+        },
+      );
+      await _pump(tester, http, const ProductionScreen(id: 'po1'));
+      await tester.tap(find.byKey(const ValueKey('slot-op-op1')));
+      await tester.pumpAndSettle();
+      // Where it is planned already there is nothing to move to.
+      expect(find.text('Planned here now'), findsOneWidget);
+      expect(find.byKey(const ValueKey('slot-move-wc1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('slot-move-wc2')));
+      await tester.pumpAndSettle();
+      final moved = http.bodies[move]! as Map;
+      expect(moved['work_centre_id'], 'wc2');
+      expect(moved['planned_start'], startsWith('2099-03-02'));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
     testWidgets('a planner moves an operation and schedules the rest again', (
       tester,
     ) async {

@@ -3232,6 +3232,30 @@
   "productionBoardConfirmBody": "Este movimiento tiene errores:",
   "productionBoardMoveAnyway": "Mover de todos modos",
   "productionBoardRefusedTitle": "Esta operación no se puede mover",
+  "productionSlotFind": "Buscar un hueco libre",
+  "productionSlotNotBefore": "No antes del {day}",
+  "@productionSlotNotBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productionSlotHelp": "Los primeros días libres en los centros de trabajo de la misma división, alrededor del trabajo planificado allí.",
+  "productionSlotMove": "Mover aquí",
+  "productionSlotCurrent": "Planificada aquí ahora",
+  "productionSlotNone": "Ninguno de estos centros de trabajo tiene tiempo libre en los próximos dos años.",
+  "productionQueue": "Orden del trabajo",
+  "productionQueueHelp": "Arrastre el trabajo que empieza este día al orden en que debe hacerse.",
+  "productionQueueEmpty": "Aquí no hay nada planificado esta semana.",
+  "productionQueueSince": "desde el {day}",
+  "@productionQueueSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "productionConflictInactiveWorkCentre": "El centro de trabajo no está activo.",
   "productionConflictOperationStarted": "La operación ha comenzado y no se puede mover.",
   "productionConflictOnClosure": "El centro de trabajo no trabaja el {day}.",

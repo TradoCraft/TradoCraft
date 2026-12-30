@@ -9492,6 +9492,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productionBoardRefusedTitle => 'This operation cannot be moved';
 
   @override
+  String get productionSlotFind => 'Find a free slot';
+
+  @override
+  String productionSlotNotBefore(String day) {
+    return 'Not before $day';
+  }
+
+  @override
+  String get productionSlotHelp =>
+      'The first free days on the work centres of the same division, around the work that is planned there.';
+
+  @override
+  String get productionSlotMove => 'Move here';
+
+  @override
+  String get productionSlotCurrent => 'Planned here now';
+
+  @override
+  String get productionSlotNone =>
+      'None of these work centres has free time in the next two years.';
+
+  @override
+  String get productionQueue => 'Order of work';
+
+  @override
+  String get productionQueueHelp =>
+      'Drag the work that starts on this day into the order in which it is to be done.';
+
+  @override
+  String get productionQueueEmpty => 'Nothing is planned here in this week.';
+
+  @override
+  String productionQueueSince(String day) {
+    return 'since $day';
+  }
+
+  @override
   String get productionConflictInactiveWorkCentre =>
       'The work centre is not active.';
 

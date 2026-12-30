@@ -3232,6 +3232,30 @@
   "productionBoardConfirmBody": "Deze verplaatsing heeft fouten:",
   "productionBoardMoveAnyway": "Toch verplaatsen",
   "productionBoardRefusedTitle": "Deze bewerking kan niet verplaatst worden",
+  "productionSlotFind": "Vrije plaats zoeken",
+  "productionSlotNotBefore": "Niet vóór {day}",
+  "@productionSlotNotBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productionSlotHelp": "De eerste vrije dagen op de werkplekken van dezelfde afdeling, rond het werk dat daar gepland is.",
+  "productionSlotMove": "Hierheen verplaatsen",
+  "productionSlotCurrent": "Nu hier gepland",
+  "productionSlotNone": "Geen van deze werkplekken heeft vrije tijd in de komende twee jaar.",
+  "productionQueue": "Volgorde van het werk",
+  "productionQueueHelp": "Sleep het werk dat op deze dag begint in de volgorde waarin het gedaan moet worden.",
+  "productionQueueEmpty": "Hier is deze week niets gepland.",
+  "productionQueueSince": "sinds {day}",
+  "@productionQueueSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "productionConflictInactiveWorkCentre": "De werkplek is niet actief.",
   "productionConflictOperationStarted": "De bewerking is gestart en kan niet verplaatst worden.",
   "productionConflictOnClosure": "De werkplek werkt niet op {day}.",

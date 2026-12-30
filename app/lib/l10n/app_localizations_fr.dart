@@ -9553,6 +9553,43 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette opération ne peut pas être déplacée';
 
   @override
+  String get productionSlotFind => 'Chercher un créneau libre';
+
+  @override
+  String productionSlotNotBefore(String day) {
+    return 'Pas avant le $day';
+  }
+
+  @override
+  String get productionSlotHelp =>
+      'Les premiers jours libres sur les postes de travail de la même division, autour du travail qui y est planifié.';
+
+  @override
+  String get productionSlotMove => 'Déplacer ici';
+
+  @override
+  String get productionSlotCurrent => 'Planifiée ici';
+
+  @override
+  String get productionSlotNone =>
+      'Aucun de ces postes de travail n\'a de temps libre dans les deux prochaines années.';
+
+  @override
+  String get productionQueue => 'Ordre du travail';
+
+  @override
+  String get productionQueueHelp =>
+      'Faites glisser le travail qui commence ce jour-là dans l\'ordre où il doit être fait.';
+
+  @override
+  String get productionQueueEmpty => 'Rien n\'est planifié ici cette semaine.';
+
+  @override
+  String productionQueueSince(String day) {
+    return 'depuis le $day';
+  }
+
+  @override
   String get productionConflictInactiveWorkCentre =>
       'Le poste de travail n\'est pas actif.';
 

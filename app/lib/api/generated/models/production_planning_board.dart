@@ -25,7 +25,8 @@ class ProductionPlanningBoard {
   final DateTime from;
 
   /// Open operations of released and in-progress orders on those work centres that start on or.
-  /// before `to`, in order of start.
+  /// before `to`, in order of start; those of one work centre that start on the same day in the.
+  /// order in which they are to be done (started ones first).
   final List<ProductionBoardOperation> operations;
   final DateTime to;
 

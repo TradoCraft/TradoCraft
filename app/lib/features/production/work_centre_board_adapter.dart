@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -12,10 +13,11 @@ const workCentreAxisEnd = 18 * 60;
 
 /// Whole calendar days from [a] to [b]. Both are read as dates (year, month, day) in UTC, so a
 /// daylight-saving change between them does not make a day 23 or 25 hours long.
-int calendarDays(DateTime a, DateTime b) =>
-    DateTime.utc(b.year, b.month, b.day)
-        .difference(DateTime.utc(a.year, a.month, a.day))
-        .inDays;
+int calendarDays(DateTime a, DateTime b) => DateTime.utc(
+  b.year,
+  b.month,
+  b.day,
+).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
 /// [day] at [minute] of the day, built from calendar components (not by adding a duration).
 DateTime atMinute(DateTime day, int minute) =>
@@ -127,4 +129,22 @@ String productionConflictText(
     'later_than_ready' => l.productionConflictLaterThanReady(day),
     _ => c.messageKey,
   };
+}
+
+/// The text of a failed move: a refused move (409) names its conflicts, anything else is the
+/// server's message.
+String moveRefusal(AppLocalizations l, String locale, DioException e) {
+  final data = e.response?.data;
+  if (e.response?.statusCode == 409 &&
+      data is Map &&
+      data['conflicts'] is List) {
+    final report = ProductionOperationMove.fromJson(
+      Map<String, Object?>.from(data),
+    );
+    final errors = report.conflicts.where((c) => c.severity == 'error');
+    if (errors.isNotEmpty) {
+      return errors.map((c) => productionConflictText(l, c, locale)).join(' ');
+    }
+  }
+  return errorMessage(e);
 }

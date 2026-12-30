@@ -9540,6 +9540,44 @@ class AppLocalizationsEs extends AppLocalizations {
   String get productionBoardRefusedTitle => 'Esta operación no se puede mover';
 
   @override
+  String get productionSlotFind => 'Buscar un hueco libre';
+
+  @override
+  String productionSlotNotBefore(String day) {
+    return 'No antes del $day';
+  }
+
+  @override
+  String get productionSlotHelp =>
+      'Los primeros días libres en los centros de trabajo de la misma división, alrededor del trabajo planificado allí.';
+
+  @override
+  String get productionSlotMove => 'Mover aquí';
+
+  @override
+  String get productionSlotCurrent => 'Planificada aquí ahora';
+
+  @override
+  String get productionSlotNone =>
+      'Ninguno de estos centros de trabajo tiene tiempo libre en los próximos dos años.';
+
+  @override
+  String get productionQueue => 'Orden del trabajo';
+
+  @override
+  String get productionQueueHelp =>
+      'Arrastre el trabajo que empieza este día al orden en que debe hacerse.';
+
+  @override
+  String get productionQueueEmpty =>
+      'Aquí no hay nada planificado esta semana.';
+
+  @override
+  String productionQueueSince(String day) {
+    return 'desde el $day';
+  }
+
+  @override
   String get productionConflictInactiveWorkCentre =>
       'El centro de trabajo no está activo.';
 

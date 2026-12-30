@@ -3232,6 +3232,30 @@
   "productionBoardConfirmBody": "Diese Verschiebung hat Fehler:",
   "productionBoardMoveAnyway": "Trotzdem verschieben",
   "productionBoardRefusedTitle": "Dieser Arbeitsgang kann nicht verschoben werden",
+  "productionSlotFind": "Freien Platz suchen",
+  "productionSlotNotBefore": "Nicht vor {day}",
+  "@productionSlotNotBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productionSlotHelp": "Die ersten freien Tage auf den Arbeitsplätzen derselben Abteilung, um die dort geplante Arbeit herum.",
+  "productionSlotMove": "Hierher verschieben",
+  "productionSlotCurrent": "Jetzt hier geplant",
+  "productionSlotNone": "Keiner dieser Arbeitsplätze hat in den nächsten zwei Jahren freie Zeit.",
+  "productionQueue": "Reihenfolge der Arbeit",
+  "productionQueueHelp": "Ziehen Sie die Arbeit, die an diesem Tag beginnt, in die Reihenfolge, in der sie erledigt werden soll.",
+  "productionQueueEmpty": "Hier ist diese Woche nichts geplant.",
+  "productionQueueSince": "seit {day}",
+  "@productionQueueSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "productionConflictInactiveWorkCentre": "Der Arbeitsplatz ist nicht aktiv.",
   "productionConflictOperationStarted": "Der Arbeitsgang hat begonnen und kann nicht verschoben werden.",
   "productionConflictOnClosure": "Der Arbeitsplatz arbeitet am {day} nicht.",

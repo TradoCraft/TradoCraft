@@ -180,6 +180,7 @@ struct Pending {
     name: String,
     work_centre_id: Uuid,
     planned_minutes: i32,
+    planned_start: NaiveDate,
 }
 
 /// The day after `d` (`d` itself at the end of the calendar).
@@ -197,7 +198,8 @@ pub(crate) async fn place_pending(
     finite: bool,
 ) -> AppResult<usize> {
     let pending: Vec<Pending> = sqlx::query_as(
-        "SELECT id, name, work_centre_id, planned_minutes FROM production.order_operations
+        "SELECT id, name, work_centre_id, planned_minutes, planned_start
+         FROM production.order_operations
          WHERE production_order_id = $1 AND company_id = $2 AND status = 'pending' ORDER BY position",
     )
     .bind(production_order_id)
@@ -274,13 +276,21 @@ pub(crate) async fn place_pending(
             )
         })
     })?;
+    // On another day an operation joins the end of that day's queue (ADR 0163), and so do the
+    // operations after it: a place kept from before could put them ahead of it.
+    let mut moved = false;
     for (p, at) in pending.iter().zip(placed) {
+        moved |= p.planned_start != at.start;
         sqlx::query(
-            "UPDATE production.order_operations SET planned_start = $2, planned_end = $3 WHERE id = $1",
+            "UPDATE production.order_operations
+             SET planned_start = $2, planned_end = $3,
+                 day_rank = CASE WHEN $4 THEN NULL ELSE day_rank END
+             WHERE id = $1",
         )
         .bind(p.id)
         .bind(at.start)
         .bind(at.end)
+        .bind(moved)
         .execute(&mut *conn)
         .await?;
     }
@@ -535,6 +545,22 @@ pub(crate) async fn write_operation_move(
     .bind(end)
     .execute(&mut *conn)
     .await?;
+    if centre != op.work_centre_id || start != op.planned_start {
+        // It joins the end of the queue of its new day (ADR 0163). Later operations of the order on
+        // that day follow it, whatever place they had.
+        sqlx::query(
+            "UPDATE production.order_operations SET day_rank = NULL
+             WHERE company_id = $1 AND production_order_id = $2 AND position >= $3
+               AND work_centre_id = $4 AND planned_start = $5 AND day_rank IS NOT NULL",
+        )
+        .bind(user.company_id)
+        .bind(order_id)
+        .bind(op.position)
+        .bind(centre)
+        .bind(start)
+        .execute(&mut *conn)
+        .await?;
+    }
     audit::record(
         conn,
         user,

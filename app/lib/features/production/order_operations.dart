@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../planning/board_model.dart' show dateOnly;
+import 'work_centre_queue.dart';
 import 'work_centres_page.dart' show workCentresProvider;
 
 /// The operations of a production order (the routing as it was at release): where each one runs,
@@ -47,11 +48,9 @@ class OrderOperations extends ConsumerWidget {
     );
     if (body == null || !context.mounted) return;
     await run(
-      () => _api(ref).finishProductionOperation(
-        id: order.id,
-        operationId: o.id,
-        body: body,
-      ),
+      () => _api(
+        ref,
+      ).finishProductionOperation(id: order.id, operationId: o.id, body: body),
     );
   }
 
@@ -66,12 +65,24 @@ class OrderOperations extends ConsumerWidget {
     );
     if (body == null || !context.mounted) return;
     await run(
-      () => _api(ref).updateProductionOperation(
-        id: order.id,
-        operationId: o.id,
-        body: body,
-      ),
+      () => _api(
+        ref,
+      ).updateProductionOperation(id: order.id, operationId: o.id, body: body),
     );
+  }
+
+  Future<void> _findSlot(BuildContext context, ProductionOperation o) async {
+    final moved = await showFreeSlots(
+      context,
+      orderId: order.id,
+      operationId: o.id,
+      title: o.name,
+      workCentreId: o.workCentreId,
+      plannedStart: o.plannedStart,
+      plannedEnd: o.plannedEnd,
+    );
+    if (moved == null || !context.mounted) return;
+    await run(() async => moved);
   }
 
   Future<void> _schedule(BuildContext context, WidgetRef ref) async {
@@ -189,6 +200,13 @@ class OrderOperations extends ConsumerWidget {
                                   ),
                                 ),
                         ),
+                      if (canWrite && o.status == 'pending')
+                        IconButton(
+                          key: ValueKey('slot-op-${o.id}'),
+                          tooltip: l.productionSlotFind,
+                          icon: const Icon(AppIcons.search),
+                          onPressed: busy ? null : () => _findSlot(context, o),
+                        ),
                       if (canWrite &&
                           (o.status == 'pending' || o.status == 'in_progress'))
                         IconButton(
@@ -238,7 +256,10 @@ class _FinishDialogState extends State<_FinishDialog> {
     }
     Navigator.pop(
       context,
-      ProductionOperationFinish(actualMinutes: minutes, note: _note.text.trim()),
+      ProductionOperationFinish(
+        actualMinutes: minutes,
+        note: _note.text.trim(),
+      ),
     );
   }
 

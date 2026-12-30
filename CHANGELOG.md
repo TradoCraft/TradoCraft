@@ -17,6 +17,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Production: **find a free slot** for an operation (ADR 0163), on the work-centre board and on the production order. It lists the first free days on
+  the work centres of the same division, around the work planned there, and moves the operation to the one you choose.
+- Production: **the order of work within a day** (ADR 0163). On the work-centre board, open the work of a work centre and drag it into the order in
+  which it is to be done.
 - Purchasing: **order days and closures of a supplier** in the app. On a supplier, choose the weekdays on which it takes orders, and add the
   periods in which it is closed. The planning works around them.
 - Sales: **a delivery date per line** in the app, on draft quotations and draft orders. A line without one follows the order.

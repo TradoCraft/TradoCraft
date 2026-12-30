@@ -65,6 +65,8 @@ with translated message keys.
 - A forced move leaves the overload visible on the capacity page and the board; nothing re-flows the
   other operations (a whole-queue re-flow is later work).
 
-**Not done yet.** Suggestions of the earliest free slot or centre; per-hour or sequenced loading on a
-centre; a re-flow of the queue after a move; moving whole production orders; dependencies between a
+**Done since.** Suggestions of the earliest free slot and centre, and the order of work within a day
+([ADR 0163](0163-free-slots-and-the-order-of-a-day.md)).
+
+**Not done yet.** Clock times within a day; a re-flow of the queue after a move; moving whole production orders; dependencies between a
 parent order and its subassembly orders in the checks; per-person capacity.

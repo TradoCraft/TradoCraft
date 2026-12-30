@@ -305,6 +305,29 @@ pub(crate) async fn open_bookings(
     .await?)
 }
 
+/// Every open operation on the work centres except `exclude`, whenever it is planned: what a search
+/// for a free slot has to work around (late work included, it still has to be done).
+pub(crate) async fn bookings_except(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    centres: &[Uuid],
+    exclude: Uuid,
+) -> AppResult<Vec<OpLoad>> {
+    Ok(sqlx::query_as(
+        "SELECT o.work_centre_id, o.planned_minutes, o.planned_start, o.planned_end
+         FROM production.order_operations o
+         JOIN production.production_orders po ON po.id = o.production_order_id
+         WHERE o.company_id = $1 AND o.work_centre_id = ANY($2) AND o.id <> $3
+           AND o.status IN ('pending', 'in_progress') AND po.status IN ('released', 'in_progress')
+           AND o.planned_minutes > 0",
+    )
+    .bind(company_id)
+    .bind(centres)
+    .bind(exclude)
+    .fetch_all(conn)
+    .await?)
+}
+
 /// The bookings as the load per calendar index and day; `centres` and `calendars` are parallel.
 pub(crate) fn booked_from(rows: &[OpLoad], centres: &[Uuid], calendars: &[Calendar]) -> BookedLoad {
     let mut booked: BookedLoad = vec![HashMap::new(); centres.len()];

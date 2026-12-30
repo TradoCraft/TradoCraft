@@ -16884,6 +16884,66 @@ abstract class AppLocalizations {
   /// **'This operation cannot be moved'**
   String get productionBoardRefusedTitle;
 
+  /// No description provided for @productionSlotFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a free slot'**
+  String get productionSlotFind;
+
+  /// No description provided for @productionSlotNotBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Not before {day}'**
+  String productionSlotNotBefore(String day);
+
+  /// No description provided for @productionSlotHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The first free days on the work centres of the same division, around the work that is planned there.'**
+  String get productionSlotHelp;
+
+  /// No description provided for @productionSlotMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move here'**
+  String get productionSlotMove;
+
+  /// No description provided for @productionSlotCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned here now'**
+  String get productionSlotCurrent;
+
+  /// No description provided for @productionSlotNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these work centres has free time in the next two years.'**
+  String get productionSlotNone;
+
+  /// No description provided for @productionQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Order of work'**
+  String get productionQueue;
+
+  /// No description provided for @productionQueueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the work that starts on this day into the order in which it is to be done.'**
+  String get productionQueueHelp;
+
+  /// No description provided for @productionQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is planned here in this week.'**
+  String get productionQueueEmpty;
+
+  /// No description provided for @productionQueueSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {day}'**
+  String productionQueueSince(String day);
+
   /// No description provided for @productionConflictInactiveWorkCentre.
   ///
   /// In en, this message translates to:

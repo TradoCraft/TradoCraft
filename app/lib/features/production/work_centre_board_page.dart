@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../planning/board_model.dart';
 import '../planning/resource_board.dart';
 import 'work_centre_board_adapter.dart';
+import 'work_centre_queue.dart';
 
 const double _lateWidth = 300;
 const double _phoneWidth = 720;
@@ -162,28 +164,10 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
       messenger?.showSnackBar(SnackBar(content: Text(l.productionBoardMoved)));
       if (mounted) _reload();
     } on DioException catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text(_refusal(l, locale, e))));
-    }
-  }
-
-  /// The text of a failed move: a refused move (409) names its conflicts, anything else is the
-  /// server's message.
-  String _refusal(AppLocalizations l, String locale, DioException e) {
-    final data = e.response?.data;
-    if (e.response?.statusCode == 409 &&
-        data is Map &&
-        data['conflicts'] is List) {
-      final report = ProductionOperationMove.fromJson(
-        Map<String, Object?>.from(data),
+      messenger?.showSnackBar(
+        SnackBar(content: Text(moveRefusal(l, locale, e))),
       );
-      final errors = report.conflicts.where((c) => c.severity == 'error');
-      if (errors.isNotEmpty) {
-        return errors
-            .map((c) => productionConflictText(l, c, locale))
-            .join(' ');
-      }
     }
-    return errorMessage(e);
   }
 
   /// Asks before a move with errors; a move the server will refuse whatever is asked only informs.
@@ -231,6 +215,61 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
     if (mounted) _reload();
   }
 
+  Future<void> _findSlot(ProductionBoardOperation op) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (await findSlotFor(context, op) == null) return;
+    messenger?.showSnackBar(SnackBar(content: Text(l.productionBoardMoved)));
+    if (mounted) _reload();
+  }
+
+  Future<void> _openQueue(
+    ProductionPlanningBoard b,
+    ProductionCapacityCentre centre,
+    bool canMove,
+  ) async {
+    final changed = await showDayQueue(
+      context,
+      board: b,
+      centre: centre,
+      canWrite: canMove,
+      load: _load,
+    );
+    if (changed && mounted) _reload();
+  }
+
+  /// [small] fits beside the name of a work centre on the grid.
+  Widget _queueButton(
+    ProductionPlanningBoard b,
+    ProductionCapacityCentre centre,
+    bool canMove, {
+    bool small = false,
+  }) => IconButton(
+    key: ValueKey('wc-queue-${centre.id}'),
+    tooltip: context.l10n.productionQueue,
+    style: small
+        ? IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.standard,
+            minimumSize: const Size(26, 26),
+            padding: EdgeInsets.zero,
+            iconSize: 18,
+          )
+        : null,
+    icon: const Icon(AppIcons.formatListNumbered),
+    onPressed: () => _openQueue(b, centre, canMove),
+  );
+
+  Widget? _slotButton(ProductionBoardOperation o, bool canMove) =>
+      !canMove || o.locked
+      ? null
+      : IconButton(
+          key: ValueKey('wc-slot-${o.id}'),
+          tooltip: context.l10n.productionSlotFind,
+          icon: const Icon(AppIcons.search),
+          onPressed: () => _findSlot(o),
+        );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -271,11 +310,12 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
                         return const Center(child: CircularProgressIndicator());
                       }
                       final b = s.data!;
+                      final canMove = perms.contains('production.write');
                       return b.centres.isEmpty
                           ? Center(child: Text(l.productionCapacityEmpty))
                           : phone
-                          ? _agenda(b)
-                          : _wide(b, perms.contains('production.write'));
+                          ? _agenda(b, canMove)
+                          : _wide(b, canMove);
                     },
                   ),
                 ),
@@ -402,8 +442,8 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
                 onTapItem: (i) => _open(i.data as ProductionBoardOperation),
                 rowTrailing: (row) {
                   final pct = utilisation(centres[row.id]!);
-                  return pct == null
-                      ? const SizedBox.shrink()
+                  final badge = pct == null
+                      ? null
                       : Tooltip(
                           message: l.productionBoardUtilisation('$pct'),
                           child: Text(
@@ -418,11 +458,18 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
                                 ),
                           ),
                         );
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ?badge,
+                      _queueButton(b, centres[row.id]!, canMove, small: true),
+                    ],
+                  );
                 },
               ),
             ),
             const VerticalDivider(width: 1),
-            SizedBox(width: _lateWidth, child: _latePanel(b)),
+            SizedBox(width: _lateWidth, child: _latePanel(b, canMove)),
           ],
         );
       },
@@ -430,7 +477,7 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
   }
 
   /// Operations planned to end before this week: still to do, listed here instead of on the grid.
-  Widget _latePanel(ProductionPlanningBoard b) {
+  Widget _latePanel(ProductionPlanningBoard b, bool canMove) {
     final l = context.l10n;
     final late = [
       for (final o in b.operations)
@@ -464,6 +511,7 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
                         subtitle: Text(
                           '${names[o.workCentreId] ?? ''} · ${fmt.format(o.plannedEnd)}',
                         ),
+                        trailing: _slotButton(o, canMove),
                         onTap: () => _open(o),
                       ),
                   ],
@@ -474,7 +522,7 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
   }
 
   /// A phone has no room for a grid: the work centres with what is planned on them, by day.
-  Widget _agenda(ProductionPlanningBoard b) {
+  Widget _agenda(ProductionPlanningBoard b, bool canMove) {
     final l = context.l10n;
     final fmt = DateFormat(
       'EEE d MMM',
@@ -486,9 +534,15 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
         for (final c in b.centres) ...[
           ListTile(
             title: Text('${c.code} · ${c.name}'),
-            trailing: Text(
-              utilisation(c) == null ? '' : '${utilisation(c)}%',
-              style: Theme.of(context).textTheme.labelLarge,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  utilisation(c) == null ? '' : '${utilisation(c)}%',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                _queueButton(b, c, canMove),
+              ],
             ),
           ),
           for (final o in b.operations)
@@ -499,7 +553,13 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
                 subtitle: Text(
                   '${fmt.format(o.plannedStart)} – ${fmt.format(o.plannedEnd)} · ${o.plannedMinutes} min',
                 ),
-                trailing: o.lateValue ? Text(l.productionBoardLate) : null,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (o.lateValue) Text(l.productionBoardLate),
+                    ?_slotButton(o, canMove),
+                  ],
+                ),
                 onTap: () => _open(o),
               ),
           const Divider(height: 1),
