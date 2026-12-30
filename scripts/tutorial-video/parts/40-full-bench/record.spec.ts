@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dragWorkUp, expectStep, findSlotOnThatDay, overviewTab, railTo } from '../../../../e2e/tests/flutter';
+import { dragWorkUp, expectStep, findSlotOnThatDay, moveToBench, overviewTab, railTo } from '../../../../e2e/tests/flutter';
 import { Recorder } from '../../recorder';
 
 test('chapter 40: a full bench', async () => {
@@ -7,6 +7,7 @@ test('chapter 40: a full bench', async () => {
   const { page } = r;
   page.setDefaultTimeout(60_000);
   const press = (name: string) => page.getByRole('button', { name, exact: true }).last().click();
+  let day = '';
   await expectStep(page, 'fullBench', 'orders');
   await railTo(page, 'Production');
   await overviewTab(page);
@@ -34,11 +35,11 @@ test('chapter 40: a full bench', async () => {
     await expect(page.getByRole('button', { name: 'Find a free slot' })).toHaveCount(4);
   }, 3000);
   await r.beat('slot', async () => {
-    await findSlotOnThatDay(page, 2);
-    await expect(page.getByRole('button', { name: 'Move here' })).toHaveCount(2);
+    day = await findSlotOnThatDay(page, 2);
+    await expect(page.getByRole('group', { name: new RegExp(`^BENCH-2 · .*\\s${day}`) })).toBeVisible();
   }, 4000);
   await r.beat('move', async () => {
-    await page.getByRole('button', { name: 'Move here' }).first().click();
+    await moveToBench(page, 'BENCH-2', day);
     await expectStep(page, 'fullBench', 'queue');
   }, 2500);
   await r.beat('queue', async () => {

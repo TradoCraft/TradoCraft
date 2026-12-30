@@ -218,12 +218,15 @@ export async function takeMeThere(page: Page) {
   await button.click();
 }
 
-/** Presses Next on the narrator card (for explanation-only steps). */
-export async function next(page: Page) {
+/**
+ * Presses Next on the narrator card (for explanation-only steps). `others` is how many buttons of the page itself are
+ * called Next too, such as the arrow of a planning board; the card lies on top, so its button comes last.
+ */
+export async function next(page: Page, others = 0) {
   // While the card cross-fades between two steps both of them expose a Next button for a moment.
   const button = page.getByRole('button', { name: 'Next', exact: true });
-  await expect(button).toHaveCount(1);
-  await button.click();
+  await expect(button).toHaveCount(1 + others);
+  await button.last().click();
 }
 
 /** Debugging aid: E2E_DUMP=1 writes the accessibility tree and a screenshot to e2e/dump/<tag>.* */
@@ -352,8 +355,11 @@ async function queueDay(page: Page): Promise<Date> {
   return found;
 }
 
-/** Looks for a free slot for line `index` (from 0) of the list of a work centre, not before the day of that list. */
-export async function findSlotOnThatDay(page: Page, index: number) {
+/**
+ * Looks for a free slot for line `index` (from 0) of the list of a work centre, not before the day of that list.
+ * Returns that day as the window writes it ("Mon 4 Jan").
+ */
+export async function findSlotOnThatDay(page: Page, index: number): Promise<string> {
   const day = await queueDay(page);
   await page.getByRole('button', { name: 'Find a free slot' }).nth(index).click();
   await page.getByRole('button', { name: /^Not before / }).click();
@@ -363,6 +369,18 @@ export async function findSlotOnThatDay(page: Page, index: number) {
   for (let i = 0; i < monthsAhead; i++) await page.getByRole('button', { name: 'Next month' }).click();
   await cell.click();
   await page.getByRole('button', { name: 'OK', exact: true }).click();
+  return `Mon ${day.getDate()} ${day.toLocaleString('en', { month: 'short' })}`;
+}
+
+/**
+ * In the window with free slots, moves the work to `bench` on `day`. The window first looks from today on, with the
+ * benches in another order: so this waits for the day, and takes the button in the row of the bench itself.
+ */
+export async function moveToBench(page: Page, bench: string, day: string) {
+  await page
+    .getByRole('group', { name: new RegExp(`^${bench} · .*\\s${day}`) })
+    .getByRole('button', { name: 'Move here' })
+    .click();
 }
 
 /** Drags line `from` of the list of a work centre by its handle to the place of line `to` (both from 0, upwards). */
