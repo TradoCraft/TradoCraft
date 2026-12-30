@@ -2126,6 +2126,17 @@ void main() {
       c = await begin();
       expect(step(c), 'send');
 
+      // It was written before Alpha was dealt with, so the server would not send it.
+      audience = [row(), row(id: 'alpha')];
+      c = await begin();
+      expect(step(c), 'write');
+      audience = [
+        row(),
+        row(id: 'alpha', issues: ['no_email']),
+      ];
+      c = await begin();
+      expect(step(c), 'send', reason: 'Alpha gets no mail anyway');
+
       // It was sent, so its draft is not there any more.
       customers = [
         customer('bw', mail: 'sent'),

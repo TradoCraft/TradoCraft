@@ -37,9 +37,14 @@ start_servers() {
 }
 # start_worker: the background worker on the same database. Its mail goes to files in the work folder.
 start_worker() {
+  local bin="${E2E_WORKER_BIN:-$ROOT/target/release/tradocraft-worker}"
+  if [ ! -x "$bin" ]; then echo "no worker at $bin: cargo build --release -p tradocraft-worker" >&2; return 1; fi
   mkdir -p "$VIDEO_WORK/outbox"
   ( cd "$VIDEO_WORK" && export DATABASE_URL="$VIDEO_PG/$E2E_DB_NAME" APP_ENV_KIND=tutorial APP_ENV_NAME=tutorial \
       TEMPLATE_DIR="$ROOT/templates" MAIL_TRANSPORT=files MAIL_FILES_DIR="$VIDEO_WORK/outbox" POLL_SECONDS=3 RUST_LOG=warn \
-      && exec "${E2E_WORKER_BIN:-$ROOT/target/release/tradocraft-worker}" ) > "$VIDEO_WORK/worker.log" 2>&1 & WORKER_PID=$!
+      && exec "$bin" ) > "$VIDEO_WORK/worker.log" 2>&1 & WORKER_PID=$!
+  # A worker that cannot start (a wrong setting, no database) stops at once.
+  sleep 2
+  kill -0 "$WORKER_PID" 2>/dev/null || { echo "the worker stopped:" >&2; tail -5 "$VIDEO_WORK/worker.log" >&2; return 1; }
 }
 db() { psql "$VIDEO_PG/postgres" -v ON_ERROR_STOP=1 -q -c "$1"; }
