@@ -1,0 +1,57 @@
+# Routes that are more open than the rule, on purpose (ADR 0164). Checked by route_permissions.rs.
+#
+# rule | METHOD /path | reason
+#
+# public    answers without signing in
+# everyone  answers a colleague without any right
+# read      not a GET, and answers a colleague who may only read
+#
+# Do not add a line to make the test pass. First try to ask for the right before anything else in
+# the handler. A route belongs here only when the people named by the rule are meant to use it.
+
+# ---- Without signing in ----
+public | GET /api/v1/auth/providers | the sign-in page needs the ways to sign in; only what it shows
+public | DELETE /api/v1/me/session | signing out; without a token only with development sign-in, where there is nothing to end
+public | DELETE /api/v1/me/sessions | signing out everywhere; without a token only with development sign-in, where there is nothing to end
+public | GET /api/v1/meta/environment | clients ask the version and kind of environment before signing in
+public | GET /api/v1/setup/status | the setup page asks whether the database is still empty
+public | POST /api/v1/setup/bootstrap | makes the first company; the handler does this only in an empty database
+public | GET /api/v1/calendar/feed/{token} | calendar programs cannot sign in; the secret token in the address opens it
+public | GET /api/v1/csat/{token} | the customer opens the survey with the secret token from the mail
+public | POST /api/v1/csat/{token} | the customer answers the survey with the secret token from the mail
+public | GET /api/v1/mailing-unsubscribe/{token} | the receiver of a mailing opens it with the secret token from the mail
+public | POST /api/v1/mailing-unsubscribe/{token} | the receiver of a mailing unsubscribes with the secret token from the mail
+public | POST /api/v1/portal/login-links | a customer asks for a sign-in link; the answer never says whether the address is known
+public | GET /api/v1/public/kb/{company_id}/categories | the public knowledge base; only categories with public entries
+public | GET /api/v1/public/kb/{company_id}/entries | the public knowledge base; only public entries
+public | GET /api/v1/public/kb/{company_id}/entries/{id} | the public knowledge base; only a public entry
+public | GET /api/v1/public/kb/{company_id}/entries/{id}/images/{file_id} | the public knowledge base; only images of a public entry
+
+# ---- Every colleague ----
+everyone | GET /api/v1/me | who is signed in and which rights they have
+everyone | GET /api/v1/me/preferences | the user's own preferences
+everyone | PUT /api/v1/me/preferences | the user's own preferences
+everyone | GET /api/v1/languages | the languages of the company, for every screen
+everyone | GET /api/v1/translations/{domain} | the company's own wording of the screens and documents
+everyone | GET /api/v1/translations/{domain}/{language} | the company's own wording of the screens and documents
+everyone | GET /api/v1/users | the names of colleagues, to choose one; mail addresses and roles are under /admin/users
+everyone | GET /api/v1/vat-rates | the legal VAT rates per country; no data of the company
+everyone | GET /api/v1/chatter/inbox | the user's own unread notes and activities, only of kinds they may read
+everyone | GET /api/v1/custom-field-definitions | without an entity it lists only the entities the user may read
+
+# ---- Not a GET, with a reading right ----
+read | PUT /api/v1/calendar/settings | the user's own calendar settings
+read | POST /api/v1/calendar/feed-token | the address of the user's own calendar feed
+read | DELETE /api/v1/calendar/feed-token | the address of the user's own calendar feed
+read | PUT /api/v1/chatter/{kind}/{id}/follow | the user follows a record they may read
+read | DELETE /api/v1/chatter/{kind}/{id}/follow | the user stops following a record
+read | POST /api/v1/chatter/{kind}/{id}/read | what the user has read
+read | PUT /api/v1/tickets/{id}/watch | the user watches a ticket they may read
+read | DELETE /api/v1/tickets/{id}/watch | the user stops watching a ticket
+read | POST /api/v1/tickets/{id}/read | what the user has read
+read | POST /api/v1/tickets/{id}/presence | shows colleagues who is looking at the ticket
+read | POST /api/v1/tickets/{id}/prepared-answers/{answer_id}/render | fills in a text to show; nothing is stored or sent
+read | POST /api/v1/custom-reports/run | shows the result of a report; nothing is stored, and the rights of its data are asked too
+read | POST /api/v1/inventory/labels | makes a PDF; nothing is stored
+read | POST /api/v1/price-lists/{id}/render | makes a file; nothing is stored
+read | POST /api/v1/pricing/preview | computes a price; nothing is stored

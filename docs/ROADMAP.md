@@ -91,8 +91,8 @@ v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
   the identity provider stays open); an access key that is revoked or expires ends its event stream,
   and a clone revokes every access key (#318); the web UI keeps the staff token for one browser tab
   (`sessionStorage`) and runs only scripts it serves itself. Open:
-  - permission checks are per handler and nothing catches a handler that forgets one; no row-level
-    security (ADR 0003 keeps it as defence in depth for later).
+  - no row-level security (ADR 0003 keeps it as defence in depth for later). Permission checks stay per handler; a
+    test calls every route and fails for one that forgets its check ([ADR 0164](adr/0164-every-route-is-closed.md)).
 - The MRP supplier and delivery-date fields in the Flutter app.
 - U1: the ticket record screen on the generic form view, a one2many line editor beyond invoices,
   the calendar view, live board updates, attachments on activities.

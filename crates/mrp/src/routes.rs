@@ -291,6 +291,8 @@ struct Locked {
 /// Locks an open proposal and checks who may act on it: a purchase proposal (or PO reschedule)
 /// needs purchasing rights, a production proposal (or MO reschedule) production rights.
 async fn lock_open(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResult<Locked> {
+    // Which of the two rights it takes depends on the proposal; without either, nothing is read.
+    user.require_any(&[Permission::PurchasingWrite, Permission::ProductionWrite])?;
     // After a run in progress, which may have replaced the proposal; and before the next run.
     lock_company(conn, user.company_id).await?;
     let p: Locked = sqlx::query_as(

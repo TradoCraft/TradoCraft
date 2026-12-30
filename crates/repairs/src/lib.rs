@@ -605,6 +605,7 @@ async fn update_repair(
     Path(id): Path<Uuid>,
     Json(input): Json<RepairInput>,
 ) -> AppResult<Json<RepairDetail>> {
+    user.require(Permission::RepairsWrite)?;
     check_one_of("priority", &input.priority, &PRIORITIES)?;
     if input.fault_description.trim().is_empty() {
         return Err(AppError::Validation("describe the fault".into()));
@@ -706,6 +707,7 @@ async fn set_status(
     Path(id): Path<Uuid>,
     Json(input): Json<StatusInput>,
 ) -> AppResult<Json<RepairDetail>> {
+    user.require(Permission::RepairsWrite)?;
     check_one_of("status", &input.status, &workflow::STATUSES)?;
     let mut tx = state.db.begin().await?;
     let current = load_repair(&mut tx, user.company_id, id).await?;
@@ -869,6 +871,7 @@ async fn add_note(
     Path(id): Path<Uuid>,
     Json(input): Json<RepairNoteInput>,
 ) -> AppResult<(StatusCode, Json<RepairDetail>)> {
+    user.require(Permission::RepairsWrite)?;
     if input.note.trim().is_empty() {
         return Err(AppError::Validation("the note is empty".into()));
     }
@@ -968,6 +971,7 @@ async fn upload_photo(
     Query(p): Query<UploadParams>,
     body: Bytes,
 ) -> AppResult<(StatusCode, Json<RepairDetail>)> {
+    user.require(Permission::RepairsWrite)?;
     let mut tx = state.db.begin().await?;
     load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;

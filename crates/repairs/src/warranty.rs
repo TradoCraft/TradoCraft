@@ -376,6 +376,7 @@ async fn recheck_warranty(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<RepairWarranty>> {
+    user.require(Permission::RepairsWrite)?;
     let mut tx = state.db.begin().await?;
     let current = load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
@@ -550,6 +551,7 @@ async fn set_findings(
     Path(id): Path<Uuid>,
     Json(input): Json<FindingsInput>,
 ) -> AppResult<Json<RepairDetail>> {
+    user.require(Permission::RepairsWrite)?;
     let mut tx = state.db.begin().await?;
     load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
