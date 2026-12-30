@@ -44,6 +44,11 @@ String? tutorialMenuPath(
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,
     (_, _) when route == '/mrp' => l.mrpTitle,
+    (_, _) when route == '/mrp/forecasts' =>
+      '${l.mrpTitle} › ${l.mrpForecasts}',
+    ('ahead', _)
+        when route == '/purchasing' || route.startsWith('/suppliers/') =>
+      l.purchSuppliers,
     (_, _) when route == '/helpdesk/answers' => l.preparedAnswers,
     ('invoices', 'tolerances') => l.finSettings,
     ('invoices', 'second') => l.finSupplierInvoices,

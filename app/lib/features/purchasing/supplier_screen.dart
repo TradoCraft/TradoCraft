@@ -398,11 +398,14 @@ class _PriceTile extends StatelessWidget {
             ),
           ),
           if (onEdit != null)
-            IconButton(
-              key: ValueKey('price-edit-${p.productId}'),
-              tooltip: l.edit,
-              onPressed: onEdit,
-              icon: const Icon(AppIcons.edit),
+            TutorialTarget(
+              id: 'price-edit-${p.productCode}',
+              child: IconButton(
+                key: ValueKey('price-edit-${p.productId}'),
+                tooltip: l.edit,
+                onPressed: onEdit,
+                icon: const Icon(AppIcons.edit),
+              ),
             ),
           if (onRemove != null)
             IconButton(

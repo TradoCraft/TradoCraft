@@ -331,18 +331,24 @@ class _MrpPageState extends ConsumerState<MrpPage> {
                     ),
                   ),
                   if (_schedule case final s?)
-                    OutlinedButton.icon(
-                      key: const ValueKey('mrp-automatic'),
-                      icon: const Icon(Icons.schedule),
-                      label: Text(l.mrpAutomatic),
-                      onPressed: () => _automatic(s),
+                    TutorialTarget(
+                      id: 'mrp-automatic',
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('mrp-automatic'),
+                        icon: const Icon(Icons.schedule),
+                        label: Text(l.mrpAutomatic),
+                        onPressed: () => _automatic(s),
+                      ),
                     ),
                 ],
-                OutlinedButton.icon(
-                  key: const ValueKey('mrp-forecasts'),
-                  icon: const Icon(Icons.trending_up),
-                  label: Text(l.mrpForecasts),
-                  onPressed: () => context.push('/mrp/forecasts'),
+                TutorialTarget(
+                  id: 'mrp-forecasts',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('mrp-forecasts'),
+                    icon: const Icon(Icons.trending_up),
+                    label: Text(l.mrpForecasts),
+                    onPressed: () => context.push('/mrp/forecasts'),
+                  ),
                 ),
                 DropdownButton<String>(
                   key: const ValueKey('mrp-status'),
@@ -747,10 +753,13 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
             onPressed: _saving ? null : () => Navigator.pop(context),
             child: Text(l.cancel),
           ),
-          FilledButton(
-            key: const ValueKey('mrp-automatic-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(l.save),
+          TutorialTarget(
+            id: 'mrp-automatic-save',
+            child: FilledButton(
+              key: const ValueKey('mrp-automatic-save'),
+              onPressed: _saving ? null : _save,
+              child: Text(l.save),
+            ),
           ),
         ],
       ),

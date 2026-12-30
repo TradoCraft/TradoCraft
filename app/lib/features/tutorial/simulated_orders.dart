@@ -77,6 +77,13 @@ Map? tutorialPickOrder(Object? json, String reference) => tutorialRecords(json)
     )
     .firstOrNull;
 
+/// Whether the demo order with [reference] is there and confirmed.
+bool tutorialOrderCounts(Object? json, String reference) =>
+    switch (tutorialPickOrder(json, reference)?['status']) {
+      null || 'draft' || 'sent' => false,
+      _ => true,
+    };
+
 /// The delivery note of an order that counts, in the list of its delivery notes.
 Map? tutorialPickNote(Object? json) => tutorialRecords(json)
     .where(
@@ -265,11 +272,57 @@ const tutorialPlanQuantity = 32;
 
 /// Makes the big order of the planning chapter: conveyors for Brightwheel. Pressed again after a
 /// failure, it goes on where it stopped.
-Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async {
+Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async => {
+  'planOrderId': await _conveyorOrder(
+    host,
+    tutorialPlanReference,
+    tutorialPlanQuantity,
+  ),
+};
+
+/// The customer reference of the order of the chapter about looking ahead. It names the month of the
+/// forecast: played again later, the chapter needs an order that is due in the new month.
+String tutorialAheadReference(MissionContext ctx) =>
+    'TUT-AHEAD-${tutorialAheadStart(ctx).toIso8601String().substring(0, 7)}';
+
+/// How many conveyors that chapter expects to sell in a month.
+const tutorialAheadQuantity = 20;
+
+/// How many of those Brightwheel orders.
+const _aheadOrdered = 5;
+
+/// The first day of the month the forecast is for: the month after next, also when that step was
+/// skipped.
+DateTime tutorialAheadStart(MissionContext ctx) {
+  final now = DateTime.now();
+  return DateTime.tryParse(ctx.values['forecastStart'] ?? '') ??
+      DateTime(now.year, now.month + 2);
+}
+
+/// Makes the order that uses up a part of the forecast: due on the 10th of the month it is for.
+Future<Map<String, String>> prepareTutorialAhead(ActionHost host) async {
+  final start = tutorialAheadStart(host.context);
+  final due = DateTime.utc(start.year, start.month, 10);
+  await _conveyorOrder(
+    host,
+    tutorialAheadReference(host.context),
+    _aheadOrdered,
+    deliveryDate: due.toIso8601String().substring(0, 10),
+  );
+  return const {};
+}
+
+/// The id of the confirmed order of Brightwheel for [quantity] conveyors, made unless it is there.
+Future<String> _conveyorOrder(
+  ActionHost host,
+  String reference,
+  int quantity, {
+  String? deliveryDate,
+}) async {
   final (:read, post: _) = _api(host);
   final id = tutorialPickOrder(
-    await read('/orders', {'q': tutorialPlanReference, 'limit': 20}),
-    tutorialPlanReference,
+    await read('/orders', {'q': reference, 'limit': 20}),
+    reference,
   )?['id'];
   final conveyor = tutorialRecords(
     await read('/products', {'q': tutorialConveyorCode, 'limit': 20}),
@@ -280,13 +333,17 @@ Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async {
   final order = await _confirmedOrder(
     host,
     id: id,
-    reference: tutorialPlanReference,
+    reference: reference,
     customer: 'TUT-CUST',
     lines: [
-      {'product_id': conveyor['id'], 'quantity': '$tutorialPlanQuantity'},
+      {
+        'product_id': conveyor['id'],
+        'quantity': '$quantity',
+        'delivery_date': ?deliveryDate,
+      },
     ],
   );
-  return {'planOrderId': '${(order['order'] as Map)['id']}'};
+  return '${(order['order'] as Map)['id']}';
 }
 
 /// The customer references of the two orders of the recall chapter, by the code of the customer.

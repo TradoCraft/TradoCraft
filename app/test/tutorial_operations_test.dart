@@ -2182,4 +2182,252 @@ void main() {
       });
     });
   });
+
+  group('chapter 38', () {
+    const forecasts = '/mrp/forecasts';
+    const closures = '/suppliers/s1/closures';
+    const conveyor = 'CONV-BELT-1M';
+    final now = DateTime.now();
+    String day(int month, int d) => DateTime.utc(
+      now.year,
+      now.month + month,
+      d,
+    ).toIso8601String().substring(0, 10);
+    var expected = <Map<String, Object?>>[];
+    var closed = <Map<String, Object?>>[];
+    var preferred = false;
+    var orderStatus = '';
+    var orderMonth = '';
+    var active = false;
+    Object? quoted;
+
+    Map<String, Object?> forecast({
+      int month = 2,
+      String quantity = '20.0000',
+      String code = conveyor,
+    }) => {
+      'id': 'f$month',
+      'product_code': code,
+      'period_start': day(month, 1),
+      'period_end': day(month + 1, 0),
+      'quantity': quantity,
+    };
+
+    Map<String, Object?> closure(int month, int from, int until) => {
+      'starts_on': day(month, from),
+      'ends_on': day(month, until),
+    };
+
+    Map<String, Object?> price({
+      String code = 'MOT-3P-055',
+      required bool first,
+    }) => {'product_code': code, 'is_preferred': first};
+
+    Map<String, Object?> order() => {
+      'order': {'id': 'o1', 'status': orderStatus},
+    };
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1$forecasts': (_) => expected,
+      'POST /api/v1$forecasts': (sent) => sent,
+      'PUT /api/v1$forecasts/f2': (sent) => sent,
+      'POST /api/v1/mrp/runs': (_) => {'id': 'run'},
+      for (final (id, code) in [('s1', 'TUT-SUP-A'), ('s2', 'TUT-SUP-B')])
+        'GET /api/v1/suppliers/$id': (_) => {'id': id, 'code': code},
+      'GET /api/v1/suppliers/s1/products': (_) => [
+        price(code: 'VFD-3P-055', first: true),
+        price(first: preferred),
+      ],
+      'POST /api/v1/suppliers/s1/products/m1': (sent) => sent,
+      'GET /api/v1$closures': (_) => closed,
+      'POST /api/v1$closures': (sent) => sent,
+      'GET /api/v1/orders': (_) => {
+        'items': [
+          if (orderStatus.isNotEmpty)
+            {
+              'id': 'o1',
+              'customer_reference': 'TUT-AHEAD-$orderMonth',
+              'status': orderStatus,
+            },
+        ],
+      },
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'c1', 'code': conveyor},
+        ],
+      },
+      'GET /api/v1/customers': (_) => {
+        'items': [
+          {'id': 'bw', 'code': 'TUT-CUST'},
+        ],
+      },
+      'GET /api/v1/quotations': (_) => {'items': <Object>[]},
+      'POST /api/v1/quotations': (sent) {
+        quoted = sent;
+        return {'id': 'q1', 'status': 'draft'};
+      },
+      'POST /api/v1/quotations/q1/send': (_) => {'id': 'q1'},
+      'POST /api/v1/quotations/q1/convert': (_) {
+        orderStatus = 'draft';
+        return order();
+      },
+      'GET /api/v1/orders/o1': (_) => order(),
+      for (final (verb, status) in [('send', 'sent'), ('confirm', 'confirmed')])
+        'POST /api/v1/orders/o1/$verb': (_) {
+          orderStatus = status;
+          return order();
+        },
+      'GET /api/v1/mrp/schedule': (_) => {'active': active},
+      'PUT /api/v1/mrp/schedule': (sent) => sent,
+    });
+
+    setUp(() {
+      expected = [];
+      closed = [];
+      preferred = false;
+      orderStatus = '';
+      orderMonth = day(2, 1).substring(0, 7);
+      active = false;
+      quoted = null;
+    });
+
+    test('plans around the closed week and takes an order', () async {
+      final c = _boot(http(), active: 'ahead');
+      await start(c);
+      expect(step(c), 'forecast');
+      for (final (f, why) in [
+        (forecast(month: 1), 'the motors would come too late'),
+        (forecast(month: 3), 'further than the planning looks'),
+        (forecast(code: 'PLC-BASE'), 'another product'),
+        (forecast(quantity: '21'), 'the texts count with 20'),
+        ({...forecast(), 'period_end': day(2, 7)}, 'only the first week'),
+      ]) {
+        await send(c, 'POST', forecasts, [f]);
+        expect(step(c), 'forecast', reason: why);
+      }
+      // The quantity is corrected.
+      expected = [forecast()];
+      await send(c, 'PUT', '$forecasts/f2', forecast());
+      expect(step(c), 'run');
+      expect(c.read(tutorialProvider).values['forecastStart'], day(2, 1));
+
+      await send(c, 'POST', '/mrp/runs', {'id': 'run'});
+      expect(step(c), 'read');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'supplier');
+      await send(c, 'GET', '/suppliers/s2', {'id': 's2', 'code': 'TUT-SUP-B'});
+      expect(step(c), 'supplier', reason: 'the other supplier');
+      await send(c, 'GET', '/suppliers/s1', {'id': 's1', 'code': 'TUT-SUP-A'});
+      expect(step(c), 'preferred');
+
+      const priced = '/suppliers/s1/products/m1';
+      await send(c, 'POST', priced, price(first: false));
+      expect(step(c), 'preferred', reason: 'saved without the switch');
+      preferred = true;
+      await send(c, 'POST', priced, price(first: true));
+      expect(step(c), 'again');
+      await send(c, 'POST', '/mrp/runs', {'id': 'run'});
+      expect(step(c), 'closed');
+
+      for (final (x, why) in [
+        (closure(1, 10, 10), 'one day'),
+        (closure(3, 10, 16), 'after the motors are needed'),
+        (closure(0, 1, 7), 'before the motors are ordered'),
+      ]) {
+        await send(c, 'POST', closures, x);
+        expect(step(c), 'closed', reason: why);
+      }
+      await send(c, 'POST', closures, closure(1, 10, 16));
+      expect(step(c), 'earlier');
+      await send(c, 'POST', '/mrp/runs', {'id': 'run'});
+      expect(step(c), 'order');
+
+      await c.read(tutorialProvider.notifier).runAction();
+      await pumpEventQueue(times: 200);
+      expect(orderStatus, 'confirmed');
+      expect((quoted! as Map)['lines'], [
+        {'product_id': 'c1', 'quantity': '5', 'delivery_date': day(2, 10)},
+      ]);
+      expect(step(c), 'sold');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'automatic');
+      await send(c, 'PUT', '/mrp/schedule', {'active': false});
+      expect(step(c), 'automatic', reason: 'saved without the switch');
+      await send(c, 'PUT', '/mrp/schedule', {'active': true});
+      expect(step(c), 'done');
+    });
+
+    test(
+      'takes a new order when it is played again in a later month',
+      () async {
+        expected = [forecast()];
+        closed = [closure(1, 10, 16)];
+        preferred = true;
+        orderStatus = 'confirmed';
+        orderMonth = day(-1, 1).substring(0, 7);
+        final c = _boot(http(), active: 'ahead');
+        await start(c);
+        await send(c, 'POST', '/mrp/runs', null);
+        c.read(tutorialProvider.notifier).next();
+        await send(c, 'GET', '/suppliers/s1', {
+          'id': 's1',
+          'code': 'TUT-SUP-A',
+        });
+        await send(c, 'POST', '/mrp/runs', null);
+        await send(c, 'POST', '/mrp/runs', null);
+        expect(step(c), 'order');
+        await c.read(tutorialProvider.notifier).runAction();
+        await pumpEventQueue(times: 200);
+        expect(
+          (quoted! as Map)['notes'],
+          'TUT-AHEAD-${day(2, 1).substring(0, 7)}',
+        );
+        expect(step(c), 'sold');
+      },
+    );
+
+    test('takes the order also without a forecast', () async {
+      final c = _boot(http(), active: 'ahead');
+      await start(c);
+      while (step(c) != 'closed') {
+        c.read(tutorialProvider.notifier).next();
+        await pumpEventQueue(times: 200);
+      }
+      c.read(tutorialProvider.notifier).next();
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'order');
+      await c.read(tutorialProvider.notifier).runAction();
+      await pumpEventQueue(times: 200);
+      expect((quoted! as Map)['lines'], [
+        containsPair('delivery_date', day(2, 10)),
+      ]);
+      expect(step(c), 'sold');
+    });
+
+    test('goes on with what is there already', () async {
+      expected = [forecast(month: 1), forecast()];
+      closed = [closure(1, 10, 16)];
+      preferred = true;
+      orderStatus = 'confirmed';
+      active = true;
+      final c = _boot(http(), active: 'ahead');
+      await start(c);
+      expect(step(c), 'run');
+      expect(c.read(tutorialProvider).values['forecastStart'], day(2, 1));
+      await send(c, 'POST', '/mrp/runs', null);
+      c.read(tutorialProvider.notifier).next();
+      await send(c, 'GET', '/suppliers/s1', {'id': 's1', 'code': 'TUT-SUP-A'});
+      expect(step(c), 'again');
+      await send(c, 'POST', '/mrp/runs', null);
+      expect(step(c), 'earlier');
+      await send(c, 'POST', '/mrp/runs', null);
+      expect(step(c), 'sold');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'done');
+    });
+  });
 }

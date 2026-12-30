@@ -14574,7 +14574,145 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutRecallDoneBody =>
-      'From a phone call to two customers who know what to do, in a few minutes. From Maya\'s first e-mail to the sensors that came back, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'From a phone call to two customers who know what to do, in a few minutes. Next: look ahead at what you will sell.';
+
+  @override
+  String get tutAheadTitle => 'Look ahead';
+
+  @override
+  String get tutAheadSummary =>
+      'Hat: planner. Nobody has ordered yet, but you know that they will. Buy and build in time, also when the supplier is closed.';
+
+  @override
+  String get tutAheadForecastTitle => 'What will you sell?';
+
+  @override
+  String get tutAheadForecastBody =>
+      'Brightwheel keeps growing. You expect to sell 20 conveyors in the month after next. Open Planning proposals, press Demand forecasts and then New forecast. Choose CONV-BELT-1M, take the month after next as the first period, type 20 and save.';
+
+  @override
+  String get tutAheadForecastHint =>
+      'A forecast is what you expect, not an order. Did you choose another month or another number? Remove the forecast with the bin and add a new one.';
+
+  @override
+  String get tutAheadRunTitle => 'Let TradoCraft count';
+
+  @override
+  String get tutAheadRunBody =>
+      'Go back to the planning proposals and press Run planning. TradoCraft now counts what you expect to sell as well.';
+
+  @override
+  String get tutAheadRunHint =>
+      'The planning looks 90 days ahead, and the month after next is within that.';
+
+  @override
+  String get tutAheadReadTitle => 'Before anyone ordered';
+
+  @override
+  String get tutAheadReadBody =>
+      'Build 20 conveyors, and buy 20 motors and 18 drives: 2 drives are still in stock. But look at the motors. Order by and Needed show the same day, because TradoCraft does not know yet who delivers them. Press Next.';
+
+  @override
+  String get tutAheadReadHint =>
+      'Do you see other numbers? Then you built, bought or used something more than the story does. That is fine.';
+
+  @override
+  String get tutAheadSupplierTitle => 'Who delivers the motors?';
+
+  @override
+  String get tutAheadSupplierBody =>
+      'You buy the motors from Voltaic. Open Purchasing, then Suppliers, and choose Voltaic Drives Ltd.';
+
+  @override
+  String get tutAheadSupplierHint =>
+      'Two suppliers sell this motor. Voltaic is cheaper, and Ironbridge is faster.';
+
+  @override
+  String get tutAheadPreferredTitle => 'Always Voltaic';
+
+  @override
+  String get tutAheadPreferredBody =>
+      'In the price list, press the pencil next to MOT-3P-055. The lead time is 14 days. Switch on Preferred supplier and save.';
+
+  @override
+  String get tutAheadPreferredHint =>
+      'A product has one preferred supplier. The planning takes the lead time and the price from there, and no longer asks who you buy it from.';
+
+  @override
+  String get tutAheadAgainTitle => 'Count again';
+
+  @override
+  String get tutAheadAgainBody =>
+      'Go back to the planning proposals and press Run planning once more. Watch the date on the line of the motors.';
+
+  @override
+  String get tutAheadAgainHint =>
+      'The lead time counts the days on which the supplier works, so 14 days are almost three weeks.';
+
+  @override
+  String get tutAheadClosedTitle => 'Voltaic closes for a week';
+
+  @override
+  String get tutAheadClosedBody =>
+      'The motors now say Order by a day about three weeks earlier. But Voltaic writes that it is closed that month, from the 10th to the 16th. Open Voltaic, press Add closure, choose those days in the month before your forecast, and save.';
+
+  @override
+  String get tutAheadClosedHint =>
+      'Did you save other days? Remove the closure with the bin and add it again.';
+
+  @override
+  String get tutAheadEarlierTitle => 'Around the closed week';
+
+  @override
+  String get tutAheadEarlierBody =>
+      'Run the planning again. A closed week does not count, so the motors have to be ordered a week earlier.';
+
+  @override
+  String get tutAheadEarlierHint =>
+      'On the supplier you can also choose the days on which it takes orders. The planning never proposes to order on another day.';
+
+  @override
+  String get tutAheadOrderTitle => 'The first real order';
+
+  @override
+  String get tutAheadOrderBody =>
+      'The motors moved up by a week, and you know it in time. And there is Brightwheel already, with an order for 5 conveyors in the month of your forecast. The button below puts it in TradoCraft.';
+
+  @override
+  String get tutAheadOrderHint =>
+      'The button makes a quotation, turns it into an order and confirms it. The conveyors have to be there on the 10th of that month.';
+
+  @override
+  String get tutAheadOrderAction => 'Take the order';
+
+  @override
+  String get tutAheadSoldTitle => 'Nothing counts twice';
+
+  @override
+  String get tutAheadSoldBody =>
+      'Open Demand forecasts again. Ordered: 5, still expected: 15. The order uses up a part of the forecast, so you still build 20 and not 25. Press Next.';
+
+  @override
+  String get tutAheadSoldHint =>
+      'An order counts for the period in which it has to be delivered.';
+
+  @override
+  String get tutAheadAutomaticTitle => 'Every morning by itself';
+
+  @override
+  String get tutAheadAutomaticBody =>
+      'Open Planning proposals and press Automatic planning. Switch on Plan automatically and save. From now on TradoCraft counts every working day, before you come in.';
+
+  @override
+  String get tutAheadAutomaticHint =>
+      'The page shows when the next run is. In this practice environment nothing may happen at that time, because the program that does it is usually not running here.';
+
+  @override
+  String get tutAheadDoneTitle => 'You are ahead';
+
+  @override
+  String get tutAheadDoneBody =>
+      'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. From Maya\'s first e-mail to the orders that are still to come, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
 
   @override
   String get cbAddLine => 'Add line';
