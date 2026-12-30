@@ -14472,7 +14472,136 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutCycleDoneBody =>
-      'Contar un poco cada día, y más a menudo donde está el dinero: así el stock sigue siendo correcto todo el año. Desde el primer correo de Maya hasta el motor detrás de la caja: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Contar un poco cada día, y más a menudo donde está el dinero: así el stock sigue siendo correcto todo el año. En el próximo capítulo, un proveedor llama con malas noticias sobre mercancías que usted ya vendió.';
+
+  @override
+  String get tutRecallTitle => 'Retirar un lote malo';
+
+  @override
+  String get tutRecallSummary =>
+      'Un lote resulta ser malo: bloquéelo, vea qué clientes lo tienen y contacte con todos.';
+
+  @override
+  String get tutRecallGoodsTitle => 'Malas noticias sobre un lote';
+
+  @override
+  String get tutRecallGoodsBody =>
+      'Llama Voltaic. Los sensores de luz del lote LS-2024-07 fallan cuando se calientan. Una parte ya se vendió. El botón de abajo pone esos sensores en TradoCraft: entraron 20, 6 fueron a Brightwheel y 4 a Alpha Installaties.';
+
+  @override
+  String get tutRecallGoodsHint =>
+      'El botón crea el producto TUT-SENSOR, que se lleva por lotes, y pone un lote en el almacén TUT. Un lote es un grupo de mercancías fabricadas juntas que comparten un número. Después envía dos pedidos.';
+
+  @override
+  String get tutRecallGoodsAction => 'Preparar los sensores';
+
+  @override
+  String get tutRecallOpenTitle => 'Busque el lote';
+
+  @override
+  String get tutRecallOpenBody =>
+      'Vaya a Existencias y pulse Lotes. Abra el lote LS-2024-07. Verá que quedan 10 sensores.';
+
+  @override
+  String get tutRecallOpenHint =>
+      '¿No lo ve? Escriba LS-2024 en el campo de búsqueda.';
+
+  @override
+  String get tutRecallBlockTitle => 'Primero, detenerlo';
+
+  @override
+  String get tutRecallBlockBody =>
+      'Nadie debe enviar los 10 sensores que quedan. Pulse Bloquear, escriba Falla con el calor como motivo y pulse Bloquear otra vez.';
+
+  @override
+  String get tutRecallBlockHint =>
+      'Un lote bloqueado no se puede reservar, enviar ni usar, esté donde esté. Solo un administrador de existencias puede liberarlo.';
+
+  @override
+  String get tutRecallTraceTitle => '¿Quién tiene los demás?';
+
+  @override
+  String get tutRecallTraceBody =>
+      'Pulse Trazabilidad. TradoCraft sigue el lote: qué entró, qué salió y qué clientes lo recibieron. Verá Alpha Installaties y Brightwheel. Pulse Siguiente.';
+
+  @override
+  String get tutRecallTraceHint =>
+      '¿Se montaron los sensores en algo con su propio número de lote o de serie? Entonces el rastro sigue desde allí, hasta quien lo tiene. Si puede faltar alguien, se indica.';
+
+  @override
+  String get tutRecallCallTitle => 'Pida que los devuelvan';
+
+  @override
+  String get tutRecallCallBody =>
+      'En esta página, pulse Retirar los productos. Escriba Falla con el calor como motivo y pulse Retirar los productos otra vez. TradoCraft crea una retirada, con los dos clientes y lo que recibió cada uno.';
+
+  @override
+  String get tutRecallCallHint =>
+      'Una retirada guarda esta lista, para que no se olvide a nadie. Un solo número de serie se retira de la misma manera.';
+
+  @override
+  String get tutRecallPhoneTitle => 'Alpha al teléfono';
+
+  @override
+  String get tutRecallPhoneBody =>
+      'Usted llama a Alpha Installaties, que devuelve hoy sus 4 sensores. Pulse el lápiz junto a Alpha Installaties. Escriba Llamado, los devuelve como nota, active Resuelto y guarde.';
+
+  @override
+  String get tutRecallPhoneHint =>
+      '¿Eligió Brightwheel por error? Pulse el lápiz junto a Brightwheel y desactive Resuelto.';
+
+  @override
+  String get tutRecallWriteTitle => 'Un correo a los demás';
+
+  @override
+  String tutRecallWriteBody(String goods) {
+    return 'Brightwheel no contesta al teléfono. Pulse Escribir a los clientes. Como asunto, escriba Please send back your sensors. Como mensaje, escriba You received: $goods y pulse Guardar y previsualizar.';
+  }
+
+  @override
+  String tutRecallWriteHint(String goods) {
+    return 'TradoCraft sustituye $goods por lo que recibió cada cliente. ¿La vista previa dice que falta algo? Brightwheel recibe el texto en su propio idioma, así que elíjalo primero en Idioma.';
+  }
+
+  @override
+  String get tutRecallSendTitle => 'Leer y luego enviar';
+
+  @override
+  String get tutRecallSendBody =>
+      'Abra Brightwheel en la vista previa: ahí están los 6 sensores, con su lote y su albarán. Alpha no está en la lista, porque ya está resuelto. Pulse Confirmar el envío y después Poner en cola.';
+
+  @override
+  String get tutRecallSendHint =>
+      'Nada sale de verdad de este entorno de práctica. Una retirada también llega a los clientes que se dieron de baja de los envíos, porque tienen que saberlo.';
+
+  @override
+  String get tutRecallAnswerTitle => 'Brightwheel responde';
+
+  @override
+  String get tutRecallAnswerBody =>
+      'Brightwheel también devuelve los sensores. Un correo enviado no lo dice, así que dígalo usted. Vuelva a la retirada, pulse el lápiz junto a Brightwheel, active Resuelto y guarde.';
+
+  @override
+  String get tutRecallAnswerHint =>
+      'La retirada muestra para cada cliente si se envió el correo y qué se acordó.';
+
+  @override
+  String get tutRecallCloseTitle => 'Todos están avisados';
+
+  @override
+  String get tutRecallCloseBody =>
+      '2 de 2 resueltos. Solo ahora puede pulsar Cerrar la retirada.';
+
+  @override
+  String get tutRecallCloseHint =>
+      'Mientras un cliente espere, la retirada no se puede cerrar. ¿Pone que el correo a Brightwheel no se envió? Este entorno de práctica no envía correos por sí mismo, y TradoCraft detiene un correo en espera si el cliente ya está resuelto.';
+
+  @override
+  String get tutRecallDoneTitle => 'No se olvidó a nadie';
+
+  @override
+  String get tutRecallDoneBody =>
+      'De una llamada a dos clientes que saben qué hacer, en unos minutos. Desde el primer correo de Maya hasta los sensores que volvieron: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
 
   @override
   String get cbAddLine => 'Añadir línea';

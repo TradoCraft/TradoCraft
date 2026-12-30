@@ -9,6 +9,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
+import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import 'trace_screen.dart' show traceLocation;
 
@@ -282,12 +283,15 @@ class _LotScreenState extends ConsumerState<LotScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                key: const ValueKey('lot-trace'),
-                icon: const Icon(AppIcons.accountTree),
-                label: Text(l.traceTitle),
-                onPressed: () =>
-                    context.push(traceLocation(serial: false, id: lot.id)),
+              TutorialTarget(
+                id: 'lot-trace',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('lot-trace'),
+                  icon: const Icon(AppIcons.accountTree),
+                  label: Text(l.traceTitle),
+                  onPressed: () =>
+                      context.push(traceLocation(serial: false, id: lot.id)),
+                ),
               ),
               if (canAdmin && restricted)
                 FilledButton(
@@ -307,12 +311,15 @@ class _LotScreenState extends ConsumerState<LotScreen> {
                     child: Text(l.lotToQuarantine),
                   ),
               if (canWrite && lot.status != 'blocked')
-                OutlinedButton(
-                  key: const ValueKey('lot-block'),
-                  onPressed: _busy
-                      ? null
-                      : () => _set(LotStatus.blocked, l.lotBlock),
-                  child: Text(l.lotBlock),
+                TutorialTarget(
+                  id: 'lot-block',
+                  child: OutlinedButton(
+                    key: const ValueKey('lot-block'),
+                    onPressed: _busy
+                        ? null
+                        : () => _set(LotStatus.blocked, l.lotBlock),
+                    child: Text(l.lotBlock),
+                  ),
                 ),
             ],
           ),
@@ -393,10 +400,13 @@ class _ReasonDialogState extends State<ReasonDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('lot-confirm'),
-          onPressed: _done,
-          child: Text(widget.title),
+        TutorialTarget(
+          id: 'reason-confirm',
+          child: FilledButton(
+            key: const ValueKey('lot-confirm'),
+            onPressed: _done,
+            child: Text(widget.title),
+          ),
         ),
       ],
     );

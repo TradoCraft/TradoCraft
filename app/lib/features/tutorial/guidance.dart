@@ -31,6 +31,8 @@ String? tutorialMenuPath(
       '${l.stockCounts} › ${l.countPlanTitle}',
     (_, _) when route == '/stock/count-accuracy' =>
       '${l.stockCounts} › ${l.accuracyTitle}',
+    (_, _) when route.startsWith('/stock/lots') => l.lotsTitle,
+    (_, _) when route.startsWith('/stock/recalls') => l.recallsTitle,
     ('cycle', _) when route.startsWith('/stock/counts') => l.stockCounts,
     (_, _) when route == '/stock/put-away' => l.putAwayTitle,
     (_, _) when route == '/stock/replenishment' => l.replenishTitle,

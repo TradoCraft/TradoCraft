@@ -148,14 +148,17 @@ class _StockPageState extends ConsumerState<StockPage> {
             },
           ),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('stock-lots'),
-          icon: const Icon(AppIcons.qrCodeScanner),
-          label: Text(l.lotsTitle),
-          onPressed: () async {
-            await context.push('/stock/lots');
-            _reload();
-          },
+        TutorialTarget(
+          id: 'stock-lots',
+          child: OutlinedButton.icon(
+            key: const ValueKey('stock-lots'),
+            icon: const Icon(AppIcons.qrCodeScanner),
+            label: Text(l.lotsTitle),
+            onPressed: () async {
+              await context.push('/stock/lots');
+              _reload();
+            },
+          ),
         ),
         if (hasPermission(ref, 'customers.read'))
           OutlinedButton.icon(

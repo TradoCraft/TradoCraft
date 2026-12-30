@@ -5,4 +5,4 @@ now | From now on, TradoCraft looks every working day at what has to be counted.
 first | In the rack you see only two motors. Type two. The other products are as expected. Then press Check.
 second | That differs too much, so TradoCraft asks for a second count. And there, behind the box, is the third motor. Type three, press Post count, and confirm.
 accuracy | Now open Stock accuracy. Three of the four counted lines were right. The motors count as right. The wrong one is the conveyor that was missing in part twenty.
-close | A little counting every day, and most often where the money is. You have now seen the whole company at work. Enjoy TradoCraft.
+close | A little counting every day, and most often where the money is. In part thirty-seven, a supplier calls with bad news.

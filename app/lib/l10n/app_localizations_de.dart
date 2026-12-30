@@ -14505,7 +14505,136 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutCycleDoneBody =>
-      'Jeden Tag ein wenig zählen, und am häufigsten dort, wo das Geld steckt: So bleibt der Bestand das ganze Jahr richtig. Von Mayas erster E-Mail bis zum Motor hinter dem Karton: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Jeden Tag ein wenig zählen, und am häufigsten dort, wo das Geld steckt: So bleibt der Bestand das ganze Jahr richtig. Im nächsten Kapitel ruft ein Lieferant mit schlechten Nachrichten über Waren an, die Sie schon verkauft haben.';
+
+  @override
+  String get tutRecallTitle => 'Eine schlechte Charge zurückrufen';
+
+  @override
+  String get tutRecallSummary =>
+      'Eine Charge ist schlecht: Sperren Sie sie, sehen Sie, welche Kunden sie haben, und erreichen Sie alle.';
+
+  @override
+  String get tutRecallGoodsTitle => 'Schlechte Nachrichten über eine Charge';
+
+  @override
+  String get tutRecallGoodsBody =>
+      'Voltaic ruft an. Die Lichtsensoren der Charge LS-2024-07 fallen aus, wenn sie warm werden. Ein Teil ist schon verkauft. Die Schaltfläche unten legt diese Sensoren in TradoCraft an: 20 kamen herein, 6 gingen an Brightwheel und 4 an Alpha Installaties.';
+
+  @override
+  String get tutRecallGoodsHint =>
+      'Die Schaltfläche legt das Produkt TUT-SENSOR an, das nach Chargen geführt wird, und lagert eine Charge davon im Lager TUT ein. Eine Charge ist eine Gruppe von Waren, die zusammen hergestellt wurden und eine Nummer teilen. Danach versendet sie zwei Aufträge.';
+
+  @override
+  String get tutRecallGoodsAction => 'Sensoren vorbereiten';
+
+  @override
+  String get tutRecallOpenTitle => 'Die Charge finden';
+
+  @override
+  String get tutRecallOpenBody =>
+      'Gehen Sie zu Lager und klicken Sie auf Chargen. Öffnen Sie die Charge LS-2024-07. Sie sehen, dass noch 10 Sensoren da sind.';
+
+  @override
+  String get tutRecallOpenHint =>
+      'Sie sehen sie nicht? Geben Sie LS-2024 in das Suchfeld ein.';
+
+  @override
+  String get tutRecallBlockTitle => 'Zuerst aufhalten';
+
+  @override
+  String get tutRecallBlockBody =>
+      'Niemand darf die 10 übrigen Sensoren versenden. Klicken Sie auf Sperren, geben Sie Fällt bei Wärme aus als Grund ein, und klicken Sie noch einmal auf Sperren.';
+
+  @override
+  String get tutRecallBlockHint =>
+      'Eine gesperrte Charge kann nicht reserviert, versendet oder verwendet werden, wo sie auch liegt. Nur ein Lagerverwalter kann sie wieder freigeben.';
+
+  @override
+  String get tutRecallTraceTitle => 'Wer hat die anderen?';
+
+  @override
+  String get tutRecallTraceBody =>
+      'Klicken Sie auf Rückverfolgung. TradoCraft folgt der Charge: was hereinkam, was hinausging, und welche Kunden sie erhielten. Sie sehen Alpha Installaties und Brightwheel. Klicken Sie auf Weiter.';
+
+  @override
+  String get tutRecallTraceHint =>
+      'Wurden die Sensoren in etwas mit eigener Chargen- oder Seriennummer eingebaut? Dann geht die Spur von dort weiter, bis zu dem, der es hat. Wenn jemand fehlen kann, steht es dabei.';
+
+  @override
+  String get tutRecallCallTitle => 'Rufen Sie sie zurück';
+
+  @override
+  String get tutRecallCallBody =>
+      'Klicken Sie auf dieser Seite auf Zurückrufen. Geben Sie Fällt bei Wärme aus als Grund ein und klicken Sie noch einmal auf Zurückrufen. TradoCraft legt einen Rückruf an, mit beiden Kunden und dem, was jeder erhielt.';
+
+  @override
+  String get tutRecallCallHint =>
+      'Ein Rückruf bewahrt diese Liste, damit niemand vergessen wird. Eine einzelne Seriennummer rufen Sie auf dieselbe Weise zurück.';
+
+  @override
+  String get tutRecallPhoneTitle => 'Alpha am Telefon';
+
+  @override
+  String get tutRecallPhoneBody =>
+      'Sie rufen Alpha Installaties an, und die 4 Sensoren kommen heute zurück. Klicken Sie auf den Stift neben Alpha Installaties. Geben Sie Angerufen, schickt sie zurück als Bemerkung ein, schalten Sie Erledigt ein, und speichern Sie.';
+
+  @override
+  String get tutRecallPhoneHint =>
+      'Haben Sie versehentlich Brightwheel gewählt? Klicken Sie auf den Stift neben Brightwheel und schalten Sie Erledigt wieder aus.';
+
+  @override
+  String get tutRecallWriteTitle => 'Eine E-Mail an die anderen';
+
+  @override
+  String tutRecallWriteBody(String goods) {
+    return 'Brightwheel geht nicht ans Telefon. Klicken Sie auf Den Kunden schreiben. Geben Sie als Betreff Please send back your sensors ein. Geben Sie als Nachricht You received: $goods ein und klicken Sie auf Speichern und Vorschau.';
+  }
+
+  @override
+  String tutRecallWriteHint(String goods) {
+    return 'TradoCraft ersetzt $goods durch das, was jeder Kunde erhielt. Sagt die Vorschau, dass etwas fehlt? Brightwheel bekommt den Text in der eigenen Sprache, also wählen Sie diese zuerst bei Sprache.';
+  }
+
+  @override
+  String get tutRecallSendTitle => 'Erst lesen, dann senden';
+
+  @override
+  String get tutRecallSendBody =>
+      'Öffnen Sie Brightwheel in der Vorschau: Da stehen die 6 Sensoren, mit Charge und Lieferschein. Alpha steht nicht in der Liste, weil es erledigt ist. Klicken Sie auf Serienmail bestätigen und dann auf Serienmail einreihen.';
+
+  @override
+  String get tutRecallSendHint =>
+      'Aus dieser Übungsumgebung geht nichts wirklich hinaus. Ein Rückruf geht auch an Kunden, die Serienmails abbestellt haben, denn sie müssen es wissen.';
+
+  @override
+  String get tutRecallAnswerTitle => 'Brightwheel antwortet';
+
+  @override
+  String get tutRecallAnswerBody =>
+      'Auch Brightwheel schickt die Sensoren zurück. Eine gesendete E-Mail sagt das nicht, also tun Sie es. Gehen Sie zurück zum Rückruf, klicken Sie auf den Stift neben Brightwheel, schalten Sie Erledigt ein, und speichern Sie.';
+
+  @override
+  String get tutRecallAnswerHint =>
+      'Der Rückruf zeigt für jeden Kunden, ob die E-Mail gesendet wurde und was vereinbart ist.';
+
+  @override
+  String get tutRecallCloseTitle => 'Alle sind erreicht';
+
+  @override
+  String get tutRecallCloseBody =>
+      '2 von 2 erledigt. Erst jetzt können Sie auf Rückruf abschließen klicken.';
+
+  @override
+  String get tutRecallCloseHint =>
+      'Solange ein Kunde wartet, lässt sich der Rückruf nicht abschließen. Steht da, dass die E-Mail an Brightwheel nicht gesendet wurde? Diese Übungsumgebung sendet selbst keine E-Mails, und TradoCraft hält eine wartende E-Mail zurück, wenn der Kunde schon erledigt ist.';
+
+  @override
+  String get tutRecallDoneTitle => 'Niemand wurde vergessen';
+
+  @override
+  String get tutRecallDoneBody =>
+      'Von einem Anruf zu zwei Kunden, die wissen, was zu tun ist, in wenigen Minuten. Von Mayas erster E-Mail bis zu den Sensoren, die zurückkamen: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

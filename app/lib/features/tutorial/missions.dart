@@ -14,6 +14,7 @@ import 'missions_planning.dart';
 import 'missions_purchasing.dart';
 import 'missions_put_away.dart';
 import 'missions_transfer.dart';
+import 'missions_recall.dart';
 import 'missions_repairs.dart';
 import 'missions_sales.dart';
 import 'missions_service.dart';
@@ -62,6 +63,7 @@ final List<Mission> allMissions = [
   replenishMission,
   transferMission,
   cycleMission,
+  recallMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

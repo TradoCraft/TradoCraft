@@ -1911,4 +1911,264 @@ void main() {
       expect(step(c), 'needs');
     });
   });
+
+  group('chapter 37', () {
+    const lot = '/inventory/lots/l1';
+    const recalls = '/inventory/recalls';
+    const merge = '/customers/mail-merge';
+    var shipped = 'shipped';
+    var lotStatus = 'available';
+    var started = <Map<String, Object?>>[];
+    var customers = <Map<String, Object?>>[];
+    var recallStatus = 'open';
+    var audience = <Map<String, Object?>>[];
+
+    Map<String, Object?> customer(
+      String id, {
+      bool handled = false,
+      String? mail,
+    }) => {
+      'customer_id': id,
+      'handled_at': handled ? '2026-12-29T10:00:00Z' : null,
+      'mail': mail,
+    };
+
+    Map<String, Object?> recall({String id = 'r1', String lotId = 'l1'}) => {
+      'recall': {'id': id, 'lot_id': lotId, 'status': recallStatus},
+      'customers': customers,
+    };
+
+    Map<String, Object?> row({
+      String id = 'bw',
+      List<String> issues = const [],
+      String body = 'You received: TUT-SENSOR LS-2024-07',
+    }) => {'customer_id': id, 'issues': issues, 'body': body};
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/orders': (_) => {
+        'items': [
+          for (final (i, status) in ['confirmed', 'cancelled'].indexed)
+            {
+              'id': 'o1$i',
+              'customer_reference': 'TUT-RECALL-1',
+              'status': status,
+            },
+          {
+            'id': 'o2',
+            'customer_reference': 'TUT-RECALL-2',
+            'status': 'confirmed',
+          },
+        ],
+      },
+      for (final (id, buyer) in [('o10', 'bw'), ('o2', 'alpha')]) ...{
+        'GET /api/v1/orders/$id': (_) => {
+          'order': {'id': id, 'customer_id': buyer},
+        },
+        'GET /api/v1/orders/$id/deliveries': (_) => [
+          {
+            'id': 'n$id',
+            'status': id == 'o2' ? shipped : 'shipped',
+            'line_count': 1,
+          },
+        ],
+      },
+      'GET /api/v1/inventory/warehouses': (_) => [
+        {
+          'id': 'w2',
+          'code': 'TUT',
+          'locations': [
+            {'id': 'c1', 'code': 'C-01'},
+          ],
+        },
+      ],
+      'GET /api/v1/products': (_) => {
+        'items': [
+          {'id': 'p1', 'code': 'TUT-SENSOR'},
+        ],
+      },
+      'POST /api/v1/inventory/receipts': (sent) => sent,
+      'POST /api/v1/deliveries/no2/ship': (_) {
+        shipped = 'shipped';
+        return {'id': 'no2'};
+      },
+      'GET /api/v1/inventory/lots/page': (_) => {
+        'items': [
+          {'id': 'x', 'lot_number': 'LS-2024-07', 'product_code': 'OTHER'},
+          {
+            'id': 'l1',
+            'lot_number': 'LS-2024-07',
+            'product_code': 'TUT-SENSOR',
+          },
+        ],
+      },
+      'GET /api/v1$lot': (_) => {
+        'lot': {'id': 'l1', 'status': lotStatus},
+      },
+      'PUT /api/v1$lot/status': (sent) => sent,
+      'GET /api/v1$recalls': (_) => {'items': started},
+      'POST /api/v1$recalls': (sent) => sent,
+      'GET /api/v1$recalls/r1': (_) => recall(),
+      'PUT /api/v1$recalls/r1/status': (_) => recall(),
+      for (final id in ['bw', 'alpha'])
+        'PUT /api/v1$recalls/r1/customers/$id': (_) => recall(),
+      'GET /api/v1$merge': (_) => {'audience': audience},
+      'PUT /api/v1$merge': (_) => {'audience': audience},
+      'POST /api/v1$merge/a1/confirm': (_) => null,
+    });
+
+    /// Starts the chapter, and goes past the steps that the server cannot tell to be done.
+    Future<ProviderContainer> begin() async {
+      final c = _boot(http(), active: 'recall');
+      final t = await start(c);
+      if (step(c) == 'open') {
+        t.routeChanged('/stock/lots/l1');
+        await pumpEventQueue(times: 200);
+      }
+      if (step(c) == 'trace') {
+        t.next();
+        await pumpEventQueue(times: 200);
+      }
+      return c;
+    }
+
+    setUp(() {
+      shipped = 'shipped';
+      lotStatus = 'available';
+      started = [];
+      customers = [customer('alpha'), customer('bw')];
+      recallStatus = 'open';
+      audience = [];
+    });
+
+    test('blocks the lot, reaches both customers and closes', () async {
+      final c = await begin();
+      expect(step(c), 'block');
+      expect(c.read(tutorialProvider).values, {
+        'lotId': 'l1',
+        'mailCustomerId': 'bw',
+        'phoneCustomerId': 'alpha',
+      });
+      Object lotIs(String status) => {
+        'lot': {'id': 'l1', 'status': status},
+      };
+      await send(c, 'PUT', '$lot/status', lotIs('quarantine'));
+      expect(step(c), 'block', reason: 'the text goes on about a blocked lot');
+      await send(c, 'PUT', '$lot/status', lotIs('blocked'));
+      expect(step(c), 'trace');
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'call');
+      await send(c, 'POST', recalls, recall(id: 'r9', lotId: 'l9'));
+      expect(step(c), 'call', reason: 'another lot');
+      await send(c, 'POST', recalls, recall());
+      expect(step(c), 'phone');
+      expect(c.read(tutorialProvider).values['recallId'], 'r1');
+
+      customers = [customer('alpha'), customer('bw')];
+      await send(c, 'PUT', '$recalls/r1/customers/alpha', null);
+      expect(step(c), 'phone', reason: 'only a note');
+      customers = [customer('bw'), customer('alpha', handled: true)];
+      await send(c, 'PUT', '$recalls/r1/customers/alpha', null);
+      expect(step(c), 'write');
+
+      for (final (rows, why) in [
+        ([row(body: 'Hello')], 'does not say which goods'),
+        (
+          [
+            row(issues: ['missing_translation']),
+          ],
+          'cannot be sent',
+        ),
+        ([row(id: 'alpha')], 'somebody else'),
+      ]) {
+        audience = rows;
+        await send(c, 'PUT', merge, null, query: {'recall_id': 'r1'});
+        expect(step(c), 'write', reason: why);
+      }
+      audience = [row()];
+      await send(c, 'PUT', merge, null, query: {'recall_id': 'r1'});
+      expect(step(c), 'send');
+
+      await send(c, 'GET', '$recalls/r1', null);
+      expect(step(c), 'send', reason: 'no mail yet');
+      customers = [
+        customer('bw', mail: 'queued'),
+        customer('alpha', handled: true),
+      ];
+      // The answer is empty: the recall tells that the mail is on its way.
+      await send(c, 'POST', '$merge/a1/confirm', null);
+      expect(step(c), 'answer');
+      customers = [
+        customer('bw', mail: 'sent', handled: true),
+        customer('alpha', handled: true),
+      ];
+      await send(c, 'PUT', '$recalls/r1/customers/bw', null);
+      expect(step(c), 'close');
+      recallStatus = 'closed';
+      await send(c, 'PUT', '$recalls/r1/status', null);
+      expect(step(c), 'done');
+    });
+
+    test('goes on with what somebody else did', () async {
+      lotStatus = 'blocked';
+      started = [
+        {'id': 'x', 'lot_id': 'l9', 'status': 'open'},
+        {'id': 'old', 'lot_id': 'l1', 'status': 'closed'},
+        {'id': 'r1', 'lot_id': 'l1', 'status': 'open'},
+      ];
+      var c = await begin();
+      expect(step(c), 'phone');
+      expect(c.read(tutorialProvider).values['recallId'], 'r1');
+
+      // The mail was written, and not sent.
+      customers = [customer('bw'), customer('alpha', handled: true)];
+      audience = [row()];
+      c = await begin();
+      expect(step(c), 'send');
+
+      // It was sent, so its draft is not there any more.
+      customers = [
+        customer('bw', mail: 'sent'),
+        customer('alpha', handled: true),
+      ];
+      audience = [];
+      c = await begin();
+      expect(step(c), 'answer');
+
+      recallStatus = 'closed';
+      customers = [
+        customer('bw', handled: true),
+        customer('alpha', handled: true),
+      ];
+      c = await begin();
+      expect(step(c), 'done');
+    });
+
+    test('finds a recall that a colleague started meanwhile', () async {
+      lotStatus = 'blocked';
+      final c = await begin();
+      expect(step(c), 'call');
+      started = [
+        {'id': 'r1', 'lot_id': 'l1', 'status': 'open'},
+      ];
+      await send(c, 'GET', recalls, null);
+      expect(step(c), 'phone');
+    });
+
+    test('waits until both customers have their goods', () async {
+      shipped = 'draft';
+      final c = await begin();
+      expect(step(c), 'goods');
+      // The button goes on where an attempt stopped, and tells the next steps what it made.
+      await c.read(tutorialProvider.notifier).runAction();
+      await pumpEventQueue(times: 200);
+      expect(shipped, 'shipped');
+      expect(step(c), 'open');
+      expect(c.read(tutorialProvider).values, {
+        'lotId': 'l1',
+        'mailCustomerId': 'bw',
+        'phoneCustomerId': 'alpha',
+      });
+    });
+  });
 }
