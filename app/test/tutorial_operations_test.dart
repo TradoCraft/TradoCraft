@@ -2197,6 +2197,7 @@ void main() {
     var closed = <Map<String, Object?>>[];
     var preferred = false;
     var orderStatus = '';
+    var orderMonth = '';
     var active = false;
     Object? quoted;
 
@@ -2245,7 +2246,7 @@ void main() {
           if (orderStatus.isNotEmpty)
             {
               'id': 'o1',
-              'customer_reference': 'TUT-AHEAD',
+              'customer_reference': 'TUT-AHEAD-$orderMonth',
               'status': orderStatus,
             },
         ],
@@ -2285,6 +2286,7 @@ void main() {
       closed = [];
       preferred = false;
       orderStatus = '';
+      orderMonth = day(2, 1).substring(0, 7);
       active = false;
       quoted = null;
     });
@@ -2297,7 +2299,8 @@ void main() {
         (forecast(month: 1), 'the motors would come too late'),
         (forecast(month: 3), 'further than the planning looks'),
         (forecast(code: 'PLC-BASE'), 'another product'),
-        (forecast(quantity: '2'), 'less than is ordered of it later'),
+        (forecast(quantity: '21'), 'the texts count with 20'),
+        ({...forecast(), 'period_end': day(2, 7)}, 'only the first week'),
       ]) {
         await send(c, 'POST', forecasts, [f]);
         expect(step(c), 'forecast', reason: why);
@@ -2355,6 +2358,35 @@ void main() {
       await send(c, 'PUT', '/mrp/schedule', {'active': true});
       expect(step(c), 'done');
     });
+
+    test(
+      'takes a new order when it is played again in a later month',
+      () async {
+        expected = [forecast()];
+        closed = [closure(1, 10, 16)];
+        preferred = true;
+        orderStatus = 'confirmed';
+        orderMonth = day(-1, 1).substring(0, 7);
+        final c = _boot(http(), active: 'ahead');
+        await start(c);
+        await send(c, 'POST', '/mrp/runs', null);
+        c.read(tutorialProvider.notifier).next();
+        await send(c, 'GET', '/suppliers/s1', {
+          'id': 's1',
+          'code': 'TUT-SUP-A',
+        });
+        await send(c, 'POST', '/mrp/runs', null);
+        await send(c, 'POST', '/mrp/runs', null);
+        expect(step(c), 'order');
+        await c.read(tutorialProvider.notifier).runAction();
+        await pumpEventQueue(times: 200);
+        expect(
+          (quoted! as Map)['notes'],
+          'TUT-AHEAD-${day(2, 1).substring(0, 7)}',
+        );
+        expect(step(c), 'sold');
+      },
+    );
 
     test('takes the order also without a forecast', () async {
       final c = _boot(http(), active: 'ahead');

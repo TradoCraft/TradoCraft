@@ -280,8 +280,10 @@ Future<Map<String, String>> prepareTutorialPlanning(ActionHost host) async => {
   ),
 };
 
-/// The customer reference of the order of the chapter about looking ahead.
-const tutorialAheadReference = 'TUT-AHEAD';
+/// The customer reference of the order of the chapter about looking ahead. It names the month of the
+/// forecast: played again later, the chapter needs an order that is due in the new month.
+String tutorialAheadReference(MissionContext ctx) =>
+    'TUT-AHEAD-${tutorialAheadStart(ctx).toIso8601String().substring(0, 7)}';
 
 /// How many conveyors that chapter expects to sell in a month.
 const tutorialAheadQuantity = 20;
@@ -303,7 +305,7 @@ Future<Map<String, String>> prepareTutorialAhead(ActionHost host) async {
   final due = DateTime.utc(start.year, start.month, 10);
   await _conveyorOrder(
     host,
-    tutorialAheadReference,
+    tutorialAheadReference(host.context),
     _aheadOrdered,
     deliveryDate: due.toIso8601String().substring(0, 10),
   );

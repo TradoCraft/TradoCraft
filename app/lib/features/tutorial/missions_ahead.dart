@@ -5,17 +5,20 @@ const _motor = 'MOT-3P-055';
 const _supplierCode = 'TUT-SUP-A';
 const _closures = '/suppliers/{supplierId}/closures';
 
-/// The forecast of the story in a list of forecasts: conveyors for the month after next. For an
-/// earlier month the motors would come too late, and the planning does not look much further.
+/// The forecast of the story in a list of forecasts: 20 conveyors for the whole month after next.
+/// For an earlier month the motors would come too late, and the planning does not look much further.
 Map? _forecast(Object? json) {
   final now = DateTime.now();
   return tutorialRecords(json).where((f) {
     if (f['product_code'] != tutorialConveyorCode) return false;
     final start = DateTime.tryParse('${f['period_start']}');
+    final end = DateTime.tryParse('${f['period_end']}');
     return start != null &&
+        end != null &&
         start.day == 1 &&
+        end == DateTime(start.year, start.month + 1, 0) &&
         (start.year - now.year) * 12 + start.month - now.month == 2 &&
-        (num.tryParse('${f['quantity']}') ?? 0) >= tutorialAheadQuantity;
+        num.tryParse('${f['quantity']}') == tutorialAheadQuantity;
   }).firstOrNull;
 }
 
@@ -143,8 +146,9 @@ final aheadMission = Mission(
       completion: const ActionCompletion(prepareTutorialAhead),
       probe: Probe(
         '/api/v1/orders',
-        query: const {'q': tutorialAheadReference, 'limit': 20},
-        done: (json, _) => tutorialOrderCounts(json, tutorialAheadReference),
+        query: const {'q': 'TUT-AHEAD', 'limit': 50},
+        done: (json, ctx) =>
+            tutorialOrderCounts(json, tutorialAheadReference(ctx)),
       ),
     ),
     const MissionStep(id: 'sold', hasHint: true, route: '/mrp/forecasts'),
