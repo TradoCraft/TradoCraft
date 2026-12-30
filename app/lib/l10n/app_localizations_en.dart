@@ -14871,7 +14871,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFullBenchOrdersBody =>
-      'Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 3, both to start on the first free Monday.';
+      'Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 2, both to start on the first free Monday.';
 
   @override
   String get tutFullBenchOrdersHint =>
@@ -14896,7 +14896,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFullBenchFullBody =>
-      'Monday on BENCH-1 is red. The two orders together need 720 minutes there, and a day has 480. BENCH-2 has nothing to do. Look at the four blocks and press Next.';
+      'Behind the blocks of BENCH-1, Monday is red: too much work. The two orders together need 645 minutes there, and a day has 480. BENCH-2 has nothing to do. Look at the four blocks and press Next.';
 
   @override
   String get tutFullBenchFullHint =>
@@ -14907,7 +14907,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFullBenchMoveBody =>
-      'Press the numbered list next to BENCH-1. Find the Assemble of 4 hours and press its magnifying glass. Press Not before and choose that Monday. BENCH-2 is free the same day, BENCH-1 only later: press Move here at BENCH-2.';
+      'Press the numbered list next to BENCH-1. Find the Assemble of 3 hours and press its magnifying glass. Press Not before and choose that Monday. BENCH-2 is free the same day, BENCH-1 only later: press Move here at BENCH-2.';
 
   @override
   String get tutFullBenchMoveHint =>
@@ -14918,7 +14918,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFullBenchQueueBody =>
-      'Monday is exactly full now: 480 minutes. The 3 conveyors come off BENCH-2 at noon, so test them first. In the list of BENCH-1, drag the Test run of 45 minutes above the one of 75 minutes. Then press Close.';
+      'Monday fits in one day again. The 2 conveyors come off BENCH-2 at 11 o\'clock, while BENCH-1 is still busy, so test them first. In the list of BENCH-1, drag the Test run of 30 minutes above the one of 75 minutes. Then press Close.';
 
   @override
   String get tutFullBenchQueueHint =>
@@ -14933,7 +14933,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneHint =>
-      'Work that should have been finished before this week is listed on the right of the board, under Late operations.';
+      'Work that should have been finished before this week is listed on the right of the board, under Late operations. You may see the test run of chapter 39 there.';
 
   @override
   String get cbAddLine => 'Add line';

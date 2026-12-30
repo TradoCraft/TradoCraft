@@ -2894,7 +2894,7 @@ void main() {
       expect(step(c), 'open');
       expect(
         [for (final o in orders) '${o['quantity']} ${o['planned_ready_date']}'],
-        ['5 ${day(toMonday + 4)}', '3 ${day(toMonday + 4)}'],
+        ['5 ${day(toMonday + 4)}', '2 ${day(toMonday + 4)}'],
       );
       expect(c.read(tutorialProvider).values, containsPair('benchDay', monday));
 
@@ -2925,7 +2925,7 @@ void main() {
 
     test('goes on with what is there already', () async {
       tests = ['mo2', 'mo1'];
-      orders = [build('mo1', 5, monday), build('mo2', '3.0000', monday)];
+      orders = [build('mo1', 5, monday), build('mo2', '2.0000', monday)];
       moveAssembly('BENCH-2', day(0));
       final c = _boot(http(), active: 'fullBench');
       await start(c);
@@ -2963,16 +2963,13 @@ void main() {
     });
 
     test('the button finishes what stopped halfway', () async {
-      orders = [
-        build('old', 3, day(-1)),
-        build('mo2', 5, nextMonday),
-      ];
+      orders = [build('old', 2, day(-1)), build('mo2', 5, nextMonday)];
       final c = _boot(http(), active: 'fullBench');
       await start(c);
       expect(step(c), 'orders', reason: 'the small order is of yesterday');
       await press(c);
       expect(orders, hasLength(3));
-      expect(orders.last['quantity'], '3');
+      expect(orders.last['quantity'], '2');
       expect(c.read(tutorialProvider).values, {
         ...c.read(tutorialProvider).values,
         'bigOrderId': 'mo2',
@@ -2984,7 +2981,7 @@ void main() {
     test('an order somebody made by hand is left alone', () async {
       orders = [
         build('mo1', 5, monday, notes: ''),
-        build('mo2', 3, monday, notes: ''),
+        build('mo2', 2, monday, notes: ''),
       ];
       final c = _boot(http(), active: 'fullBench');
       await start(c);

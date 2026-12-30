@@ -14968,7 +14968,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchOrdersBody =>
-      'Zwei Kunden wollen in derselben Woche Förderbänder. Drücken Sie den Knopf unten: Er gibt einen Auftrag für 5 Förderbänder frei und einen für 3, beide ab dem ersten freien Montag.';
+      'Zwei Kunden wollen in derselben Woche Förderbänder. Drücken Sie den Knopf unten: Er gibt einen Auftrag für 5 Förderbänder frei und einen für 2, beide ab dem ersten freien Montag.';
 
   @override
   String get tutFullBenchOrdersHint =>
@@ -14993,7 +14993,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchFullBody =>
-      'Der Montag bei BENCH-1 ist rot. Die zwei Aufträge brauchen dort zusammen 720 Minuten, und ein Tag hat 480. BENCH-2 hat nichts zu tun. Sehen Sie sich die vier Blöcke an und drücken Sie Weiter.';
+      'Hinter den Blöcken von BENCH-1 ist der Montag rot: zu viel Arbeit. Die zwei Aufträge brauchen dort zusammen 645 Minuten, und ein Tag hat 480. BENCH-2 hat nichts zu tun. Sehen Sie sich die vier Blöcke an und drücken Sie Weiter.';
 
   @override
   String get tutFullBenchFullHint =>
@@ -15004,7 +15004,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchMoveBody =>
-      'Drücken Sie die nummerierte Liste neben BENCH-1. Suchen Sie das Montieren von 4 Stunden und drücken Sie die Lupe daneben. Drücken Sie Nicht vor und wählen Sie diesen Montag. BENCH-2 ist am selben Tag frei, BENCH-1 erst später: Drücken Sie bei BENCH-2 Hierher verschieben.';
+      'Drücken Sie die nummerierte Liste neben BENCH-1. Suchen Sie das Montieren von 3 Stunden und drücken Sie die Lupe daneben. Drücken Sie Nicht vor und wählen Sie diesen Montag. BENCH-2 ist am selben Tag frei, BENCH-1 erst später: Drücken Sie bei BENCH-2 Hierher verschieben.';
 
   @override
   String get tutFullBenchMoveHint =>
@@ -15015,7 +15015,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchQueueBody =>
-      'Der Montag ist jetzt genau voll: 480 Minuten. Die 3 Förderbänder sind um 12 Uhr auf BENCH-2 fertig, testen Sie sie also zuerst. Ziehen Sie in der Liste von BENCH-1 den Probelauf von 45 Minuten über den von 75 Minuten. Drücken Sie dann Schließen.';
+      'Der Montag passt wieder in einen Tag. Die 2 Förderbänder sind um 11 Uhr auf BENCH-2 fertig, während BENCH-1 noch beschäftigt ist, testen Sie sie also zuerst. Ziehen Sie in der Liste von BENCH-1 den Probelauf von 30 Minuten über den von 75 Minuten. Drücken Sie dann Schließen.';
 
   @override
   String get tutFullBenchQueueHint =>
@@ -15030,7 +15030,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneHint =>
-      'Arbeit, die vor dieser Woche hätte fertig sein sollen, steht rechts neben der Planung unter Verspätete Arbeitsgänge.';
+      'Arbeit, die vor dieser Woche hätte fertig sein sollen, steht rechts neben der Planung unter Verspätete Arbeitsgänge. Vielleicht sehen Sie dort den Probelauf aus Kapitel 39.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

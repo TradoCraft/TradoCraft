@@ -25905,7 +25905,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchOrdersBody.
   ///
   /// In en, this message translates to:
-  /// **'Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 3, both to start on the first free Monday.'**
+  /// **'Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 2, both to start on the first free Monday.'**
   String get tutFullBenchOrdersBody;
 
   /// No description provided for @tutFullBenchOrdersHint.
@@ -25947,7 +25947,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchFullBody.
   ///
   /// In en, this message translates to:
-  /// **'Monday on BENCH-1 is red. The two orders together need 720 minutes there, and a day has 480. BENCH-2 has nothing to do. Look at the four blocks and press Next.'**
+  /// **'Behind the blocks of BENCH-1, Monday is red: too much work. The two orders together need 645 minutes there, and a day has 480. BENCH-2 has nothing to do. Look at the four blocks and press Next.'**
   String get tutFullBenchFullBody;
 
   /// No description provided for @tutFullBenchFullHint.
@@ -25965,7 +25965,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchMoveBody.
   ///
   /// In en, this message translates to:
-  /// **'Press the numbered list next to BENCH-1. Find the Assemble of 4 hours and press its magnifying glass. Press Not before and choose that Monday. BENCH-2 is free the same day, BENCH-1 only later: press Move here at BENCH-2.'**
+  /// **'Press the numbered list next to BENCH-1. Find the Assemble of 3 hours and press its magnifying glass. Press Not before and choose that Monday. BENCH-2 is free the same day, BENCH-1 only later: press Move here at BENCH-2.'**
   String get tutFullBenchMoveBody;
 
   /// No description provided for @tutFullBenchMoveHint.
@@ -25983,7 +25983,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchQueueBody.
   ///
   /// In en, this message translates to:
-  /// **'Monday is exactly full now: 480 minutes. The 3 conveyors come off BENCH-2 at noon, so test them first. In the list of BENCH-1, drag the Test run of 45 minutes above the one of 75 minutes. Then press Close.'**
+  /// **'Monday fits in one day again. The 2 conveyors come off BENCH-2 at 11 o\'clock, while BENCH-1 is still busy, so test them first. In the list of BENCH-1, drag the Test run of 30 minutes above the one of 75 minutes. Then press Close.'**
   String get tutFullBenchQueueBody;
 
   /// No description provided for @tutFullBenchQueueHint.
@@ -26007,7 +26007,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchDoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Work that should have been finished before this week is listed on the right of the board, under Late operations.'**
+  /// **'Work that should have been finished before this week is listed on the right of the board, under Late operations. You may see the test run of chapter 39 there.'**
   String get tutFullBenchDoneHint;
 
   /// No description provided for @cbAddLine.

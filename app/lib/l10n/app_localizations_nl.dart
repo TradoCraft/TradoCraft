@@ -14935,7 +14935,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchOrdersBody =>
-      'Twee klanten willen transportbanden in dezelfde week. Druk op de knop hieronder: die geeft een order voor 5 transportbanden vrij en een voor 3, allebei vanaf de eerste vrije maandag.';
+      'Twee klanten willen transportbanden in dezelfde week. Druk op de knop hieronder: die geeft een order voor 5 transportbanden vrij en een voor 2, allebei vanaf de eerste vrije maandag.';
 
   @override
   String get tutFullBenchOrdersHint =>
@@ -14960,7 +14960,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchFullBody =>
-      'Maandag is rood bij BENCH-1. De twee orders samen vragen daar 720 minuten, en een dag heeft er 480. BENCH-2 heeft niets te doen. Bekijk de vier blokken en druk op Volgende.';
+      'Achter de blokken van BENCH-1 is maandag rood: te veel werk. De twee orders samen vragen daar 645 minuten, en een dag heeft er 480. BENCH-2 heeft niets te doen. Bekijk de vier blokken en druk op Volgende.';
 
   @override
   String get tutFullBenchFullHint =>
@@ -14971,7 +14971,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchMoveBody =>
-      'Druk op de genummerde lijst naast BENCH-1. Zoek het Monteren van 4 uur en druk op het vergrootglas ernaast. Druk op Niet vóór en kies die maandag. BENCH-2 is dezelfde dag vrij, BENCH-1 pas later: druk bij BENCH-2 op Hierheen verplaatsen.';
+      'Druk op de genummerde lijst naast BENCH-1. Zoek het Monteren van 3 uur en druk op het vergrootglas ernaast. Druk op Niet vóór en kies die maandag. BENCH-2 is dezelfde dag vrij, BENCH-1 pas later: druk bij BENCH-2 op Hierheen verplaatsen.';
 
   @override
   String get tutFullBenchMoveHint =>
@@ -14982,7 +14982,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchQueueBody =>
-      'Maandag is nu precies vol: 480 minuten. De 3 transportbanden zijn om 12 uur klaar op BENCH-2, dus test die eerst. Sleep in de lijst van BENCH-1 het Proefdraaien van 45 minuten boven dat van 75 minuten. Druk dan op Sluiten.';
+      'Maandag past weer in één dag. De 2 transportbanden zijn om 11 uur klaar op BENCH-2, terwijl BENCH-1 nog bezig is, dus test die eerst. Sleep in de lijst van BENCH-1 het Proefdraaien van 30 minuten boven dat van 75 minuten. Druk dan op Sluiten.';
 
   @override
   String get tutFullBenchQueueHint =>
@@ -14997,7 +14997,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneHint =>
-      'Werk dat vóór deze week klaar had moeten zijn, staat rechts van de planning, onder Achterstallige bewerkingen.';
+      'Werk dat vóór deze week klaar had moeten zijn, staat rechts van de planning, onder Achterstallige bewerkingen. Misschien zie je daar het proefdraaien van hoofdstuk 39.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

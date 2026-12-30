@@ -14960,7 +14960,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchOrdersBody =>
-      'Deux clients veulent des convoyeurs la même semaine. Appuyez sur le bouton ci-dessous : il lance un ordre pour 5 convoyeurs et un autre pour 3, tous deux à partir du premier lundi libre.';
+      'Deux clients veulent des convoyeurs la même semaine. Appuyez sur le bouton ci-dessous : il lance un ordre pour 5 convoyeurs et un autre pour 2, tous deux à partir du premier lundi libre.';
 
   @override
   String get tutFullBenchOrdersHint =>
@@ -14985,7 +14985,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchFullBody =>
-      'Le lundi de BENCH-1 est rouge. Les deux ordres y demandent ensemble 720 minutes, et une journée en compte 480. BENCH-2 n\'a rien à faire. Regardez les quatre blocs et appuyez sur Suivant.';
+      'Derrière les blocs de BENCH-1, le lundi est rouge : trop de travail. Les deux ordres y demandent ensemble 645 minutes, et une journée en compte 480. BENCH-2 n\'a rien à faire. Regardez les quatre blocs et appuyez sur Suivant.';
 
   @override
   String get tutFullBenchFullHint =>
@@ -14996,7 +14996,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchMoveBody =>
-      'Appuyez sur la liste numérotée à côté de BENCH-1. Cherchez l\'assemblage de 4 heures et appuyez sur sa loupe. Appuyez sur Pas avant et choisissez ce lundi. BENCH-2 est libre le même jour, BENCH-1 seulement plus tard : appuyez sur Déplacer ici pour BENCH-2.';
+      'Appuyez sur la liste numérotée à côté de BENCH-1. Cherchez l\'assemblage de 3 heures et appuyez sur sa loupe. Appuyez sur Pas avant et choisissez ce lundi. BENCH-2 est libre le même jour, BENCH-1 seulement plus tard : appuyez sur Déplacer ici pour BENCH-2.';
 
   @override
   String get tutFullBenchMoveHint =>
@@ -15007,7 +15007,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchQueueBody =>
-      'Le lundi est maintenant juste plein : 480 minutes. Les 3 convoyeurs sont prêts à midi sur BENCH-2, testez-les donc d\'abord. Dans la liste de BENCH-1, faites glisser l\'essai de 45 minutes au-dessus de celui de 75 minutes. Appuyez ensuite sur Fermer.';
+      'Le lundi tient de nouveau en une journée. Les 2 convoyeurs sont prêts à 11 heures sur BENCH-2, alors que BENCH-1 est encore occupé : testez-les donc d\'abord. Dans la liste de BENCH-1, faites glisser l\'essai de 30 minutes au-dessus de celui de 75 minutes. Appuyez ensuite sur Fermer.';
 
   @override
   String get tutFullBenchQueueHint =>
@@ -15022,7 +15022,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneHint =>
-      'Le travail qui devait être terminé avant cette semaine se trouve à droite du planning, sous Opérations en retard.';
+      'Le travail qui devait être terminé avant cette semaine se trouve à droite du planning, sous Opérations en retard. Vous y verrez peut-être l\'essai du chapitre 39.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

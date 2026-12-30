@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dump, drawSignature, expectStep, field, fillClosure, fillForecast, fillWorkCentre, fillWorkStep, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, choose, dragWorkUp, dump, drawSignature, expectStep, field, fillClosure, fillForecast, fillWorkCentre, fillWorkStep, findSlotOnThatDay, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -1875,7 +1875,32 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expectStep(page, 'benches', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Benches and work steps complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 40: a full bench', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expectStep(page, 'fullBench', 'orders');
+    await button('Release the two orders').click();
+    await expectStep(page, 'fullBench', 'open');
+    // The first free Monday can be more than a week away.
+    await takeMeThere(page);
+    await expectStep(page, 'fullBench', 'full');
+    await next(page);
+    await expectStep(page, 'fullBench', 'move');
+    await button('Order of work').first().click();
+    await expect(button('Find a free slot')).toHaveCount(4);
+    // The third line is the assembly of the small order.
+    await findSlotOnThatDay(page, 2);
+    await expect(button('Move here')).toHaveCount(2);
+    await button('Move here').first().click();
+    await expectStep(page, 'fullBench', 'queue');
+    await expect(button('Find a free slot')).toHaveCount(3);
+    await dragWorkUp(page, 2, 1);
+    await expectStep(page, 'fullBench', 'done');
+    await button('Close').click();
+    await next(page);
+    await expect(page.getByText('Chapter A full bench complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

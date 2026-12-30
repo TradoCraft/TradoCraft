@@ -7,4 +7,4 @@ cost | What does the work cost? For one conveyor, just over a hundred euros. For
 build | Build one for stock. The production order now shows both steps, each with its bench, its minutes and its day.
 work | Start the first step. A bolt is stuck, so it takes longer. Finish it, with a hundred and fifty minutes instead of a hundred and twenty.
 compare | Look at the cost. The work is already more expensive than planned, and the test run still has to come.
-close | Now the work counts too, and you have seen the whole company at work. Enjoy TradoCraft.
+close | Now the work counts too. In part forty, one bench gets more work than fits in a day, and you decide what goes where.

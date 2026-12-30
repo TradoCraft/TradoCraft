@@ -471,7 +471,10 @@ Future<Map<String, String>> prepareTutorialRecall(ActionHost host) async {
 
 /// Marks the two production orders of the chapter about a full bench.
 const _benchNotes = 'TUT-BENCH';
-const _bigBuild = 5, _smallBuild = 3;
+
+/// Together 645 minutes on the first bench; 465 once the assembly of the small one is elsewhere. That
+/// leaves room for the test run of the chapter before, which is late work as long as it is open.
+const _bigBuild = 5, _smallBuild = 2;
 
 /// What the two benches can do in a day.
 const _benchDayMinutes = 480;
@@ -561,7 +564,8 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
   final toMonday = 8 - DateTime.now().weekday;
   final mondays = [for (var w = 0; w < 8; w++) _dayFromNow(toMonday + 7 * w)];
   final capacity = await read('/production/capacity', {
-    'from': mondays.first,
+    // From today: late work counts on the first day of the period.
+    'from': _dayFromNow(0),
     'to': mondays.last,
   });
   final benches = tutorialRecords((capacity as Map)['centres'])
