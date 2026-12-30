@@ -5162,7 +5162,7 @@
   "productionSlotHelp": "The first free days on the work centres of the same division, around the work that is planned there.",
   "productionSlotMove": "Move here",
   "productionSlotCurrent": "Planned here now",
-  "productionSlotNone": "None of these work centres has free time in the next two years.",
+  "productionSlotNone": "No slot was found on these work centres within two years.",
   "productionQueue": "Order of work",
   "productionQueueHelp": "Drag the work that starts on this day into the order in which it is to be done.",
   "productionQueueEmpty": "Nothing is planned here in this week.",

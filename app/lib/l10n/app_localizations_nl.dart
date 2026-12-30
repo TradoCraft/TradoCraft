@@ -9556,7 +9556,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get productionSlotNone =>
-      'Geen van deze werkplekken heeft vrije tijd in de komende twee jaar.';
+      'Op deze werkplekken is binnen twee jaar geen plaats gevonden.';
 
   @override
   String get productionQueue => 'Volgorde van het werk';

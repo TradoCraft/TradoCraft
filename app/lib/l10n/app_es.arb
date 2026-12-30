@@ -3244,7 +3244,7 @@
   "productionSlotHelp": "Los primeros días libres en los centros de trabajo de la misma división, alrededor del trabajo planificado allí.",
   "productionSlotMove": "Mover aquí",
   "productionSlotCurrent": "Planificada aquí ahora",
-  "productionSlotNone": "Ninguno de estos centros de trabajo tiene tiempo libre en los próximos dos años.",
+  "productionSlotNone": "No se ha encontrado ningún hueco en estos centros de trabajo en dos años.",
   "productionQueue": "Orden del trabajo",
   "productionQueueHelp": "Arrastre el trabajo que empieza este día al orden en que debe hacerse.",
   "productionQueueEmpty": "Aquí no hay nada planificado esta semana.",

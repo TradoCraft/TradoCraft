@@ -9580,7 +9580,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get productionSlotNone =>
-      'Keiner dieser Arbeitsplätze hat in den nächsten zwei Jahren freie Zeit.';
+      'Auf diesen Arbeitsplätzen wurde innerhalb von zwei Jahren kein Platz gefunden.';
 
   @override
   String get productionQueue => 'Reihenfolge der Arbeit';

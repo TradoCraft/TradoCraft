@@ -3244,7 +3244,7 @@
   "productionSlotHelp": "Die ersten freien Tage auf den Arbeitsplätzen derselben Abteilung, um die dort geplante Arbeit herum.",
   "productionSlotMove": "Hierher verschieben",
   "productionSlotCurrent": "Jetzt hier geplant",
-  "productionSlotNone": "Keiner dieser Arbeitsplätze hat in den nächsten zwei Jahren freie Zeit.",
+  "productionSlotNone": "Auf diesen Arbeitsplätzen wurde innerhalb von zwei Jahren kein Platz gefunden.",
   "productionQueue": "Reihenfolge der Arbeit",
   "productionQueueHelp": "Ziehen Sie die Arbeit, die an diesem Tag beginnt, in die Reihenfolge, in der sie erledigt werden soll.",
   "productionQueueEmpty": "Hier ist diese Woche nichts geplant.",

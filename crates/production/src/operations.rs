@@ -3,6 +3,8 @@
 //! worked, and closed when the order is completed. Labour is a completion total per operation
 //! and who finished it, not time entries per person.
 
+use std::collections::HashSet;
+
 use axum::extract::{Path, State};
 use axum::Json;
 use chrono::{DateTime, NaiveDate, Utc};
@@ -277,10 +279,14 @@ pub(crate) async fn place_pending(
         })
     })?;
     // On another day an operation joins the end of that day's queue (ADR 0163), and so do the
-    // operations after it: a place kept from before could put them ahead of it.
-    let mut moved = false;
+    // operations after it that start there too: a place kept from before could put them ahead of
+    // it. On the days nothing was moved to, the order stays.
+    let mut joined: HashSet<(Uuid, NaiveDate)> = HashSet::new();
     for (p, at) in pending.iter().zip(placed) {
-        moved |= p.planned_start != at.start;
+        let day = (p.work_centre_id, at.start);
+        if p.planned_start != at.start {
+            joined.insert(day);
+        }
         sqlx::query(
             "UPDATE production.order_operations
              SET planned_start = $2, planned_end = $3,
@@ -290,7 +296,7 @@ pub(crate) async fn place_pending(
         .bind(p.id)
         .bind(at.start)
         .bind(at.end)
-        .bind(moved)
+        .bind(joined.contains(&day))
         .bind(company_id)
         .execute(&mut *conn)
         .await?;
@@ -507,6 +513,33 @@ async fn reopen_production_operation(
     Ok(Json(out))
 }
 
+/// The last day on which the open subassembly orders under a production order are worked on, at
+/// every level: one without operations of its own still waits for the orders below it.
+pub(crate) async fn subassemblies_end(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    production_order_id: Uuid,
+) -> AppResult<Option<NaiveDate>> {
+    Ok(sqlx::query_scalar(
+        "WITH RECURSIVE below AS (
+             SELECT c.id FROM production.production_orders c
+             WHERE c.parent_order_id = $1 AND c.company_id = $2
+               AND c.status IN ('released', 'in_progress')
+             UNION
+             SELECT c.id FROM production.production_orders c
+             JOIN below b ON b.id = c.parent_order_id
+             WHERE c.company_id = $2 AND c.status IN ('released', 'in_progress')
+         )
+         SELECT max(x.planned_end) FROM production.order_operations x
+         JOIN below b ON b.id = x.production_order_id
+         WHERE x.company_id = $2 AND x.status IN ('pending', 'in_progress')",
+    )
+    .bind(production_order_id)
+    .bind(company_id)
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Writes a move of an operation (work centre and dates): takes the new centre's cost rate when
 /// the centre changes and records `operation_updated`. The caller has checked the operation is
 /// open and the centre exists and is active.
@@ -679,17 +712,7 @@ async fn schedule_production_order(
     let po = open_order(&mut tx, &user, id).await?;
     let mut start = input.start_date.unwrap_or_else(tradocraft_core::today);
     // Work on this order starts the day after the last of its open subassembly orders is ready.
-    let children_end: Option<NaiveDate> = sqlx::query_scalar(
-        "SELECT max(x.planned_end) FROM production.order_operations x
-         JOIN production.production_orders c ON c.id = x.production_order_id
-         WHERE c.parent_order_id = $1 AND c.company_id = $2
-           AND x.status IN ('pending', 'in_progress')",
-    )
-    .bind(id)
-    .bind(user.company_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    if let Some(end) = children_end {
+    if let Some(end) = subassemblies_end(&mut tx, user.company_id, id).await? {
         start = start.max(day_after(end));
     }
     let placed = place_pending(&mut tx, user.company_id, id, start, input.finite).await?;
@@ -733,7 +756,7 @@ pub(crate) async fn check_actuals(
     production_order_id: Uuid,
     actuals: &[ProductionOperationActual],
 ) -> AppResult<()> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for a in actuals {
         if !seen.insert(a.operation_id) {
             return Err(AppError::Validation(

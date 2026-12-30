@@ -58,6 +58,10 @@ class _FreeSlotsDialogState extends ConsumerState<_FreeSlotsDialog> {
   String? _error;
   bool _busy = true;
 
+  /// A move is under way: the dialog stays until its answer is there, or the caller would keep
+  /// showing the old dates.
+  bool _moving = false;
+
   ProductionClient get _api => ref.read(apiProvider).production;
 
   @override
@@ -109,7 +113,7 @@ class _FreeSlotsDialogState extends ConsumerState<_FreeSlotsDialog> {
     final l = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     setState(() {
-      _busy = true;
+      _busy = _moving = true;
       _error = null;
     });
     try {
@@ -123,10 +127,11 @@ class _FreeSlotsDialogState extends ConsumerState<_FreeSlotsDialog> {
         ),
       );
       if (mounted) Navigator.pop(context, r.order);
-    } on DioException catch (e) {
+    } catch (e) {
       if (!mounted) return;
+      _moving = false;
       // Somebody took the days meanwhile: say so and look again.
-      _error = moveRefusal(l, locale, e);
+      _error = e is DioException ? moveRefusal(l, locale, e) : errorMessage(e);
       await _search(keepError: true);
     }
   }
@@ -142,74 +147,77 @@ class _FreeSlotsDialogState extends ConsumerState<_FreeSlotsDialog> {
     final locale = Localizations.localeOf(context).toString();
     final day = DateFormat('EEE d MMM', locale);
     final slots = _found?.slots;
-    return AlertDialog(
-      title: Text('${l.productionSlotFind} · ${widget.title}'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.productionSlotHelp),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const ValueKey('slot-from'),
-                onPressed: _busy ? null : _pickFrom,
-                icon: const Icon(AppIcons.event),
-                label: Text(
-                  l.productionSlotNotBefore(
-                    day.format(_from ?? DateTime.now()),
-                  ),
-                ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _error!,
-                    key: const ValueKey('slot-error'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+    return PopScope(
+      canPop: !_moving,
+      child: AlertDialog(
+        title: Text('${l.productionSlotFind} · ${widget.title}'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.productionSlotHelp),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('slot-from'),
+                  onPressed: _busy ? null : _pickFrom,
+                  icon: const Icon(AppIcons.event),
+                  label: Text(
+                    l.productionSlotNotBefore(
+                      day.format(_from ?? DateTime.now()),
                     ),
                   ),
                 ),
-              const SizedBox(height: 8),
-              if (_busy) const LinearProgressIndicator(),
-              if (!_busy && slots != null && slots.isEmpty)
-                Text(l.productionSlotNone),
-              for (final s in slots ?? const <ProductionSlot>[])
-                ListTile(
-                  key: ValueKey('slot-${s.workCentreId}'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('${s.workCentreCode} · ${s.workCentreName}'),
-                  subtitle: Text(
-                    [
-                      calendarDays(s.plannedStart, s.plannedEnd) == 0
-                          ? day.format(s.plannedStart)
-                          : '${day.format(s.plannedStart)} – ${day.format(s.plannedEnd)}',
-                      for (final c in s.conflicts)
-                        productionConflictText(l, c, locale),
-                    ].join('\n'),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _error!,
+                      key: const ValueKey('slot-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   ),
-                  trailing: _isCurrent(s)
-                      ? Text(l.productionSlotCurrent)
-                      : FilledButton.tonal(
-                          key: ValueKey('slot-move-${s.workCentreId}'),
-                          onPressed: _busy ? null : () => _move(s),
-                          child: Text(l.productionSlotMove),
-                        ),
-                ),
-            ],
+                const SizedBox(height: 8),
+                if (_busy) const LinearProgressIndicator(),
+                if (!_busy && slots != null && slots.isEmpty)
+                  Text(l.productionSlotNone),
+                for (final s in slots ?? const <ProductionSlot>[])
+                  ListTile(
+                    key: ValueKey('slot-${s.workCentreId}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${s.workCentreCode} · ${s.workCentreName}'),
+                    subtitle: Text(
+                      [
+                        calendarDays(s.plannedStart, s.plannedEnd) == 0
+                            ? day.format(s.plannedStart)
+                            : '${day.format(s.plannedStart)} – ${day.format(s.plannedEnd)}',
+                        for (final c in s.conflicts)
+                          productionConflictText(l, c, locale),
+                      ].join('\n'),
+                    ),
+                    trailing: _isCurrent(s)
+                        ? Text(l.productionSlotCurrent)
+                        : FilledButton.tonal(
+                            key: ValueKey('slot-move-${s.workCentreId}'),
+                            onPressed: _busy ? null : () => _move(s),
+                            child: Text(l.productionSlotMove),
+                          ),
+                  ),
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _moving ? null : () => Navigator.pop(context),
+            child: Text(l.close),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.close),
-        ),
-      ],
     );
   }
 }
@@ -263,6 +271,10 @@ class _DayQueueDialogState extends ConsumerState<_DayQueueDialog> {
   String? _error;
   bool _busy = false;
 
+  /// The order is being saved: the dialog stays until that is done, or the board would be read
+  /// again too early.
+  bool _saving = false;
+
   List<ProductionBoardOperation> _own(ProductionPlanningBoard b) => [
     for (final o in b.operations)
       if (o.workCentreId == widget.centre.id && !o.lateValue) o,
@@ -305,7 +317,7 @@ class _DayQueueDialogState extends ConsumerState<_DayQueueDialog> {
     order.insert(to, order.removeAt(from));
     widget.onChanged();
     setState(() {
-      _busy = true;
+      _busy = _saving = true;
       _error = null;
       // Shown at once: the rest keeps its place, these come in their new order.
       _operations = [
@@ -329,13 +341,14 @@ class _DayQueueDialogState extends ConsumerState<_DayQueueDialog> {
       // Refused, often because somebody else moved the work: back, and read what is there now.
       _error = errorMessage(e);
       _operations = before;
+      if (mounted) setState(() => _saving = false);
       try {
         await _reload();
       } catch (_) {
         // The first error says enough.
       }
     }
-    if (mounted) setState(() => _busy = false);
+    if (mounted) setState(() => _busy = _saving = false);
   }
 
   Future<void> _findSlot(ProductionBoardOperation o) async {
@@ -375,112 +388,115 @@ class _DayQueueDialogState extends ConsumerState<_DayQueueDialog> {
       for (final o in today)
         if (waits(o)) o,
     ];
-    return AlertDialog(
-      title: Text('${l.productionQueue} · ${widget.centre.code}'),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (day == null)
-                Text(l.productionQueueEmpty)
-              else ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        title: Text('${l.productionQueue} · ${widget.centre.code}'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (day == null)
+                  Text(l.productionQueueEmpty)
+                else ...[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final d in _days)
+                        ChoiceChip(
+                          key: ValueKey('queue-day-${dayKey(d)}'),
+                          label: Text(fmt.format(d)),
+                          selected: d == day,
+                          onSelected: _busy
+                              ? null
+                              : (_) => setState(() {
+                                  _day = d;
+                                  _error = null;
+                                }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (widget.canWrite && waiting.length > 1)
+                    Text(l.productionQueueHelp),
+                ],
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _error!,
+                      key: const ValueKey('queue-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                for (final o in fixed)
+                  ListTile(
+                    key: ValueKey('queue-fixed-${o.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      o.status == 'in_progress'
+                          ? AppIcons.playArrow
+                          : AppIcons.subdirectoryArrowRight,
+                    ),
+                    title: Text('${o.orderNumber} · ${o.name}'),
+                    subtitle: Text(
+                      [
+                        o.productName,
+                        if (o.status == 'in_progress')
+                          l.productionOperationStatus(o.status),
+                        if (calendarDays(o.plannedStart, day!) > 0)
+                          l.productionQueueSince(fmt.format(o.plannedStart)),
+                      ].join(' · '),
+                    ),
+                  ),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (from, to) => _reorder(waiting, from, to),
                   children: [
-                    for (final d in _days)
-                      ChoiceChip(
-                        key: ValueKey('queue-day-${dayKey(d)}'),
-                        label: Text(fmt.format(d)),
-                        selected: d == day,
-                        onSelected: _busy
-                            ? null
-                            : (_) => setState(() {
-                                _day = d;
-                                _error = null;
-                              }),
+                    for (final (i, o) in waiting.indexed)
+                      ListTile(
+                        key: ValueKey('queue-${o.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: widget.canWrite && !_busy && waiting.length > 1
+                            ? ReorderableDragStartListener(
+                                index: i,
+                                child: const Icon(AppIcons.dragHandle),
+                              )
+                            : const Icon(AppIcons.circleOutlined),
+                        title: Text('${i + 1}. ${o.orderNumber} · ${o.name}'),
+                        subtitle: Text(
+                          '${o.productName} · ${minutesText(o.plannedMinutes)}',
+                        ),
+                        trailing: widget.canWrite
+                            ? IconButton(
+                                key: ValueKey('queue-slot-${o.id}'),
+                                tooltip: l.productionSlotFind,
+                                icon: const Icon(AppIcons.search),
+                                onPressed: _busy ? null : () => _findSlot(o),
+                              )
+                            : null,
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                if (widget.canWrite && waiting.length > 1)
-                  Text(l.productionQueueHelp),
               ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _error!,
-                    key: const ValueKey('queue-error'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-              for (final o in fixed)
-                ListTile(
-                  key: ValueKey('queue-fixed-${o.id}'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    o.status == 'in_progress'
-                        ? AppIcons.playArrow
-                        : AppIcons.subdirectoryArrowRight,
-                  ),
-                  title: Text('${o.orderNumber} · ${o.name}'),
-                  subtitle: Text(
-                    [
-                      o.productName,
-                      if (o.status == 'in_progress')
-                        l.productionOperationStatus(o.status),
-                      if (calendarDays(o.plannedStart, day!) > 0)
-                        l.productionQueueSince(fmt.format(o.plannedStart)),
-                    ].join(' · '),
-                  ),
-                ),
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                onReorderItem: (from, to) => _reorder(waiting, from, to),
-                children: [
-                  for (final (i, o) in waiting.indexed)
-                    ListTile(
-                      key: ValueKey('queue-${o.id}'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: widget.canWrite && !_busy && waiting.length > 1
-                          ? ReorderableDragStartListener(
-                              index: i,
-                              child: const Icon(AppIcons.dragHandle),
-                            )
-                          : const Icon(AppIcons.circleOutlined),
-                      title: Text('${i + 1}. ${o.orderNumber} · ${o.name}'),
-                      subtitle: Text(
-                        '${o.productName} · ${minutesText(o.plannedMinutes)}',
-                      ),
-                      trailing: widget.canWrite
-                          ? IconButton(
-                              key: ValueKey('queue-slot-${o.id}'),
-                              tooltip: l.productionSlotFind,
-                              icon: const Icon(AppIcons.search),
-                              onPressed: _busy ? null : () => _findSlot(o),
-                            )
-                          : null,
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(l.close),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.close),
-        ),
-      ],
     );
   }
 }

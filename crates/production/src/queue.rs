@@ -18,7 +18,7 @@ use uuid::Uuid;
 use crate::board::{neighbours, ProductionMoveConflict};
 use crate::capacity::{bookings_except, earliest_start, spread_bookings, OpLoad};
 use crate::finite::{detect, earliest_slot, MoveCandidate};
-use crate::operations::day_after;
+use crate::operations::{day_after, subassemblies_end};
 use crate::work_centres::load_calendars;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -62,7 +62,6 @@ struct Wanted {
     work_centre_id: Uuid,
     order_number: String,
     order_status: String,
-    children_end: Option<NaiveDate>,
 }
 
 #[derive(FromRow)]
@@ -93,12 +92,7 @@ async fn production_operation_slots(
         .await?;
     let op: Wanted = sqlx::query_as(
         "SELECT o.name, o.position, o.status, o.planned_minutes, o.work_centre_id,
-                po.number AS order_number, po.status AS order_status,
-                (SELECT max(x.planned_end) FROM production.order_operations x
-                 JOIN production.production_orders c ON c.id = x.production_order_id
-                 WHERE c.parent_order_id = po.id AND c.company_id = po.company_id
-                   AND c.status IN ('released', 'in_progress')
-                   AND x.status IN ('pending', 'in_progress')) AS children_end
+                po.number AS order_number, po.status AS order_status
          FROM production.order_operations o
          JOIN production.production_orders po ON po.id = o.production_order_id
          WHERE o.id = $1 AND o.production_order_id = $2 AND o.company_id = $3",
@@ -116,15 +110,12 @@ async fn production_operation_slots(
         )));
     }
     let around = neighbours(&mut tx, user.company_id, id, op.position).await?;
+    let children_end = subassemblies_end(&mut tx, user.company_id, id).await?;
     let today = tradocraft_core::today();
-    let from = [
-        p.from,
-        around.predecessor_end,
-        op.children_end.map(day_after),
-    ]
-    .into_iter()
-    .flatten()
-    .fold(today, NaiveDate::max);
+    let from = [p.from, around.predecessor_end, children_end.map(day_after)]
+        .into_iter()
+        .flatten()
+        .fold(today, NaiveDate::max);
     let centres: Vec<Candidate> = sqlx::query_as(
         "SELECT w.id, w.code, w.name FROM production.work_centres w
          JOIN production.work_centres own ON own.id = $2 AND own.company_id = $1
@@ -251,8 +242,21 @@ async fn set_work_centre_queue(
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(AppError::NotFound("work centre"))?;
-    // Locked by id, the way the operations of one order are written, so that two planners wait for
-    // each other. One that was moved away meanwhile is no longer in the answer.
+    // The orders first, as everything that plans or moves an operation does: whoever is busy with
+    // one of them finishes before the day is read, and whoever comes later finds the places given
+    // here. An order that is not in the list and has work on the day makes the list out of date.
+    sqlx::query(
+        "SELECT id FROM production.production_orders
+         WHERE company_id = $1 AND id IN (
+             SELECT production_order_id FROM production.order_operations
+             WHERE id = ANY($2) AND company_id = $1)
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(&input.operation_ids)
+    .execute(&mut *tx)
+    .await?;
+    // One that was moved away meanwhile is no longer in the answer.
     let waiting: Vec<Queued> = sqlx::query_as(
         "SELECT o.id, o.production_order_id, po.number AS order_number, o.position, o.name, o.day_rank
          FROM production.order_operations o

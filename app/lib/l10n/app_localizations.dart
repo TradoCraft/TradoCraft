@@ -16917,7 +16917,7 @@ abstract class AppLocalizations {
   /// No description provided for @productionSlotNone.
   ///
   /// In en, this message translates to:
-  /// **'None of these work centres has free time in the next two years.'**
+  /// **'No slot was found on these work centres within two years.'**
   String get productionSlotNone;
 
   /// No description provided for @productionQueue.

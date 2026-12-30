@@ -3244,7 +3244,7 @@
   "productionSlotHelp": "De eerste vrije dagen op de werkplekken van dezelfde afdeling, rond het werk dat daar gepland is.",
   "productionSlotMove": "Hierheen verplaatsen",
   "productionSlotCurrent": "Nu hier gepland",
-  "productionSlotNone": "Geen van deze werkplekken heeft vrije tijd in de komende twee jaar.",
+  "productionSlotNone": "Op deze werkplekken is binnen twee jaar geen plaats gevonden.",
   "productionQueue": "Volgorde van het werk",
   "productionQueueHelp": "Sleep het werk dat op deze dag begint in de volgorde waarin het gedaan moet worden.",
   "productionQueueEmpty": "Hier is deze week niets gepland.",

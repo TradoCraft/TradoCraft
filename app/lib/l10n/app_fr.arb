@@ -3244,7 +3244,7 @@
   "productionSlotHelp": "Les premiers jours libres sur les postes de travail de la même division, autour du travail qui y est planifié.",
   "productionSlotMove": "Déplacer ici",
   "productionSlotCurrent": "Planifiée ici",
-  "productionSlotNone": "Aucun de ces postes de travail n'a de temps libre dans les deux prochaines années.",
+  "productionSlotNone": "Aucun créneau n'a été trouvé sur ces postes de travail dans les deux ans.",
   "productionQueue": "Ordre du travail",
   "productionQueueHelp": "Faites glisser le travail qui commence ce jour-là dans l'ordre où il doit être fait.",
   "productionQueueEmpty": "Rien n'est planifié ici cette semaine.",

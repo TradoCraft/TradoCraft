@@ -9511,7 +9511,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get productionSlotNone =>
-      'None of these work centres has free time in the next two years.';
+      'No slot was found on these work centres within two years.';
 
   @override
   String get productionQueue => 'Order of work';

@@ -549,7 +549,7 @@ void main() {
       await _pump(tester, http);
       await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('None of these work centres'), findsOneWidget);
+      expect(find.textContaining('No slot was found'), findsOneWidget);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       http.routes[slots] = (_) => const FakeStatus(409, {
@@ -646,6 +646,61 @@ void main() {
       await dragDown(tester, 'o1', 90);
       expect(find.text('the operations have changed'), findsOneWidget);
       expect(find.text('1. PO-1 · Cut'), findsOneWidget);
+      expect(
+        http.requests.where((r) => r.contains('planning-board')),
+        hasLength(2),
+      );
+    });
+
+    /// Neither Close, a tap beside the dialog nor the back button closes it.
+    Future<void> staysOpen(WidgetTester tester) async {
+      await tester.tap(find.text('Close'));
+      await tester.tapAt(const Offset(5, 5));
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+    }
+
+    testWidgets('the slots stay open until a move is done', (tester) async {
+      final http = _server();
+      final answer = Completer<Object?>();
+      http.routes[slots] = (_) => {
+        'from': _d(9),
+        'slots': [slot('c1', 'SAW', 12)],
+      };
+      http.routes[move] = (_) => answer.future;
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-slot-o3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('slot-move-c1')));
+      await tester.pump(const Duration(seconds: 1));
+      await staysOpen(tester);
+      answer.complete({
+        'applied': true,
+        'conflicts': const <Object>[],
+        'order': _order(),
+      });
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Operation moved.'), findsOneWidget);
+    });
+
+    testWidgets('the order of a day stays open until it is saved', (
+      tester,
+    ) async {
+      final http = busyDay();
+      final answer = Completer<Object?>();
+      http.routes[queue] = (_) => answer.future;
+      await _pump(tester, http);
+      await tester.tap(find.byKey(const ValueKey('wc-queue-c1')));
+      await tester.pumpAndSettle();
+      await dragDown(tester, 'o1', 90);
+      await staysOpen(tester);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
       expect(
         http.requests.where((r) => r.contains('planning-board')),
         hasLength(2),

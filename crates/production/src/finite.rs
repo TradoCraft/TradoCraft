@@ -109,7 +109,8 @@ pub fn schedule_finite(
 /// The first range of days, from `start` on, in which an operation of `minutes` fits on one work
 /// centre (ADR 0163). `booked` is what the other operations take per day; `late` is the work that
 /// should have been done before `today` and still has to be: it takes the first free minutes from
-/// `today` on. None when nothing is free within [`MAX_DAYS`].
+/// `today` on. None when nothing is free within [`MAX_DAYS`], or when the late work alone takes that
+/// long.
 pub fn earliest_slot(
     minutes: i64,
     cal: &Calendar,
@@ -138,6 +139,9 @@ pub fn earliest_slot(
         let part = late.min((cal.capacity_minutes_on(day) - *used).max(0));
         *used += part;
         late -= part;
+    }
+    if late > 0 {
+        return None;
     }
     let op = OpSpec {
         minutes,
@@ -552,6 +556,15 @@ mod tests {
         assert_eq!(at(&[(2, 240)], 720, d(1)), Some((d(3), d(3))));
         // It also takes its days when the search starts later.
         assert_eq!(at(&[], 720, d(3)), Some((d(3), d(3))));
+        // More late work than two years can take: no day is promised, not even after them.
+        let two_years = d(1) + chrono::Days::new(730);
+        let free: i64 = d(1)
+            .iter_days()
+            .take(730)
+            .map(|day| cal(1).capacity_minutes_on(day))
+            .sum();
+        assert!(at(&[], free, two_years).is_some());
+        assert_eq!(at(&[], free + 1, two_years), None);
     }
 
     #[test]

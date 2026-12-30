@@ -9572,7 +9572,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get productionSlotNone =>
-      'Aucun de ces postes de travail n\'a de temps libre dans les deux prochaines années.';
+      'Aucun créneau n\'a été trouvé sur ces postes de travail dans les deux ans.';
 
   @override
   String get productionQueue => 'Ordre du travail';

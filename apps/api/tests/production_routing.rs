@@ -4467,6 +4467,34 @@ async fn the_earliest_free_slot_is_found_on_the_work_centres_of_the_division(db:
     let ready = dates(&big, "Weld").1;
     let (_, r) = e.slots(PLANNER, &n, &weld, &from).await;
     assert!(r["from"].as_str().unwrap() > ready.as_str(), "{r}");
+    // Also when the order between them has no operations of its own; scheduling says the same.
+    let between = e.release_frames_from("1", MONDAY).await;
+    sqlx::query("DELETE FROM production.order_operations WHERE production_order_id = $1::uuid")
+        .bind(id(&between))
+        .execute(&e.db)
+        .await
+        .unwrap();
+    for (child, parent) in [(id(&between), n.clone()), (id(&big), id(&between))] {
+        sqlx::query(
+            "UPDATE production.production_orders SET parent_order_id = $1::uuid WHERE id = $2::uuid",
+        )
+        .bind(parent)
+        .bind(child)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    }
+    let (_, r) = e.slots(PLANNER, &n, &weld, &from).await;
+    assert!(r["from"].as_str().unwrap() > ready.as_str(), "{r}");
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{n}/schedule"),
+        json!({ "start_date": MONDAY }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert!(dates(&r, "Cut").0 > ready, "{r}");
 
     // Who may not see production, another company, and work that has started.
     assert_eq!(
@@ -4541,7 +4569,8 @@ async fn the_work_of_a_day_is_put_in_order(db: PgPool) {
     assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
     assert_eq!(e.day_of(&saw, MONDAY).await, [c, a, b]);
     // Saying the same again is not a change.
-    e.queue(&saw, MONDAY, &[c, a, b]).await;
+    let (status, r) = e.queue(&saw, MONDAY, &[c, a, b]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
     let events: i64 =
         sqlx::query_scalar("SELECT count(*) FROM audit.events WHERE action = 'queue_ordered'")
             .fetch_one(&e.db)
@@ -4651,4 +4680,74 @@ async fn the_work_of_a_day_is_put_in_order(db: PgPool) {
         put(&e.app, PLANNER, &uri, timed).await.0,
         StatusCode::NO_CONTENT
     );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_day_keeps_its_order_when_only_other_work_of_the_order_moves(db: PgPool) {
+    const WEDNESDAY: &str = "2031-03-05";
+    let e = env(db).await;
+    e.board_parts().await;
+    let (saw, weld) = e.frame_routing().await;
+    // Welding is closed until Wednesday, so it stays there whichever day the sawing is on.
+    close(&e, Some(&weld), MONDAY, TUESDAY).await;
+    let first = e.release_frames_from("1", MONDAY).await;
+    let second = e.release_frames_from("1", MONDAY).await;
+    let (a, b) = (
+        id(operation(&first, "Weld")),
+        id(operation(&second, "Weld")),
+    );
+    let (status, r) = e.queue(&weld, WEDNESDAY, &[&b, &a]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{r}");
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{}/schedule", id(&second)),
+        json!({ "start_date": TUESDAY }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(dates(&r, "Cut").0, TUESDAY);
+    assert_eq!(dates(&r, "Weld").0, WEDNESDAY);
+    assert_eq!(e.day_of(&weld, WEDNESDAY).await, [b, a]);
+    assert_eq!(e.day_of(&saw, TUESDAY).await.len(), 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn putting_a_day_in_order_waits_for_a_move_that_is_under_way(db: PgPool) {
+    let e = env(db).await;
+    e.board_parts().await;
+    let (saw, weld_centre) = e.frame_routing().await;
+    let po = e.release_frames_from("1", MONDAY).await;
+    let (cut, weld) = (id(operation(&po, "Cut")), id(operation(&po, "Weld")));
+    // Another planner is moving the sawing to the day and the work centre of the welding. As a
+    // move does, it holds the order.
+    let mut other = e.db.begin().await.unwrap();
+    sqlx::query("SELECT id FROM production.production_orders WHERE id = $1::uuid FOR UPDATE")
+        .bind(id(&po))
+        .execute(&mut *other)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE production.order_operations SET work_centre_id = $1::uuid WHERE id = $2::uuid",
+    )
+    .bind(&weld_centre)
+    .bind(&cut)
+    .execute(&mut *other)
+    .await
+    .unwrap();
+    let ops = [weld.as_str()];
+    let queue = e.queue(&weld_centre, MONDAY, &ops);
+    tokio::pin!(queue);
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_secs(1), &mut queue)
+            .await
+            .is_err(),
+        "it waits for the move"
+    );
+    other.commit().await.unwrap();
+    // The day now has the sawing too, so the list is out of date.
+    let (status, r) = queue.await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert_eq!(e.day_of(&weld_centre, MONDAY).await, [&cut, &weld]);
+    assert!(e.day_of(&saw, MONDAY).await.is_empty());
 }

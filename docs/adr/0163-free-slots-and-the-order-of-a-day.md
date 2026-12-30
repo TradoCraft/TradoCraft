@@ -14,7 +14,7 @@ cannot see what to do first.
    - Work centres: the one it is planned on and the other active ones of the same division. There is no list
      of which work centre can do which work, so the planner chooses.
    - Not before today, `from`, the end of the previous operation of the order, and the day after the open
-     subassembly orders end.
+     subassembly orders end, at every level. Scheduling an order uses the same rule.
    - The search is the finite rule of ADR 0090 (`finite::schedule_finite`), so a slot is accepted by the move
      endpoint without `force`. Warnings (after the next operation starts, after the planned-ready date) come
      with the slot.
@@ -29,7 +29,7 @@ cannot see what to do first.
    start then, in order. A list that is not exactly what waits there is a 409, so an old screen cannot
    decide over work it does not show. Operations of one production order stay in the order of the routing (422).
    - An operation that goes to another day or work centre loses its place and joins the end. So do later
-     operations of its order on that day, which could otherwise come before it.
+     operations of its order on that day, which could otherwise come before it. Other days keep their order.
    - Work that was started comes first and is not in the list. Work that goes on from an earlier day comes
      before what starts that day.
    - The change is in the audit trail of the work centre (`queue_ordered`).
@@ -42,8 +42,9 @@ cannot see what to do first.
 - The order changes no dates and no load, and nothing has to be back-filled.
 - The order is a place, not a time: a work centre with several units does several operations at once, and no
   start time is worked out.
-- The queue locks the operations by id and not the work centre, in the order in which the operations of an order
-  are written, so it does not wait crosswise with a move or a schedule.
+- Saving a queue first locks the production orders in it, as a move and a schedule do, and then reads the day.
+  So a move that is under way is seen (409), and a later one finds the new places. The work centre is not
+  locked.
 
 **Not done yet.** A re-flow of the queue after a move; the subassembly dependencies in the check of a move (the
 search for a slot has them); clock times within a day; which work centres can do which work; both functions in
