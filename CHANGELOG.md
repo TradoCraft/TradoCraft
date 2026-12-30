@@ -361,6 +361,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Inventory: a shipment or scrapping of a serial unit can no longer be reversed once the unit moved again. The unit showed as in stock while the
+  customer had it.
+- Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.
+- Inventory: sending a receipt again whose unit cost has more than four decimals no longer fails as a different move, and a quantity too large to
+  convert to the stock unit is refused with a message.
 - Saving a draft quotation in the app no longer removes the delivery dates of its lines, and the server accepts the dates of supplier closures and lines as the
   app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a

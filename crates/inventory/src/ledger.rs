@@ -14,6 +14,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::costing;
+use crate::reservations::SALES_ORDER_LINE;
 use crate::transfers::WAREHOUSE_TRANSFER;
 
 /// Quantities have four decimals.
@@ -361,7 +362,8 @@ fn same_move(e: &Existing, m: &NewMove, currency: Option<&str>) -> bool {
         && e.reference_id == m.reference.as_ref().map(|r| r.1)
         && e.entered_quantity == m.entered.as_ref().map(|x| x.0)
         && e.entered_uom == m.entered.as_ref().map(|x| x.1.clone())
-        && m.unit_cost.is_none_or(|c| e.unit_cost == Some(c))
+        && m.unit_cost
+            .is_none_or(|c| e.unit_cost == Some(costing::round_unit_cost(c)))
         && currency.is_none_or(|c| e.currency.as_deref() == Some(c))
 }
 
@@ -794,6 +796,23 @@ async fn check_tracking(
                         u.serial_number, u.status
                     )));
                 }
+                // The status does not say which move set it: only the unit's latest move can be
+                // the delivery or scrapping that is undone. The unit is locked, so no move of it
+                // can be posted in between.
+                let latest: Option<Uuid> = sqlx::query_scalar(
+                    "SELECT id FROM inventory.stock_moves
+                     WHERE serial_unit_id = $1 AND company_id = $2 ORDER BY seq DESC LIMIT 1",
+                )
+                .bind(unit)
+                .bind(m.company_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+                if latest != m.reversed_of {
+                    return Err(AppError::Conflict(format!(
+                        "{} was moved again after this move, which can no longer be reversed",
+                        u.serial_number
+                    )));
+                }
             } else if u.status != "in_stock" || u.built_into.is_some() {
                 return Err(AppError::Conflict(format!(
                     "{} is {}, not in stock",
@@ -1093,6 +1112,52 @@ async fn consume_reservation(
     Ok(())
 }
 
+/// Gives back what a reversed shipment took out of the reservations of its order line, so that the
+/// line counts as still to be shipped. The stock is not held again: the line can reserve it anew.
+/// The ledger does not record which reservation a move consumed, and only the total per line
+/// matters, so this starts at the row the move closed or shrank last and goes on to the others.
+async fn restore_consumed(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    move_id: Uuid,
+    order_line_id: Uuid,
+    product_id: Uuid,
+    quantity: Decimal,
+) -> AppResult<()> {
+    let rows: Vec<(Uuid, Decimal)> = sqlx::query_as(
+        "SELECT id, consumed_quantity FROM inventory.reservations
+         WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4
+           AND consumed_quantity > 0
+         ORDER BY (closed_move_id = $5) DESC NULLS LAST, created_at DESC, id
+         FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(SALES_ORDER_LINE)
+    .bind(order_line_id)
+    .bind(product_id)
+    .bind(move_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut left = quantity;
+    for (id, consumed) in rows {
+        if left <= Decimal::ZERO {
+            break;
+        }
+        let part = consumed.min(left);
+        sqlx::query(
+            "UPDATE inventory.reservations SET consumed_quantity = consumed_quantity - $3
+             WHERE id = $1 AND company_id = $2",
+        )
+        .bind(id)
+        .bind(company_id)
+        .bind(part)
+        .execute(&mut *conn)
+        .await?;
+        left -= part;
+    }
+    Ok(())
+}
+
 /// Quantity reserved for orders at a location and lot.
 pub async fn reserved_at(
     conn: &mut PgConnection,
@@ -1275,7 +1340,22 @@ pub async fn reverse_move(
         },
         _ => SerialEffect::None,
     };
-    post_move(conn, &m).await
+    let posted = post_move(conn, &m).await?;
+    // Only an issue that consumed a reservation of an order line names that line as its reference.
+    if let (Posted::Created(_), Some(SALES_ORDER_LINE), Some(line)) =
+        (&posted, o.reference_type.as_deref(), o.reference_id)
+    {
+        restore_consumed(
+            conn,
+            user.company_id,
+            original_id,
+            line,
+            o.product_id,
+            o.quantity,
+        )
+        .await?;
+    }
+    Ok(posted)
 }
 
 // -------------------------------------------------------------------------------------------
@@ -1283,9 +1363,18 @@ pub async fn reverse_move(
 // -------------------------------------------------------------------------------------------
 
 /// `quantity * numerator / denominator`, rounded to the quantity scale (half away from zero).
-pub fn scale_quantity(quantity: Decimal, numerator: Decimal, denominator: Decimal) -> Decimal {
-    (quantity * numerator / denominator)
-        .round_dp_with_strategy(QUANTITY_SCALE, RoundingStrategy::MidpointAwayFromZero)
+/// `None` when the result is too large to calculate.
+pub fn scale_quantity(
+    quantity: Decimal,
+    numerator: Decimal,
+    denominator: Decimal,
+) -> Option<Decimal> {
+    Some(
+        quantity
+            .checked_mul(numerator)?
+            .checked_div(denominator)?
+            .round_dp_with_strategy(QUANTITY_SCALE, RoundingStrategy::MidpointAwayFromZero),
+    )
 }
 
 /// Converts a quantity entered in `uom` to the stock unit of the product.
@@ -1347,7 +1436,8 @@ pub async fn to_stock_quantity(
                 )))
             }
         }
-    };
+    }
+    .ok_or_else(|| AppError::Validation("the quantity is too large to convert".into()))?;
     if stock <= Decimal::ZERO {
         return Err(AppError::Validation(
             "the quantity is too small in the stock unit".into(),
@@ -1514,13 +1604,23 @@ mod tests {
 
     #[test]
     fn scaling_rounds_half_away_from_zero_to_four_decimals() {
-        assert_eq!(scale_quantity(dec!(2), dec!(12), dec!(1)), dec!(24));
-        assert_eq!(scale_quantity(dec!(500), dec!(0.001), dec!(1)), dec!(0.5));
-        assert_eq!(scale_quantity(dec!(1), dec!(1), dec!(3)), dec!(0.3333));
-        assert_eq!(scale_quantity(dec!(2), dec!(1), dec!(3)), dec!(0.6667));
+        assert_eq!(scale_quantity(dec!(2), dec!(12), dec!(1)), Some(dec!(24)));
+        assert_eq!(
+            scale_quantity(dec!(500), dec!(0.001), dec!(1)),
+            Some(dec!(0.5))
+        );
+        assert_eq!(
+            scale_quantity(dec!(1), dec!(1), dec!(3)),
+            Some(dec!(0.3333))
+        );
+        assert_eq!(
+            scale_quantity(dec!(2), dec!(1), dec!(3)),
+            Some(dec!(0.6667))
+        );
         assert_eq!(
             scale_quantity(dec!(0.00005), dec!(1), dec!(1)),
-            dec!(0.0001)
+            Some(dec!(0.0001))
         );
+        assert_eq!(scale_quantity(Decimal::MAX, dec!(12), dec!(1)), None);
     }
 }

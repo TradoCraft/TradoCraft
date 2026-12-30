@@ -143,7 +143,9 @@ product has moves (trigger). Services are not stocked.
   that is `in_stock` without a location) and puts it at the location.
 * Issue reasons change the status in the same transaction: `shipment` → `delivered` (customer
   required), `scrap` → `scrapped`, `consumption` leaves it `in_stock` without a location until it is
-  attached to a parent unit (which sets `built_in`, ADR 0011). Reversing restores `in_stock`.
+  attached to a parent unit (which sets `built_in`, ADR 0011). Reversing restores `in_stock`. Only
+  the unit's latest move can be reversed this way: once it moved again, reversing an older shipment
+  or scrapping is a 409.
 * **Customer return** (**decision**): a `return` receipt of a serial product takes an existing unit
   that is `delivered` or `installed` and not built into another unit (a unit that is still a
   component of another is refused; ADR 0011 genealogy links are untouched). The unit is `in_stock`
@@ -180,7 +182,8 @@ product has moves (trigger). Services are not stocked.
   it may take **at most** what the reservation holds there (more is a 409 naming both quantities),
   and in the same transaction the row's `quantity` shrinks and `consumed_quantity` grows, or the row
   closes as `consumed` when nothing is left. The move gets the reservation as its reference. A reversal
-  does **not** recreate the reservation (the stock is free again; reserve again if wanted). Delivery
+  does **not** recreate the reservation (the stock is free again; reserve again if wanted), but it
+  lowers `consumed_quantity`, so the order line counts as still to be shipped. Delivery
   (B3) ships with `consume_reservation_line`; without it an issue still cannot touch reserved stock.
 * Only lines of **confirmed** orders (status `confirmed` up to `ready_for_shipping`, the confirmed
   revision) of stocked products can be reserved, at most the line quantity (in the stock unit; an
