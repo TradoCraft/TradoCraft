@@ -25641,8 +25641,224 @@ abstract class AppLocalizations {
   /// No description provided for @tutAheadDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. From Maya\'s first e-mail to the orders that are still to come, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'What you expect, what was ordered and when a supplier is closed: TradoCraft weighs it all, and you decide. Next: who builds it all, and what does that work cost?'**
   String get tutAheadDoneBody;
+
+  /// No description provided for @tutBenchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Benches and work steps'**
+  String get tutBenchesTitle;
+
+  /// No description provided for @tutBenchesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: production planner. Tell TradoCraft where a conveyor is built, in which steps and how long that takes. Then you know what the work costs.'**
+  String get tutBenchesSummary;
+
+  /// No description provided for @tutBenchesNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 1 first'**
+  String get tutBenchesNeedsTitle;
+
+  /// No description provided for @tutBenchesNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the conveyor CONV-BELT-1M with its bill of materials, and could not find it. Finish chapter 1 (Conveyor belts & motors) first.'**
+  String get tutBenchesNeedsBody;
+
+  /// No description provided for @tutBenchesFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The first bench'**
+  String get tutBenchesFirstTitle;
+
+  /// No description provided for @tutBenchesFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts of a conveyor cost money, but so does the work. Open Production, then Work centres, and press Add work centre. Code BENCH-1, name Assembly bench 1, cost per hour 45. Save.'**
+  String get tutBenchesFirstBody;
+
+  /// No description provided for @tutBenchesFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A work centre is a place where work is done: a bench, a machine or a team. Did you save another code or cost? Correct it with the pencil.'**
+  String get tutBenchesFirstHint;
+
+  /// No description provided for @tutBenchesSecondTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'And a second one'**
+  String get tutBenchesSecondTitle;
+
+  /// No description provided for @tutBenchesSecondBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There are two benches in the workshop. Add the other one in the same way: code BENCH-2, name Assembly bench 2, cost per hour 45.'**
+  String get tutBenchesSecondBody;
+
+  /// No description provided for @tutBenchesSecondHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without hours of its own, a bench works from Monday to Friday, eight hours a day. The clock on the line changes that.'**
+  String get tutBenchesSecondHint;
+
+  /// No description provided for @tutBenchesRevisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new revision'**
+  String get tutBenchesRevisionTitle;
+
+  /// No description provided for @tutBenchesRevisionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CONV-BELT-1M, go to Bill of materials and press New revision. It starts with the same motor and drive.'**
+  String get tutBenchesRevisionBody;
+
+  /// No description provided for @tutBenchesRevisionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A revision that is in use cannot be changed, so an order always shows how it was really built. You work on a draft instead.'**
+  String get tutBenchesRevisionHint;
+
+  /// No description provided for @tutBenchesStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you build one?'**
+  String get tutBenchesStepsTitle;
+
+  /// No description provided for @tutBenchesStepsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Routing, press Add operation twice. First Assemble: setup 60, run per unit 60. Then Test run: setup 0, run per unit 15. Both on BENCH-1. Press Save draft.'**
+  String get tutBenchesStepsBody;
+
+  /// No description provided for @tutBenchesStepsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup is the time to get the bench ready, once for each order. Run per unit is the time for each conveyor. The step is done when these numbers and the bench are right.'**
+  String get tutBenchesStepsHint;
+
+  /// No description provided for @tutBenchesActivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on'**
+  String get tutBenchesActivateTitle;
+
+  /// No description provided for @tutBenchesActivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Activate. Every new production order for this conveyor gets these two steps.'**
+  String get tutBenchesActivateBody;
+
+  /// No description provided for @tutBenchesActivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders that were released before keep the revision they started with.'**
+  String get tutBenchesActivateHint;
+
+  /// No description provided for @tutBenchesCostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What does the work cost?'**
+  String get tutBenchesCostTitle;
+
+  /// No description provided for @tutBenchesCostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Cost roll-up. The labour for one conveyor is 101.25 euros. Now type 10 as the quantity and press Calculate: only 60.75 euros each, because you set up the bench only once. Close the window and press Next.'**
+  String get tutBenchesCostBody;
+
+  /// No description provided for @tutBenchesCostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The material is 0 here, because the motor and the drive have no standard cost yet. The list at the bottom says so.'**
+  String get tutBenchesCostHint;
+
+  /// No description provided for @tutBenchesBuildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build one'**
+  String get tutBenchesBuildTitle;
+
+  /// No description provided for @tutBenchesBuildBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Production and press Build for stock. Choose CONV-BELT-1M, leave the quantity at 1 and release it.'**
+  String get tutBenchesBuildBody;
+
+  /// No description provided for @tutBenchesBuildHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter counts with one conveyor. Did you release another quantity? Then release one more order, for 1.'**
+  String get tutBenchesBuildHint;
+
+  /// No description provided for @tutBenchesStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the first step'**
+  String get tutBenchesStartTitle;
+
+  /// No description provided for @tutBenchesStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order now shows two operations, each with its bench, its minutes and its day. Press the play button of Assemble.'**
+  String get tutBenchesStartBody;
+
+  /// No description provided for @tutBenchesStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first step that starts also starts the order.'**
+  String get tutBenchesStartHint;
+
+  /// No description provided for @tutBenchesFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It took longer'**
+  String get tutBenchesFinishTitle;
+
+  /// No description provided for @tutBenchesFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Two hours were planned, but a bolt was stuck. Press the check mark of Assemble, change the minutes to 150 and finish it.'**
+  String get tutBenchesFinishBody;
+
+  /// No description provided for @tutBenchesFinishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you finish it with other minutes? Press the arrow to reopen the step, and finish it again.'**
+  String get tutBenchesFinishHint;
+
+  /// No description provided for @tutBenchesCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned and real'**
+  String get tutBenchesCompareTitle;
+
+  /// No description provided for @tutBenchesCompareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at Cost, lower on the page. Planned: 101.25 euros of labour for the whole conveyor. Actual: 112.50 already, and the test run still has to come. Press Next.'**
+  String get tutBenchesCompareBody;
+
+  /// No description provided for @tutBenchesCompareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One late step says little. When it keeps happening, the time in the routing is too short and your price is too low.'**
+  String get tutBenchesCompareHint;
+
+  /// No description provided for @tutBenchesDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now the work counts too'**
+  String get tutBenchesDoneTitle;
+
+  /// No description provided for @tutBenchesDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The benches, the steps and the minutes: TradoCraft now knows what it takes to build a conveyor. From Maya\'s first e-mail to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutBenchesDoneBody;
 
   /// No description provided for @cbAddLine.
   ///

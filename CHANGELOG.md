@@ -115,6 +115,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   recall. In all five languages.
 - Tutorial: the chapter **Look ahead**: plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by
   itself every working day. In all five languages.
+- Tutorial: the chapter **Benches and work steps**: add two work centres, say in which steps a conveyor is built, see what that work costs, and
+  compare the planned minutes with the real ones. In all five languages.
 - **Put away** and **Fill picking locations** no longer say for a moment that there are no warehouses while they load.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.

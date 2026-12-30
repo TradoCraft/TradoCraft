@@ -321,3 +321,21 @@ export async function fillClosure(page: Page, from: number, until: number) {
   await page.getByRole('button', { name: new RegExp(`^${until}, `) }).click();
   await ok();
 }
+
+/** In the window for a new work centre, fills in its code, name and cost per hour, and saves it. */
+export async function fillWorkCentre(page: Page, code: string, name: string, cost: string) {
+  const dialog = page.getByRole('alertdialog');
+  await typeInto(field(dialog, 'Code'), code);
+  await typeInto(field(dialog, 'Name'), name);
+  await typeInto(field(dialog, 'Cost per hour'), cost);
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+}
+
+/** Adds a step to the routing of a draft, as line `index` (from 0), on the work centre that is proposed. */
+export async function fillWorkStep(page: Page, index: number, name: string, setup: string, run: string) {
+  await page.getByRole('button', { name: 'Add operation' }).click();
+  await expect(page.getByRole('button', { name: 'Move down' })).toHaveCount(index + 1);
+  for (const [column, text] of [['Operation', name], ['Setup (min)', setup], ['Run per unit (min)', run]]) {
+    await typeInto(field(page, `${column} ${index + 1}`), text);
+  }
+}

@@ -14801,7 +14801,138 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutAheadDoneBody =>
-      'Ce que vous attendez, ce qui est commandé et quand un fournisseur est fermé : TradoCraft tient compte de tout, et c\'est vous qui décidez. Du premier e-mail de Maya aux commandes encore à venir : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Ce que vous attendez, ce qui est commandé et quand un fournisseur est fermé : TradoCraft tient compte de tout, et c\'est vous qui décidez. Ensuite : qui fabrique tout cela, et combien coûte ce travail ?';
+
+  @override
+  String get tutBenchesTitle => 'Établis et étapes de travail';
+
+  @override
+  String get tutBenchesSummary =>
+      'Casquette : planificateur de production. Indiquez à TradoCraft où un convoyeur est fabriqué, en quelles étapes et en combien de temps. Vous saurez alors ce que coûte le travail.';
+
+  @override
+  String get tutBenchesNeedsTitle => 'D\'abord le chapitre 1';
+
+  @override
+  String get tutBenchesNeedsBody =>
+      'Ce chapitre a besoin du convoyeur CONV-BELT-1M avec sa nomenclature et ne l\'a pas trouvé. Terminez d\'abord le chapitre 1 (Convoyeurs & moteurs).';
+
+  @override
+  String get tutBenchesFirstTitle => 'Le premier établi';
+
+  @override
+  String get tutBenchesFirstBody =>
+      'Les pièces d\'un convoyeur coûtent de l\'argent, mais le travail aussi. Ouvrez Production, puis Postes de travail, et appuyez sur Ajouter un poste de travail. Code BENCH-1, nom Établi de montage 1, coût par heure 45. Enregistrez.';
+
+  @override
+  String get tutBenchesFirstHint =>
+      'Un poste de travail est un endroit où l\'on travaille : un établi, une machine ou une équipe. Vous avez enregistré un autre code ou un autre coût ? Corrigez-le avec le crayon.';
+
+  @override
+  String get tutBenchesSecondTitle => 'Et un deuxième';
+
+  @override
+  String get tutBenchesSecondBody =>
+      'Il y a deux établis dans l\'atelier. Ajoutez l\'autre de la même façon : code BENCH-2, nom Établi de montage 2, coût par heure 45.';
+
+  @override
+  String get tutBenchesSecondHint =>
+      'Sans horaire propre, un établi travaille du lundi au vendredi, huit heures par jour. L\'horloge sur la ligne permet de le changer.';
+
+  @override
+  String get tutBenchesRevisionTitle => 'Une nouvelle révision';
+
+  @override
+  String get tutBenchesRevisionBody =>
+      'Ouvrez CONV-BELT-1M, allez dans Nomenclature et appuyez sur Nouvelle révision. Elle commence avec le même moteur et le même variateur.';
+
+  @override
+  String get tutBenchesRevisionHint =>
+      'Une révision en service ne peut pas être modifiée : un ordre montre ainsi toujours comment il a vraiment été fabriqué. Vous travaillez donc sur un brouillon.';
+
+  @override
+  String get tutBenchesStepsTitle => 'Comment en fabriquer un ?';
+
+  @override
+  String get tutBenchesStepsBody =>
+      'Sous Gamme, appuyez deux fois sur Ajouter une opération. D\'abord Assembler : réglage 60, durée par unité 60. Puis Essai : réglage 0, durée par unité 15. Les deux sur BENCH-1. Appuyez sur Enregistrer le brouillon.';
+
+  @override
+  String get tutBenchesStepsHint =>
+      'Le réglage est le temps pour préparer l\'établi, une fois par ordre. La durée par unité est le temps pour chaque convoyeur. L\'étape est terminée quand ces nombres et l\'établi sont corrects.';
+
+  @override
+  String get tutBenchesActivateTitle => 'À partir de maintenant';
+
+  @override
+  String get tutBenchesActivateBody =>
+      'Appuyez sur Activer. Chaque nouvel ordre de production pour ce convoyeur reçoit ces deux étapes.';
+
+  @override
+  String get tutBenchesActivateHint =>
+      'Les ordres déjà lancés gardent la révision avec laquelle ils ont commencé.';
+
+  @override
+  String get tutBenchesCostTitle => 'Combien coûte le travail ?';
+
+  @override
+  String get tutBenchesCostBody =>
+      'Appuyez sur Calcul du coût. La main-d\'œuvre pour un convoyeur coûte 101,25 euros. Tapez maintenant 10 comme quantité et appuyez sur Calculer : plus que 60,75 euros par pièce, car vous ne réglez l\'établi qu\'une fois. Fermez la fenêtre et appuyez sur Suivant.';
+
+  @override
+  String get tutBenchesCostHint =>
+      'La matière est à 0 ici, car le moteur et le variateur n\'ont pas encore de coût standard. La liste en bas le dit.';
+
+  @override
+  String get tutBenchesBuildTitle => 'Fabriquez-en un';
+
+  @override
+  String get tutBenchesBuildBody =>
+      'Ouvrez Production et appuyez sur Fabriquer pour le stock. Choisissez CONV-BELT-1M, laissez la quantité à 1 et lancez.';
+
+  @override
+  String get tutBenchesBuildHint =>
+      'Ce chapitre compte avec un seul convoyeur. Vous avez lancé une autre quantité ? Lancez alors encore un ordre, pour 1.';
+
+  @override
+  String get tutBenchesStartTitle => 'Démarrez la première étape';
+
+  @override
+  String get tutBenchesStartBody =>
+      'L\'ordre montre maintenant deux opérations, chacune avec son établi, ses minutes et son jour. Appuyez sur le bouton de démarrage d\'Assembler.';
+
+  @override
+  String get tutBenchesStartHint =>
+      'La première étape qui démarre démarre aussi l\'ordre.';
+
+  @override
+  String get tutBenchesFinishTitle => 'Cela a duré plus longtemps';
+
+  @override
+  String get tutBenchesFinishBody =>
+      'Deux heures étaient prévues, mais un boulon était bloqué. Appuyez sur la coche d\'Assembler, changez les minutes en 150 et terminez.';
+
+  @override
+  String get tutBenchesFinishHint =>
+      'Vous avez terminé avec d\'autres minutes ? Appuyez sur la flèche pour rouvrir l\'étape, et terminez-la à nouveau.';
+
+  @override
+  String get tutBenchesCompareTitle => 'Prévu et réel';
+
+  @override
+  String get tutBenchesCompareBody =>
+      'Regardez Coût, plus bas sur la page. Prévu : 101,25 euros de main-d\'œuvre pour tout le convoyeur. Réel : déjà 112,50, et l\'essai doit encore venir. Appuyez sur Suivant.';
+
+  @override
+  String get tutBenchesCompareHint =>
+      'Une étape en retard ne dit pas grand-chose. Si cela se répète, le temps de la gamme est trop court, et votre prix est donc trop bas.';
+
+  @override
+  String get tutBenchesDoneTitle => 'Maintenant, le travail compte aussi';
+
+  @override
+  String get tutBenchesDoneBody =>
+      'Les établis, les étapes et les minutes : TradoCraft sait maintenant ce qu\'il faut pour fabriquer un convoyeur. Du premier e-mail de Maya au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

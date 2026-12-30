@@ -14776,7 +14776,138 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutAheadDoneBody =>
-      'Wat je verwacht, wat er besteld is en wanneer een leverancier gesloten is: TradoCraft weegt het allemaal af, en jij beslist. Van Maya\'s eerste e-mail tot de orders die nog moeten komen: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Wat je verwacht, wat er besteld is en wanneer een leverancier gesloten is: TradoCraft weegt het allemaal af, en jij beslist. Hierna: wie maakt het allemaal, en wat kost dat werk?';
+
+  @override
+  String get tutBenchesTitle => 'Werkbanken en werkstappen';
+
+  @override
+  String get tutBenchesSummary =>
+      'Hoed: productieplanner. Vertel TradoCraft waar een transportband gemaakt wordt, in welke stappen en hoe lang dat duurt. Dan weet je wat het werk kost.';
+
+  @override
+  String get tutBenchesNeedsTitle => 'Eerst hoofdstuk 1';
+
+  @override
+  String get tutBenchesNeedsBody =>
+      'Dit hoofdstuk heeft de transportband CONV-BELT-1M met zijn stuklijst nodig en vond die niet. Rond eerst hoofdstuk 1 (Transportbanden & motoren) af.';
+
+  @override
+  String get tutBenchesFirstTitle => 'De eerste werkbank';
+
+  @override
+  String get tutBenchesFirstBody =>
+      'De onderdelen van een transportband kosten geld, maar het werk ook. Open Productie, dan Werkplekken, en druk op Werkplek toevoegen. Code BENCH-1, naam Montagebank 1, kost per uur 45. Sla op.';
+
+  @override
+  String get tutBenchesFirstHint =>
+      'Een werkplek is een plaats waar gewerkt wordt: een werkbank, een machine of een ploeg. Heb je een andere code of kost opgeslagen? Verbeter die met het potlood.';
+
+  @override
+  String get tutBenchesSecondTitle => 'En een tweede';
+
+  @override
+  String get tutBenchesSecondBody =>
+      'Er staan twee werkbanken in de werkplaats. Voeg de andere op dezelfde manier toe: code BENCH-2, naam Montagebank 2, kost per uur 45.';
+
+  @override
+  String get tutBenchesSecondHint =>
+      'Zonder eigen uren werkt een werkbank van maandag tot vrijdag, acht uur per dag. Met de klok op de regel verander je dat.';
+
+  @override
+  String get tutBenchesRevisionTitle => 'Een nieuwe revisie';
+
+  @override
+  String get tutBenchesRevisionBody =>
+      'Open CONV-BELT-1M, ga naar Stuklijst en druk op Nieuwe revisie. Ze begint met dezelfde motor en regelaar.';
+
+  @override
+  String get tutBenchesRevisionHint =>
+      'Een revisie die in gebruik is, kun je niet veranderen. Zo toont een order altijd hoe hij echt gemaakt is. Je werkt daarom in een concept.';
+
+  @override
+  String get tutBenchesStepsTitle => 'Hoe maak je er een?';
+
+  @override
+  String get tutBenchesStepsBody =>
+      'Druk onder Routing twee keer op Bewerking toevoegen. Eerst Monteren: opstellen 60, looptijd per eenheid 60. Dan Proefdraaien: opstellen 0, looptijd per eenheid 15. Allebei op BENCH-1. Druk op Concept opslaan.';
+
+  @override
+  String get tutBenchesStepsHint =>
+      'Opstellen is de tijd om de werkbank klaar te zetten, één keer per order. Looptijd per eenheid is de tijd voor elke transportband. De stap is klaar als deze getallen en de werkbank kloppen.';
+
+  @override
+  String get tutBenchesActivateTitle => 'Vanaf nu';
+
+  @override
+  String get tutBenchesActivateBody =>
+      'Druk op Activeren. Elke nieuwe productieorder voor deze transportband krijgt deze twee stappen.';
+
+  @override
+  String get tutBenchesActivateHint =>
+      'Orders die al vrijgegeven waren, houden de revisie waarmee ze begonnen zijn.';
+
+  @override
+  String get tutBenchesCostTitle => 'Wat kost het werk?';
+
+  @override
+  String get tutBenchesCostBody =>
+      'Druk op Kostprijsberekening. De arbeid voor één transportband kost 101,25 euro. Typ nu 10 als hoeveelheid en druk op Berekenen: nog maar 60,75 euro per stuk, want je stelt de werkbank maar één keer op. Sluit het venster en druk op Volgende.';
+
+  @override
+  String get tutBenchesCostHint =>
+      'Het materiaal is hier 0, omdat de motor en de regelaar nog geen standaardkost hebben. Dat staat in de lijst onderaan.';
+
+  @override
+  String get tutBenchesBuildTitle => 'Maak er een';
+
+  @override
+  String get tutBenchesBuildBody =>
+      'Open Productie en druk op Voor voorraad maken. Kies CONV-BELT-1M, laat de hoeveelheid op 1 staan en geef vrij.';
+
+  @override
+  String get tutBenchesBuildHint =>
+      'Dit hoofdstuk rekent met één transportband. Heb je een andere hoeveelheid vrijgegeven? Geef dan nog een order vrij, voor 1.';
+
+  @override
+  String get tutBenchesStartTitle => 'Start de eerste stap';
+
+  @override
+  String get tutBenchesStartBody =>
+      'De order toont nu twee bewerkingen, elk met de werkbank, de minuten en de dag. Druk op de startknop van Monteren.';
+
+  @override
+  String get tutBenchesStartHint =>
+      'De eerste stap die begint, start ook de order.';
+
+  @override
+  String get tutBenchesFinishTitle => 'Het duurde langer';
+
+  @override
+  String get tutBenchesFinishBody =>
+      'Er waren twee uur gepland, maar er zat een bout vast. Druk op het vinkje van Monteren, verander de minuten in 150 en rond af.';
+
+  @override
+  String get tutBenchesFinishHint =>
+      'Heb je afgerond met andere minuten? Druk op het pijltje om de stap te heropenen, en rond ze opnieuw af.';
+
+  @override
+  String get tutBenchesCompareTitle => 'Gepland en echt';
+
+  @override
+  String get tutBenchesCompareBody =>
+      'Kijk bij Kost, lager op de pagina. Gepland: 101,25 euro arbeid voor de hele transportband. Werkelijk: nu al 112,50, en het proefdraaien moet nog komen. Druk op Volgende.';
+
+  @override
+  String get tutBenchesCompareHint =>
+      'Eén stap die uitloopt zegt weinig. Gebeurt het telkens weer, dan is de tijd in de routing te kort, en je prijs dus te laag.';
+
+  @override
+  String get tutBenchesDoneTitle => 'Nu telt het werk ook mee';
+
+  @override
+  String get tutBenchesDoneBody =>
+      'De werkbanken, de stappen en de minuten: TradoCraft weet nu wat er nodig is om een transportband te maken. Van Maya\'s eerste e-mail tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

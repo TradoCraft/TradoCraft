@@ -41,6 +41,8 @@ String? tutorialMenuPath(
     (_, _) when route == '/stock/put-away/rules' =>
       '${l.putAwayTitle} › ${l.putAwayRules}',
     ('landed', 'value') => l.stockValueTitle,
+    ('benches', _) when route.startsWith('/products/') => l.billOfMaterials,
+    (_, _) when route == '/production/work-centres' => l.productionWorkCentres,
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,
     (_, _) when route == '/mrp' => l.mrpTitle,

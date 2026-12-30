@@ -14809,7 +14809,138 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutAheadDoneBody =>
-      'Was Sie erwarten, was bestellt ist und wann ein Lieferant geschlossen hat: TradoCraft berücksichtigt alles, und Sie entscheiden. Von Mayas erster E-Mail bis zu den Aufträgen, die noch kommen: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Was Sie erwarten, was bestellt ist und wann ein Lieferant geschlossen hat: TradoCraft berücksichtigt alles, und Sie entscheiden. Als Nächstes: Wer baut das alles, und was kostet diese Arbeit?';
+
+  @override
+  String get tutBenchesTitle => 'Werkbänke und Arbeitsschritte';
+
+  @override
+  String get tutBenchesSummary =>
+      'Hut: Fertigungsplaner. Sagen Sie TradoCraft, wo ein Förderband gebaut wird, in welchen Schritten und wie lange das dauert. Dann wissen Sie, was die Arbeit kostet.';
+
+  @override
+  String get tutBenchesNeedsTitle => 'Zuerst Kapitel 1';
+
+  @override
+  String get tutBenchesNeedsBody =>
+      'Dieses Kapitel braucht das Förderband CONV-BELT-1M mit seiner Stückliste und hat es nicht gefunden. Schließen Sie zuerst Kapitel 1 (Förderbänder & Motoren) ab.';
+
+  @override
+  String get tutBenchesFirstTitle => 'Die erste Werkbank';
+
+  @override
+  String get tutBenchesFirstBody =>
+      'Die Teile eines Förderbands kosten Geld, aber die Arbeit auch. Öffnen Sie Produktion, dann Arbeitsplätze, und drücken Sie Arbeitsplatz hinzufügen. Code BENCH-1, Name Montagebank 1, Kosten pro Stunde 45. Speichern Sie.';
+
+  @override
+  String get tutBenchesFirstHint =>
+      'Ein Arbeitsplatz ist ein Ort, an dem gearbeitet wird: eine Werkbank, eine Maschine oder ein Team. Haben Sie einen anderen Code oder andere Kosten gespeichert? Korrigieren Sie das mit dem Stift.';
+
+  @override
+  String get tutBenchesSecondTitle => 'Und eine zweite';
+
+  @override
+  String get tutBenchesSecondBody =>
+      'In der Werkstatt stehen zwei Werkbänke. Fügen Sie die andere genauso hinzu: Code BENCH-2, Name Montagebank 2, Kosten pro Stunde 45.';
+
+  @override
+  String get tutBenchesSecondHint =>
+      'Ohne eigene Zeiten arbeitet eine Werkbank von Montag bis Freitag, acht Stunden am Tag. Mit der Uhr in der Zeile ändern Sie das.';
+
+  @override
+  String get tutBenchesRevisionTitle => 'Eine neue Revision';
+
+  @override
+  String get tutBenchesRevisionBody =>
+      'Öffnen Sie CONV-BELT-1M, gehen Sie zu Stückliste und drücken Sie Neue Revision. Sie beginnt mit demselben Motor und demselben Umrichter.';
+
+  @override
+  String get tutBenchesRevisionHint =>
+      'Eine Revision, die in Gebrauch ist, lässt sich nicht ändern. So zeigt ein Auftrag immer, wie er wirklich gebaut wurde. Sie arbeiten deshalb in einem Entwurf.';
+
+  @override
+  String get tutBenchesStepsTitle => 'Wie baut man eines?';
+
+  @override
+  String get tutBenchesStepsBody =>
+      'Drücken Sie unter Arbeitsplan zweimal Arbeitsgang hinzufügen. Zuerst Montieren: Rüsten 60, Laufzeit pro Einheit 60. Dann Probelauf: Rüsten 0, Laufzeit pro Einheit 15. Beide auf BENCH-1. Drücken Sie Entwurf speichern.';
+
+  @override
+  String get tutBenchesStepsHint =>
+      'Rüsten ist die Zeit, um die Werkbank vorzubereiten, einmal pro Auftrag. Laufzeit pro Einheit ist die Zeit für jedes Förderband. Der Schritt ist fertig, wenn diese Zahlen und die Werkbank stimmen.';
+
+  @override
+  String get tutBenchesActivateTitle => 'Von jetzt an';
+
+  @override
+  String get tutBenchesActivateBody =>
+      'Drücken Sie Aktivieren. Jeder neue Fertigungsauftrag für dieses Förderband bekommt diese zwei Schritte.';
+
+  @override
+  String get tutBenchesActivateHint =>
+      'Aufträge, die schon freigegeben waren, behalten die Revision, mit der sie begonnen haben.';
+
+  @override
+  String get tutBenchesCostTitle => 'Was kostet die Arbeit?';
+
+  @override
+  String get tutBenchesCostBody =>
+      'Drücken Sie Kostenzusammenstellung. Die Arbeit für ein Förderband kostet 101,25 Euro. Geben Sie jetzt 10 als Menge ein und drücken Sie Berechnen: nur noch 60,75 Euro pro Stück, denn Sie rüsten die Werkbank nur einmal. Schließen Sie das Fenster und drücken Sie Weiter.';
+
+  @override
+  String get tutBenchesCostHint =>
+      'Das Material steht hier auf 0, weil der Motor und der Umrichter noch keine Standardkosten haben. Das steht in der Liste unten.';
+
+  @override
+  String get tutBenchesBuildTitle => 'Bauen Sie eines';
+
+  @override
+  String get tutBenchesBuildBody =>
+      'Öffnen Sie Produktion und drücken Sie Auf Lager fertigen. Wählen Sie CONV-BELT-1M, lassen Sie die Menge auf 1 und geben Sie frei.';
+
+  @override
+  String get tutBenchesBuildHint =>
+      'Dieses Kapitel rechnet mit einem Förderband. Haben Sie eine andere Menge freigegeben? Dann geben Sie noch einen Auftrag frei, für 1.';
+
+  @override
+  String get tutBenchesStartTitle => 'Starten Sie den ersten Schritt';
+
+  @override
+  String get tutBenchesStartBody =>
+      'Der Auftrag zeigt jetzt zwei Arbeitsgänge, jeweils mit Werkbank, Minuten und Tag. Drücken Sie die Starttaste bei Montieren.';
+
+  @override
+  String get tutBenchesStartHint =>
+      'Der erste Schritt, der beginnt, startet auch den Auftrag.';
+
+  @override
+  String get tutBenchesFinishTitle => 'Es hat länger gedauert';
+
+  @override
+  String get tutBenchesFinishBody =>
+      'Zwei Stunden waren geplant, aber eine Schraube saß fest. Drücken Sie das Häkchen bei Montieren, ändern Sie die Minuten auf 150 und schließen Sie den Schritt ab.';
+
+  @override
+  String get tutBenchesFinishHint =>
+      'Haben Sie ihn mit anderen Minuten abgeschlossen? Drücken Sie den Pfeil, um den Schritt wieder zu öffnen, und schließen Sie ihn noch einmal ab.';
+
+  @override
+  String get tutBenchesCompareTitle => 'Geplant und tatsächlich';
+
+  @override
+  String get tutBenchesCompareBody =>
+      'Sehen Sie bei Kosten nach, weiter unten auf der Seite. Geplant: 101,25 Euro Arbeit für das ganze Förderband. Tatsächlich: schon 112,50, und der Probelauf kommt noch. Drücken Sie Weiter.';
+
+  @override
+  String get tutBenchesCompareHint =>
+      'Ein Schritt, der länger dauert, sagt wenig. Passiert es immer wieder, ist die Zeit im Arbeitsplan zu kurz und Ihr Preis damit zu niedrig.';
+
+  @override
+  String get tutBenchesDoneTitle => 'Jetzt zählt auch die Arbeit';
+
+  @override
+  String get tutBenchesDoneBody =>
+      'Die Werkbänke, die Schritte und die Minuten: TradoCraft weiß jetzt, was es braucht, um ein Förderband zu bauen. Von Mayas erster E-Mail bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';
