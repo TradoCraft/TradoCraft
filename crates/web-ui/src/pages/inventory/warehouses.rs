@@ -17,7 +17,7 @@ use crate::components::inputs::DecimalInput;
 use crate::components::modal::Modal;
 use crate::components::shell::app_href;
 use crate::components::tabs::{resolve_active_segment, SegmentTab, SegmentedTabs};
-use crate::pages::opt_trimmed;
+use crate::pages::{opt_trimmed, parse_i32};
 use crate::state::AppContext;
 
 pub fn warehouse_segments() -> Vec<SegmentTab> {
@@ -67,6 +67,8 @@ pub fn WarehousesPage() -> impl IntoView {
     let loc_wh_label = RwSignal::new(String::new());
     let loc_code = RwSignal::new(String::new());
     let loc_name = RwSignal::new(String::new());
+    let loc_zone = RwSignal::new(String::new());
+    let loc_sequence = RwSignal::new(String::new());
     let loc_active = RwSignal::new(true);
 
     // UoM create modal state
@@ -257,6 +259,8 @@ pub fn WarehousesPage() -> impl IntoView {
         loc_wh_label.set(format!("{} · {}", w.code, w.name));
         loc_code.set(String::new());
         loc_name.set(String::new());
+        loc_zone.set(String::new());
+        loc_sequence.set("0".to_string());
         loc_active.set(true);
         loc_modal_open.set(true);
     });
@@ -267,6 +271,8 @@ pub fn WarehousesPage() -> impl IntoView {
         loc_wh_label.set(w_label);
         loc_code.set(l.code);
         loc_name.set(l.name);
+        loc_zone.set(l.zone);
+        loc_sequence.set(l.pick_sequence.to_string());
         loc_active.set(l.active);
         loc_modal_open.set(true);
     });
@@ -278,6 +284,14 @@ pub fn WarehousesPage() -> impl IntoView {
             return;
         }
         let name = loc_name.get_untracked().trim().to_string();
+        let zone = loc_zone.get_untracked().trim().to_string();
+        let sequence = match parse_i32("Pick order", &loc_sequence.get_untracked(), 0) {
+            Ok(n) if n >= 0 => n,
+            _ => {
+                fb.fail("Pick order must be a whole number of 0 or more.");
+                return;
+            }
+        };
         let active = loc_active.get_untracked();
         let edit_id = editing_loc_id.get_untracked();
         let wh_id = loc_wh_id.get_untracked();
@@ -296,8 +310,8 @@ pub fn WarehousesPage() -> impl IntoView {
                     name,
                     active: Some(active),
                     barcode: None,
-                    pick_sequence: None,
-                    zone: None,
+                    pick_sequence: Some(sequence),
+                    zone: Some(zone),
                     ..Default::default()
                 };
                 match edit_id {
@@ -865,6 +879,32 @@ pub fn WarehousesPage() -> impl IntoView {
                             prop:value=move || loc_name.get()
                             on:input=move |ev| loc_name.set(event_target_value(&ev))
                         />
+                    </div>
+                    <div class="tc-field">
+                        <label class="tc-label" for="loc-zone">"Zone"</label>
+                        <input
+                            id="loc-zone"
+                            data-target="location-zone"
+                            class="tc-input"
+                            type="text"
+                            maxlength="40"
+                            prop:value=move || loc_zone.get()
+                            on:input=move |ev| loc_zone.set(event_target_value(&ev))
+                        />
+                    </div>
+                    <div class="tc-field">
+                        <label class="tc-label" for="loc-sequence">"Pick order"</label>
+                        <input
+                            id="loc-sequence"
+                            data-target="location-sequence"
+                            class="tc-input"
+                            type="number"
+                            min="0"
+                            step="1"
+                            prop:value=move || loc_sequence.get()
+                            on:input=move |ev| loc_sequence.set(event_target_value(&ev))
+                        />
+                        <small class="tc-muted">"Pick lists follow these numbers from low to high; 0 comes last."</small>
                     </div>
                     <Show when=move || editing_loc_id.get().is_some()>
                         <div class="tc-field tc-form-span-2">

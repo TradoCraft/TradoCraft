@@ -422,7 +422,10 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                     let is_planned = dn.status == "planned";
                     let badge = delivery_status_badge_class(&dn.status);
                     let editable = is_planned && can_write.get();
-                    let oid = dn.order_id;
+                    // What is being picked from a list, or is in a package, stays as it is.
+                    let (open_picks, packages) = (dn.open_picks, dn.package_count);
+                    let lines_open = editable && open_picks == 0 && packages == 0;
+                    let (note_id, oid) = (dn.id, dn.order_id);
                     let closure_warning = dn.closure_warning.clone();
 
                     view! {
@@ -462,6 +465,11 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                     >
                                         "Download PDF"
                                     </button>
+                                    <Show when=move || is_planned && can_ship.get() || packages != 0>
+                                        <A href=app_href(&format!("/delivery/{note_id}/pack")) attr:class="tc-btn tc-btn-sm" attr:data-target="delivery-pack">
+                                            {if packages == 0 { "Pack".to_owned() } else { format!("Packages ({packages})") }}
+                                        </A>
+                                    </Show>
                                     <Show when=move || is_planned && can_write.get()>
                                         <button
                                             type="button"
@@ -478,7 +486,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                             type="button"
                                             class="tc-btn tc-btn-primary tc-btn-sm"
                                             data-target="delivery-ship"
-                                            disabled=move || busy.get() || picks.with(Vec::is_empty)
+                                            disabled=move || busy.get() || open_picks != 0 || picks.with(Vec::is_empty)
                                             on:click=move |_| ship_confirm.set(true)
                                         >
                                             "Ship"
@@ -664,6 +672,11 @@ pub fn DeliveryDetailPage() -> impl IntoView {
 
                             <div class="tc-card">
                                 <h2 class="tc-m-0 tc-mb-sm tc-fs-15">"Picking lines"</h2>
+                                {(open_picks != 0).then(|| view! {
+                                    <p class="tc-muted" data-target="being-picked">
+                                        {format!("Still to be picked from a pick list: {open_picks}. The lines cannot change until then.")}
+                                    </p>
+                                })}
                                 <div class="tc-table-wrap">
                                     <table class="tc-table">
                                         <thead>
@@ -673,7 +686,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                                 <th>"Location"</th>
                                                 <th>"Lot / Serial"</th>
                                                 <th class="tc-num">"Quantity"</th>
-                                                <Show when=move || editable><th>"Actions"</th></Show>
+                                                <Show when=move || lines_open><th>"Actions"</th></Show>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -704,7 +717,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                                                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                                                     {lot_num.map(|l| view! { <span class="tc-badge tc-mono">{format!("Lot {l}")}</span> })}
                                                                     {move || s_num.get().map(|s| view! { <span class="tc-badge tc-mono">{format!("SN {s}")}</span> })}
-                                                                    {(is_serial && editable).then(|| view! {
+                                                                    {(is_serial && lines_open).then(|| view! {
                                                                         <button
                                                                             type="button"
                                                                             class="tc-btn tc-btn-sm"
@@ -721,7 +734,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                                                 </div>
                                                             </td>
                                                             <td class="tc-num">
-                                                                {if editable && !is_serial {
+                                                                {if lines_open && !is_serial {
                                                                     view! {
                                                                         <input
                                                                             type="text"
@@ -739,7 +752,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                                                     }.into_any()
                                                                 }}
                                                             </td>
-                                                            <Show when=move || editable>
+                                                            <Show when=move || lines_open>
                                                                 <td>
                                                                     <button
                                                                         type="button"

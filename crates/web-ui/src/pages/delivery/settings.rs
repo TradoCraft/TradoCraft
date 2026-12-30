@@ -1,4 +1,4 @@
-//! Delivery closure policy settings (`/delivery/settings`, gated on `delivery.admin`).
+//! Delivery settings: the closure policy and the GS1 prefix of package labels (`/delivery/settings`, gated on `delivery.admin`).
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -32,6 +32,7 @@ pub fn DeliverySettingsPage() -> impl IntoView {
     let ctx = expect_context::<AppContext>();
 
     let policy = RwSignal::new(Option::<String>::None);
+    let prefix = RwSignal::new(String::new());
     let loading = RwSignal::new(false);
     let saving = RwSignal::new(false);
     let fb = Feedback::new();
@@ -59,7 +60,10 @@ pub fn DeliverySettingsPage() -> impl IntoView {
                 }
                 set_alive(loading, false);
                 match res {
-                    Ok(s) => policy.set(Some(s.closure_policy)),
+                    Ok(s) => {
+                        prefix.set(s.gs1_company_prefix.unwrap_or_default());
+                        policy.set(Some(s.closure_policy));
+                    }
                     Err(err) => {
                         fb.fail(err.user_message());
                     }
@@ -72,6 +76,8 @@ pub fn DeliverySettingsPage() -> impl IntoView {
         let Some(p) = policy.get_untracked() else {
             return;
         };
+        // Blank clears it.
+        let gs1 = prefix.get_untracked().trim().to_string();
         saving.set(true);
         fb.clear();
         spawn_api(
@@ -80,7 +86,7 @@ pub fn DeliverySettingsPage() -> impl IntoView {
                 client
                     .update_delivery_settings(&DeliverySettings {
                         closure_policy: p,
-                        gs1_company_prefix: None,
+                        gs1_company_prefix: Some(gs1),
                     })
                     .await
             },
@@ -88,6 +94,7 @@ pub fn DeliverySettingsPage() -> impl IntoView {
                 set_alive(saving, false);
                 match res {
                     Ok(saved) => {
+                        prefix.set(saved.gs1_company_prefix.unwrap_or_default());
                         policy.set(Some(saved.closure_policy));
                         fb.ok("Saved delivery settings.");
                     }
@@ -109,7 +116,7 @@ pub fn DeliverySettingsPage() -> impl IntoView {
                         </A>
                     </div>
                     <h1 class="tc-page-title">"Delivery Settings"</h1>
-                    <p class="tc-page-subtitle">"Configure how customer closures affect planned delivery dates"</p>
+                    <p class="tc-page-subtitle">"Customer closures on planned delivery dates, and the numbers on package labels"</p>
                 </div>
             </div>
 
@@ -163,6 +170,19 @@ pub fn DeliverySettingsPage() -> impl IntoView {
                                     }
                                 }).collect_view()}
                             </div>
+                            <label class="tc-phase-field">
+                                <span>"GS1 company prefix (4 to 12 digits)"</span>
+                                <input
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="tc-input"
+                                    data-target="delivery-gs1-prefix"
+                                    disabled=move || saving.get()
+                                    prop:value=move || prefix.get()
+                                    on:input=move |ev| prefix.set(event_target_value(&ev))
+                                />
+                                <small class="tc-muted">"The SSCC numbers made for packages start with it. Leave it empty when you have none."</small>
+                            </label>
                             <div class="tc-form-actions">
                                 <button
                                     type="button"

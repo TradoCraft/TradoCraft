@@ -31,6 +31,7 @@ pub mod kb;
 pub mod kb_admin;
 pub mod mrp;
 pub mod opportunities;
+pub mod picking;
 pub mod planning;
 pub mod portal;
 pub mod portal_extras;

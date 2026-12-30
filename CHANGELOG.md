@@ -20,6 +20,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **picking and packing** (ADR 0144), so far only in the app. **Delivery > Pick lists** plans what is picked together, and guides the
+  picker by scanning or by hand, also when less is found than asked. **Pack** on a delivery note puts the goods in packages, prints packing
+  slips and labels, and ships. The zone and pick order of a location, and the GS1 company prefix, can be set too.
 - Web UI: **planning screens that so far were only in the app**. A delivery date per line on draft quotations and draft orders; **Demand
   forecasts** under Planning; **Find a free slot** on the planning board and the production order; and **Order of the work** per work centre on
   the planning board. The planning board now also lists late work.
