@@ -238,6 +238,9 @@ test('the GS1 company prefix makes the SSCC of a package', async ({ page, reques
   await page.locator('[data-target="package-sscc-generate"]').check();
   await page.locator('[data-target="package-save"]').click();
   await expect(page.getByRole('article', { name: 'Package 1' })).toContainText(/SSCC \d541234567\d{8}/);
+  await page.getByRole('button', { name: 'Rest in package 1' }).click();
+  await page.getByRole('button', { name: /^Take out 1 pcs/ }).click();
+  await expect(page.getByRole('article', { name: 'Package 1' })).toContainText('Empty');
   await page.getByRole('button', { name: 'Remove package 1' }).click();
   await expect(page.getByRole('article')).toHaveCount(0);
   await expect(page.locator('[data-target="pack-ship"]')).toBeEnabled();

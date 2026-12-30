@@ -2084,6 +2084,8 @@ div.tc-error {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-lg);
   align-items: start;
+  /* Room to scroll the last buttons above the floating tutorial buttons. */
+  margin-bottom: 5rem;
 }
 
 .tc-scan-prompt { font-size: 1.25rem; font-weight: 600; }

@@ -572,17 +572,17 @@ fn package(
                 text = format!("{text} · {which}");
             }
             let (line_id, inside) = (c.delivery_note_line_id, c.quantity);
-            let described = format!("Take {text} out of package {position}");
+            let described = format!("Take out {text} of package {position}");
             Some(view! {
                 <li>
                     {text}" "
                     {packs.then(|| view! {
-                        <button type="button" class="tc-btn tc-btn-sm tc-btn-ghost" aria-label=described disabled=move || busy.get()
+                        <button type="button" class="tc-btn" aria-label=described disabled=move || busy.get()
                             on:click=move |_| bench.run(async move {
                                 if bench.put(id, line_id, Decimal::ZERO, inside).await {
                                     bench.desk.message.try_set(None);
                                 }
-                            })>"×"</button>
+                            })>"Take out"</button>
                     })}
                 </li>
             })
