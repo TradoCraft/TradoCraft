@@ -41,7 +41,7 @@ tradocraft-accounting = { path = "crates/accounting" }
 
 anyhow = "1"
 axum = { version = "0.8", features = ["macros"] }
-calamine = { version = "0.40", default-features = false, features = ["dates"] }
+calamine = { version = "0.41", default-features = false, features = ["dates"] }
 quick-xml = "0.43"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
