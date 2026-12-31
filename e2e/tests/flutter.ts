@@ -218,12 +218,15 @@ export async function takeMeThere(page: Page) {
   await button.click();
 }
 
-/** Presses Next on the narrator card (for explanation-only steps). */
-export async function next(page: Page) {
+/**
+ * Presses Next on the narrator card (for explanation-only steps). `others` is how many buttons of the page itself are
+ * called Next too, such as the arrow of a planning board; the card lies on top, so its button comes last.
+ */
+export async function next(page: Page, others = 0) {
   // While the card cross-fades between two steps both of them expose a Next button for a moment.
   const button = page.getByRole('button', { name: 'Next', exact: true });
-  await expect(button).toHaveCount(1);
-  await button.click();
+  await expect(button).toHaveCount(1 + others);
+  await button.last().click();
 }
 
 /** Debugging aid: E2E_DUMP=1 writes the accessibility tree and a screenshot to e2e/dump/<tag>.* */
@@ -338,4 +341,61 @@ export async function fillWorkStep(page: Page, index: number, name: string, setu
   for (const [column, text] of [['Operation', name], ['Setup (min)', setup], ['Run per unit (min)', run]]) {
     await typeInto(field(page, `${column} ${index + 1}`), text);
   }
+}
+
+/** In the open list of a work centre: the day it shows, from its chip ("Mon 4 Jan"). */
+async function queueDay(page: Page): Promise<Date> {
+  const chip = /\bMon (\d+) ([A-Z][a-z]{2})\b/;
+  await expect.poll(async () => chip.test(await tree(page))).toBe(true);
+  const [, day, month] = (await tree(page)).match(chip)!;
+  const now = new Date();
+  const found = new Date(`${day} ${month} ${now.getFullYear()}`);
+  // A Monday in January, seen in December.
+  if (found.getTime() < now.getTime() - 7 * 86_400_000) found.setFullYear(now.getFullYear() + 1);
+  return found;
+}
+
+/**
+ * Looks for a free slot for line `index` (from 0) of the list of a work centre, not before the day of that list.
+ * Returns that day as the window writes it ("Mon 4 Jan").
+ */
+export async function findSlotOnThatDay(page: Page, index: number): Promise<string> {
+  const day = await queueDay(page);
+  await page.getByRole('button', { name: 'Find a free slot' }).nth(index).click();
+  await page.getByRole('button', { name: /^Not before / }).click();
+  const month = day.toLocaleString('en', { month: 'long' });
+  const cell = page.getByRole('button', { name: new RegExp(`^${day.getDate()}, .*${month} ${day.getDate()}, ${day.getFullYear()}`) });
+  const monthsAhead = (day.getFullYear() - new Date().getFullYear()) * 12 + day.getMonth() - new Date().getMonth();
+  for (let i = 0; i < monthsAhead; i++) await page.getByRole('button', { name: 'Next month' }).click();
+  await cell.click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  return `Mon ${day.getDate()} ${day.toLocaleString('en', { month: 'short' })}`;
+}
+
+/**
+ * In the window with free slots, moves the work to `bench` on `day`. The window first looks from today on, with the
+ * benches in another order: so this waits for the day, and takes the button in the row of the bench itself.
+ */
+export async function moveToBench(page: Page, bench: string, day: string) {
+  await page
+    .getByRole('group', { name: new RegExp(`^${bench} · .*\\s${day}`) })
+    .getByRole('button', { name: 'Move here' })
+    .click();
+}
+
+/** Drags line `from` of the list of a work centre by its handle to the place of line `to` (both from 0, upwards). */
+export async function dragWorkUp(page: Page, from: number, to: number) {
+  const row = async (i: number) => (await page.getByRole('button', { name: 'Find a free slot' }).nth(i).boundingBox())!;
+  const [start, end] = [await row(from), await row(to)];
+  // The handle has no name of its own; the list is 560 wide, with the handle left and the button right.
+  const x = start.x + start.width / 2 - 527;
+  await page.mouse.move(x, start.y + start.height / 2);
+  await page.mouse.down();
+  // Slowly: the lines make room while the pointer passes.
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(x, start.y + start.height / 2 + ((end.y - start.y - 10) * i) / 12);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(300);
+  await page.mouse.up();
 }

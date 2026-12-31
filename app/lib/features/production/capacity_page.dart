@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../planning/board_model.dart' show dateOnly;
 import 'production_page.dart';
+import '../tutorial/targets.dart';
 
 /// How many days the grid shows.
 const capacityDays = 14;
@@ -61,11 +62,14 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
         title: Text(l.productionCapacity),
         actions: [
           if (perms.contains('production.read'))
-            TextButton.icon(
-              key: const ValueKey('open-board'),
-              icon: const Icon(AppIcons.tune),
-              label: Text(l.productionBoardTitle),
-              onPressed: () => context.push('/production/board'),
+            TutorialTarget(
+              id: 'board-open',
+              child: TextButton.icon(
+                key: const ValueKey('open-board'),
+                icon: const Icon(AppIcons.tune),
+                label: Text(l.productionBoardTitle),
+                onPressed: () => context.push('/production/board'),
+              ),
             ),
         ],
       ),

@@ -14940,7 +14940,101 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutBenchesDoneBody =>
-      'Die Werkbänke, die Schritte und die Minuten: TradoCraft weiß jetzt, was es braucht, um ein Förderband zu bauen. Von Mayas erster E-Mail bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Die Werkbänke, die Schritte und die Minuten: TradoCraft weiß jetzt, was es braucht, um ein Förderband zu bauen. Als Nächstes: Was tun Sie, wenn eine Werkbank zu viel Arbeit hat?';
+
+  @override
+  String get tutFullBenchTitle => 'Eine volle Werkbank';
+
+  @override
+  String get tutFullBenchSummary =>
+      'Hut: Fertigungsplaner. Eine Werkbank bekommt mehr Arbeit, als an einem Tag möglich ist. Finden Sie Platz auf der anderen, und entscheiden Sie, was zuerst gemacht wird.';
+
+  @override
+  String get tutFullBenchNeedsTitle => 'Zuerst Kapitel 39';
+
+  @override
+  String get tutFullBenchNeedsBody =>
+      'Dieses Kapitel braucht die Werkbänke BENCH-1 und BENCH-2, beide aktiv und in derselben Abteilung, und hat sie nicht gefunden. Schließen Sie zuerst Kapitel 39 (Werkbänke und Arbeitsschritte) ab, oder korrigieren Sie die Werkbänke mit dem Stift unter Arbeitsplätze.';
+
+  @override
+  String get tutFullBenchRoutingTitle => 'Zuerst Kapitel 39';
+
+  @override
+  String get tutFullBenchRoutingBody =>
+      'Das Förderband CONV-BELT-1M hat nicht die zwei Arbeitsschritte aus Kapitel 39 auf BENCH-1: Montieren (Rüsten 60, Laufzeit pro Einheit 60) und Probelauf (Rüsten 0, Laufzeit pro Einheit 15). Legen Sie eine neue Revision mit diesen Schritten an und aktivieren Sie sie.';
+
+  @override
+  String get tutFullBenchOrdersTitle => 'Zwei Aufträge für einen Montag';
+
+  @override
+  String get tutFullBenchOrdersBody =>
+      'Zwei Kunden wollen in derselben Woche Förderbänder. Drücken Sie den Knopf unten: Er gibt einen Auftrag für 5 Förderbänder frei und einen für 2, beide ab dem ersten freien Montag.';
+
+  @override
+  String get tutFullBenchOrdersHint =>
+      'TradoCraft plant die Schritte auf der Werkbank aus der Stückliste. Es verschiebt nicht selbst Arbeit, wenn ein Tag zu voll wird: Das entscheiden Sie.';
+
+  @override
+  String get tutFullBenchOrdersAction => 'Die zwei Aufträge freigeben';
+
+  @override
+  String get tutFullBenchNoFreeDay =>
+      'In den nächsten acht Wochen gibt es keinen Montag, an dem beide Werkbänke 8 Stunden frei sind. Es wurde nichts freigegeben. Prüfen Sie unter Produktion › Arbeitsplätze, ob BENCH-1 und BENCH-2 montags 8 Stunden mit einer Kapazität von 1 geöffnet sind, oder schließen Sie erst die dort geplante Arbeit ab.';
+
+  @override
+  String get tutFullBenchOpenTitle => 'Öffnen Sie die Planung';
+
+  @override
+  String get tutFullBenchOpenBody =>
+      'Öffnen Sie Produktion, dann Kapazität, dann Arbeitsplatzplanung. Drücken Sie den Pfeil nach rechts, bis Sie die Woche dieses Montags sehen.';
+
+  @override
+  String get tutFullBenchOpenHint =>
+      'Dorthin gehen öffnet sofort die richtige Woche.';
+
+  @override
+  String get tutFullBenchFullTitle => 'Zu viel für einen Tag';
+
+  @override
+  String get tutFullBenchFullBody =>
+      'Hinter den Blöcken von BENCH-1 ist der Montag rot: zu viel Arbeit. Die zwei Aufträge brauchen dort zusammen 645 Minuten, und ein Tag hat 480. BENCH-2 hat nichts zu tun. Sehen Sie sich die vier Blöcke an und drücken Sie Weiter.';
+
+  @override
+  String get tutFullBenchFullHint =>
+      'Der Prozentsatz neben einer Werkbank gilt für die ganze Woche. Er kann also niedrig sein, während ein Tag zu voll ist.';
+
+  @override
+  String get tutFullBenchMoveTitle => 'Suchen Sie einen freien Platz';
+
+  @override
+  String get tutFullBenchMoveBody =>
+      'Drücken Sie die nummerierte Liste neben BENCH-1. Suchen Sie das Montieren von 3 Stunden und drücken Sie die Lupe daneben. Drücken Sie Nicht vor und wählen Sie diesen Montag. BENCH-2 ist am selben Tag frei, BENCH-1 erst später: Drücken Sie bei BENCH-2 Hierher verschieben.';
+
+  @override
+  String get tutFullBenchMoveHint =>
+      'Sie können den Block in der Planung auch in die Zeile von BENCH-2 ziehen. Wenn das ein Problem gibt, sagt TradoCraft es, bevor Sie loslassen.';
+
+  @override
+  String get tutFullBenchQueueTitle => 'Was kommt zuerst?';
+
+  @override
+  String get tutFullBenchQueueBody =>
+      'Der Montag passt wieder in einen Tag. Die 2 Förderbänder sind um 11 Uhr auf BENCH-2 fertig, während BENCH-1 noch beschäftigt ist, testen Sie sie also zuerst. Ziehen Sie in der Liste von BENCH-1 den Probelauf von 30 Minuten über den von 75 Minuten. Drücken Sie dann Schließen.';
+
+  @override
+  String get tutFullBenchQueueHint =>
+      'Liste geschlossen? Drücken Sie noch einmal die nummerierte Liste neben BENCH-1. Ein Probelauf kann nicht vor der Montage desselben Auftrags auf derselben Werkbank kommen: Das lehnt TradoCraft ab.';
+
+  @override
+  String get tutFullBenchDoneTitle => 'Der Tag passt';
+
+  @override
+  String get tutFullBenchDoneBody =>
+      'Keine Werkbank ist zu voll, und alle wissen, was zuerst kommt. Von Mayas erster E-Mail bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+
+  @override
+  String get tutFullBenchDoneHint =>
+      'Arbeit, die vor dieser Woche hätte fertig sein sollen, steht rechts neben der Planung unter Verspätete Arbeitsgänge. Vielleicht sehen Sie dort den Probelauf aus Kapitel 39.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

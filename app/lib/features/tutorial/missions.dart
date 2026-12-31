@@ -7,6 +7,7 @@ import 'missions_cycle.dart';
 import 'missions_budgets.dart';
 import 'missions_credit.dart';
 import 'missions_finance.dart';
+import 'missions_full_bench.dart';
 import 'missions_helpdesk.dart';
 import 'missions_landed.dart';
 import 'missions_operations.dart';
@@ -68,6 +69,7 @@ final List<Mission> allMissions = [
   recallMission,
   aheadMission,
   benchesMission,
+  fullBenchMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

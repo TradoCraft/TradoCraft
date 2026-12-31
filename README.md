@@ -200,9 +200,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-eight: look ahead](docs/media/tutorial-part-38-ahead.jpg)](docs/media/tradocraft-tutorial-part-thirty-eight-look-ahead.mp4)
 
-**Tutorial, part thirty-nine: benches and work steps** (1:20): say on which bench and in which steps a conveyor is built, and see what that work costs, planned and real.
+**Tutorial, part thirty-nine: benches and work steps** (1:22): say on which bench and in which steps a conveyor is built, and see what that work costs, planned and real.
 
 [![TradoCraft tutorial part thirty-nine: benches and work steps](docs/media/tutorial-part-39-benches.jpg)](docs/media/tradocraft-tutorial-part-thirty-nine-benches-and-work-steps.mp4)
+
+**Tutorial, part forty: a full bench** (1:11): one bench gets more work than fits in a day. Find a free slot on the other one, and decide what is done first.
+
+[![TradoCraft tutorial part forty: a full bench](docs/media/tutorial-part-40-full-bench.jpg)](docs/media/tradocraft-tutorial-part-forty-a-full-bench.mp4)
 
 ## Repository layout
 

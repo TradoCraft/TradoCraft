@@ -80,5 +80,5 @@ test('chapter 39: benches and work steps', async () => {
   }, 7000);
   await press('Next');
   await expectStep(page, 'benches', 'done');
-  await r.cut({ last: true });
+  await r.cut();
 });

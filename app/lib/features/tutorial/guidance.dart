@@ -43,6 +43,9 @@ String? tutorialMenuPath(
     ('landed', 'value') => l.stockValueTitle,
     ('benches', _) when route.startsWith('/products/') => l.billOfMaterials,
     (_, _) when route == '/production/work-centres' => l.productionWorkCentres,
+    ('fullBench', _) when route.startsWith('/products/') => l.billOfMaterials,
+    (_, _) when route.startsWith('/production/board') =>
+      '${l.productionCapacity} › ${l.productionBoardTitle}',
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,
     (_, _) when route == '/mrp' => l.mrpTitle,

@@ -102,13 +102,16 @@ enum StartResult {
 /// Why a step's action failed: the HTTP status when there was one, and a readable reason.
 class TutorialActionError {
   /// Creates the error.
-  const TutorialActionError(this.status, this.reason);
+  const TutorialActionError(this.status, this.reason, [this.problem]);
 
   /// The HTTP status, or null.
   final int? status;
 
   /// The reason in words.
   final String reason;
+
+  /// What the user can do about it, when the step itself found the problem.
+  final TutorialProblem? problem;
 }
 
 /// The language the app shows, as one of the supported ones: the user's choice when there is
@@ -803,6 +806,7 @@ class TutorialController extends Notifier<TutorialState> {
               ? TutorialActionError(
                   e is DioException ? e.response?.statusCode : null,
                   errorMessage(e),
+                  e is TutorialProblem ? e : null,
                 )
               : null,
         ),

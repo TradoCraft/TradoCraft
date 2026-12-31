@@ -14843,7 +14843,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutBenchesDoneBody =>
-      'The benches, the steps and the minutes: TradoCraft now knows what it takes to build a conveyor. From Maya\'s first e-mail to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'The benches, the steps and the minutes: TradoCraft now knows what it takes to build a conveyor. Next: what do you do when a bench has too much work?';
+
+  @override
+  String get tutFullBenchTitle => 'A full bench';
+
+  @override
+  String get tutFullBenchSummary =>
+      'Hat: production planner. One bench gets more work than it can do in a day. Find room on the other one, and decide what is done first.';
+
+  @override
+  String get tutFullBenchNeedsTitle => 'Chapter 39 first';
+
+  @override
+  String get tutFullBenchNeedsBody =>
+      'This chapter needs the benches BENCH-1 and BENCH-2, both active and in the same division, and could not find them. Finish chapter 39 (Benches and work steps) first, or correct the benches with the pencil under Work centres.';
+
+  @override
+  String get tutFullBenchRoutingTitle => 'Chapter 39 first';
+
+  @override
+  String get tutFullBenchRoutingBody =>
+      'The conveyor CONV-BELT-1M does not have the two work steps of chapter 39 on BENCH-1: Assemble (setup 60, run per unit 60) and Test run (setup 0, run per unit 15). Make a new revision with these steps and activate it.';
+
+  @override
+  String get tutFullBenchOrdersTitle => 'Two orders for one Monday';
+
+  @override
+  String get tutFullBenchOrdersBody =>
+      'Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 2, both to start on the first free Monday.';
+
+  @override
+  String get tutFullBenchOrdersHint =>
+      'TradoCraft plans the steps on the bench of the bill of materials. It does not move work by itself when a day gets too full: that is up to you.';
+
+  @override
+  String get tutFullBenchOrdersAction => 'Release the two orders';
+
+  @override
+  String get tutFullBenchNoFreeDay =>
+      'There is no Monday in the next eight weeks on which both benches are free for 8 hours. Nothing was released. Under Production › Work centres, check that BENCH-1 and BENCH-2 are open on Monday for 8 hours with a capacity of 1, or finish the work that is planned there.';
+
+  @override
+  String get tutFullBenchOpenTitle => 'Open the board';
+
+  @override
+  String get tutFullBenchOpenBody =>
+      'Open Production, then Capacity, then Work-centre board. Press the arrow to the right until you see the week of that Monday.';
+
+  @override
+  String get tutFullBenchOpenHint =>
+      'Take me there opens the right week at once.';
+
+  @override
+  String get tutFullBenchFullTitle => 'Too much for one day';
+
+  @override
+  String get tutFullBenchFullBody =>
+      'Behind the blocks of BENCH-1, Monday is red: too much work. The two orders together need 645 minutes there, and a day has 480. BENCH-2 has nothing to do. Look at the four blocks and press Next.';
+
+  @override
+  String get tutFullBenchFullHint =>
+      'The percentage next to a bench is about the whole week. So it can be low, while one day is too full.';
+
+  @override
+  String get tutFullBenchMoveTitle => 'Find a free slot';
+
+  @override
+  String get tutFullBenchMoveBody =>
+      'Press the numbered list next to BENCH-1. Find the Assemble of 3 hours and press its magnifying glass. Press Not before and choose that Monday. BENCH-2 is free the same day, BENCH-1 only later: press Move here at BENCH-2.';
+
+  @override
+  String get tutFullBenchMoveHint =>
+      'You can also drag the block to the row of BENCH-2 on the board. If the move causes a problem, TradoCraft says so before you let go.';
+
+  @override
+  String get tutFullBenchQueueTitle => 'What is done first?';
+
+  @override
+  String get tutFullBenchQueueBody =>
+      'Monday fits in one day again. The 2 conveyors come off BENCH-2 at 11 o\'clock, while BENCH-1 is still busy, so test them first. In the list of BENCH-1, drag the Test run of 30 minutes above the one of 75 minutes. Then press Close.';
+
+  @override
+  String get tutFullBenchQueueHint =>
+      'List closed? Press the numbered list next to BENCH-1 again. A test run cannot come before the assembly of the same order on the same bench: TradoCraft refuses that.';
+
+  @override
+  String get tutFullBenchDoneTitle => 'The day fits';
+
+  @override
+  String get tutFullBenchDoneBody =>
+      'No bench is too full, and everybody knows what comes first. From Maya\'s first e-mail to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+
+  @override
+  String get tutFullBenchDoneHint =>
+      'Work that should have been finished before this week is listed on the right of the board, under Late operations. You may see the test run of chapter 39 there.';
 
   @override
   String get cbAddLine => 'Add line';

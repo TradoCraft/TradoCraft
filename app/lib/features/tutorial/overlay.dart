@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/l10n.dart';
 import 'controller.dart';
+
 import 'package:flutter/services.dart';
+
 import 'conveyor_svg.dart';
 import '../../shared/glb_viewer.dart';
 import 'guidance.dart';
@@ -353,8 +355,7 @@ class _RunningLayerState extends ConsumerState<_RunningLayer>
               onShowControl: step == null || step.targets.isEmpty
                   ? null
                   : () => _showControl(step),
-              controlMissing:
-                  step != null && identical(_missingControl, step),
+              controlMissing: step != null && identical(_missingControl, step),
             ),
           ),
         ),
@@ -527,268 +528,291 @@ class NarratorCard extends ConsumerWidget {
               child: Text(context.l10n.tutShowInstructions),
             )
           : FocusTraversalGroup(
-      child: AnimatedSwitcher(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeOutCubic,
-        transitionBuilder: (child, animation) => reduceMotion
-            ? child
-            : FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.03),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-        child: Semantics(
-          key: ValueKey('${m.id}/${step.id}'),
-          container: true,
-          explicitChildNodes: true,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: width,
-              minWidth: width,
-              maxHeight: (MediaQuery.sizeOf(context).height * 0.55).clamp(
-                180.0,
-                double.infinity,
-              ),
-            ),
-            child: Material(
-              key: const ValueKey('tutorial-card'),
-              elevation: 8,
-              color: theme.colorScheme.surface,
-              surfaceTintColor: theme.colorScheme.surfaceTint,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The text scrolls when the screen is short or the text enlarged; the
-                    // buttons below it stay reachable.
-                    Flexible(
-                      child: SingleChildScrollView(
+              child: AnimatedSwitcher(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, animation) => reduceMotion
+                    ? child
+                    : FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.03),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                child: Semantics(
+                  key: ValueKey('${m.id}/${step.id}'),
+                  container: true,
+                  explicitChildNodes: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: width,
+                      minWidth: width,
+                      maxHeight: (MediaQuery.sizeOf(context).height * 0.55)
+                          .clamp(180.0, double.infinity),
+                    ),
+                    child: Material(
+                      key: const ValueKey('tutorial-card'),
+                      elevation: 8,
+                      color: theme.colorScheme.surface,
+                      surfaceTintColor: theme.colorScheme.surfaceTint,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${tutorialText(l, missionKey(m, 'Title'))} · '
-                              '${l.tutStepOf(s.stepIndex + 1, m.steps.length)}',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Semantics(
-                              header: true,
-                              liveRegion: true,
-                              child: Text(
-                                title,
-                                style: theme.textTheme.titleMedium,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            if (menuPath != null) ...[
-                              Text(
-                                l.tutMenuPath(menuPath),
-                                style: theme.textTheme.labelLarge,
-                              ),
-                              const SizedBox(height: 6),
-                            ],
-                            Text(body, style: theme.textTheme.bodyMedium),
-                            if (m.id == 'conveyors' &&
-                                (step.id == 'svgPreview' ||
-                                    step.id == 'bomTab')) ...[
-                              const SizedBox(height: 8),
-                              const ConveyorAssemblySvg(),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                height: 240,
-                                child: FutureBuilder<ByteData>(
-                                  future: rootBundle.load(
-                                    'assets/models/CONV-BELT-1M_assembly.glb',
-                                  ),
-                                  builder: (context, snap) => snap.hasData
-                                      ? GlbViewer(
-                                          bytes: snap.data!.buffer
-                                              .asUint8List(),
-                                          filename:
-                                              'CONV-BELT-1M_assembly.glb',
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
-                              ),
-                            ],
-                            if (m.id == 'welcome' && step.id == 'controls')
-                              Text(
-                                l.tutShortcutHelp(
-                                  ShortcutAction.help.describe(),
-                                ),
-                              ),
-                            if (m.id == 'helpdesk' && step.id == 'escalate')
-                              Text(
-                                l.shortcutHint(
-                                  ShortcutAction.ticketEscalate.describe(),
-                                ),
-                              ),
-                            if (onShowControl != null &&
-                                (here || route == null || targetVisible))
-                              TextButton(
-                                key: const ValueKey('tutorial-show-control'),
-                                onPressed: onShowControl,
-                                child: Text(l.tutShowControl),
-                              ),
-                            if (controlMissing)
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(l.tutControlUnavailable),
-                              ),
-                            if (c.canAssist && s.actionBusy) ...[
-                              const SizedBox(height: 6),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(l.tutAssistRunning),
-                              ),
-                            ],
-                            if (s.actionError != null) ...[
-                              const SizedBox(height: 6),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  c.canAssist
-                                      ? l.tutAssistFailed(s.actionError!.reason)
-                                      : s.actionError!.status == 403
-                                      ? l.tutActionForbidden
-                                      : l.tutActionFailed(
-                                          s.actionError!.reason,
+                            // The text scrolls when the screen is short or the text enlarged; the
+                            // buttons below it stay reachable.
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${tutorialText(l, missionKey(m, 'Title'))} · '
+                                      '${l.tutStepOf(s.stepIndex + 1, m.steps.length)}',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Semantics(
+                                      header: true,
+                                      liveRegion: true,
+                                      child: Text(
+                                        title,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    if (menuPath != null) ...[
+                                      Text(
+                                        l.tutMenuPath(menuPath),
+                                        style: theme.textTheme.labelLarge,
+                                      ),
+                                      const SizedBox(height: 6),
+                                    ],
+                                    Text(
+                                      body,
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                    if (m.id == 'conveyors' &&
+                                        (step.id == 'svgPreview' ||
+                                            step.id == 'bomTab')) ...[
+                                      const SizedBox(height: 8),
+                                      const ConveyorAssemblySvg(),
+                                      const SizedBox(height: 8),
+                                      SizedBox(
+                                        height: 240,
+                                        child: FutureBuilder<ByteData>(
+                                          future: rootBundle.load(
+                                            'assets/models/CONV-BELT-1M_assembly.glb',
+                                          ),
+                                          builder: (context, snap) =>
+                                              snap.hasData
+                                              ? GlbViewer(
+                                                  bytes: snap.data!.buffer
+                                                      .asUint8List(),
+                                                  filename: 'CONV-BELT-1M_assembly.glb',
+                                                )
+                                              : const SizedBox.shrink(),
                                         ),
-                                  key: const ValueKey('tutorial-action-error'),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.error,
+                                      ),
+                                    ],
+                                    if (m.id == 'welcome' &&
+                                        step.id == 'controls')
+                                      Text(
+                                        l.tutShortcutHelp(
+                                          ShortcutAction.help.describe(),
+                                        ),
+                                      ),
+                                    if (m.id == 'helpdesk' &&
+                                        step.id == 'escalate')
+                                      Text(
+                                        l.shortcutHint(
+                                          ShortcutAction.ticketEscalate
+                                              .describe(),
+                                        ),
+                                      ),
+                                    if (onShowControl != null &&
+                                        (here ||
+                                            route == null ||
+                                            targetVisible))
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'tutorial-show-control',
+                                        ),
+                                        onPressed: onShowControl,
+                                        child: Text(l.tutShowControl),
+                                      ),
+                                    if (controlMissing)
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(l.tutControlUnavailable),
+                                      ),
+                                    if (c.canAssist && s.actionBusy) ...[
+                                      const SizedBox(height: 6),
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(l.tutAssistRunning),
+                                      ),
+                                    ],
+                                    if (s.actionError != null) ...[
+                                      const SizedBox(height: 6),
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          s.actionError!.problem != null
+                                              ? s.actionError!.problem!.text(l)
+                                              : c.canAssist
+                                              ? l.tutAssistFailed(
+                                                  s.actionError!.reason,
+                                                )
+                                              : s.actionError!.status == 403
+                                              ? l.tutActionForbidden
+                                              : l.tutActionFailed(
+                                                  s.actionError!.reason,
+                                                ),
+                                          key: const ValueKey(
+                                            'tutorial-action-error',
+                                          ),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme.colorScheme.error,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                    if (hint != null) ...[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        hint,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontStyle: FontStyle.italic,
+                                            ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (completion is ManualNext)
+                                  FilledButton(
+                                    key: const ValueKey('tutorial-next'),
+                                    onPressed: c.next,
+                                    child: Text(l.tutNext),
                                   ),
+                                if (completion is ActionCompletion)
+                                  FilledButton(
+                                    key: const ValueKey('tutorial-action'),
+                                    onPressed: s.actionBusy
+                                        ? null
+                                        : c.runAction,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (s.actionBusy) ...[
+                                          const SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        Flexible(
+                                          child: Text(
+                                            tutorialText(
+                                              l,
+                                              stepKey(m, step, 'Action'),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (c.canAssist)
+                                  FilledButton(
+                                    key: const ValueKey('tutorial-assist'),
+                                    onPressed:
+                                        s.actionBusy || reviewNavigator == null
+                                        ? null
+                                        : () => reviewAssist(reviewNavigator),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (s.actionBusy) ...[
+                                          const SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        Flexible(child: Text(l.tutAssist)),
+                                      ],
+                                    ),
+                                  ),
+                                if (route != null &&
+                                    !here &&
+                                    (!targetVisible || completion is OnRoute) &&
+                                    router != null)
+                                  OutlinedButton(
+                                    key: const ValueKey('tutorial-take-me'),
+                                    onPressed: takeMe,
+                                    child: Text(l.tutTakeMe),
+                                  ),
+                                if (s.stepIndex > 0)
+                                  TextButton(
+                                    key: const ValueKey('tutorial-back'),
+                                    onPressed: c.back,
+                                    child: Text(l.tutBack),
+                                  ),
+                                if (completion is! ManualNext && !c.canAssist)
+                                  TextButton(
+                                    key: const ValueKey('tutorial-skip'),
+                                    onPressed: c.skipStep,
+                                    child: Text(l.tutSkipStep),
+                                  ),
+                                TextButton(
+                                  key: const ValueKey('tutorial-pause'),
+                                  onPressed: c.pause,
+                                  child: Text(l.tutPause),
                                 ),
-                              ),
-                            ],
-                            if (hint != null) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                hint,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (completion is ManualNext)
-                          FilledButton(
-                            key: const ValueKey('tutorial-next'),
-                            onPressed: c.next,
-                            child: Text(l.tutNext),
-                          ),
-                        if (completion is ActionCompletion)
-                          FilledButton(
-                            key: const ValueKey('tutorial-action'),
-                            onPressed: s.actionBusy ? null : c.runAction,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (s.actionBusy) ...[
-                                  const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                Flexible(
-                                  child: Text(
-                                    tutorialText(l, stepKey(m, step, 'Action')),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (c.canAssist)
-                          FilledButton(
-                            key: const ValueKey('tutorial-assist'),
-                            onPressed: s.actionBusy || reviewNavigator == null
-                                ? null
-                                : () => reviewAssist(reviewNavigator),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (s.actionBusy) ...[
-                                  const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                Flexible(child: Text(l.tutAssist)),
-                              ],
-                            ),
-                          ),
-                        if (route != null &&
-                            !here &&
-                            (!targetVisible || completion is OnRoute) &&
-                            router != null)
-                          OutlinedButton(
-                            key: const ValueKey('tutorial-take-me'),
-                            onPressed: takeMe,
-                            child: Text(l.tutTakeMe),
-                          ),
-                        if (s.stepIndex > 0)
-                          TextButton(
-                            key: const ValueKey('tutorial-back'),
-                            onPressed: c.back,
-                            child: Text(l.tutBack),
-                          ),
-                        if (completion is! ManualNext && !c.canAssist)
-                          TextButton(
-                            key: const ValueKey('tutorial-skip'),
-                            onPressed: c.skipStep,
-                            child: Text(l.tutSkipStep),
-                          ),
-                        TextButton(
-                          key: const ValueKey('tutorial-pause'),
-                          onPressed: c.pause,
-                          child: Text(l.tutPause),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    ),
     );
   }
 }
@@ -823,100 +847,102 @@ class _FinishedCard extends ConsumerWidget {
     return ShortcutScope(
       layer: ShortcutLayer.tutorial,
       actions: {
-        ShortcutAction.tutorialNext: next != null ? () => c.start(next.id) : null,
+        ShortcutAction.tutorialNext: next != null
+            ? () => c.start(next.id)
+            : null,
         ShortcutAction.tutorialMap: () {
           c.dismissFinished();
           router?.go(tutorialRoute);
         },
       },
       child: Align(
-      alignment: Alignment.bottomRight,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          _cardBottomGap(context, narrow),
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 420,
-            maxHeight: _cardMaxHeight(context, narrow),
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            _cardBottomGap(context, narrow),
           ),
-          child: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            child: Material(
-              key: const ValueKey('tutorial-finished'),
-              elevation: 8,
-              color: theme.colorScheme.surface,
-              surfaceTintColor: theme.colorScheme.surfaceTint,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              liveRegion: true,
-                              child: Text(
-                                l.tutFinishedTitle(name),
-                                style: theme.textTheme.titleMedium,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: _cardMaxHeight(context, narrow),
+            ),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: Material(
+                key: const ValueKey('tutorial-finished'),
+                elevation: 8,
+                color: theme.colorScheme.surface,
+                surfaceTintColor: theme.colorScheme.surfaceTint,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                liveRegion: true,
+                                child: Text(
+                                  l.tutFinishedTitle(name),
+                                  style: theme.textTheme.titleMedium,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              next == null
-                                  ? l.tutFinishedLast
-                                  : l.tutFinishedNext(
-                                      tutorialText(
-                                        l,
-                                        missionKey(next, 'Title'),
+                              const SizedBox(height: 6),
+                              Text(
+                                next == null
+                                    ? l.tutFinishedLast
+                                    : l.tutFinishedNext(
+                                        tutorialText(
+                                          l,
+                                          missionKey(next, 'Title'),
+                                        ),
                                       ),
-                                    ),
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        if (next != null)
-                          FilledButton(
-                            key: const ValueKey('tutorial-finished-next'),
-                            onPressed: () => c.start(next.id),
-                            child: Text(l.tutStartNext),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          if (next != null)
+                            FilledButton(
+                              key: const ValueKey('tutorial-finished-next'),
+                              onPressed: () => c.start(next.id),
+                              child: Text(l.tutStartNext),
+                            ),
+                          OutlinedButton(
+                            key: const ValueKey('tutorial-finished-map'),
+                            onPressed: () {
+                              c.dismissFinished();
+                              router?.go(tutorialRoute);
+                            },
+                            child: Text(l.tutBackToMap),
                           ),
-                        OutlinedButton(
-                          key: const ValueKey('tutorial-finished-map'),
-                          onPressed: () {
-                            c.dismissFinished();
-                            router?.go(tutorialRoute);
-                          },
-                          child: Text(l.tutBackToMap),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

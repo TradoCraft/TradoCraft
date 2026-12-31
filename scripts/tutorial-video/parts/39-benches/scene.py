@@ -1,5 +1,5 @@
 PART='thirty-nine'; TITLE='Benches and work steps'; SUB='Chapter 39: where a conveyor is built, and what the work costs'; HAT='Your hat: production planner'
-ENDLINE='Tutorial, part thirty-nine: benches and work steps'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part thirty-nine: benches and work steps'; NEXT='Next: a full bench'
 ITEMS=[
  P('o_bench','The first bench','Work centres: 45 euros an hour','S.bench.start+0.5','S.second.start-0.1',center=True),
  P('o_second','A second bench','for when the first one is full','S.second.start+0.5','S.revision.start-0.1',center=True),

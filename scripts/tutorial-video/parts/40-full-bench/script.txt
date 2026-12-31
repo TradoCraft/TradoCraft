@@ -1,0 +1,10 @@
+hook | A bench can only do so much in a day. In part forty, one bench gets too much work, and you solve it.
+orders | Two customers want conveyors in the same week. Press the button: it releases an order for five and an order for two, both for the same Monday.
+open | Open Production, then Capacity, and then the work-centre board. Go to the week of that Monday.
+full | Behind the blocks, Monday is red. Together the orders need more than six hundred minutes, and a day has only four hundred and eighty. The second bench has nothing to do.
+list | Press the numbered list next to the first bench. This is everything it has to do that day.
+slot | Look for a free slot for the assembly of the two conveyors, not before that Monday. The second bench is free the same day. The first one only on Tuesday.
+move | So move it to the second bench.
+queue | Now decide what is done first. The two conveyors will be ready at eleven, while the first bench is still busy. So drag their test run up.
+board | The red is gone. Monday fits in one day again, and everybody knows what to do first.
+close | From the first e-mail to the last bolt, you have now seen the whole company at work. Enjoy TradoCraft.

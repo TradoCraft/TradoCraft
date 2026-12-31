@@ -309,7 +309,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/production/board',
-            builder: (_, _) => const WorkCentreBoardPage(),
+            builder: (_, s) {
+              final day = s.uri.queryParameters['day'];
+              // The key: another day in the address opens that week.
+              return WorkCentreBoardPage(
+                key: ValueKey(day),
+                initialDay: DateTime.tryParse(day ?? ''),
+              );
+            },
           ),
           GoRoute(path: '/mrp', builder: (_, _) => const MrpPage()),
           GoRoute(

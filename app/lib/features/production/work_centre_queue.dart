@@ -7,6 +7,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../planning/board_model.dart';
+import '../tutorial/targets.dart';
 import 'work_centre_board_adapter.dart';
 
 /// Shows the first free days for an operation on the work centres that could do it and moves it to
@@ -154,60 +155,63 @@ class _FreeSlotsDialogState extends ConsumerState<_FreeSlotsDialog> {
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.productionSlotHelp),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  key: const ValueKey('slot-from'),
-                  onPressed: _busy ? null : _pickFrom,
-                  icon: const Icon(AppIcons.event),
-                  label: Text(
-                    l.productionSlotNotBefore(
-                      day.format(_from ?? DateTime.now()),
-                    ),
-                  ),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _error!,
-                      key: const ValueKey('slot-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+            child: TutorialTarget(
+              id: 'slot-search',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.productionSlotHelp),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const ValueKey('slot-from'),
+                    onPressed: _busy ? null : _pickFrom,
+                    icon: const Icon(AppIcons.event),
+                    label: Text(
+                      l.productionSlotNotBefore(
+                        day.format(_from ?? DateTime.now()),
                       ),
                     ),
                   ),
-                const SizedBox(height: 8),
-                if (_busy) const LinearProgressIndicator(),
-                if (!_busy && slots != null && slots.isEmpty)
-                  Text(l.productionSlotNone),
-                for (final s in slots ?? const <ProductionSlot>[])
-                  ListTile(
-                    key: ValueKey('slot-${s.workCentreId}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${s.workCentreCode} · ${s.workCentreName}'),
-                    subtitle: Text(
-                      [
-                        calendarDays(s.plannedStart, s.plannedEnd) == 0
-                            ? day.format(s.plannedStart)
-                            : '${day.format(s.plannedStart)} – ${day.format(s.plannedEnd)}',
-                        for (final c in s.conflicts)
-                          productionConflictText(l, c, locale),
-                      ].join('\n'),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _error!,
+                        key: const ValueKey('slot-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                     ),
-                    trailing: _isCurrent(s)
-                        ? Text(l.productionSlotCurrent)
-                        : FilledButton.tonal(
-                            key: ValueKey('slot-move-${s.workCentreId}'),
-                            onPressed: _busy ? null : () => _move(s),
-                            child: Text(l.productionSlotMove),
-                          ),
-                  ),
-              ],
+                  const SizedBox(height: 8),
+                  if (_busy) const LinearProgressIndicator(),
+                  if (!_busy && slots != null && slots.isEmpty)
+                    Text(l.productionSlotNone),
+                  for (final s in slots ?? const <ProductionSlot>[])
+                    ListTile(
+                      key: ValueKey('slot-${s.workCentreId}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${s.workCentreCode} · ${s.workCentreName}'),
+                      subtitle: Text(
+                        [
+                          calendarDays(s.plannedStart, s.plannedEnd) == 0
+                              ? day.format(s.plannedStart)
+                              : '${day.format(s.plannedStart)} – ${day.format(s.plannedEnd)}',
+                          for (final c in s.conflicts)
+                            productionConflictText(l, c, locale),
+                        ].join('\n'),
+                      ),
+                      trailing: _isCurrent(s)
+                          ? Text(l.productionSlotCurrent)
+                          : FilledButton.tonal(
+                              key: ValueKey('slot-move-${s.workCentreId}'),
+                              onPressed: _busy ? null : () => _move(s),
+                              child: Text(l.productionSlotMove),
+                            ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -455,36 +459,40 @@ class _DayQueueDialogState extends ConsumerState<_DayQueueDialog> {
                       ].join(' · '),
                     ),
                   ),
-                ReorderableListView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  buildDefaultDragHandles: false,
-                  onReorderItem: (from, to) => _reorder(waiting, from, to),
-                  children: [
-                    for (final (i, o) in waiting.indexed)
-                      ListTile(
-                        key: ValueKey('queue-${o.id}'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: widget.canWrite && !_busy && waiting.length > 1
-                            ? ReorderableDragStartListener(
-                                index: i,
-                                child: const Icon(AppIcons.dragHandle),
-                              )
-                            : const Icon(AppIcons.circleOutlined),
-                        title: Text('${i + 1}. ${o.orderNumber} · ${o.name}'),
-                        subtitle: Text(
-                          '${o.productName} · ${minutesText(o.plannedMinutes)}',
+                TutorialTarget(
+                  id: 'queue-waiting',
+                  child: ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (from, to) => _reorder(waiting, from, to),
+                    children: [
+                      for (final (i, o) in waiting.indexed)
+                        ListTile(
+                          key: ValueKey('queue-${o.id}'),
+                          contentPadding: EdgeInsets.zero,
+                          leading:
+                              widget.canWrite && !_busy && waiting.length > 1
+                              ? ReorderableDragStartListener(
+                                  index: i,
+                                  child: const Icon(AppIcons.dragHandle),
+                                )
+                              : const Icon(AppIcons.circleOutlined),
+                          title: Text('${i + 1}. ${o.orderNumber} · ${o.name}'),
+                          subtitle: Text(
+                            '${o.productName} · ${minutesText(o.plannedMinutes)}',
+                          ),
+                          trailing: widget.canWrite
+                              ? IconButton(
+                                  key: ValueKey('queue-slot-${o.id}'),
+                                  tooltip: l.productionSlotFind,
+                                  icon: const Icon(AppIcons.search),
+                                  onPressed: _busy ? null : () => _findSlot(o),
+                                )
+                              : null,
                         ),
-                        trailing: widget.canWrite
-                            ? IconButton(
-                                key: ValueKey('queue-slot-${o.id}'),
-                                tooltip: l.productionSlotFind,
-                                icon: const Icon(AppIcons.search),
-                                onPressed: _busy ? null : () => _findSlot(o),
-                              )
-                            : null,
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

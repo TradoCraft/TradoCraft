@@ -13354,6 +13354,84 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutBenchesDoneBody => _m('tutBenchesDoneBody', const {}) ?? this.base.tutBenchesDoneBody;
 
   @override
+  String get tutFullBenchTitle => _m('tutFullBenchTitle', const {}) ?? this.base.tutFullBenchTitle;
+
+  @override
+  String get tutFullBenchSummary => _m('tutFullBenchSummary', const {}) ?? this.base.tutFullBenchSummary;
+
+  @override
+  String get tutFullBenchNeedsTitle => _m('tutFullBenchNeedsTitle', const {}) ?? this.base.tutFullBenchNeedsTitle;
+
+  @override
+  String get tutFullBenchNeedsBody => _m('tutFullBenchNeedsBody', const {}) ?? this.base.tutFullBenchNeedsBody;
+
+  @override
+  String get tutFullBenchRoutingTitle => _m('tutFullBenchRoutingTitle', const {}) ?? this.base.tutFullBenchRoutingTitle;
+
+  @override
+  String get tutFullBenchRoutingBody => _m('tutFullBenchRoutingBody', const {}) ?? this.base.tutFullBenchRoutingBody;
+
+  @override
+  String get tutFullBenchOrdersTitle => _m('tutFullBenchOrdersTitle', const {}) ?? this.base.tutFullBenchOrdersTitle;
+
+  @override
+  String get tutFullBenchOrdersBody => _m('tutFullBenchOrdersBody', const {}) ?? this.base.tutFullBenchOrdersBody;
+
+  @override
+  String get tutFullBenchOrdersHint => _m('tutFullBenchOrdersHint', const {}) ?? this.base.tutFullBenchOrdersHint;
+
+  @override
+  String get tutFullBenchOrdersAction => _m('tutFullBenchOrdersAction', const {}) ?? this.base.tutFullBenchOrdersAction;
+
+  @override
+  String get tutFullBenchNoFreeDay => _m('tutFullBenchNoFreeDay', const {}) ?? this.base.tutFullBenchNoFreeDay;
+
+  @override
+  String get tutFullBenchOpenTitle => _m('tutFullBenchOpenTitle', const {}) ?? this.base.tutFullBenchOpenTitle;
+
+  @override
+  String get tutFullBenchOpenBody => _m('tutFullBenchOpenBody', const {}) ?? this.base.tutFullBenchOpenBody;
+
+  @override
+  String get tutFullBenchOpenHint => _m('tutFullBenchOpenHint', const {}) ?? this.base.tutFullBenchOpenHint;
+
+  @override
+  String get tutFullBenchFullTitle => _m('tutFullBenchFullTitle', const {}) ?? this.base.tutFullBenchFullTitle;
+
+  @override
+  String get tutFullBenchFullBody => _m('tutFullBenchFullBody', const {}) ?? this.base.tutFullBenchFullBody;
+
+  @override
+  String get tutFullBenchFullHint => _m('tutFullBenchFullHint', const {}) ?? this.base.tutFullBenchFullHint;
+
+  @override
+  String get tutFullBenchMoveTitle => _m('tutFullBenchMoveTitle', const {}) ?? this.base.tutFullBenchMoveTitle;
+
+  @override
+  String get tutFullBenchMoveBody => _m('tutFullBenchMoveBody', const {}) ?? this.base.tutFullBenchMoveBody;
+
+  @override
+  String get tutFullBenchMoveHint => _m('tutFullBenchMoveHint', const {}) ?? this.base.tutFullBenchMoveHint;
+
+  @override
+  String get tutFullBenchQueueTitle => _m('tutFullBenchQueueTitle', const {}) ?? this.base.tutFullBenchQueueTitle;
+
+  @override
+  String get tutFullBenchQueueBody => _m('tutFullBenchQueueBody', const {}) ?? this.base.tutFullBenchQueueBody;
+
+  @override
+  String get tutFullBenchQueueHint => _m('tutFullBenchQueueHint', const {}) ?? this.base.tutFullBenchQueueHint;
+
+  @override
+  String get tutFullBenchDoneTitle => _m('tutFullBenchDoneTitle', const {}) ?? this.base.tutFullBenchDoneTitle;
+
+  @override
+  String get tutFullBenchDoneBody => _m('tutFullBenchDoneBody', const {}) ?? this.base.tutFullBenchDoneBody;
+
+  @override
+  String get tutFullBenchDoneHint => _m('tutFullBenchDoneHint', const {}) ?? this.base.tutFullBenchDoneHint;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22727,6 +22805,32 @@ const runtimeMessageKeys = <String>[
   'tutBenchesCompareHint',
   'tutBenchesDoneTitle',
   'tutBenchesDoneBody',
+  'tutFullBenchTitle',
+  'tutFullBenchSummary',
+  'tutFullBenchNeedsTitle',
+  'tutFullBenchNeedsBody',
+  'tutFullBenchRoutingTitle',
+  'tutFullBenchRoutingBody',
+  'tutFullBenchOrdersTitle',
+  'tutFullBenchOrdersBody',
+  'tutFullBenchOrdersHint',
+  'tutFullBenchOrdersAction',
+  'tutFullBenchNoFreeDay',
+  'tutFullBenchOpenTitle',
+  'tutFullBenchOpenBody',
+  'tutFullBenchOpenHint',
+  'tutFullBenchFullTitle',
+  'tutFullBenchFullBody',
+  'tutFullBenchFullHint',
+  'tutFullBenchMoveTitle',
+  'tutFullBenchMoveBody',
+  'tutFullBenchMoveHint',
+  'tutFullBenchQueueTitle',
+  'tutFullBenchQueueBody',
+  'tutFullBenchQueueHint',
+  'tutFullBenchDoneTitle',
+  'tutFullBenchDoneBody',
+  'tutFullBenchDoneHint',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

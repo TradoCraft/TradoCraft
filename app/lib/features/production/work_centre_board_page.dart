@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../planning/board_model.dart';
 import '../planning/resource_board.dart';
+import '../tutorial/targets.dart';
 import 'work_centre_board_adapter.dart';
 import 'work_centre_queue.dart';
 
@@ -244,20 +245,23 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
     ProductionCapacityCentre centre,
     bool canMove, {
     bool small = false,
-  }) => IconButton(
-    key: ValueKey('wc-queue-${centre.id}'),
-    tooltip: context.l10n.productionQueue,
-    style: small
-        ? IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.standard,
-            minimumSize: const Size(26, 26),
-            padding: EdgeInsets.zero,
-            iconSize: 18,
-          )
-        : null,
-    icon: const Icon(AppIcons.formatListNumbered),
-    onPressed: () => _openQueue(b, centre, canMove),
+  }) => TutorialTarget(
+    id: 'board-queue-${centre.code}',
+    child: IconButton(
+      key: ValueKey('wc-queue-${centre.id}'),
+      tooltip: context.l10n.productionQueue,
+      style: small
+          ? IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+              minimumSize: const Size(26, 26),
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+            )
+          : null,
+      icon: const Icon(AppIcons.formatListNumbered),
+      onPressed: () => _openQueue(b, centre, canMove),
+    ),
   );
 
   Widget? _slotButton(ProductionBoardOperation o, bool canMove) =>
@@ -349,11 +353,14 @@ class _WorkCentreBoardPageState extends ConsumerState<WorkCentreBoardPage> {
             },
             child: Text(l.planningToday),
           ),
-          IconButton(
-            key: const ValueKey('wc-next'),
-            tooltip: l.planningNext,
-            icon: const Icon(Icons.chevron_right),
-            onPressed: () => _shift(1),
+          TutorialTarget(
+            id: 'board-next',
+            child: IconButton(
+              key: const ValueKey('wc-next'),
+              tooltip: l.planningNext,
+              icon: const Icon(Icons.chevron_right),
+              onPressed: () => _shift(1),
+            ),
           ),
           Text(
             '${fmt.format(days.first)} – ${fmt.format(days.last)}',
