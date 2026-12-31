@@ -1982,7 +1982,8 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await expectStep(page, 'chances', 'proposal');
     // The board stayed open behind the quotation, and reads the cards again when it is shown.
     await board();
-    await expect(page.getByRole('group', { name: /^proposal, 1/ })).toBeVisible();
+    // Not by the number in the title: other tests leave opportunities in this column too.
+    await expect(chanceCard(page.getByRole('group', { name: /^proposal, \d/ }), hall)).toBeVisible();
     await next(page);
     await expectStep(page, 'chances', 'lost');
     await chanceCard(page, 'Pump retrofit').getByRole('button', { name: 'Move to…' }).click();
