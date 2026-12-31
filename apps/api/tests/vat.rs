@@ -1415,7 +1415,7 @@ async fn seeded_ee_ro_rate_boundaries(db: PgPool) {
             };
             assert_eq!(
                 resolve_rate_from_rules(&rules, &ctx),
-                expected.parse().unwrap()
+                Some(expected.parse().unwrap())
             );
         }
     }
@@ -1470,4 +1470,123 @@ async fn concurrent_country_vat_updates_cannot_overlap(db: PgPool) {
         ),
         "{a:?} {b:?}"
     );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_previous_rate_comes_back_after_a_temporary_one(db: PgPool) {
+    let app = setup(db).await;
+    let temporary = |rate: &str, start: &str, end: &str| {
+        json!({"country_code": "BE", "category": "standard", "rate": rate, "start_date": start,
+               "end_date": end, "close_previous": true})
+    };
+    let periods = || async {
+        let (_, rules) = get(&app, SALES, "/vat-rates?country_code=BE&category=standard").await;
+        let mut periods: Vec<(String, Value, String)> = rules
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                (
+                    r["start_date"].as_str().unwrap().to_string(),
+                    r["end_date"].clone(),
+                    common::dec(&r["rate"]).normalize().to_string(),
+                )
+            })
+            .filter(|(_, end, _)| end.as_str().is_none_or(|e| e >= "2090-01-01"))
+            .collect();
+        periods.sort_by(|a, b| a.0.cmp(&b.0));
+        periods
+    };
+    let period = |start: &str, end: Value, rate: &str| (start.to_string(), end, rate.to_string());
+
+    let body = temporary("19", "2090-01-01", "2090-06-30");
+    let (status, created) = send(&app, ADMIN, Method::POST, "/admin/vat-rates", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(
+        periods().await,
+        [
+            period("2090-01-01", json!("2090-06-30"), "19"),
+            period("2090-07-01", Value::Null, "21"),
+        ]
+    );
+
+    // Inside a rule that has an end itself, only what was left of it resumes.
+    let body = temporary("18", "2090-02-01", "2090-02-28");
+    let (status, created) = send(&app, ADMIN, Method::POST, "/admin/vat-rates", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(
+        periods().await,
+        [
+            period("2090-01-01", json!("2090-01-31"), "19"),
+            period("2090-02-01", json!("2090-02-28"), "18"),
+            period("2090-03-01", json!("2090-06-30"), "19"),
+            period("2090-07-01", Value::Null, "21"),
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn nothing_is_priced_at_zero_when_no_vat_rate_is_set(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let frame = "00000000-0000-7000-8000-000000000307";
+    let (status, supplier) = send(
+        &app,
+        ADMIN,
+        Method::POST,
+        "/suppliers",
+        json!({ "name": "BE Sup", "code": "SUP-BE", "country": "BE" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{supplier}");
+    sqlx::query("DELETE FROM core.country_vat_rates WHERE country_code = 'BE'")
+        .execute(&db)
+        .await
+        .unwrap();
+
+    let quotation =
+        |line: Value| json!({"customer_id": ALPHA, "purpose": "stock", "lines": [line]});
+    let order = |line: Value| json!({"supplier_id": supplier["id"], "lines": [line]});
+    let invoice = |number: &str, line: Value| {
+        json!({"supplier_id": supplier["id"], "invoice_number": number,
+               "invoice_date": "2026-11-05", "lines": [line]})
+    };
+    let sold = json!({"product_id": frame, "quantity": "1"});
+    let bought = json!({"product_id": frame, "quantity": "1", "unit_price": "100.00"});
+    let text = json!({"description": "Service", "quantity": "1", "unit_price": "100.00"});
+    let with_rate = |line: &Value| {
+        let mut line = line.clone();
+        line["vat_rate"] = json!("21.00");
+        line
+    };
+    for (uri, without, with) in [
+        (
+            "/quotations",
+            quotation(sold.clone()),
+            quotation(with_rate(&sold)),
+        ),
+        (
+            "/purchase-orders",
+            order(bought.clone()),
+            order(with_rate(&bought)),
+        ),
+        (
+            "/supplier-invoices",
+            invoice("A", text.clone()),
+            invoice("B", with_rate(&text)),
+        ),
+    ] {
+        let (status, error) = send(&app, ADMIN, Method::POST, uri, without).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{uri}: {error}");
+        assert!(
+            error.to_string().contains("VAT rate is set for BE"),
+            "{uri}: {error}"
+        );
+        // A rate given on the line needs no rule.
+        let (status, created) = send(&app, ADMIN, Method::POST, uri, with).await;
+        assert_eq!(status, StatusCode::CREATED, "{uri}: {created}");
+    }
+
+    // The product can still be opened.
+    let (status, product) = get(&app, SALES, &format!("/products/{frame}")).await;
+    assert_eq!(status, StatusCode::OK, "{product}");
 }

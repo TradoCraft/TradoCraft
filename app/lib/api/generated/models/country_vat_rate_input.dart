@@ -27,6 +27,7 @@ class CountryVatRateInput {
   /// When creating a new rate period, set `end_date = start_date - 1` on any.
   /// earlier rule for the same `(country_code, category, min_building_age_years)`.
   /// that would otherwise remain open past the new start date.
+  /// With an `end_date` the earlier rate resumes the day after it.
   @JsonKey(includeIfNull: false,name: 'close_previous')
   final bool? closePrevious;
   @JsonKey(name: 'country_code')

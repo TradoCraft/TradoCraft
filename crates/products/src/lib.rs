@@ -676,6 +676,7 @@ pub(crate) fn apply_resolved_vat(
     as_of: NaiveDate,
 ) {
     for p in products {
+        // For display: a product without a rate shows 0, and pricing a line with it is refused.
         p.vat_rate = tradocraft_core::vat_rates::resolve_rate_from_rules(
             rules,
             &tradocraft_core::vat_rates::VatResolutionContext {
@@ -687,7 +688,8 @@ pub(crate) fn apply_resolved_vat(
                 building_construction_year: None,
                 as_of,
             },
-        );
+        )
+        .unwrap_or_default();
     }
 }
 
@@ -972,7 +974,8 @@ async fn resolve_product_fields(
                 building_construction_year: None,
                 as_of: today,
             },
-        );
+        )
+        .unwrap_or_default();
         return Ok((cat, None, rate));
     }
     if let Some(explicit) = input.vat_rate {
@@ -997,7 +1000,8 @@ async fn resolve_product_fields(
             building_construction_year: None,
             as_of: today,
         },
-    );
+    )
+    .unwrap_or_default();
     Ok(("standard".to_string(), None, rate))
 }
 

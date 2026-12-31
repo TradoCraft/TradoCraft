@@ -384,6 +384,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   (ADR 0112). It always took the price of the minimum order quantity.
 - A new database could not be set up: two migrations had the same number. A test database that already has the
   asset disposals under their old number has to be made again.
+- VAT rates: a temporary rate that closes the previous one no longer leaves the time after it without a rate; the previous rate comes back
+  the next day. Quotations, purchase orders and supplier invoices that need a rate nobody has set are refused; they silently took 0 %.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18
