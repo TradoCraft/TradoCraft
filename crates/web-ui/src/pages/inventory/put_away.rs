@@ -35,12 +35,19 @@ struct Unanswered {
 /// The moves without a clear answer. They outlive the page: leaving it and coming back does not
 /// make a new move of one that may be booked already.
 #[derive(Clone, Copy)]
-pub struct UnansweredPutAways(RwSignal<HashMap<Sender, Unanswered>>);
+pub struct UnansweredPutAways {
+    moves: RwSignal<HashMap<Sender, Unanswered>>,
+    /// Counts the answers. A list that was asked for before the last one may miss that move.
+    answers: RwSignal<u32>,
+}
 
 impl UnansweredPutAways {
     /// Provided once, at the root of the application.
     pub fn provide() {
-        provide_context(Self(RwSignal::new(HashMap::new())));
+        provide_context(Self {
+            moves: RwSignal::new(HashMap::new()),
+            answers: RwSignal::new(0),
+        });
     }
 }
 
@@ -71,12 +78,19 @@ struct Putting {
     failed: RwSignal<Option<String>>,
     sender: StoredValue<Option<Sender>>,
     unanswered: UnansweredPutAways,
+    /// The answers there were when the list was asked for.
+    read_at: RwSignal<u32>,
 }
 
 impl Putting {
     fn waiting(self) -> Option<Unanswered> {
         let sender = self.sender.try_get_value()??;
-        self.unanswered.0.with(|all| all.get(&sender).cloned())
+        self.unanswered.moves.with(|all| all.get(&sender).cloned())
+    }
+
+    /// Whether a move was answered after the list was asked for: the list may be from before it.
+    fn stale(self) -> bool {
+        self.read_at.try_get() != Some(self.unanswered.answers.get())
     }
 
     async fn start(self) {
@@ -87,6 +101,7 @@ impl Putting {
         {
             Some(Ok(all)) => all,
             Some(Err(err)) => {
+                self.work.try_set(None);
                 self.failed.try_set(Some(err.user_message()));
                 return;
             }
@@ -113,6 +128,8 @@ impl Putting {
 
     /// Reads the list again. Without it nothing can be booked: the one before may be out of date.
     async fn load(self) {
+        self.read_at
+            .try_set(self.unanswered.answers.get_untracked());
         let Some(id) = self.warehouse.try_get_untracked().flatten() else {
             return;
         };
@@ -141,7 +158,7 @@ impl Putting {
             return;
         };
         self.work.try_update(|work| match work {
-            Some(work) => work.show(list),
+            Some(work) => work.show(&warehouse, list),
             None => *work = Some(Work::new(&warehouse, list)),
         });
     }
@@ -151,7 +168,10 @@ impl Putting {
         let Some(Some(sender)) = self.sender.try_get_value() else {
             return;
         };
-        let all = self.unanswered.0;
+        let UnansweredPutAways {
+            moves: all,
+            answers,
+        } = self.unanswered;
         all.update(|all| {
             all.insert(sender.clone(), order.clone());
         });
@@ -163,6 +183,7 @@ impl Putting {
                         all.remove(&sender);
                     }
                 });
+                answers.update(|n| *n += 1);
             }
         };
         // Told also when the page was left meanwhile, so inside the request.
@@ -225,6 +246,10 @@ impl Putting {
             Some(Err(err)) => return self.desk.fail(err.user_message()),
             None => return,
         };
+        // The scan may book, also while the page is still busy: not from an old list.
+        if untrack(|| self.stale()) {
+            self.load().await;
+        }
         let scanned = self
             .work
             .try_update(|work| work.as_mut().map(|work| work.scan(&result)))
@@ -268,23 +293,26 @@ fn PutAway(connection: ConnectionMode) -> impl IntoView {
         failed: RwSignal::new(None),
         sender: StoredValue::new(sender),
         unanswered: expect_context(),
+        read_at: RwSignal::new(0),
     };
     let (desk, work) = (putting.desk, putting.work);
     putting.run(putting.start());
 
     let waiting = Memo::new(move |_| putting.waiting());
-    // The answer to a move that was sent before this page was opened: the list is from before it.
-    Effect::new(move |before: Option<bool>| {
-        let now = waiting.with(Option::is_some);
-        if before == Some(true) && !now && !desk.busy.get_untracked() {
+    let stale = Memo::new(move |_| putting.stale());
+    // The answer to a move that was sent before this page was opened.
+    Effect::new(move |_| {
+        if !desk.busy.get() && stale.get() {
             putting.run(putting.load());
         }
-        now
     });
 
     let can_write = Memo::new(move |_| ui::can("inventory.write"));
     let ready = Memo::new(move |_| {
-        !desk.busy.get() && waiting.with(Option::is_none) && work.with(Option::is_some)
+        !desk.busy.get()
+            && !stale.get()
+            && waiting.with(Option::is_none)
+            && work.with(Option::is_some)
     });
     let line = Memo::new(move |_| {
         work.with(|w| w.as_ref().and_then(Work::line).cloned())
@@ -450,7 +478,8 @@ fn goods(
 fn current(x: &PutAwayLine, putting: Putting, ready: Memo<bool>) -> AnyView {
     let work = putting.work;
     let with = move |read: fn(&Work) -> Option<Uuid>| work.with(|w| w.as_ref().and_then(read));
-    let places = work.with_untracked(|w| w.as_ref().map(|w| w.places.clone()).unwrap_or_default());
+    let places =
+        Memo::new(move |_| work.with(|w| w.as_ref().map(|w| w.places.clone()).unwrap_or_default()));
     let stands = format!("{}: {}", x.location, amount(x.quantity, &x.unit));
     let lot = x
         .lot_number
@@ -493,7 +522,7 @@ fn current(x: &PutAwayLine, putting: Putting, ready: Memo<bool>) -> AnyView {
                 <select class="tc-input" data-target="put-away-place"
                     on:change=move |ev| { let id = event_target_value(&ev).parse().ok(); putting.change(|w| w.place = id); }>
                     <option value="" selected=move || with(|w| w.place).is_none()>"Choose…"</option>
-                    {places.into_iter().map(|p| {
+                    {move || places.get().into_iter().map(|p| {
                         let name = if p.purpose == "quarantine" { format!("{} · Quarantine", p.code) } else { p.code };
                         view! { <option value=p.id.to_string() selected=move || with(|w| w.place) == Some(p.id)>{name}</option> }
                     }).collect_view()}

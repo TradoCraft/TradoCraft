@@ -195,3 +195,81 @@ test('a move without an answer is sent again as it was, also after leaving the p
   expect(ids[1]).toBe(ids[0]);
   expect(await stock(send, goods.id)).toMatchObject({ DOCK: 3, 'B-01': 1 });
 });
+
+const isPutAway = /\/api\/v1\/inventory\/put-away(\?|$)/;
+
+test('a list from before the answer to an earlier move is read again', async ({ page, request }) => {
+  const send = sender(request);
+  const wh = await warehouse(send);
+  const goods = await received(send, wh.dock.id, 4);
+  await signInAsAdmin(page);
+  // The page opens on this warehouse each time.
+  await page.route('**/api/v1/inventory/warehouses', async (route) => {
+    const response = await route.fetch();
+    const all = (await response.json()) as Id[];
+    await route.fulfill({ response, json: all.filter((w) => w.id === wh.id) });
+  });
+  await page.goto('/app/stock/put-away');
+  await page.getByRole('button', { name: `Put away 4 pcs ${goods.code}` }).click();
+  await page.locator('[data-target="put-away-place"]').selectOption({ label: 'B-01' });
+  await page.locator('[data-target="put-away-quantity"]').fill('1');
+
+  // The move is on its way when the page is left. The page that opens next reads the list before the move
+  // is booked, and gets it after the answer to the move.
+  let listRead = () => {};
+  const readFirst = new Promise<void>((resolve) => (listRead = resolve));
+  const moved = page.waitForEvent('requestfinished', (r) => r.method() === 'POST' && isPutAway.test(r.url()));
+  let lists = 0;
+  await page.route(isPutAway, async (route) => {
+    if (route.request().method() === 'POST') {
+      await readFirst;
+      return route.fulfill({ response: await route.fetch() });
+    }
+    const response = await route.fetch();
+    if (++lists === 1) {
+      listRead();
+      await moved;
+      await page.waitForTimeout(300);
+    }
+    await route.fulfill({ response });
+  });
+  await page.locator('[data-target="put-away-confirm"]').click();
+  await page.getByRole('link', { name: '← Inventory' }).click();
+  await page.locator('[data-target="stock-nav-put-away"]').click();
+
+  await expect(page.getByRole('button', { name: `Put away 3 pcs ${goods.code}` })).toBeEnabled();
+  await expect(page.locator('[data-target="put-away-unanswered"]')).toHaveCount(0);
+  expect(lists).toBe(2);
+  expect(await stock(send, goods.id)).toMatchObject({ DOCK: 3, 'B-01': 1 });
+});
+
+test('refreshing brings new places, and nothing is booked from a list that could not be refreshed', async ({
+  page,
+  request,
+}) => {
+  const send = sender(request);
+  const wh = await warehouse(send);
+  const goods = await received(send, wh.dock.id, 4);
+  await signInAsAdmin(page);
+  await page.goto('/app/stock/put-away');
+  await page.locator('[data-target="put-away-warehouse"]').selectOption(wh.id);
+  await page.getByRole('button', { name: `Put away 4 pcs ${goods.code}` }).click();
+  await page.locator('[data-target="put-away-quantity"]').fill('2');
+
+  await send('post', '/inventory/locations', { warehouse_id: wh.id, code: 'C-01' });
+  await page.locator('[data-target="put-away-refresh"]').click();
+  await page.locator('[data-target="put-away-place"]').selectOption({ label: 'C-01' });
+  await expect(page.locator('[data-target="put-away-quantity"]')).toHaveValue('2');
+
+  await page.route('**/api/v1/inventory/warehouses', (route) => route.abort());
+  await page.locator('[data-target="put-away-refresh"]').click();
+  await expect(page.locator('[data-target="put-away-failed"]')).toBeVisible();
+  await expect(page.locator('[data-target="put-away-confirm"]')).toHaveCount(0);
+  await page.unroute('**/api/v1/inventory/warehouses');
+  await page.getByRole('button', { name: 'Load again' }).click();
+  await page.getByRole('button', { name: `Put away 4 pcs ${goods.code}` }).click();
+  await scan(page, `${wh.code}-C-01`);
+  await scan(page, `${wh.code}-C-01`);
+  await expect(page.locator('[data-target="scan-ok"]')).toHaveText(`4 pcs ${goods.code} put away at ${wh.code}/C-01`);
+  expect(await stock(send, goods.id)).toMatchObject({ 'C-01': 4 });
+});

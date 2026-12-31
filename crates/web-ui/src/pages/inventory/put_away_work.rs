@@ -47,17 +47,21 @@ pub(super) struct Work {
     pub booked: bool,
 }
 
+fn places(warehouse: &Warehouse) -> Vec<Location> {
+    warehouse
+        .locations
+        .iter()
+        .filter(|l| takes_goods(l))
+        .cloned()
+        .collect()
+}
+
 impl Work {
     pub fn new(warehouse: &Warehouse, list: PutAwayList) -> Self {
         Self {
             list,
             warehouse_code: warehouse.code.clone(),
-            places: warehouse
-                .locations
-                .iter()
-                .filter(|l| takes_goods(l))
-                .cloned()
-                .collect(),
+            places: places(warehouse),
             selected: None,
             place: None,
             unit: None,
@@ -86,12 +90,16 @@ impl Work {
         self.selected = line.as_ref().map(key);
     }
 
-    /// Takes the list as it is now. What was chosen stays as long as nothing changed about the
-    /// goods in hand.
-    pub fn show(&mut self, list: PutAwayList) {
+    /// Takes the list and the places as they are now. What was chosen stays as long as nothing
+    /// changed about the goods in hand and the chosen place is still there.
+    pub fn show(&mut self, warehouse: &Warehouse, list: PutAwayList) {
         let before = self.line().cloned();
         self.list = list;
-        if std::mem::take(&mut self.booked) || self.line() != before.as_ref() {
+        self.places = places(warehouse);
+        let gone = self
+            .place
+            .is_some_and(|id| !self.places.iter().any(|l| l.id == id));
+        if std::mem::take(&mut self.booked) || gone || self.line() != before.as_ref() {
             self.select(self.selected);
         }
     }
@@ -261,22 +269,35 @@ mod tests {
         .unwrap()
     }
 
-    fn work(lines: Vec<serde_json::Value>) -> Work {
-        let place = |n: u128, code: &str, purpose: &str| {
-            json!({
-                "id": id(n), "warehouse_id": id(9), "code": code, "name": "", "purpose": purpose,
-                "active": true
+    fn warehouse(places: &[(u128, &str, &str)]) -> Warehouse {
+        let locations: Vec<_> = places
+            .iter()
+            .map(|(n, code, purpose)| {
+                json!({
+                    "id": id(*n), "warehouse_id": id(9), "code": code, "name": "",
+                    "purpose": purpose, "active": true
+                })
             })
-        };
-        let warehouse: Warehouse = serde_json::from_value(json!({
+            .collect();
+        serde_json::from_value(json!({
             "id": id(9), "code": "MAIN", "name": "Main", "kind": "warehouse", "active": true,
-            "locations": [
-                place(1, "DOCK", "receiving"), place(2, "A", "storage"), place(3, "B", "picking"),
-                place(4, "SHIP", "shipping"), place(5, "Q", "quarantine")
-            ]
+            "locations": locations
         }))
-        .unwrap();
-        Work::new(&warehouse, list(lines))
+        .unwrap()
+    }
+
+    fn main_warehouse() -> Warehouse {
+        warehouse(&[
+            (1, "DOCK", "receiving"),
+            (2, "A", "storage"),
+            (3, "B", "picking"),
+            (4, "SHIP", "shipping"),
+            (5, "Q", "quarantine"),
+        ])
+    }
+
+    fn work(lines: Vec<serde_json::Value>) -> Work {
+        Work::new(&main_warehouse(), list(lines))
     }
 
     fn code(matches: Vec<ScanMatch>) -> ScanResult {
@@ -400,21 +421,48 @@ mod tests {
 
     #[test]
     fn a_new_list_keeps_what_was_chosen_while_the_goods_are_the_same() {
+        let main = main_warehouse();
         let mut w = work(vec![line(10, None, "5")]);
         w.select(Some((id(1), id(10), None)));
         w.place = Some(id(5));
         w.quantity = "4".into();
-        w.show(list(vec![line(10, None, "5"), line(11, None, "1")]));
+        w.show(&main, list(vec![line(10, None, "5"), line(11, None, "1")]));
         assert_eq!((w.place, w.quantity.as_str()), (Some(id(5)), "4"));
         w.booked = true;
-        w.show(list(vec![line(10, None, "5")]));
+        w.show(&main, list(vec![line(10, None, "5")]));
         assert_eq!((w.place, w.quantity.as_str()), (Some(id(2)), "3"));
         w.place = Some(id(5));
-        w.show(list(vec![line(10, None, "2")]));
+        w.show(&main, list(vec![line(10, None, "2")]));
         assert_eq!((w.place, w.quantity.as_str()), (Some(id(2)), "3"));
-        w.show(list(vec![]));
+        w.show(&main, list(vec![]));
         assert!(w.line().is_none());
         assert_eq!(w.prompt(), "Scan the goods");
+    }
+
+    #[test]
+    fn a_new_list_comes_with_the_places_there_are_now() {
+        let mut w = work(vec![line(10, None, "5")]);
+        w.select(Some((id(1), id(10), None)));
+        w.place = Some(id(5));
+        w.quantity = "4".into();
+        assert!(w.scan(&code(vec![place(6)])).is_err());
+        let now = warehouse(&[
+            (2, "A", "storage"),
+            (5, "Q", "quarantine"),
+            (6, "C", "storage"),
+        ]);
+        w.show(&now, list(vec![line(10, None, "5")]));
+        assert_eq!((w.place, w.quantity.as_str()), (Some(id(5)), "4"));
+        assert!(matches!(
+            w.scan(&code(vec![place(6)])),
+            Ok(Scanned::Next(_))
+        ));
+        // The chosen place is gone: the proposal comes back.
+        w.show(
+            &warehouse(&[(2, "A", "storage")]),
+            list(vec![line(10, None, "5")]),
+        );
+        assert_eq!((w.place, w.quantity.as_str()), (Some(id(2)), "3"));
     }
 
     #[test]
