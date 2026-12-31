@@ -210,6 +210,8 @@ pub async fn open(
     crate::collab::record_event(conn, v.company_id, id, "created", None, Default::default())
         .await?;
     crate::sla::sync(conn, id).await?;
+    // Read before the rules run: a rule may make the ticket internal, which hides it from the customer.
+    let detail = get(conn, v, id).await?;
     crate::automation::run(conn, v.company_id, id, "created").await?;
     audit::record_system(
         conn,
@@ -220,7 +222,7 @@ pub async fn open(
         serde_json::json!({ "number": number, "contact_id": contact.id }),
     )
     .await?;
-    get(conn, v, id).await
+    Ok(detail)
 }
 
 async fn insert_message(
@@ -285,6 +287,8 @@ pub async fn add_message(
     .await?;
     crate::collab::record_status_change(conn, v.company_id, ticket_id, None, &before).await?;
     crate::sla::sync(conn, ticket_id).await?;
+    // Read before the rules run, as in `open`.
+    let detail = get(conn, v, ticket_id).await?;
     crate::automation::run(conn, v.company_id, ticket_id, "customer_replied").await?;
     crate::collab::notify_watchers(
         conn,
@@ -304,7 +308,7 @@ pub async fn add_message(
         serde_json::json!({ "number": visible.ticket.number, "contact_id": contact.id }),
     )
     .await?;
-    get(conn, v, ticket_id).await
+    Ok(detail)
 }
 
 /// A customer uploads a file to a ticket they can see (JPEG, PNG, WebP or PDF). It becomes part

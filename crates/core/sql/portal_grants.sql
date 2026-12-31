@@ -61,8 +61,11 @@ GRANT SELECT, INSERT ON helpdesk.sla_notice_log TO {role};
 GRANT SELECT ON helpdesk.automation_rules, helpdesk.sla_notice_settings,
     helpdesk.checklist_templates, helpdesk.checklist_template_items, helpdesk.teams,
     helpdesk.team_members, helpdesk.settings, helpdesk.business_calendars,
-    helpdesk.business_hours, helpdesk.holidays, helpdesk.ticket_links
+    helpdesk.business_hours, helpdesk.holidays, helpdesk.ticket_links,
+    helpdesk.prepared_answers, helpdesk.prepared_answer_texts
     TO {role};
+-- Prepared answers can name the ticket's quotation: these columns, nothing else of a quotation.
+GRANT SELECT (id, number, revision, total) ON sales.quotations TO {role};
 
 -- The knowledge base, read and voted on.
 GRANT SELECT, UPDATE ON kb.entries TO {role};

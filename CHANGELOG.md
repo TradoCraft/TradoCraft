@@ -390,6 +390,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Customer portal: a ticket is saved again when the "ticket received" e-mail uses a prepared answer. The customer got an error and the
+  ticket was lost. E-mails of automation rules that use a prepared answer are sent for portal tickets too.
+- Customer portal: what a customer writes is kept when an automation rule makes the ticket internal. The customer got an error and the
+  message was lost.
 - E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
   until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for

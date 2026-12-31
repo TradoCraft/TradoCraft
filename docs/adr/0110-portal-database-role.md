@@ -34,8 +34,10 @@ Options considered:
    screens show; inserting audit events, chatter messages and the planning marks the order
    trigger writes. It reads staff names, e-mail addresses and memberships (`core.users`,
    `core.user_companies`): ticket pages show who answered, and a customer's reply mails the staff
-   watching the ticket. Nothing on finance, purchasing, pricing, products, quotations,
-   opportunities, identity providers, or any DELETE apart from used login links. Functions keep PostgreSQL's
+   watching the ticket. It reads the prepared answers, because the acknowledgement and rule mails
+   use them, and of a quotation only the number, revision and total such an answer can name. Nothing
+   on finance, purchasing, pricing, products, the rest of quotations, opportunities, identity
+   providers, or any DELETE apart from used login links. Functions keep PostgreSQL's
    default `EXECUTE` for everyone; none of ours is `SECURITY DEFINER`.
 4. The portal server checks its role at start: it refuses to start with a restricted role that has
    no rights yet (the staff API has not run with it), and warns when it connects as a superuser
