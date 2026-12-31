@@ -387,6 +387,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - With many records open in tabs, the app in the browser no longer waits seconds for every answer. Each open tab kept a connection to listen
   for changes by colleagues, and a browser opens only a few; now only the page on screen listens, and a page checks for changes when you come
   back to it.
+- Web UI: saving a draft quotation works out the VAT rate of its lines again. The form sent the old rate back, so a line stayed at 0 % when
+  the purpose or VAT regime changed from reverse charge to a normal sale. Saving also keeps the linked opportunity and the building year.
 - Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices
   for another minimum quantity, budget lines of another cost centre and supplier products found by another kind of code were left out.
   Two rows that name the same record in different ways, such as an empty minimum quantity and the minimum order itself, are now reported
@@ -400,6 +402,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
   move that got no answer: that move is sent again first.
+- Customers shared by several companies: a company that has no terms for a customer yet gets the VAT regime that follows from its own
+  country. It took over the regime of the other company, so domestic sales could go out without VAT. An import refuses another regime
+  for such a customer unless it also gives a price zone.
 - Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.
 - Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - Price zones: storing the prices proposed from supplier prices no longer fails with that error either.

@@ -1440,6 +1440,72 @@ async fn concurrent_country_vat_creates_cannot_overlap(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_shared_customer_does_not_bring_the_vat_regime_of_another_company(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (company, user, zone) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+    let dutch = "admin@second.example";
+    sqlx::query("INSERT INTO core.companies (id, name, country_code) VALUES ($1, 'Tweede', 'NL')")
+        .bind(company)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, $2, 'Second Admin')")
+        .bind(user)
+        .bind(dutch)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO core.user_companies (user_id, company_id, roles, is_default)
+         VALUES ($1, $2, '{admin}', true)",
+    )
+    .bind(user)
+    .bind(company)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO pricing.price_zones (id, company_id, code, name) VALUES ($1, $2, 'NL1', 'NL')",
+    )
+    .bind(zone)
+    .bind(company)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let mut body = customer("C-SHARED", Some("NL004495445B01"));
+    body["country_code"] = json!("NL");
+    let (status, created) = send(&app, ADMIN, Method::POST, "/customers", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(created["vat_regime"], "intra_eu");
+    let uri = format!("/customers/{}", created["id"].as_str().unwrap());
+    let regime = |who: &'static str| {
+        let (app, uri) = (app.clone(), uri.clone());
+        async move { get(&app, who, &uri).await.1["vat_regime"].clone() }
+    };
+
+    // For the Dutch company the Dutch customer is domestic, before and after it saves terms.
+    assert_eq!(regime(dutch).await, "domestic");
+    let (_, list) = get(&app, dutch, "/customers?q=C-SHARED").await;
+    assert_eq!(list["items"][0]["vat_regime"], "domestic", "{list}");
+    body["price_zone_id"] = json!(zone);
+    let (status, saved) = send(&app, dutch, Method::PUT, &uri, body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["vat_regime"], "domestic");
+    assert_eq!(regime(ADMIN).await, "intra_eu");
+
+    // A regime the company chose itself stays when a later save leaves it out.
+    body["vat_regime"] = json!("domestic_reverse_charge");
+    let (status, saved) = send(&app, dutch, Method::PUT, &uri, body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    body.as_object_mut().unwrap().remove("vat_regime");
+    let (status, saved) = send(&app, dutch, Method::PUT, &uri, body).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["vat_regime"], "domestic_reverse_charge");
+    assert_eq!(regime(ADMIN).await, "intra_eu");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn concurrent_country_vat_updates_cannot_overlap(db: PgPool) {
     let app = setup(db).await;
     let mut ids = Vec::new();
