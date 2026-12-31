@@ -122,7 +122,8 @@ async fn a_saved_report_is_mailed_as_csv_to_users_and_addresses(db: PgPool) {
     assert!(mails[0].2.ends_with(".csv"), "{}", mails[0].2);
     assert_eq!(mails[0].3, "text/csv");
     let csv = String::from_utf8(mails[0].4.clone()).unwrap();
-    assert!(csv.starts_with("Name\r\n"), "{csv}");
+    // The heading is in the language of the company, as the PDF is.
+    assert!(csv.starts_with("Naam\r\n"), "{csv}");
     assert!(csv.contains("Alpha Installaties NV"), "{csv}");
     // Audited, with counts only.
     let n: i64 = sqlx::query_scalar(

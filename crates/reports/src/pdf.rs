@@ -10,6 +10,7 @@ use tradocraft_documents::{format_date, format_number};
 use crate::catalog::{self, ReportFieldType};
 use crate::definition::{ReportChartKind, ReportDefinition, ReportLogic, ReportOp};
 use crate::engine::ReportRunResult;
+use crate::labels;
 use crate::relative::RelativeDate;
 
 /// A PDF is for reading; bigger results belong in the CSV export.
@@ -192,11 +193,7 @@ fn filter_lines(lang: &str, def: &ReportDefinition, today: NaiveDate) -> Vec<Str
         .iter()
         .filter_map(|f| {
             let (o, fd) = catalog::resolve(&f.field)?;
-            let name = if multi {
-                format!("{}: {}", o.label, fd.label)
-            } else {
-                fd.label.to_string()
-            };
+            let name = labels::field_name(lang, o, fd, multi);
             let value = match f.op {
                 ReportOp::IsNull | ReportOp::NotNull => String::new(),
                 _ => f
@@ -443,7 +440,7 @@ mod tests {
                 "Sent is empty"
             ]
         );
-        assert_eq!(filter_lines("nl", &d, today())[3], "Sent is leeg");
+        assert_eq!(filter_lines("nl", &d, today())[3], "Verzonden is leeg");
     }
 
     #[test]
@@ -463,7 +460,7 @@ mod tests {
         );
         assert_eq!(
             filter_lines("nl", &d, today())[1],
-            "Sent ≥ vandaag (11/11/2026)"
+            "Verzonden ≥ vandaag (11/11/2026)"
         );
     }
 

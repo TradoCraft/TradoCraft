@@ -67,6 +67,11 @@ fn may_edit(report: &SavedReport) -> bool {
             }))
 }
 
+/// The language of the names and headings: that of the interface.
+fn language() -> String {
+    crate::i18n::stored_language().unwrap_or_else(|| "en".into())
+}
+
 #[component]
 fn ReportResult(report: SavedReport) -> impl IntoView {
     let id = report.id;
@@ -80,6 +85,7 @@ fn ReportResult(report: SavedReport) -> impl IntoView {
             limit: Some(PAGE_SIZE),
             offset: Some(offset.get()),
             as_of: as_of.get_value(),
+            language: Some(language()),
         };
         async move { api.run_report(id, &params).await }
     });
@@ -109,7 +115,7 @@ fn ReportResult(report: SavedReport) -> impl IntoView {
             ].map(|(format, label, mime)| view! {
                 <button type="button" class="tc-btn" disabled=move || mutation.pending.get() || !data.with(|data| matches!(data, Some(Ok(_))))
                     on:click=move |_| {
-                        let params = ExportReportParams { format: Some(format.into()), as_of: as_of.get_value() };
+                        let params = ExportReportParams { format: Some(format.into()), as_of: as_of.get_value(), language: Some(language()) };
                         mutation.run(move |api| async move { api.export_report(id, &params).await },
                             move |bytes| {
                                 save_file(&format!("report.{format}"), mime, &bytes)?;
@@ -190,7 +196,7 @@ pub fn EditReport() -> impl IntoView {
 #[component]
 fn ReportEditorLoader(id: Option<Uuid>) -> impl IntoView {
     let data = ui::load(RwSignal::new(0), move |api| async move {
-        let catalog = api.report_catalog().await?;
+        let catalog = api.report_catalog(&language()).await?;
         let report = match id {
             Some(id) => Some(api.get_report(id).await?),
             None => None,
@@ -359,6 +365,7 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
             limit: Some(PAGE_SIZE),
             offset: Some(offset),
             as_of,
+            language: Some(language()),
         };
         let definition = input.definition.clone();
         mutation.run(

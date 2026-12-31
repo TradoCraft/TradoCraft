@@ -110,32 +110,46 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
   /// Counts draft changes; a preview that was requested at an older revision is dropped.
   int _revision = 0;
 
+  /// The language the names of the catalog are in.
+  String? _language;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
     _load();
   }
 
   Future<void> _load() async {
     final api = ref.read(apiProvider).reports;
+    final language = _language;
     setState(() => _loadError = null);
     try {
-      final catalog = await api.reportsCatalog();
+      final catalog = await api.reportsCatalog(language: language);
       ReportDraft draft;
-      if (widget.id != null) {
+      if (_draft != null) {
+        // Another language: new names, the same report.
+        draft = _draft!;
+      } else if (widget.id != null) {
         draft = ReportDraft.from(await api.reportsGet(id: widget.id!));
       } else if (catalog.objects.isNotEmpty) {
         draft = ReportDraft(object: catalog.objects.first.name);
       } else {
         throw StateError('no objects');
       }
-      if (!mounted) return;
+      if (!mounted || language != _language) return;
       setState(() {
         _catalog = catalog;
         _draft = draft;
+        // The headings of a result are in the language it was run in.
+        _revision++;
+        _preview = null;
+        _previewError = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = e);
+      if (mounted && language == _language) setState(() => _loadError = e);
     }
   }
 
@@ -245,6 +259,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
             body: ReportRunRequest(
               definition: d.toDefinition(_catalog!),
               limit: 50,
+              language: _language,
             ),
           );
       if (mounted && revision == _revision) setState(() => _preview = r);
@@ -350,6 +365,24 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
     if (!multi) return f.label;
     final object = _catalog!.objectNamed(f.name.split('.').first)?.label ?? '';
     return '$object: ${f.label}';
+  }
+
+  /// A column of the result by name, with how it is summed up or grouped.
+  String _outputTitle(OutputKey k) {
+    final code = k.key.split(':').skip(1).firstOrNull;
+    final how = switch (code) {
+      'day' => bucketLabel(context.l10n, ReportBucket.day),
+      'month' => bucketLabel(context.l10n, ReportBucket.month),
+      'year' => bucketLabel(context.l10n, ReportBucket.year),
+      _ => switch (ReportSummary.values.where((s) => s.json == code)) {
+        final s when code != null && s.isNotEmpty => summaryLabel(
+          context.l10n,
+          s.first,
+        ),
+        _ => null,
+      },
+    };
+    return how == null ? k.label : '${k.label} (${how.toLowerCase()})';
   }
 
   Widget _fieldDropdown({
@@ -801,15 +834,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
               _dropdown<String>(
                 label: l.crSort,
                 value: d.sorts[i].column,
-                items: [
-                  for (final k in outputs)
-                    (
-                      k.key,
-                      k.key.contains(':')
-                          ? '${k.label} (${k.key.split(':').last})'
-                          : k.label,
-                    ),
-                ],
+                items: [for (final k in outputs) (k.key, _outputTitle(k))],
                 onChanged: (v) => _edit(() => d.sorts[i].column = v),
               ),
               CheckboxListTile(
@@ -871,7 +896,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
                 value: d.chartY,
                 items: [
                   for (final k in _uniqueKeys(d.summaryKeys(catalog)))
-                    (k.key, '${k.label} (${k.key.split(':').last})'),
+                    (k.key, _outputTitle(k)),
                 ],
                 onChanged: (v) => _edit(() => d.chartY = v),
               ),

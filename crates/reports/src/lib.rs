@@ -7,6 +7,8 @@ pub mod catalog;
 pub mod definition;
 /// Running a plan against the database.
 pub mod engine;
+/// Names and headings in the languages of the app.
+mod labels;
 /// The PDF data of a report.
 pub mod pdf;
 /// Relative dates.

@@ -20,7 +20,7 @@ use tradocraft_core::{
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::definition::plan;
+use crate::definition::plan_in;
 use crate::engine;
 use crate::pdf;
 
@@ -398,7 +398,7 @@ async fn build_file(
         }
         let def: crate::definition::ReportDefinition = serde_json::from_value(r.definition)
             .map_err(|e| AppError::Validation(format!("the stored report is not valid: {e}")))?;
-        let planned = plan(&def, today).map_err(AppError::Validation)?;
+        let planned = plan_in(&def, today, lang).map_err(AppError::Validation)?;
         for p in planned.permissions() {
             owner.require(p)?;
         }

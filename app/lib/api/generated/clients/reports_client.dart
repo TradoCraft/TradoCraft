@@ -28,8 +28,11 @@ abstract class ReportsClient {
     @Body() required SavedReportInput body,
   });
 
+  /// [language] - The language of the names; default: that of the company.
   @GET('/api/v1/custom-reports/catalog')
-  Future<ReportCatalog> reportsCatalog();
+  Future<ReportCatalog> reportsCatalog({
+    @Query('language') String? language,
+  });
 
   @POST('/api/v1/custom-reports/run')
   Future<ReportRunResult> reportsRunDefinition({
@@ -56,23 +59,29 @@ abstract class ReportsClient {
   ///
   /// [asOf] - Resolve relative dates as of this day (`YYYY-MM-DD`), same bounds as for running.
   /// Default today.
+  ///
+  /// [language] - The language of the file; default: that of the company.
   @GET('/api/v1/custom-reports/{id}/export')
   Future<void> reportsExport({
     @Path('id') required String id,
     @Query('format') String? format,
     @Query('as_of') String? asOf,
+    @Query('language') String? language,
   });
 
   /// [limit] - Rows per page (default 100, at most 500).
   ///
   /// [asOf] - Resolve relative dates as of this day (`YYYY-MM-DD`): send the `as_of` of the first page.
   /// back for later pages. Not older than 366 days, not more than 1 day ahead. Default today.
+  ///
+  /// [language] - The language of the names and headings; default: that of the company.
   @GET('/api/v1/custom-reports/{id}/run')
   Future<ReportRunResult> reportsRun({
     @Path('id') required String id,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
     @Query('as_of') String? asOf,
+    @Query('language') String? language,
   });
 
   @GET('/api/v1/report-schedules')
