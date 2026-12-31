@@ -156,7 +156,15 @@ pub async fn search(conn: &mut PgConnection, s: &Search<'_>) -> AppResult<Vec<Hi
         .bind(q)
         .bind(s.any_word)
         .bind(s.ticket_category)
-        .bind(s.limit.clamp(1, 200))
+        // Each entry's whole text is read and searched again for its snippet, and anyone can ask.
+        .bind(s.limit.clamp(
+            1,
+            if s.audience == Audience::Staff {
+                200
+            } else {
+                30
+            },
+        ))
         .bind(s.offset.max(0))
         .fetch_all(&mut *conn)
         .await?;

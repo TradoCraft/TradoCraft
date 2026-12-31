@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
-use sqlx::postgres::PgPoolOptions;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use tracing_subscriber::EnvFilter;
 use tradocraft_core::auth::AuthConfig;
 use tradocraft_core::cors::{origin_of, CorsConfig};
@@ -51,10 +51,17 @@ async fn main() -> anyhow::Result<()> {
             url
         }
     };
+    let request_timeout_seconds: u64 = env_number("PORTAL_REQUEST_TIMEOUT_SECONDS", 30)?;
+    // The database stops a statement when its request has timed out: nobody waits for the answer,
+    // and it would keep one of the few connections. 0 would mean no limit.
+    let options: PgConnectOptions = database_url.parse()?;
     let db = PgPoolOptions::new()
         .max_connections(env_number("PORTAL_DB_MAX_CONNECTIONS", 5)?)
         .acquire_timeout(Duration::from_secs(5))
-        .connect(&database_url)
+        .connect_with(options.options([(
+            "statement_timeout",
+            format!("{}s", request_timeout_seconds.max(1)),
+        )]))
         .await?;
     // No migrations here: the staff API owns the schema and must have started first. It also
     // grants the portal's own database role its rights.
@@ -139,7 +146,7 @@ async fn main() -> anyhow::Result<()> {
         per_minute: env_number("PORTAL_RATE_PER_MINUTE", 300)?,
         login_per_minute: env_number("PORTAL_LOGIN_RATE_PER_MINUTE", 10)?,
         trusted_proxies,
-        request_timeout: Duration::from_secs(env_number("PORTAL_REQUEST_TIMEOUT_SECONDS", 30)?),
+        request_timeout: Duration::from_secs(request_timeout_seconds),
     };
 
     let state = AppState {

@@ -962,6 +962,34 @@ async fn a_customer_announces_a_repair_with_photos_and_follows_it(db: PgPool) {
         "ready"
     );
 
+    // Fifty photos are enough for any repair.
+    let fill = |n: i32| {
+        sqlx::query(
+            "WITH more AS (
+                 INSERT INTO core.files (id, company_id, filename, content_type, size_bytes, uploader_name, storage_key)
+                 SELECT gen_random_uuid(), f.company_id, f.filename, f.content_type, f.size_bytes, 'fill', f.storage_key
+                 FROM (SELECT * FROM core.files LIMIT 1) f, generate_series(1, $2) RETURNING id)
+             INSERT INTO repairs.photos (id, repair_id, file_id)
+             SELECT gen_random_uuid(), $1::uuid, id FROM more",
+        )
+        .bind(rid.to_string())
+        .bind(n)
+    };
+    fill(50).execute(&db).await.unwrap();
+    let (status, _, _) = raw(
+        &app,
+        Who::Portal(&jan),
+        Method::POST,
+        &format!("/api/v1/portal/repairs/{rid}/photos"),
+        Some(("image/jpeg", jpeg(3))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    sqlx::query("DELETE FROM repairs.photos WHERE file_id IN (SELECT id FROM core.files WHERE uploader_name = 'fill')")
+        .execute(&db)
+        .await
+        .unwrap();
+
     // A finished repair takes no more photos.
     post(
         &app,

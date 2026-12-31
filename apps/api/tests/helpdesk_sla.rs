@@ -1806,3 +1806,52 @@ async fn a_breach_is_not_mailed_to_who_left_the_company(db: PgPool) {
         .unwrap();
     assert_eq!(to, [ADMIN], "the administrators hear about it instead");
 }
+
+/// A customer cannot fill the disk with files they never send, and those do not stay for ever.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn unsent_portal_uploads_are_limited_and_removed(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (_, t) = call(
+        &app,
+        SUPPORT,
+        Method::POST,
+        "/api/v1/tickets",
+        Some(json!({ "subject": "Files", "contact_id": JAN_ID, "body": "x" })),
+    )
+    .await;
+    let id = t["ticket"]["id"].as_str().unwrap().to_string();
+    let jan = portal_login(&app, &db, JAN).await;
+    let up = |client: u8| {
+        format!("/api/v1/portal/tickets/{id}/attachments?filename=a.pdf&client_id=00000000-0000-7000-8000-0000000000{client:02}")
+    };
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(1), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    sqlx::query(
+        "WITH more AS (
+             INSERT INTO core.files (id, company_id, filename, content_type, size_bytes, uploader_name, storage_key)
+             SELECT gen_random_uuid(), company_id, filename, content_type, size_bytes, uploader_name, storage_key
+             FROM core.files, generate_series(1, 29) WHERE core.files.id = $1::uuid RETURNING id)
+         INSERT INTO helpdesk.ticket_attachments (file_id, ticket_id, contact_id)
+         SELECT id, $2::uuid, $3::uuid FROM more",
+    )
+    .bind(r["id"].as_str().unwrap())
+    .bind(&id)
+    .bind(JAN_ID)
+    .execute(&db)
+    .await
+    .unwrap();
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(2), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(1), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "a retry is not a new file: {r}");
+
+    let clean = tradocraft_helpdesk::portal::remove_unsent_uploads;
+    assert_eq!(clean(&db).await.unwrap(), 0, "still being written");
+    sqlx::query("UPDATE helpdesk.ticket_attachments SET created_at = now() - interval '25 hours'")
+        .execute(&db)
+        .await
+        .unwrap();
+    assert_eq!(clean(&db).await.unwrap(), 30);
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(2), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+}

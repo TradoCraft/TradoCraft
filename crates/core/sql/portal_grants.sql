@@ -37,8 +37,14 @@ GRANT SELECT ON core.companies, core.company_languages, core.users, core.user_co
     core.translations
     TO {role};
 GRANT SELECT, INSERT ON core.files TO {role};
-GRANT SELECT, INSERT, UPDATE ON core.number_sequences, core.mail_outbox TO {role};
-GRANT SELECT, UPDATE ON crm.contacts TO {role};
+GRANT SELECT, INSERT, UPDATE ON core.number_sequences TO {role};
+-- Mail is queued, never read back: the waiting login links of other customers are in there. An
+-- unsubscribe stops what is queued for that address, and rules count their mail per address.
+GRANT INSERT, SELECT (id, company_id, to_address, delivery, auto_generated, created_at),
+    UPDATE (delivery, delivery_error) ON core.mail_outbox
+    TO {role};
+-- A contact changes their own preferences, not who they work for or what they may see.
+GRANT SELECT, UPDATE (language, address_form, title, updated_at) ON crm.contacts TO {role};
 GRANT SELECT ON crm.customers, crm.customer_terms, crm.contact_emails, crm.contact_phones
     TO {role};
 
@@ -68,7 +74,7 @@ GRANT SELECT ON helpdesk.automation_rules, helpdesk.sla_notice_settings,
 GRANT SELECT (id, number, revision, total) ON sales.quotations TO {role};
 
 -- The knowledge base, read and voted on.
-GRANT SELECT, UPDATE ON kb.entries TO {role};
+GRANT SELECT, UPDATE (view_count, helpful_yes, helpful_no) ON kb.entries TO {role};
 GRANT SELECT, INSERT, UPDATE ON kb.votes TO {role};
 GRANT SELECT ON kb.categories, kb.category_names, kb.entry_texts, kb.entry_tags,
     kb.entry_links, kb.entry_images, kb.entry_ticket_categories, kb.documents,

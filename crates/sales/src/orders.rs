@@ -1473,6 +1473,17 @@ async fn order_pdf(
         .into_response())
 }
 
+/// A text a customer sends along with an order: long enough for any remark, too short to fill
+/// the database with.
+pub(crate) fn check_note(note: &str) -> AppResult<()> {
+    if note.chars().count() > 2_000 {
+        return Err(AppError::Validation(
+            "the text can have at most 2,000 characters".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// How a confirmation was given.
 pub enum Confirmer<'a> {
     Staff(&'a CurrentUser),
@@ -1489,6 +1500,7 @@ pub async fn confirm_order(
     by: Confirmer<'_>,
     note: &str,
 ) -> AppResult<()> {
+    check_note(note)?;
     let head = lock(conn, company_id, order_id).await?;
     if head.status == "cancelled" {
         return Err(AppError::Conflict(format!(

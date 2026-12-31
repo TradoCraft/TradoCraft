@@ -499,6 +499,11 @@ async fn main() -> anyhow::Result<()> {
         }
         if last_gc.is_none_or(|t| t.elapsed() >= gc_every) {
             last_gc = Some(std::time::Instant::now());
+            match tradocraft_helpdesk::portal::remove_unsent_uploads(&db).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(removed = n, "unsent portal uploads removed"),
+                Err(e) => tracing::error!(error = ?e, "removing unsent portal uploads failed"),
+            }
             match blobs
                 .sweep_orphans(&db, Duration::from_secs(24 * 3600))
                 .await

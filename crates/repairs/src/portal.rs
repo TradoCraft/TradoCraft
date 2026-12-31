@@ -204,6 +204,9 @@ pub async fn announce(
     get(conn, v, id).await
 }
 
+/// Photos a repair can have before customers cannot add more (12 MB each).
+const MAX_PHOTOS: i64 = 50;
+
 /// A customer adds a photo to a repair that is not finished. The bytes are validated as an image.
 #[allow(clippy::too_many_arguments)]
 pub async fn add_photo(
@@ -223,11 +226,30 @@ pub async fn add_photo(
         ));
     }
     let contact = tradocraft_crm::contacts::get_contact(conn, v.contact_id).await?;
+    let file_id = tradocraft_helpdesk::portal::portal_file_id(v, id, client_id);
+    // Counted under the repair's lock, so photos sent at the same moment count too.
+    sqlx::query("SELECT 1 FROM repairs.repairs WHERE id = $1 AND company_id = $2 FOR UPDATE")
+        .bind(id)
+        .bind(v.company_id)
+        .execute(&mut *conn)
+        .await?;
+    let photos: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM repairs.photos WHERE repair_id = $1 AND file_id IS DISTINCT FROM $2",
+    )
+    .bind(id)
+    .bind(file_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if photos >= MAX_PHOTOS {
+        return Err(AppError::Conflict(format!(
+            "a repair can have at most {MAX_PHOTOS} photos"
+        )));
+    }
     let (file, created) = files::store_image(
         conn,
         blobs,
         v.company_id,
-        tradocraft_helpdesk::portal::portal_file_id(v, id, client_id),
+        file_id,
         filename,
         bytes,
         None,

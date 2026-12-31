@@ -35,7 +35,10 @@ Options considered:
    trigger writes. It reads staff names, e-mail addresses and memberships (`core.users`,
    `core.user_companies`): ticket pages show who answered, and a customer's reply mails the staff
    watching the ticket. It reads the prepared answers, because the acknowledgement and rule mails
-   use them, and of a quotation only the number, revision and total such an answer can name. Nothing
+   use them, and of a quotation only the number, revision and total such an answer can name. Where a
+   whole table would be too much, the grant names columns: waiting e-mails can be queued and
+   counted but their text (login links) not read, and of a contact only the preferences and of a
+   knowledge base entry only the counters can be changed. Nothing
    on finance, purchasing, pricing, products, the rest of quotations, opportunities, identity
    providers, or any DELETE apart from used login links. Functions keep PostgreSQL's
    default `EXECUTE` for everyone; none of ours is `SECURITY DEFINER`.

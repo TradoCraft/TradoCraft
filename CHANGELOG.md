@@ -390,6 +390,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Customer portal: a customer can have at most 30 files waiting on a ticket, 50 photos on a repair and five open priority requests on an
+  order, with texts of at most 2,000 characters. Files that are never sent are removed after a day.
+- Customer portal: a slow database statement is stopped when its request times out, a knowledge base page has at most 30 entries, and the
+  portal's database role can no longer read waiting e-mails or change who a contact works for.
 - Helpdesk: a merged ticket can no longer be answered or changed; the message names the ticket to continue in. Tickets merged into it earlier
   and the people who watch it move along.
 - Helpdesk: the time a ticket was closed no longer counts for its deadline, so a ticket reopened after weeks is not overdue at once.
