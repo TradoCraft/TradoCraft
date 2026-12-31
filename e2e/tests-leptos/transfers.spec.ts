@@ -313,3 +313,47 @@ test('a receipt without an answer is sent again as it was, also after leaving th
   await expect(at(page, 'scan-error')).toContainText('nothing of');
   expect(await stock(send, product.id)).toEqual({ DOCK: 2, 'B-1': 3 });
 });
+
+test('a loss cannot be confirmed while the page is busy, and is not forgotten', async ({ page, request }) => {
+  const send = sender(request);
+  const { a, b } = await two(send);
+  const product = await goods(send, a.at['A-1'], 10);
+  const line = { product_id: product.id, from_location_id: a.at['A-1'], quantity: '5' };
+  const first = await transfer(send, a.id, b.id, [line], true);
+  const second = await transfer(send, a.id, b.id, [line], true);
+  await signInAsAdmin(page);
+  await page.goto(`/app/stock/transfers/${first.transfer.id}`);
+
+  // The answer to a receipt on the first transfer comes while a loss on the second is written down.
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/receive', async (route) => {
+    await answered;
+    await route.continue();
+  });
+  await at(page, `transfer-quantity-${first.lines[0].id}`).fill('5');
+  await at(page, 'transfer-receive').click();
+  await page.getByRole('link', { name: '← Transfers' }).click();
+  await page.getByRole('link', { name: second.transfer.number }).click();
+  await at(page, `transfer-quantity-${second.lines[0].id}`).fill('1');
+  await at(page, 'transfer-write-off').click();
+  await at(page, 'transfer-loss-note').fill('Fell off');
+  await expect(at(page, 'transfer-confirm')).toBeEnabled();
+
+  // That answer makes the page read the transfer again.
+  let read = () => {};
+  const mayRead = new Promise<void>((resolve) => (read = resolve));
+  const detail = `**/warehouse-transfers/${second.transfer.id}`;
+  await page.route(detail, async (route) => {
+    await mayRead;
+    await route.continue();
+  });
+  const reading = page.waitForRequest(detail);
+  answer();
+  await reading;
+  await expect(at(page, 'transfer-confirm')).toBeDisabled();
+  read();
+  await expect(at(page, 'transfer-loss-note')).toHaveValue('Fell off');
+  await at(page, 'transfer-confirm').click();
+  await expect(at(page, 'transfer-lines')).toContainText('lost 1 pcs · on its way 4 pcs');
+});

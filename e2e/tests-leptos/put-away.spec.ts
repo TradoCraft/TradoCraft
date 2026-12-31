@@ -273,3 +273,29 @@ test('refreshing brings new places, and nothing is booked from a list that could
   await expect(page.locator('[data-target="scan-ok"]')).toHaveText(`4 pcs ${goods.code} put away at ${wh.code}/C-01`);
   expect(await stock(send, goods.id)).toMatchObject({ 'C-01': 4 });
 });
+
+test('receiving a purchase order proposes the only receiving location', async ({ page, request }) => {
+  const send = sender(request);
+  const wh = await warehouse(send);
+  const supplier = await send<Id>('post', '/suppliers', { name: unique('Dock supplier'), country: 'BE' });
+  const product = await send<Id>('post', '/products', { code: code('GOODS'), name: 'Goods', unit: 'pcs' });
+  const order = await send<Id>('post', '/purchase-orders', {
+    supplier_id: supplier.id,
+    lines: [{ product_id: product.id, quantity: '5', unit_price: '12.00', vat_rate: '21' }],
+  });
+  await send('post', `/purchase-orders/${order.id}/approve`);
+  await send('post', `/purchase-orders/${order.id}/send`);
+
+  // Other tests make receiving locations too: show only this warehouse, with a storage place first.
+  const all = await send<Array<Id & { locations: Array<{ purpose: string }> }>>('get', '/inventory/warehouses');
+  const mine = all.filter((w) => w.id === wh.id);
+  mine[0].locations.sort((x, y) => Number(x.purpose === 'receiving') - Number(y.purpose === 'receiving'));
+  await signInAsAdmin(page);
+  await page.route('**/inventory/warehouses', (route) => route.fulfill({ json: mine }));
+  await page.goto(`/app/purchase-orders/${order.id}`);
+  await page.locator('[data-target="po-receive"]').click();
+  await expect(page.locator('[data-target="po-receive-location"]')).toHaveValue(`${wh.id}|${wh.dock.id}`);
+  await page.locator('[data-target="po-receive-submit"]').click();
+  await expect(page.locator('[data-target="po-detail-status"]')).toContainText('Received');
+  expect(await stock(send, product.id)).toEqual({ DOCK: 5 });
+});
