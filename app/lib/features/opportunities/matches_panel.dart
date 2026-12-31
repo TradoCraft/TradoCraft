@@ -118,9 +118,13 @@ class _MatchTile extends StatelessWidget {
       for (final r in match.reasons)
         if (r.status != CheckStatus.ok) r.message,
     ];
-    final tile = ListTile(
+    return ListTile(
       key: ValueKey('match-${match.id}'),
       dense: true,
+      // Grey text, not an Opacity around the tile: with a long list that slows down every frame.
+      textColor: suitable
+          ? null
+          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
       title: Text('${match.code} · ${match.name}'),
       subtitle: suitable
           ? null
@@ -133,13 +137,6 @@ class _MatchTile extends StatelessWidget {
             ),
       trailing: Text(label),
     );
-    return suitable
-        ? tile
-        : Opacity(
-            key: ValueKey('match-grey-${match.id}'),
-            opacity: 0.55,
-            child: tile,
-          );
   }
 }
 

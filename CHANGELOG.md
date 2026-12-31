@@ -377,6 +377,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Fixed
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
+- The page of an opportunity no longer becomes slow when many products are listed as not suitable.
 - Web UI: buttons that could never be clicked work again. Among them are **Save Order**, **Confirm Cancel** and **Set Priority** on an order,
   adding a closure or rebate to a customer, adding helpdesk mailboxes, templates and rules, and **Next** under most lists.
 - Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.

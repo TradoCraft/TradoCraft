@@ -173,6 +173,7 @@ export async function expectStep(page: Page, chapter: string, stepId: string, ti
 
 /** The application group (string key) whose rail holds each module; see `appGroups` in the app. */
 const GROUP_OF: Record<string, string> = {
+  Opportunities: 'appGroupSales',
   Quotations: 'appGroupSales',
   Deliveries: 'appGroupSales',
   "Knowledge base": "appGroupService",

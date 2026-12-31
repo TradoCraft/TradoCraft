@@ -1924,7 +1924,8 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await form.getByRole('button', { name: 'Save', exact: true }).click();
     await expectStep(page, 'chances', 'call');
     await chanceCard(page, hall).click();
-    // The activities are below everything else.
+    // The activities are below everything else, once the page is there.
+    await expect(button('New quotation')).toBeVisible();
     await button('Show control').click();
     await button('Schedule activity').click();
     // Over this long page a choice can take longer than `choose` waits: then it is already Call.

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/api.dart';
@@ -147,14 +148,23 @@ void main() {
     (tester) async {
       await _pump(tester, _http(), const MatchesPanel(opportunityId: 'o1'));
       // Suitable: full strength, reasons not spelled out.
-      expect(find.byKey(const ValueKey('match-grey-p1')), findsNothing);
+      Color color(String id) => tester
+          .renderObject<RenderParagraph>(
+            find
+                .descendant(
+                  of: find.byKey(ValueKey('match-$id')),
+                  matching: find.byType(RichText),
+                )
+                .first,
+          )
+          .text
+          .style!
+          .color!;
+      expect(color('p1').a, 1);
       expect(find.text(_ok), findsNothing);
       // Not suitable and unknown: dimmed, with the failing / unknown reason.
       for (final id in ['p2', 'p3']) {
-        final o = tester.widget<Opacity>(
-          find.byKey(ValueKey('match-grey-$id')),
-        );
-        expect(o.opacity, lessThan(1), reason: id);
+        expect(color(id).a, lessThan(1), reason: id);
       }
       expect(find.text(_fail), findsOneWidget);
       expect(
