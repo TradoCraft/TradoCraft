@@ -269,7 +269,7 @@ fn days(plan: &CountPlan, class: &CountPlanClass) -> i32 {
     }
 }
 
-fn money(value: Decimal, currency: &str) -> String {
+pub(super) fn money(value: Decimal, currency: &str) -> String {
     format!("{:.2} {currency}", value.round_dp(2))
 }
 

@@ -697,6 +697,67 @@ pub struct CountClassInput {
     pub class: Option<String>,
 }
 
+/// Query parameters for `GET /api/v1/inventory/count-accuracy`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct CountAccuracyParams {
+    /// One warehouse; `None`: all of them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warehouse_id: Option<Uuid>,
+    /// First day the counts were posted; `None`: twelve months back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<NaiveDate>,
+    /// Last day; `None`: today.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<NaiveDate>,
+}
+
+/// Counted lines and how many of them were right (OpenAPI schema `AccuracyFigures`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyFigures {
+    pub counted: i64,
+    /// Exactly what the system had.
+    pub correct: i64,
+    /// Counted a second time because the difference was too large.
+    pub recounted: i64,
+    /// Value of what was found more than the system had. Only with `inventory.cost`.
+    #[serde(default)]
+    pub surplus: Option<Decimal>,
+    /// Value of what was missing. Only with `inventory.cost`.
+    #[serde(default)]
+    pub shortage: Option<Decimal>,
+}
+
+/// The figures of a class or a month (OpenAPI schema `AccuracyGroup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyGroup {
+    /// A class (`A`, `B` or `C`) or a month (`2027-03`).
+    pub name: String,
+    pub figures: AccuracyFigures,
+}
+
+/// The figures of a product (OpenAPI schema `AccuracyProduct`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyProduct {
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub figures: AccuracyFigures,
+}
+
+/// How accurate the stock was, by the counts posted in a period (OpenAPI schema `CountAccuracy`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountAccuracy {
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub total: AccuracyFigures,
+    /// By the class the products have now. Without a count plan products have none.
+    pub classes: Vec<AccuracyGroup>,
+    /// Oldest first.
+    pub months: Vec<AccuracyGroup>,
+    /// With the most value of differences, or without `inventory.cost` the most wrong lines.
+    pub products: Vec<AccuracyProduct>,
+}
+
 /// Request payload for `POST /api/v1/inventory/counts` (OpenAPI schema `CountInput`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CountInput {
@@ -1404,6 +1465,16 @@ impl Client {
             req,
         )
         .await
+    }
+
+    /// How accurate the stock was, by the counts posted in a period
+    /// (`GET /api/v1/inventory/count-accuracy`).
+    pub async fn count_accuracy(
+        &self,
+        params: &CountAccuracyParams,
+    ) -> Result<CountAccuracy, ApiError> {
+        self.get_json("/api/v1/inventory/count-accuracy", params)
+            .await
     }
 
     /// Lists cycle counts (`GET /api/v1/inventory/counts`).

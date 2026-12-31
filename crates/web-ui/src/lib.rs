@@ -33,6 +33,7 @@ use crate::pages::finance::supplier_invoice_detail::SupplierInvoiceDetailPage;
 use crate::pages::finance::FinancePage;
 use crate::pages::helpdesk::HelpdeskPage;
 use crate::pages::home::HomePage;
+use crate::pages::inventory::count_accuracy::CountAccuracyPage;
 use crate::pages::inventory::count_plan::CountPlanPage;
 use crate::pages::inventory::counts::{StockCountDetailPage, StockCountsPage};
 use crate::pages::inventory::product_stock::ProductStockPage;
@@ -733,6 +734,14 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <StockCountsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/counts/accuracy")
+                    view=|| view! {
+                        <AppShell>
+                            <CountAccuracyPage />
                         </AppShell>
                     }
                 />

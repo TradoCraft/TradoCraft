@@ -376,7 +376,7 @@ The count list shows the status (**Counting**, **Posted**, **cancelled**), progr
 
 ### How accurate is my stock?
 
-In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Stock accuracy**. Choose the warehouse and the period. You see how many counted lines were exactly right, by class, by month, and at most 20 products. With the right to see costs, those are the products with the largest value of differences, and you see the value of what was missing or too much. Without it, they are the products with the most wrong lines.
+Open **Operations > Stock > Stock counts** (on the web pages **Inventory > Cycle Counts**) and click **Stock accuracy**. Choose the warehouse and the period. You see how many counted lines were exactly right, by class, by month, and at most 20 products. With the right to see costs, those are the products with the largest value of differences, and you see the value of what was missing or too much. Without it, they are the products with the most wrong lines.
 
 ### How do I count products with serial numbers?
 

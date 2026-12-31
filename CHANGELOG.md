@@ -22,6 +22,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **stock accuracy** (ADR 0158), so far only in the app. **Inventory > Cycle Counts > Stock accuracy** shows how often the stock was exactly
+  what was counted, in total, by class and by month, and the products with the largest differences.
 - Web UI: **planned counts** (ADR 0157), so far only in the app. **Inventory > Cycle Counts > Planned counts** shows how far the counting of each
   class is, makes a count at once, and lists the products with their class. The settings, with the difference above which is counted again, and the
   class of a product can be set too. Counts made by the plan are marked **Planned**.
