@@ -40,7 +40,8 @@ pub struct CountryVatRateInput {
     #[serde(default)]
     pub notes: String,
     /// On create: end any earlier open rule of the same country, category and age threshold.
-    /// With an `end_date` the earlier rate resumes the day after it; a rule that starts the same day is replaced.
+    /// With an `end_date` the earlier rate resumes the day after it, if it was still
+    /// valid then; a rule that starts the same day is replaced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub close_previous: Option<bool>,
 }

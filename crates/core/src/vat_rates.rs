@@ -89,7 +89,7 @@ pub struct CountryVatRateInput {
     /// When creating a new rate period, set `end_date = start_date - 1` on any
     /// earlier rule for the same `(country_code, category, min_building_age_years)`
     /// that would otherwise remain open past the new start date.
-    /// With an `end_date` the earlier rate resumes the day after it.
+    /// With an `end_date` the earlier rate resumes the day after it, if it was still valid then.
     /// An earlier rule that starts the same day is replaced.
     #[serde(default)]
     pub close_previous: bool,

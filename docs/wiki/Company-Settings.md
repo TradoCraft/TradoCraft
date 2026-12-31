@@ -53,7 +53,8 @@ rate that applies is resolved from your company's country rules on the price dat
    200), **Start date** (YYYY-MM-DD), **End date (optional)**, **Notes**.
 4. Tick **Close previous open rule automatically** when a new rate replaces the one that is still open;
    the old rule's end date is set for you. If the new rate has an end date, the old rate comes back the
-   day after it, as a rule of its own. A rule that starts the same day as the new one is replaced.
+   day after it, as a rule of its own, if it was still valid then. A rule that starts the same day as the
+   new one is replaced.
 
 **Result:** "Saved". A change of rate is a new rule with a start date, so documents already priced keep
 their rate.
