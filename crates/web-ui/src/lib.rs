@@ -33,10 +33,13 @@ use crate::pages::finance::supplier_invoice_detail::SupplierInvoiceDetailPage;
 use crate::pages::finance::FinancePage;
 use crate::pages::helpdesk::HelpdeskPage;
 use crate::pages::home::HomePage;
+use crate::pages::inventory::count_plan::CountPlanPage;
 use crate::pages::inventory::counts::{StockCountDetailPage, StockCountsPage};
 use crate::pages::inventory::product_stock::ProductStockPage;
 use crate::pages::inventory::put_away::PutAwayPage;
 use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
+use crate::pages::inventory::replenishment::ReplenishmentPage;
+use crate::pages::inventory::replenishment_levels::ReplenishmentLevelsPage;
 use crate::pages::inventory::transfer::TransferPage;
 use crate::pages::inventory::transfers::TransfersPage;
 use crate::pages::inventory::warehouses::WarehousesPage;
@@ -694,6 +697,22 @@ pub fn App() -> impl IntoView {
                     }
                 />
                 <Route
+                    path=path!("/stock/replenishment")
+                    view=|| view! {
+                        <AppShell>
+                            <ReplenishmentPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/replenishment/levels")
+                    view=|| view! {
+                        <AppShell>
+                            <ReplenishmentLevelsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
                     path=path!("/stock/transfers")
                     view=|| view! {
                         <AppShell>
@@ -714,6 +733,14 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <StockCountsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/counts/plan")
+                    view=|| view! {
+                        <AppShell>
+                            <CountPlanPage />
                         </AppShell>
                     }
                 />

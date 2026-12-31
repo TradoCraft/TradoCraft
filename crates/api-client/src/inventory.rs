@@ -576,6 +576,127 @@ pub struct CountDetail {
     pub blind: bool,
 }
 
+/// What a class of a [`CountPlan`] holds and how far its counting is (OpenAPI schema `CountPlanClass`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountPlanClass {
+    /// `A | B | C`
+    pub class: String,
+    pub products: i64,
+    /// Products at a location with stock, as far as they are counted.
+    pub places: i64,
+    /// Of those, never counted or too long ago, and not in an open count.
+    pub due: i64,
+    /// How many are put in a count each working day.
+    pub per_day: i64,
+    /// Value of what was used, in the company currency. Only with `inventory.cost`.
+    #[serde(default)]
+    pub value: Option<Decimal>,
+}
+
+/// The planned cycle counts of a warehouse (OpenAPI schema `CountPlan`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountPlan {
+    pub warehouse_id: Uuid,
+    /// False when nothing was set up yet: the settings are then the usual ones.
+    pub configured: bool,
+    pub active: bool,
+    pub period_months: i32,
+    pub a_share: Decimal,
+    pub b_share: Decimal,
+    pub a_days: i32,
+    pub b_days: i32,
+    pub c_days: i32,
+    pub classes: Vec<CountPlanClass>,
+    #[serde(default)]
+    pub classified_on: Option<NaiveDate>,
+    /// Percentage of the value from before average costing.
+    pub older_share: Decimal,
+    /// Products with use that has no known cost, and no class set by hand.
+    pub unknown_products: i64,
+    /// No other planned count is made until this one is posted or cancelled.
+    #[serde(default)]
+    pub open_count_id: Option<Uuid>,
+    #[serde(default)]
+    pub open_count_number: Option<String>,
+    #[serde(default)]
+    pub tolerance_percent: Option<Decimal>,
+    #[serde(default)]
+    pub tolerance_value: Option<Decimal>,
+    #[serde(default)]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// Request payload for `PUT /api/v1/inventory/count-plans/{warehouse_id}`
+/// (OpenAPI schema `CountPlanInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountPlanInput {
+    pub active: bool,
+    pub period_months: i32,
+    pub a_share: Decimal,
+    pub b_share: Decimal,
+    pub a_days: i32,
+    pub b_days: i32,
+    pub c_days: i32,
+    /// `None`: not looked at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance_percent: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance_value: Option<Decimal>,
+}
+
+/// A product with its class in a warehouse (OpenAPI schema `CountClass`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountClass {
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    /// The class that is used: the one set by hand, else the computed one.
+    pub class: String,
+    pub computed_class: String,
+    #[serde(default)]
+    pub fixed_class: Option<String>,
+    /// Value of what was used, in the company currency. Only with `inventory.cost`.
+    #[serde(default)]
+    pub value: Option<Decimal>,
+    /// The part of `value` from before average costing. Only with `inventory.cost`.
+    #[serde(default)]
+    pub older_value: Option<Decimal>,
+    /// Used without a known cost; not in `value`.
+    pub unknown_quantity: Decimal,
+}
+
+/// Paginated response from `GET /api/v1/inventory/count-plans/{warehouse_id}/products`
+/// (OpenAPI schema `CountClassPage`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountClassPage {
+    pub items: Vec<CountClass>,
+    pub total: i64,
+}
+
+/// Query parameters for `GET /api/v1/inventory/count-plans/{warehouse_id}/products`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ListCountClassesParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown_cost: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
+}
+
+/// Request payload for `PUT /api/v1/inventory/count-plans/{warehouse_id}/products/{product_id}`
+/// (OpenAPI schema `CountClassInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountClassInput {
+    /// `A | B | C`; `None` goes back to the computed class.
+    pub class: Option<String>,
+}
+
 /// Request payload for `POST /api/v1/inventory/counts` (OpenAPI schema `CountInput`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CountInput {
@@ -880,6 +1001,109 @@ pub struct PutAwayRuleInput {
     pub position: i32,
 }
 
+/// A picking location that holds less of a product than its minimum
+/// (OpenAPI schema `ReplenishmentLine`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLine {
+    pub level_id: Uuid,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    /// `none | serial | lot`
+    pub tracking: String,
+    /// The picking location to fill.
+    pub location_id: Uuid,
+    pub location: String,
+    pub on_hand: Decimal,
+    pub min_quantity: Decimal,
+    pub max_quantity: Decimal,
+    /// What brings it to the maximum.
+    pub quantity: Decimal,
+    /// Less than `quantity`, or nothing, when storage does not have it or it does not fit.
+    pub proposals: Vec<ReplenishmentProposal>,
+    /// There is more in storage, but it does not fit in the location.
+    pub no_room: bool,
+}
+
+/// Goods to take from one storage location (OpenAPI schema `ReplenishmentProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentProposal {
+    pub location_id: Uuid,
+    pub location: String,
+    #[serde(default)]
+    pub lot_id: Option<Uuid>,
+    #[serde(default)]
+    pub lot_number: Option<String>,
+    #[serde(default)]
+    pub expiry_date: Option<NaiveDate>,
+    pub quantity: Decimal,
+    /// The units that stand there, of a product with serial numbers; any of them will do.
+    pub serial_units: Vec<ReplenishmentUnit>,
+}
+
+/// A unit with a serial number in a [`ReplenishmentProposal`] (OpenAPI schema `ReplenishmentUnit`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentUnit {
+    pub id: Uuid,
+    pub serial_number: String,
+}
+
+/// The picking locations of a warehouse that need filling (OpenAPI schema `ReplenishmentList`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentList {
+    pub warehouse_id: Uuid,
+    /// Whether any location of the warehouse has levels.
+    pub has_levels: bool,
+    pub lines: Vec<ReplenishmentLine>,
+}
+
+/// Request payload for `POST /api/v1/inventory/replenishment`
+/// (OpenAPI schema `ReplenishmentInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentInput {
+    /// Chosen here; a retry with the same id changes nothing.
+    pub id: Uuid,
+    pub product_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lot_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serial_unit_id: Option<Uuid>,
+    /// A storage location.
+    pub from_location_id: Uuid,
+    /// A picking location of the same warehouse.
+    pub to_location_id: Uuid,
+    /// In the stock unit; it may go over the maximum, but not over what fits.
+    pub quantity: Decimal,
+}
+
+/// How much of a product a picking location should hold (OpenAPI schema `ReplenishmentLevel`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLevel {
+    pub id: Uuid,
+    pub warehouse_id: Uuid,
+    pub location_id: Uuid,
+    pub location: String,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    pub min_quantity: Decimal,
+    pub max_quantity: Decimal,
+}
+
+/// One level per product and location (OpenAPI schema `ReplenishmentLevelInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLevelInput {
+    /// A picking location.
+    pub location_id: Uuid,
+    pub product_id: Uuid,
+    /// Below this the location is filled, in the stock unit of the product.
+    pub min_quantity: Decimal,
+    /// Up to this; at least the minimum.
+    pub max_quantity: Decimal,
+}
+
 #[derive(Serialize)]
 struct WarehouseQuery {
     warehouse_id: Uuid,
@@ -969,6 +1193,60 @@ impl Client {
     /// Deletes a put-away rule (`DELETE /api/v1/inventory/put-away/rules/{id}`).
     pub async fn delete_put_away_rule(&self, id: Uuid) -> Result<(), ApiError> {
         self.delete_empty(&format!("/api/v1/inventory/put-away/rules/{id}"))
+            .await
+    }
+
+    /// Lists the picking locations that need filling (`GET /api/v1/inventory/replenishment`).
+    pub async fn replenishment_list(
+        &self,
+        warehouse_id: Uuid,
+    ) -> Result<ReplenishmentList, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/replenishment",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Brings goods from storage to a picking location (`POST /api/v1/inventory/replenishment`).
+    pub async fn replenish(&self, req: &ReplenishmentInput) -> Result<StockMove, ApiError> {
+        self.post_json("/api/v1/inventory/replenishment", req).await
+    }
+
+    /// Lists the levels of a warehouse (`GET /api/v1/inventory/replenishment/levels`).
+    pub async fn list_replenishment_levels(
+        &self,
+        warehouse_id: Uuid,
+    ) -> Result<Vec<ReplenishmentLevel>, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/replenishment/levels",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Creates a level (`POST /api/v1/inventory/replenishment/levels`).
+    pub async fn create_replenishment_level(
+        &self,
+        req: &ReplenishmentLevelInput,
+    ) -> Result<ReplenishmentLevel, ApiError> {
+        self.post_json("/api/v1/inventory/replenishment/levels", req)
+            .await
+    }
+
+    /// Changes a level (`PUT /api/v1/inventory/replenishment/levels/{id}`).
+    pub async fn update_replenishment_level(
+        &self,
+        id: Uuid,
+        req: &ReplenishmentLevelInput,
+    ) -> Result<ReplenishmentLevel, ApiError> {
+        self.put_json(&format!("/api/v1/inventory/replenishment/levels/{id}"), req)
+            .await
+    }
+
+    /// Deletes a level (`DELETE /api/v1/inventory/replenishment/levels/{id}`).
+    pub async fn delete_replenishment_level(&self, id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/inventory/replenishment/levels/{id}"))
             .await
     }
 
@@ -1064,6 +1342,68 @@ impl Client {
     pub async fn reverse_move(&self, id: Uuid, req: &ReverseInput) -> Result<StockMove, ApiError> {
         self.post_json(&format!("/api/v1/inventory/moves/{id}/reverse"), req)
             .await
+    }
+
+    /// How each class is counted in a warehouse, and how far that is
+    /// (`GET /api/v1/inventory/count-plans/{warehouse_id}`).
+    pub async fn get_count_plan(&self, warehouse_id: Uuid) -> Result<CountPlan, ApiError> {
+        self.get_json(
+            &format!("/api/v1/inventory/count-plans/{warehouse_id}"),
+            &(),
+        )
+        .await
+    }
+
+    /// Sets the plan of a warehouse and works out its classes
+    /// (`PUT /api/v1/inventory/count-plans/{warehouse_id}`).
+    pub async fn set_count_plan(
+        &self,
+        warehouse_id: Uuid,
+        req: &CountPlanInput,
+    ) -> Result<CountPlan, ApiError> {
+        self.put_json(
+            &format!("/api/v1/inventory/count-plans/{warehouse_id}"),
+            req,
+        )
+        .await
+    }
+
+    /// Makes the next planned count now
+    /// (`POST /api/v1/inventory/count-plans/{warehouse_id}/counts`).
+    pub async fn plan_count_now(&self, warehouse_id: Uuid) -> Result<CountDetail, ApiError> {
+        self.post_empty_json(&format!(
+            "/api/v1/inventory/count-plans/{warehouse_id}/counts"
+        ))
+        .await
+    }
+
+    /// Lists the products of a warehouse with their class
+    /// (`GET /api/v1/inventory/count-plans/{warehouse_id}/products`).
+    pub async fn list_count_classes(
+        &self,
+        warehouse_id: Uuid,
+        params: &ListCountClassesParams,
+    ) -> Result<CountClassPage, ApiError> {
+        self.get_json(
+            &format!("/api/v1/inventory/count-plans/{warehouse_id}/products"),
+            params,
+        )
+        .await
+    }
+
+    /// Sets the class of a product by hand, or gives it back its computed class
+    /// (`PUT /api/v1/inventory/count-plans/{warehouse_id}/products/{product_id}`).
+    pub async fn set_count_class(
+        &self,
+        warehouse_id: Uuid,
+        product_id: Uuid,
+        req: &CountClassInput,
+    ) -> Result<(), ApiError> {
+        self.put_json_empty(
+            &format!("/api/v1/inventory/count-plans/{warehouse_id}/products/{product_id}"),
+            req,
+        )
+        .await
     }
 
     /// Lists cycle counts (`GET /api/v1/inventory/counts`).

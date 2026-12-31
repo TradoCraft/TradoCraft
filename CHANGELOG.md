@@ -22,6 +22,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **planned counts** (ADR 0157), so far only in the app. **Inventory > Cycle Counts > Planned counts** shows how far the counting of each
+  class is, makes a count at once, and lists the products with their class. The settings, with the difference above which is counted again, and the
+  class of a product can be set too. Counts made by the plan are marked **Planned**.
+- Web UI: **filling picking locations from storage** (ADR 0156), so far only in the app. **Inventory > Fill picking locations** shows the locations
+  that hold less than their minimum and where in storage the goods are; scan the goods and then the picking location, or do it by hand. The minimum
+  and maximum per product can be set too.
 - Web UI: **transfers between warehouses in two steps** (ADR 0155), so far only in the app. **Inventory > Transfers between warehouses** lists
   what is on its way. Fill a transfer by scanning or by hand, send it, and receive it at the other end, in parts too. What comes back or got lost is booked there
   as well. The stock per product shows what is on its way.

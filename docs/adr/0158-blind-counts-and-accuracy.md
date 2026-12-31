@@ -47,4 +47,4 @@ mistake. And posting a count made the counted quantity the stock, so goods that 
 * The report uses the class a product has now, not the one it had when it was counted. Lines counted twice are judged by the second count.
 * For counts that were open during the update, the stock at the moment of the update is taken for the quantities entered before it.
 * Counting a place again and finding the same quantity is not seen as a new count. Clear and save the line first.
-* The Leptos web UI can check a count and count lines again; the tolerance and the report are only in the app.
+* The Leptos web UI can check a count and count lines again, and set the tolerance on the page of the planned counts; the report is only in the app.

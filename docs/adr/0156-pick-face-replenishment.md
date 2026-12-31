@@ -43,4 +43,4 @@ happened with it.
 * Goods reserved in storage are picked in storage, also when the picking location is filled afterwards. Reservations are not moved.
 * An earlier expiry date in storage still goes before the picking location.
 * Nothing warns by itself: somebody opens the list.
-* The Leptos web UI has no screens for this.
+* The Leptos web UI has the same screens: Inventory > Fill picking locations, and the minimum and maximum behind it.
