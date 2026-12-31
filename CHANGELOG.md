@@ -384,6 +384,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.
+- With many records open in tabs, the app in the browser no longer waits seconds for every answer. Each open tab kept a connection to listen
+  for changes by colleagues, and a browser opens only a few; now only the page on screen listens, and a page checks for changes when you come
+  back to it.
 - Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices
   for another minimum quantity, budget lines of another cost centre and supplier products found by another kind of code were left out.
   Two rows that name the same record in different ways, such as an empty minimum quantity and the minimum order itself, are now reported

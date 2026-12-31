@@ -41,6 +41,34 @@ class _LiveAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Counts the streams that are open.
+class _TabAdapter implements HttpClientAdapter {
+  int open = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? body,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path.endsWith('/events/records')) {
+      open++;
+      cancelFuture?.then((_) => open--);
+      return ResponseBody(StreamController<Uint8List>().stream, 200);
+    }
+    return ResponseBody.fromString(
+      '{"version":1}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   test(
     'watcher checks the version on connect and after a resync signal',
@@ -77,6 +105,66 @@ void main() {
       }
     },
   );
+
+  testWidgets('a hidden page closes its stream and checks when it is back', (
+    tester,
+  ) async {
+    final adapter = _TabAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    var reconnects = 0;
+    RecordLiveWatcher? watcher;
+    // The real streams and timers of dio need real time.
+    Future<void> settle() async {
+      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(dio)],
+        child: ValueListenableBuilder(
+          valueListenable: shown,
+          builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+          child: Consumer(
+            builder: (_, ref, _) {
+              watcher ??= watchRecordChanges(
+                ref,
+                entityType: 'opportunity',
+                recordId: 'o1',
+                currentVersion: () => 1,
+                onExternalChange: (_) {},
+                onReconnect: () => reconnects++,
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await settle();
+    expect(adapter.open, 1);
+    expect(reconnects, 0);
+
+    shown.value = false;
+    await settle();
+    expect(adapter.open, 0);
+
+    shown.value = true;
+    await settle();
+    expect(adapter.open, 1);
+    expect(reconnects, 1);
+
+    watcher!.dispose();
+    await settle();
+    expect(adapter.open, 0);
+  });
 
   testWidgets('reload is disabled while an operation is pending', (
     tester,
@@ -164,9 +252,9 @@ void main() {
         ),
       );
 
-    expect(find.text('Updated by Alice'), findsOneWidget);
-    await tester.tap(find.text('Reload'));
-    expect(reloaded, isTrue);
+      expect(find.text('Updated by Alice'), findsOneWidget);
+      await tester.tap(find.text('Reload'));
+      expect(reloaded, isTrue);
 
       await tester.tap(find.byIcon(Icons.close));
       expect(dismissed, isTrue);
@@ -182,168 +270,174 @@ void main() {
     expect(isVersionedChange('presence'), isFalse);
   });
 
-  testWidgets('watchRecordChanges lets ticket reconnect resync at cur pass while rejecting stale saves', (
-    tester,
-  ) async {
-    final adapter = _WatchAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'http://test'))
-      ..httpClientAdapter = adapter;
-    addTearDown(() async {
-      await adapter.closeStreams();
-      dio.close();
-    });
+  testWidgets(
+    'watchRecordChanges lets ticket reconnect resync at cur pass while rejecting stale saves',
+    (tester) async {
+      final adapter = _WatchAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+        ..httpClientAdapter = adapter;
+      addTearDown(() async {
+        await adapter.closeStreams();
+        dio.close();
+      });
 
-    final received = <RecordChangeEvent>[];
-    var currentVersion = 2;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [dioProvider.overrideWithValue(dio)],
-        child: _WatcherHarness(
-          entityType: 'ticket',
-          recordId: 't1',
-          currentVersion: () => currentVersion,
-          onExternalChange: received.add,
+      final received = <RecordChangeEvent>[];
+      var currentVersion = 2;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dioProvider.overrideWithValue(dio)],
+          child: _WatcherHarness(
+            entityType: 'ticket',
+            recordId: 't1',
+            currentVersion: () => currentVersion,
+            onExternalChange: received.add,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    Future<void> settle() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pumpAndSettle();
-    }
 
-    // Initial connect resync at version == cur (2) must not trigger a false notification.
-    await settle();
-    expect(received, isEmpty);
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      }
 
-    // Older or equal versioned save events must still be rejected.
-    adapter.pushRecordChanged(kind: 'updated', version: 2);
-    adapter.pushRecordChanged(kind: 'note', version: 1);
-    await settle();
-    expect(received, isEmpty);
+      // Initial connect resync at version == cur (2) must not trigger a false notification.
+      await settle();
+      expect(received, isEmpty);
 
-    // Reconnect resync at version == cur (2) for a ticket must proceed (e.g. unversioned panels).
-    adapter.pushRaw('event: resync\ndata: {}\n\n');
-    await settle();
-    expect(received.map((e) => (e.kind, e.version, e.isReconnect)), [
-      ('resync', 2, true),
-    ]);
+      // Older or equal versioned save events must still be rejected.
+      adapter.pushRecordChanged(kind: 'updated', version: 2);
+      adapter.pushRecordChanged(kind: 'note', version: 1);
+      await settle();
+      expect(received, isEmpty);
 
-    // Transport drop + reconnect at version == cur (2) also proceeds as a reconnect resync.
-    await adapter.dropAndPrepareReconnect();
-    await tester.pump(const Duration(seconds: 2));
-    await settle();
-    expect(received.map((e) => (e.kind, e.version, e.isReconnect)), [
-      ('resync', 2, true),
-      ('resync', 2, true),
-    ]);
+      // Reconnect resync at version == cur (2) for a ticket must proceed (e.g. unversioned panels).
+      adapter.pushRaw('event: resync\ndata: {}\n\n');
+      await settle();
+      expect(received.map((e) => (e.kind, e.version, e.isReconnect)), [
+        ('resync', 2, true),
+      ]);
 
-    // Older resync (version < cur) must still be rejected.
-    adapter.version = 1;
-    adapter.pushRaw('event: resync\ndata: {}\n\n');
-    await settle();
-    expect(received.length, 2);
+      // Transport drop + reconnect at version == cur (2) also proceeds as a reconnect resync.
+      await adapter.dropAndPrepareReconnect();
+      await tester.pump(const Duration(seconds: 2));
+      await settle();
+      expect(received.map((e) => (e.kind, e.version, e.isReconnect)), [
+        ('resync', 2, true),
+        ('resync', 2, true),
+      ]);
 
-    // Unversioned event at version == cur and newer save event both proceed.
-    adapter.pushRecordChanged(kind: 'tag', version: 2);
-    adapter.pushRecordChanged(kind: 'updated', version: 3);
-    await settle();
-    expect(received.map((e) => (e.kind, e.version)), [
-      ('resync', 2),
-      ('resync', 2),
-      ('tag', 2),
-      ('updated', 3),
-    ]);
-  });
+      // Older resync (version < cur) must still be rejected.
+      adapter.version = 1;
+      adapter.pushRaw('event: resync\ndata: {}\n\n');
+      await settle();
+      expect(received.length, 2);
 
-  testWidgets('watchRecordChanges rejects non-ticket resync when version equals cur', (
-    tester,
-  ) async {
-    final adapter = _WatchAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'http://test'))
-      ..httpClientAdapter = adapter;
-    addTearDown(() async {
-      await adapter.closeStreams();
-      dio.close();
-    });
+      // Unversioned event at version == cur and newer save event both proceed.
+      adapter.pushRecordChanged(kind: 'tag', version: 2);
+      adapter.pushRecordChanged(kind: 'updated', version: 3);
+      await settle();
+      expect(received.map((e) => (e.kind, e.version)), [
+        ('resync', 2),
+        ('resync', 2),
+        ('tag', 2),
+        ('updated', 3),
+      ]);
+    },
+  );
 
-    final received = <RecordChangeEvent>[];
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [dioProvider.overrideWithValue(dio)],
-        child: _WatcherHarness(
-          entityType: 'customer',
-          recordId: 'c1',
-          currentVersion: () => 2,
-          onExternalChange: received.add,
+  testWidgets(
+    'watchRecordChanges rejects non-ticket resync when version equals cur',
+    (tester) async {
+      final adapter = _WatchAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+        ..httpClientAdapter = adapter;
+      addTearDown(() async {
+        await adapter.closeStreams();
+        dio.close();
+      });
+
+      final received = <RecordChangeEvent>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dioProvider.overrideWithValue(dio)],
+          child: _WatcherHarness(
+            entityType: 'customer',
+            recordId: 'c1',
+            currentVersion: () => 2,
+            onExternalChange: received.add,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    Future<void> settle() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pumpAndSettle();
-    }
 
-    adapter.pushRaw('event: resync\ndata: {}\n\n');
-    await settle();
-    expect(received, isEmpty);
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      }
 
-    adapter.version = 3;
-    adapter.pushRaw('event: resync\ndata: {}\n\n');
-    await settle();
-    expect(received.map((e) => (e.kind, e.version)), [('resync', 3)]);
-  });
+      adapter.pushRaw('event: resync\ndata: {}\n\n');
+      await settle();
+      expect(received, isEmpty);
 
-  testWidgets('a reconnect tells the chatter even when the record version did not move', (
-    tester,
-  ) async {
-    final adapter = _WatchAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'http://test'))
-      ..httpClientAdapter = adapter;
-    addTearDown(() async {
-      await adapter.closeStreams();
-      dio.close();
-    });
-    final received = <RecordChangeEvent>[];
-    var reconnects = 0;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [dioProvider.overrideWithValue(dio)],
-        child: _WatcherHarness(
-          entityType: 'customer',
-          recordId: 'c1',
-          currentVersion: () => 2,
-          onExternalChange: received.add,
-          onReconnect: () => reconnects++,
+      adapter.version = 3;
+      adapter.pushRaw('event: resync\ndata: {}\n\n');
+      await settle();
+      expect(received.map((e) => (e.kind, e.version)), [('resync', 3)]);
+    },
+  );
+
+  testWidgets(
+    'a reconnect tells the chatter even when the record version did not move',
+    (tester) async {
+      final adapter = _WatchAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+        ..httpClientAdapter = adapter;
+      addTearDown(() async {
+        await adapter.closeStreams();
+        dio.close();
+      });
+      final received = <RecordChangeEvent>[];
+      var reconnects = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dioProvider.overrideWithValue(dio)],
+          child: _WatcherHarness(
+            entityType: 'customer',
+            recordId: 'c1',
+            currentVersion: () => 2,
+            onExternalChange: received.add,
+            onReconnect: () => reconnects++,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    Future<void> settle() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pumpAndSettle();
-    }
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      }
 
-    // The first connection is not a reconnect: the screen has just loaded.
-    await settle();
-    expect(reconnects, 0);
-    // A reconnect: the chatter may have missed events, the record did not change.
-    adapter.pushRaw('event: resync\ndata: {}\n\n');
-    await settle();
-    expect(reconnects, 1);
-    expect(received, isEmpty, reason: 'no false conflict banner for an unchanged record');
-  });
+      // The first connection is not a reconnect: the screen has just loaded.
+      await settle();
+      expect(reconnects, 0);
+      // A reconnect: the chatter may have missed events, the record did not change.
+      adapter.pushRaw('event: resync\ndata: {}\n\n');
+      await settle();
+      expect(reconnects, 1);
+      expect(
+        received,
+        isEmpty,
+        reason: 'no false conflict banner for an unchanged record',
+      );
+    },
+  );
 }
-
 
 class _WatchAdapter implements HttpClientAdapter {
   StreamController<Uint8List> _stream = StreamController<Uint8List>();
@@ -385,7 +479,9 @@ class _WatchAdapter implements HttpClientAdapter {
       return ResponseBody(_stream.stream, 200);
     }
     final payload = options.path.startsWith('/api/v1/tickets/')
-        ? {'ticket': {'version': version}}
+        ? {
+            'ticket': {'version': version},
+          }
         : {'version': version};
     return ResponseBody.fromString(
       jsonEncode(payload),

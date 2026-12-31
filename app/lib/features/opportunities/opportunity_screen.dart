@@ -127,6 +127,12 @@ class _OpportunityScreenState extends ConsumerState<OpportunityScreen> {
     final canQuote =
         ref.watch(meProvider).value?.permissions.contains('quotations.write') ??
         false;
+    ref.listen(_opportunityProvider(id), (before, now) {
+      if (now.hasError && now.hasValue && !(before?.hasError ?? false)) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorMessage(now.error!))));
+      }
+    });
     void refresh() {
       ref.invalidate(_opportunityProvider(id));
       ref.invalidate(_quotationsProvider(id));
@@ -136,6 +142,9 @@ class _OpportunityScreenState extends ConsumerState<OpportunityScreen> {
 
     return Scaffold(
       body: opp.when(
+        // A refresh that fails, or is tried again, keeps the page with a note that is not posted yet.
+        skipError: true,
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(errorMessage(e))),
         data: (o) {

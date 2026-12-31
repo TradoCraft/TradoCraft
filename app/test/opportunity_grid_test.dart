@@ -180,6 +180,51 @@ void main() {
     expect(find.text('10 %'), findsNothing);
   });
 
+  testWidgets('a refresh that fails keeps the page and a note being written', (
+    tester,
+  ) async {
+    const chatter = '/api/v1/chatter/opportunity/o1';
+    final h = _http()
+      ..routes.addAll({
+        'GET $chatter/thread': (_) => {'items': <Object?>[]},
+        'GET $chatter/activities': (_) => <Object?>[],
+        'GET $chatter/followers': (_) => {
+          'items': <Object?>[],
+          'following': false,
+        },
+        'POST $chatter/read': (_) => null,
+      });
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _pump(
+      tester,
+      h,
+      ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (_, on, screen) => TickerMode(enabled: on, child: screen!),
+        child: const OpportunityScreen(id: 'o1'),
+      ),
+    );
+    final note = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          (w.decoration?.hintText ?? w.decoration?.labelText) ==
+              'Write a note…',
+    );
+    await tester.enterText(note, 'Call on Monday');
+    shown.value = false;
+    await tester.pumpAndSettle();
+    h.routes['GET /api/v1/opportunities/o1'] = (_) =>
+        const FakeStatus(503, {'error': 'unavailable', 'message': 'busy'});
+    shown.value = true;
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('Call on Monday'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
   testWidgets('refreshing the screen fetches the matches again', (
     tester,
   ) async {
