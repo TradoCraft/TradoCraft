@@ -20,7 +20,7 @@ Previously, `products.products.vat_rate` defaulted to `21` (Belgian standard rat
 
 3. **CRM customers & opportunities**:
    - Widen `vat_regime` to `domestic`, `domestic_reverse_charge`, `intra_eu`, `outside_eu`.
-   - When `vat_regime` is omitted on customer create or CSV import, derive it via `tradocraft_core::vat::default_vat_regime` using the active company's country, customer country, and whether a VAT number is present. Store per-company regimes on `crm.customer_terms.vat_regime` so shared customers can have distinct regimes per company.
+   - When `vat_regime` is omitted on customer create or CSV import, derive it via `tradocraft_core::vat::default_vat_regime` using the active company's country, customer country, and whether a VAT number is present. Store per-company regimes on `crm.customer_terms.vat_regime` so shared customers can have distinct regimes per company. A company without terms for a customer reads the derived regime, never the one stored by another company; saving the customer starts its terms from there.
    - Add `building_construction_year` (`800..=2200`) to `crm.opportunities`.
 
 4. **Sales quotations, orders & Typst PDFs**:

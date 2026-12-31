@@ -392,6 +392,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   app sends them.
 - Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
   move that got no answer: that move is sent again first.
+- Customers shared by several companies: a company that has no terms for a customer yet gets the VAT regime that follows from its own
+  country. It took over the regime of the other company, so domestic sales could go out without VAT. An import refuses another regime
+  for such a customer unless it also gives a price zone.
 - Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.
 - Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
 - Price zones: storing the prices proposed from supplier prices no longer fails with that error either.
