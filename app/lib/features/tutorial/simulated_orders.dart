@@ -479,6 +479,13 @@ const _bigBuild = 5, _smallBuild = 2;
 /// What the two benches can do in a day.
 const _benchDayMinutes = 480;
 
+/// How much late work each bench may have, so that the day still fits after the move: the first one
+/// keeps 465 minutes of the two orders, the second one gets the 180 of the small assembly.
+const _roomForLate = {
+  tutorialBench1: _benchDayMinutes - 465,
+  tutorialBench2: _benchDayMinutes - 180,
+};
+
 /// Day [days] after today, as the API writes it.
 String _dayFromNow(int days) {
   final now = DateTime.now();
@@ -523,10 +530,9 @@ String? _testDay(Map order) {
       : null;
 }
 
-/// Whether nothing happened to [order] since it was released, so it can be planned on another day.
-bool _untouched(Map order) => tutorialRecords(order['operations']).every(
-  (s) => s['status'] == 'pending' && s['work_centre_code'] == tutorialBench1,
-);
+/// Whether the work on [order] has not begun, so it can be planned on another day.
+bool _notStarted(Map order) =>
+    tutorialRecords(order['operations']).every((s) => s['status'] == 'pending');
 
 /// The two orders of the chapter and their day, from the answers for the candidates; null unless
 /// both are planned on the same day.
@@ -550,7 +556,7 @@ Map<String, String>? tutorialBenchOrders(Object? orders) {
 /// Releases two orders for the same Monday: together more than the first bench can do in a day. It
 /// takes the first Monday on which both benches are free, so the numbers in the texts are right, and
 /// makes nothing when there is none. What an earlier attempt released is planned on that Monday
-/// too, so trying again never leaves a second order behind.
+/// too, on the first bench, so trying again never leaves a second order behind.
 Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
   final (:read, :post) = _api(host);
   Future<List<Object?>> builds() async => [
@@ -574,7 +580,8 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
     'to': mondays.last,
   });
   final benches = tutorialRecords((capacity as Map)['centres'])
-      .where((c) => const {tutorialBench1, tutorialBench2}.contains(c['code']));
+      .where((c) => _roomForLate.containsKey(c['code']))
+      .toList();
   bool free(String day) =>
       benches.length == 2 &&
       benches.every(
@@ -587,7 +594,37 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
               d['load_minutes'] == 0,
         ),
       );
-  final day = mondays.where(free).firstOrNull;
+  final earlier = {
+    for (final quantity in const [_bigBuild, _smallBuild])
+      quantity: _benchBuilds(orders, quantity).where(_notStarted).firstOrNull,
+  };
+  // The board starts on that Monday, and shows there all work that should have been done before.
+  // The orders of an earlier attempt do not count: they get new dates.
+  Future<bool> fits(String day) async {
+    final board = await read('/production/capacity', {'from': day, 'to': day});
+    return tutorialRecords((board as Map)['centres'])
+        .where((c) => _roomForLate.containsKey(c['code']))
+        .every((c) {
+          num late = tutorialRecords(c['days']).first['load_minutes'] as num;
+          for (final order in earlier.values.nonNulls) {
+            for (final step in tutorialRecords(order['operations'])) {
+              if (step['work_centre_code'] == c['code'] &&
+                  '${step['planned_end']}'.compareTo(day) < 0) {
+                late -= step['planned_minutes'] as num;
+              }
+            }
+          }
+          return late <= _roomForLate[c['code']]!;
+        });
+  }
+
+  String? day;
+  for (final monday in mondays.where(free)) {
+    if (await fits(monday)) {
+      day = monday;
+      break;
+    }
+  }
   if (day == null) throw TutorialProblem((l) => l.tutFullBenchNoFreeDay);
   final product = tutorialRecords(
     await read('/products', {'code': tutorialConveyorCode}),
@@ -596,12 +633,9 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
       .add(const Duration(days: 4))
       .toIso8601String()
       .substring(0, 10);
-  for (final quantity in const [_bigBuild, _smallBuild]) {
-    final earlier = _benchBuilds(
-      orders,
-      quantity,
-    ).where(_untouched).firstOrNull;
-    if (earlier == null) {
+  final bench1 = benches.firstWhere((c) => c['code'] == tutorialBench1)['id'];
+  for (final MapEntry(key: quantity, value: order) in earlier.entries) {
+    if (order == null) {
       await post('/production-orders', {
         'product_id': product['id'],
         'quantity': '$quantity',
@@ -611,13 +645,20 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
       });
       continue;
     }
-    await post('/production-orders/${earlier['id']}/schedule', {
-      'start_date': day,
-    });
+    final path = '/production-orders/${order['id']}';
+    for (final step in tutorialRecords(order['operations'])) {
+      if (step['work_centre_code'] != tutorialBench1) {
+        await host.dio.put<Object?>(
+          '/api/v1$path/operations/${step['id']}',
+          data: {'work_centre_id': bench1},
+        );
+      }
+    }
+    await post('$path/schedule', {'start_date': day});
     await host.dio.put<Object?>(
-      '/api/v1/production-orders/${earlier['id']}',
+      '/api/v1$path',
       data: {
-        'division_id': earlier['division_id'],
+        'division_id': order['division_id'],
         'planned_ready_date': friday,
         'notes': _benchNotes,
       },

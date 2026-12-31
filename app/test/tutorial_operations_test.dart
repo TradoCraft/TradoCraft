@@ -2746,6 +2746,9 @@ void main() {
     var routing = <String, Object?>{};
     var orders = <Map<String, Object?>>[];
     var load = <String, int>{};
+    // Work of others that should have been done before today.
+    var late = <String, int>{};
+    late FakeHttp server;
     // Parallel units of the first bench: two of them are then open for half a day.
     var units = 1;
     // The first bench is closed on this day: work lands on the day after it.
@@ -2773,6 +2776,21 @@ void main() {
       'planned_end': start,
     };
 
+    // The two steps of an order for [quantity] conveyors, the assembly on [on].
+    List<Map<String, Object?>> steps(
+      int quantity,
+      String start, {
+      String? assembly,
+      String on = 'BENCH-1',
+    }) => [
+      {
+        ...work(60, '60', assembly ?? start, on),
+        'id': 'o1',
+        'planned_minutes': 60 + 60 * quantity,
+      },
+      {...work(0, '15', start), 'id': 'o2', 'planned_minutes': 15 * quantity},
+    ];
+
     Map<String, Object?> build(
       String id,
       Object? quantity,
@@ -2784,7 +2802,7 @@ void main() {
       'quantity': '$quantity',
       'status': 'released',
       'notes': notes,
-      'operations': [work(60, '60', start), work(0, '15', start)],
+      'operations': steps(num.parse('$quantity').toInt(), start),
     };
 
     Map<String, Object?> board() => {
@@ -2808,7 +2826,23 @@ void main() {
       ],
     };
 
-    FakeHttp http() => FakeHttp({
+    // As the server does it: work that ends before the first day still counts on that day.
+    int loadOf(String code, String on, String from) {
+      var total = code == 'BENCH-1' ? load[on] ?? 0 : 0;
+      if (on == from) total += late[code] ?? 0;
+      for (final o in orders) {
+        for (final s in o['operations']! as List) {
+          final end = '${(s as Map)['planned_end']}';
+          if (s['work_centre_code'] == code &&
+              (end == on || (on == from && end.compareTo(from) < 0))) {
+            total += s['planned_minutes'] as int;
+          }
+        }
+      }
+      return total;
+    }
+
+    FakeHttp http() => server = FakeHttp({
       'GET /api/v1/products': (_) => {
         'items': [
           {'id': 'c1', 'code': 'CONV-BELT-1M'},
@@ -2825,27 +2859,30 @@ void main() {
       for (final id in ['old', 'mo1', 'mo2', 'mo3'])
         'GET /api/v1/production-orders/$id': (_) =>
             orders.firstWhere((o) => o['id'] == id),
-      'GET /api/v1/production/capacity': (_) => {
-        'centres': [
-          for (final code in ['BENCH-1', 'BENCH-2'])
-            {
-              'code': code,
-              'capacity': code == 'BENCH-1' ? units : 1,
-              'days': [
-                for (var w = 0; w < 8; w++)
-                  {
-                    'date': day(toMonday + 7 * w),
-                    'available_minutes':
-                        code == 'BENCH-1' && closed == day(toMonday + 7 * w)
-                        ? 0
-                        : 480,
-                    'load_minutes': code == 'BENCH-1'
-                        ? load[day(toMonday + 7 * w)] ?? 0
-                        : 0,
-                  },
-              ],
-            },
-        ],
+      'GET /api/v1/production/capacity': (_) {
+        final from = '${server.queries.last['from']}';
+        final to = '${server.queries.last['to']}';
+        return {
+          'centres': [
+            for (final code in ['BENCH-1', 'BENCH-2'])
+              {
+                'id': code == 'BENCH-1' ? 'w1' : 'w2',
+                'code': code,
+                'capacity': code == 'BENCH-1' ? units : 1,
+                'days': [
+                  for (var d = 0; d < 64; d++)
+                    if (day(d).compareTo(from) >= 0 &&
+                        day(d).compareTo(to) <= 0)
+                      {
+                        'date': day(d),
+                        'available_minutes':
+                            code == 'BENCH-1' && closed == day(d) ? 0 : 480,
+                        'load_minutes': loadOf(code, day(d), from),
+                      },
+                ],
+              },
+          ],
+        };
       },
       'POST /api/v1/production-orders': (sent) {
         final o = sent! as Map;
@@ -2869,7 +2906,31 @@ void main() {
               if (o['id'] == id)
                 {
                   ...o,
-                  'operations': [work(60, '60', start), work(0, '15', start)],
+                  'operations': [
+                    for (final s in o['operations']! as List)
+                      {
+                        ...s as Map,
+                        'planned_start': start,
+                        'planned_end': start,
+                      },
+                  ],
+                }
+              else
+                o,
+          ];
+          return orders.firstWhere((o) => o['id'] == id);
+        },
+        'PUT /api/v1/production-orders/$id/operations/o1': (sent) {
+          expect(sent, {'work_centre_id': 'w1'});
+          orders = [
+            for (final o in orders)
+              if (o['id'] == id)
+                {
+                  ...o,
+                  'operations': [
+                    for (final s in o['operations']! as List)
+                      {...s as Map, 'work_centre_code': 'BENCH-1'},
+                  ],
                 }
               else
                 o,
@@ -2899,10 +2960,7 @@ void main() {
 
     void moveAssembly(String on, String start) => orders = [
       orders.first,
-      {
-        ...orders[1],
-        'operations': [work(60, '60', start, on), work(0, '15', monday)],
-      },
+      {...orders[1], 'operations': steps(2, monday, assembly: start, on: on)},
     ];
 
     Future<void> press(ProviderContainer c) async {
@@ -2915,6 +2973,7 @@ void main() {
       routed('BENCH-1');
       orders = [];
       load = {};
+      late = {};
       units = 1;
       closed = null;
       tests = [];
@@ -3001,7 +3060,6 @@ void main() {
 
     test('the button finishes what stopped halfway', () async {
       orders = [build('mo1', 5, monday)];
-      load = {monday: 435};
       final c = _boot(http(), active: 'fullBench');
       await start(c);
       expect(step(c), 'orders');
@@ -3031,6 +3089,48 @@ void main() {
         c.read(tutorialProvider).values,
         containsPair('benchDay', nextMonday),
       );
+    });
+
+    test('an order that was moved by hand is used again', () async {
+      orders = [
+        {
+          ...build('mo1', 5, monday),
+          'operations': steps(5, monday, assembly: day(0), on: 'BENCH-2'),
+        },
+      ];
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      await press(c);
+      expect(step(c), 'open');
+      expect([for (final o in orders) o['id']], ['mo1', 'mo2']);
+      expect([
+        for (final o in orders)
+          for (final s in o['operations']! as List)
+            '${(s as Map)['work_centre_code']} ${s['planned_start']}',
+      ], everyElement('BENCH-1 $nextMonday'));
+    });
+
+    test('late work of others may not fill that Monday', () async {
+      // The test run of chapter 39, and as much as fits next to the small assembly.
+      late = {'BENCH-1': 15, 'BENCH-2': 300};
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      await press(c);
+      expect(step(c), 'open');
+
+      for (final tooMuch in [
+        {'BENCH-1': 16},
+        {'BENCH-2': 301},
+      ]) {
+        orders = [];
+        late = tooMuch;
+        final c = _boot(http(), active: 'fullBench');
+        await start(c);
+        await press(c);
+        expect(step(c), 'orders', reason: '$tooMuch');
+        expect(orders, isEmpty, reason: '$tooMuch');
+        expect(c.read(tutorialProvider).actionError?.problem, isNotNull);
+      }
     });
 
     test('without a free Monday the button makes nothing', () async {
