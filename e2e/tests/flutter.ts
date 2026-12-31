@@ -402,7 +402,7 @@ export async function dragWorkUp(page: Page, from: number, to: number) {
 }
 
 /** The card with this title on the board of opportunities. */
-export const chanceCard = (page: Page, title: string) => page.getByRole('group', { name: new RegExp(`^O\\d+-\\d+ ${title}`) });
+export const chanceCard = (page: Page | Locator, title: string) => page.getByRole('group', { name: new RegExp(`^O\\d+-\\d+ ${title}`) });
 
 /** Holds the card with this title for a moment and drags it `columns` columns to the right. */
 export async function dragChance(page: Page, title: string, columns: number) {

@@ -73,9 +73,10 @@ Sales and Helpdesk paths separate fresh-start tests. Fixture setup can create st
 records. The learner's actions should go through the UI, with outcomes checked from
 the saved record or API.
 
-The walkthrough is two tests, because one test has a 20-minute limit. The first plays
+The walkthrough is three tests, because one test has a 20-minute limit. The first plays
 chapters 0–14 and saves the state of the browser. The second goes on from there, on the
-same database, with chapters 15 and later. It is skipped when the first did not finish.
+same database, with chapters 15–29, and the third with chapters 30 and later. A test is
+skipped when the one before it did not finish.
 
 On the baseline at `2a3deb9`, all 97 focused Flutter tutorial tests passed, including
 the required localization keys in all five languages. The full Playwright walkthrough

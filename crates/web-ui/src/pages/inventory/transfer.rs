@@ -631,7 +631,7 @@ fn dialog(what: Asking, moving: Moving) -> AnyView {
                 <p>{text}</p>
                 <div class="tc-phase-actions">
                     <button type="button" class="tc-btn tc-btn-primary" data-target="transfer-confirm"
-                        on:click=move |_| { close(); go(); }>{title}</button>
+                        disabled=move || moving.desk.busy.get() on:click=move |_| { close(); go(); }>{title}</button>
                     <button type="button" class="tc-btn" on:click=move |_| close()>{keep}</button>
                 </div>
             </DialogPanel>
@@ -697,7 +697,7 @@ fn Loss(moving: Moving, entered: Entered) -> impl IntoView {
             </label>
             <div class="tc-phase-actions">
                 <button type="button" class="tc-btn tc-btn-primary" data-target="transfer-confirm"
-                    disabled=empty on:click=write_off>"Write off as lost"</button>
+                    disabled=move || empty() || moving.desk.busy.get() on:click=write_off>"Write off as lost"</button>
                 <button type="button" class="tc-btn" on:click=move |_| close()>"Cancel"</button>
             </div>
         </DialogPanel>
@@ -825,7 +825,8 @@ fn AddGoods(moving: Moving) -> impl IntoView {
                 None => ().into_any(),
             })}
             <div class="tc-phase-actions">
-                <button type="button" class="tc-btn tc-btn-primary" data-target="goods-add" on:click=add>"Add goods"</button>
+                <button type="button" class="tc-btn tc-btn-primary" data-target="goods-add"
+                    disabled=move || moving.desk.busy.get() on:click=add>"Add goods"</button>
                 <button type="button" class="tc-btn" on:click=move |_| close()>"Cancel"</button>
             </div>
         </DialogPanel>
