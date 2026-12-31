@@ -20,7 +20,7 @@ use crate::error::AppResult;
 use crate::import::engine::{self, RunOptions};
 use crate::import::external_refs::RESERVED_FIELDS;
 use crate::import::importable::{ColumnFamily, ImportDescription, Importable, CUSTOM_FIELD_FIELD};
-use crate::import::{ExportTable, Table};
+use crate::import::{ExportTable, Row, Table};
 
 /// A boxed, sendable future.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -94,7 +94,7 @@ pub struct ImportEntity {
     export: ExportFn,
     families: FamiliesFn,
     keys_of: KeysOfFn,
-    normalize_key: fn(String) -> String,
+    row_key: fn(&Row) -> Option<String>,
 }
 
 impl ImportEntity {
@@ -108,7 +108,7 @@ impl ImportEntity {
             export: export_erased::<E>,
             families: families_erased::<E>,
             keys_of: keys_of_erased::<E>,
-            normalize_key: E::normalize_key,
+            row_key: engine::row_key::<E>,
         }
     }
 
@@ -178,9 +178,10 @@ impl ImportEntity {
         (self.keys_of)(conn, user, ids).await
     }
 
-    /// Canonicalises the key from a file before comparing records.
-    pub fn normalize_key(&self, key: String) -> String {
-        (self.normalize_key)(key)
+    /// The key of a row as the engine compares it, optional key columns included; None when a key
+    /// column is missing.
+    pub fn row_key(&self, row: &Row) -> Option<String> {
+        (self.row_key)(row)
     }
 
     /// Needed to export the entity.

@@ -372,7 +372,7 @@ fn limit_reached(width_errors: &[RowError], planned: usize, line: usize) -> bool
 /// The key of a row: the trimmed values of the key columns, followed by those of the optional
 /// key columns (empty when absent or blank), as one [`composite_key`]; None when a key column is
 /// missing.
-fn row_key<E: Importable>(row: &crate::import::Row) -> Option<String> {
+pub(super) fn row_key<E: Importable>(row: &crate::import::Row) -> Option<String> {
     let mut parts: Vec<&str> = E::KEY_COLUMNS
         .iter()
         .map(|c| row.get_trimmed(c))

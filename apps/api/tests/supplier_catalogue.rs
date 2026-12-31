@@ -797,3 +797,54 @@ async fn the_suppliers_import_carries_the_discount(db: PgPool) {
         "{bad}"
     );
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_duplicate_rule_keeps_the_price_of_every_quantity(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let acme = supplier(&app, "Acme", "ACME", "0").await;
+    post(
+        &app,
+        &format!("/suppliers/{acme}/products/{BOLT}"),
+        json!({}),
+    )
+    .await;
+    let from = in_days(20);
+    let file = upload(
+        &app,
+        &format!(
+            "supplier_code,product_code,valid_from,min_quantity,unit_price\n\
+             ACME,BOLT-M8,{from},1,5\n\
+             ACME,BOLT-M8,{from},100,4\n\
+             ACME,BOLT-M8,{from},1.0,6\n"
+        ),
+    )
+    .await;
+    // Rows 2 and 4 are the same price (the engine compares 1 and 1.0 as equal), row 3 is another.
+    for (rule, price) in [("first", "5"), ("last", "6")] {
+        let (status, job) = call(
+            &app,
+            ADMIN,
+            Method::POST,
+            "/api/v1/imports/jobs",
+            Some(
+                json!({"file_id": file, "entity": "supplier_prices", "columns": null,
+                        "dry_run": false, "on_duplicate": rule}),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{job}");
+        assert_eq!(job["error_count"], 0, "{job}");
+        assert_eq!(job["skipped"], 1, "{job}");
+        let (_, list) = get(&app, &format!("/suppliers/{acme}/products/{BOLT}/prices")).await;
+        assert_eq!(
+            sets(&list),
+            vec![(
+                from.to_string(),
+                false,
+                true,
+                vec![(q("1"), q(price)), (q("100"), q("4"))]
+            )],
+            "{rule}"
+        );
+    }
+}
