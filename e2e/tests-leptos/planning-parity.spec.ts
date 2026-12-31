@@ -78,6 +78,42 @@ test('delivery dates per line on a quotation and an order', async ({ page, reque
   errors.assertClean();
 });
 
+test('saving a renovation quotation keeps its opportunity and its reduced VAT rate', async ({ page, request }) => {
+  const errors = attachErrorCollector(page);
+  const send = sender(request);
+  const zones = await send<Id[]>('get', '/price-zones');
+  const customer = await send<Id>('post', '/customers', {
+    code: code('RENO').toUpperCase(), name: 'Renovation', country_code: 'BE', price_zone_id: zones[0].id,
+  });
+  const product = await send<Id>('post', '/products', { code: code('BOILER'), name: 'Boiler', product_type: 'purchased' });
+  await send('post', `/products/${product.id}/prices`, { zone_id: zones[0].id, unit_price: '10', valid_from: '2020-01-01' });
+  const opportunity = await send<Id>('post', '/opportunities', {
+    title: 'Renovation', customer_id: customer.id, building_construction_year: 1980,
+  });
+  const quotation = await send<Id & { number: string }>('post', '/quotations', {
+    customer_id: customer.id, opportunity_id: opportunity.id, purpose: 'installation',
+    lines: [{ product_id: product.id, quantity: 1 }],
+  });
+  const stored = async () => {
+    const q = await send<{
+      opportunity_id: string | null;
+      building_construction_year: number | null;
+      lines: Array<{ vat_rate: string; delivery_date: string | null }>;
+    }>('get', `/quotations/${quotation.id}`);
+    return [q.opportunity_id, q.building_construction_year, Number(q.lines[0].vat_rate), q.lines[0].delivery_date];
+  };
+  expect(await stored()).toEqual([opportunity.id, 1980, 6, null]);
+
+  await signInAsAdmin(page);
+  await openModule(page, 'nav-quotations', /\/app\/quotations$/);
+  await page.locator('[data-target="quotations-table"]').getByText(quotation.number).click();
+  await page.locator('[data-target="quotation-line-delivery-date"]').fill(day(30));
+  await page.locator('[data-target="quotation-save"]').click();
+  await expect.poll(async () => (await stored())[3]).toBe(day(30));
+  expect(await stored()).toEqual([opportunity.id, 1980, 6, day(30)]);
+  errors.assertClean();
+});
+
 test('free slots and the order of the work of a day', async ({ page, request }) => {
   const errors = attachErrorCollector(page);
   const send = sender(request);
