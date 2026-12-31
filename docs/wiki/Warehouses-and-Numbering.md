@@ -41,11 +41,11 @@ A new warehouse gets one default location (`MAIN`, for a van `VAN`).
 **Add a location:** on the warehouse row press **+ Location**, enter the **Code** (required) and
 optionally a **Name**, **Save location**.
 
-**Pick order and zone** (in the Flutter app, not in the web app yet): under **Inventory**, warehouses, click a location to edit its name, **Zone** and **Pick order**. Pick lists go through the
+**Pick order and zone**: under **Inventory**, warehouses, click a location (in the web app: its edit button) to edit its name, **Zone** and **Pick order**. Pick lists go through the
 locations from the lowest pick order to the highest; 0 means none and comes last. A zone lets the planner make
 one pick list per part of the warehouse.
 
-**Type and limits** (in the Flutter app, not in the web app yet): the same dialog sets what the location is for.
+**Type and limits**: the same dialog sets what the location is for.
 
 | Type | What it does |
 | --- | --- |
@@ -135,7 +135,7 @@ entered on the customer (the "Closed days" in the customer form) by people with 
 Background: [ADR 0032](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0032-customer-closures.md)
 and [ADR 0035](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0035-delivery.md).
 
-**GS1 company prefix** (in the Flutter app, not in the web app yet): under **Deliveries**, settings. Fill it in (4 to 12 digits, from your GS1 membership) if TradoCraft should make
+**GS1 company prefix**: under **Deliveries**, settings. Fill it in (4 to 12 digits, from your GS1 membership) if TradoCraft should make
 SSCCs for the labels of your packages. Leave it empty if you scan the SSCCs of your carrier or use none.
 
 ## Common problems

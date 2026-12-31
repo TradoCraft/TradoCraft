@@ -1,13 +1,10 @@
 //! Putting away what stands in receiving (`/stock/put-away`, ADR 0154): scan the goods, then the
 //! place. Everything can be done by hand too.
 
-use std::collections::HashMap;
-
 use leptos::prelude::*;
 use leptos_router::components::A;
 use rust_decimal::Decimal;
 use tradocraft_api_client::inventory::{PutAwayInput, PutAwayLine, PutAwayList, Warehouse};
-use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
 use super::lot_note;
@@ -15,52 +12,14 @@ use super::put_away_work::{key, Scanned, Work};
 use crate::api::ConnectionMode;
 use crate::components::scan::ScanField;
 use crate::components::shell::app_href;
-use crate::pages::desk::{amount, per_session, Desk};
+use crate::pages::desk::{amount, per_session, sender, Desk, Sender, Unanswered, FINISH_FIRST};
 use crate::pages::phase2 as ui;
-use crate::state::AppContext;
 
-const FINISH_FIRST: &str = "That scan was not used. Finish this step first, then scan again.";
-
-/// Who sent a move and for which company: the server, the person and the company. Signing in again
-/// does not lose the move.
-type Sender = (String, Uuid, Uuid);
-
-/// A move that was sent without a clear answer yet, to be sent again exactly as it was.
+/// A move, and what is said once it is booked.
 #[derive(Clone, PartialEq)]
-struct Unanswered {
+pub(super) struct Order {
     input: PutAwayInput,
     done: String,
-}
-
-/// The moves without a clear answer. They outlive the page: leaving it and coming back does not
-/// make a new move of one that may be booked already.
-#[derive(Clone, Copy)]
-pub struct UnansweredPutAways {
-    moves: RwSignal<HashMap<Sender, Unanswered>>,
-    /// Counts the answers. A list that was asked for before the last one may miss that move.
-    answers: RwSignal<u32>,
-}
-
-impl UnansweredPutAways {
-    /// Provided once, at the root of the application.
-    pub fn provide() {
-        provide_context(Self {
-            moves: RwSignal::new(HashMap::new()),
-            answers: RwSignal::new(0),
-        });
-    }
-}
-
-/// Whether the server did not book the move. `again`: it was sent before without a clear answer,
-/// and being refused now for want of a permission says nothing about that first time.
-fn refused(err: &ApiError, again: bool) -> bool {
-    match err {
-        ApiError::InvalidConfig(_) => !again,
-        ApiError::Http { status, .. } => {
-            *status < 500 && !matches!(status, 401 | 408 | 429) && !(again && *status == 403)
-        }
-        _ => false,
-    }
 }
 
 #[component]
@@ -77,20 +36,24 @@ struct Putting {
     /// Why the list could not be read.
     failed: RwSignal<Option<String>>,
     sender: StoredValue<Option<Sender>>,
-    unanswered: UnansweredPutAways,
+    unanswered: Unanswered<Order>,
     /// The answers there were when the list was asked for.
     read_at: RwSignal<u32>,
 }
 
 impl Putting {
-    fn waiting(self) -> Option<Unanswered> {
-        let sender = self.sender.try_get_value()??;
-        self.unanswered.moves.with(|all| all.get(&sender).cloned())
+    /// Only one move at a time, whatever the warehouse.
+    fn key(self) -> Option<(Sender, Uuid)> {
+        Some((self.sender.try_get_value()??, Uuid::nil()))
+    }
+
+    fn waiting(self) -> Option<Order> {
+        self.unanswered.get(&self.key()?)
     }
 
     /// Whether a move was answered after the list was asked for: the list may be from before it.
     fn stale(self) -> bool {
-        self.read_at.try_get() != Some(self.unanswered.answers.get())
+        self.read_at.try_get() != Some(self.unanswered.answers())
     }
 
     async fn start(self) {
@@ -128,8 +91,7 @@ impl Putting {
 
     /// Reads the list again. Without it nothing can be booked: the one before may be out of date.
     async fn load(self) {
-        self.read_at
-            .try_set(self.unanswered.answers.get_untracked());
+        self.read_at.try_set(untrack(|| self.unanswered.answers()));
         let Some(id) = self.warehouse.try_get_untracked().flatten() else {
             return;
         };
@@ -164,41 +126,18 @@ impl Putting {
     }
 
     /// Sends a move. Until its answer is clear nothing else is booked.
-    async fn send(self, order: Unanswered, again: bool) {
-        let Some(Some(sender)) = self.sender.try_get_value() else {
+    async fn send(self, order: Order, again: bool) {
+        let Some(key) = self.key() else {
             return;
         };
-        let UnansweredPutAways {
-            moves: all,
-            answers,
-        } = self.unanswered;
-        all.update(|all| {
-            all.insert(sender.clone(), order.clone());
-        });
-        let answered = {
-            let id = order.input.id;
-            move || {
-                all.update(|all| {
-                    if all.get(&sender).is_some_and(|o| o.input.id == id) {
-                        all.remove(&sender);
-                    }
-                });
-                answers.update(|n| *n += 1);
-            }
-        };
-        // Told also when the page was left meanwhile, so inside the request.
-        let input = order.input;
+        let step = order.clone();
         let result = self
             .desk
             .call(|c| async move {
-                let result = c.put_away(&input).await;
-                if result
-                    .as_ref()
-                    .map_or_else(|err| refused(err, again), |_| true)
-                {
-                    answered();
-                }
-                result
+                let input = step.input.clone();
+                self.unanswered
+                    .send(key, step, again, c.put_away(&input))
+                    .await
             })
             .await;
         let failed = match result {
@@ -228,7 +167,7 @@ impl Putting {
             .work
             .try_with_untracked(|work| work.as_ref().map(|work| work.booking(Uuid::new_v4())));
         match booking.flatten() {
-            Some(Ok((input, done))) => self.send(Unanswered { input, done }, false).await,
+            Some(Ok((input, done))) => self.send(Order { input, done }, false).await,
             Some(Err(text)) => self.desk.fail(text),
             None => {}
         }
@@ -277,14 +216,7 @@ impl Putting {
 
 #[component]
 fn PutAway(connection: ConnectionMode) -> impl IntoView {
-    let ctx = expect_context::<AppContext>();
-    let server = match &connection {
-        ConnectionMode::Live(session) => session.base_url.clone(),
-        ConnectionMode::MockDemo => String::new(),
-    };
-    let sender = ctx
-        .session
-        .with_untracked(|s| s.as_ref().map(|s| (server, s.me.user_id, s.me.company.id)));
+    let sender = sender(&connection);
     let putting = Putting {
         desk: Desk::new(connection),
         warehouses: RwSignal::new(None),
@@ -538,31 +470,4 @@ fn current(x: &PutAwayLine, putting: Putting, ready: Memo<bool>) -> AnyView {
         </div>
     }
     .into_any()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_a_clear_refusal_lets_go_of_a_move() {
-        let http = |status| ApiError::Http {
-            status,
-            body: None,
-            raw_body: String::new(),
-        };
-        for status in [400, 403, 404, 409, 422] {
-            assert!(refused(&http(status), false), "{status}");
-        }
-        for status in [401, 408, 429, 500, 502, 504] {
-            assert!(!refused(&http(status), false), "{status}");
-        }
-        assert!(!refused(&http(403), true));
-        assert!(refused(&http(422), true));
-        let lost = ApiError::Decode {
-            message: String::new(),
-            body: String::new(),
-        };
-        assert!(!refused(&lost, false));
-    }
 }

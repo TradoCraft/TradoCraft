@@ -65,7 +65,7 @@ location `transit` for this, which nothing used.
 ## Consequences
 
 * The stock per location no longer adds up to the valuation while goods are on their way: the difference is what is in transit.
-* The Leptos web UI has no screens for these transfers.
+* The Leptos web UI has the same screens: Inventory > Transfers between warehouses lists them, and a transfer is filled, sent and received there.
 * There is no document to print yet that travels with the goods.
 * Deliveries to customers do not go through `transit`; they still leave the stock when they are shipped.
 * The last part of WH2, filling picking locations, followed in [ADR 0156](0156-pick-face-replenishment.md).
