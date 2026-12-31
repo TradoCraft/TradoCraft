@@ -31,7 +31,6 @@ struct QuotationLineDraft {
     quantity: String,
     line_discount_percent: String,
     unit_price: String,
-    vat_rate: String,
     customer_remark: String,
     production_remark: String,
     favorite_item_id: Option<Uuid>,
@@ -49,7 +48,6 @@ impl QuotationLineDraft {
             quantity: "1".to_string(),
             line_discount_percent: "0".to_string(),
             unit_price: String::new(),
-            vat_rate: String::new(),
             customer_remark: String::new(),
             production_remark: String::new(),
             favorite_item_id: None,
@@ -70,7 +68,6 @@ impl QuotationLineDraft {
             } else {
                 String::new()
             },
-            vat_rate: line.vat_rate.to_string(),
             customer_remark: line.customer_remark.clone(),
             production_remark: line.production_remark.clone(),
             favorite_item_id: line.favorite_item_id,
@@ -96,14 +93,12 @@ impl QuotationLineDraft {
             Decimal::ZERO,
         )?;
         let unit_price = parse_opt_decimal(&format!("Line {row} unit price"), &self.unit_price)?;
-        let vat_rate = parse_opt_decimal(&format!("Line {row} VAT %"), &self.vat_rate)?;
         Ok(QuotationLineInput {
             product_id,
             description: opt_trimmed(&self.description),
             quantity,
             line_discount_percent,
             unit_price,
-            vat_rate,
             customer_remark: self.customer_remark.trim().to_string(),
             production_remark: self.production_remark.trim().to_string(),
             favorite_item_id: self.favorite_item_id,
@@ -295,6 +290,15 @@ impl QuotationTab {
         self.is_editable() && !self.busy
     }
 
+    /// The linked opportunity. It belongs to one customer, so another customer drops it. Without it
+    /// the server also forgets the building year, which decides the VAT rate of a renovation.
+    fn opportunity_id(&self) -> Option<Uuid> {
+        let stored = self.detail.as_ref()?;
+        stored
+            .opportunity_id
+            .filter(|_| stored.customer_id.to_string() == self.customer_id)
+    }
+
     fn to_request(&self) -> Result<CreateQuotationRequest, String> {
         let customer_id = parse_uuid("Customer", &self.customer_id)?;
         if self.line_drafts.is_empty() {
@@ -330,6 +334,7 @@ impl QuotationTab {
 
         Ok(UpdateQuotationRequest {
             customer_id,
+            opportunity_id: self.opportunity_id(),
             quote_date,
             valid_days,
             purpose: opt_trimmed(&self.purpose),
@@ -1717,9 +1722,12 @@ pub fn QuotationsPage() -> impl IntoView {
                                                         purpose: (!t.purpose.trim().is_empty())
                                                             .then(|| t.purpose.trim().to_string()),
                                                         quote_date,
-                                                        opportunity_id: t.detail.as_ref().and_then(|d| d.opportunity_id),
+                                                        opportunity_id: t.opportunity_id(),
                                                         vat_regime_override: t.detail.as_ref().filter(|d| d.customer_id == cid).and_then(|d| d.vat_regime_override.clone()),
-                                                        building_construction_year: t.detail.as_ref().and_then(|d| d.building_construction_year),
+                                                        building_construction_year: t.detail.as_ref()
+                                                            // Saving forgets the year together with the opportunity.
+                                                            .filter(|d| d.opportunity_id == t.opportunity_id())
+                                                            .and_then(|d| d.building_construction_year),
                                                         power_grid_id: t.detail.as_ref().filter(|d| {
                                                             t.delivery_country_code.trim()
                                                                 == d.delivery_country_code.as_deref().unwrap_or("")
@@ -2032,5 +2040,55 @@ fn quotation_text_field_always_editable(
                 }
             />
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_edited_line_leaves_the_vat_rate_to_the_server() {
+        let line: QuotationLine = serde_json::from_value(serde_json::json!({
+            "position": 1, "product_id": Uuid::from_u128(2), "product_code": "BOILER",
+            "description": "Boiler", "unit": "pcs", "quantity": "1", "list_unit_price": "100",
+            "non_discountable": false, "price_on_request": false, "price_is_indicative": false,
+            "rebate_percent": "0", "rebate_source": "general", "line_discount_percent": "0",
+            "net_unit_price": "100", "line_total": "100", "vat_rate": "0", "price_confirmed": true
+        }))
+        .unwrap();
+        let input = QuotationLineDraft::from_line(1, &line).to_input(0).unwrap();
+        // The stored 0 of a reverse charge would stay after the purpose or regime changes.
+        assert_eq!(input.vat_rate, None);
+    }
+
+    #[test]
+    fn the_opportunity_is_sent_along_until_the_customer_changes() {
+        let quotation: Quotation = serde_json::from_value(serde_json::json!({
+            "id": Uuid::from_u128(1), "company_id": Uuid::from_u128(2), "number": "Q-1", "revision": 1,
+            "status": "draft", "customer_id": Uuid::from_u128(3), "customer_name": "Alpha",
+            "vat_regime": "domestic", "customer_street": "", "customer_postal_code": "",
+            "customer_city": "", "customer_country_code": "BE", "customer_language": "nl",
+            "price_zone_code": "Z1", "customer_discount_percent": "0",
+            "opportunity_id": Uuid::from_u128(4), "purpose": "installation",
+            "building_construction_year": 1980, "shipping_status": "not_required",
+            "currency": "EUR", "quote_date": "2026-11-20", "price_date": "2026-11-20",
+            "valid_until": "2026-12-20", "notes": "", "subtotal": "0", "vat_total": "0",
+            "total": "0", "version": 1, "created_by": Uuid::from_u128(5),
+            "created_at": "2026-11-20T09:00:00Z", "updated_at": "2026-11-20T09:00:00Z",
+            "lines": [], "vat_groups": []
+        }))
+        .unwrap();
+        let mut tab = QuotationTab::new_draft(1, "", "");
+        assert_eq!(tab.opportunity_id(), None);
+        tab.apply_quotation(&quotation, None);
+        tab.line_drafts = vec![QuotationLineDraft::new_blank(
+            1,
+            &Uuid::from_u128(6).to_string(),
+        )];
+        let sent = |tab: &QuotationTab| tab.to_request().unwrap().opportunity_id;
+        assert_eq!(sent(&tab), Some(Uuid::from_u128(4)));
+        tab.customer_id = Uuid::from_u128(7).to_string();
+        assert_eq!(sent(&tab), None);
     }
 }

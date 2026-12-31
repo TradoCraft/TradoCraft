@@ -379,6 +379,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Web UI: saving a draft quotation works out the VAT rate of its lines again. The form sent the old rate back, so a line stayed at 0 % when
+  the purpose or VAT regime changed from reverse charge to a normal sale. Saving also keeps the linked opportunity and the building year.
 - Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices
   for another minimum quantity, budget lines of another cost centre and supplier products found by another kind of code were left out.
   Two rows that name the same record in different ways, such as an empty minimum quantity and the minimum order itself, are now reported
