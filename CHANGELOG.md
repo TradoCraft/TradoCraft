@@ -22,6 +22,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **transfers between warehouses in two steps** (ADR 0155), so far only in the app. **Inventory > Transfers between warehouses** lists
+  what is on its way. Fill a transfer by scanning or by hand, send it, and receive it at the other end, in parts too. What comes back or got lost is booked there
+  as well. The stock per product shows what is on its way.
 - Web UI: **putting received goods away** (ADR 0154), so far only in the app. **Inventory > Put away** shows what stands in receiving and
   where it goes; scan the goods and then the place, or do it by hand. The put-away rules, and the type and limits of a location, can be set too.
 - Web UI: **picking and packing** (ADR 0144), so far only in the app. **Delivery > Pick lists** plans what is picked together, and guides the

@@ -2111,7 +2111,8 @@ div.tc-error {
 }
 
 .tc-scan-buttons [data-target="pick-all"],
-.tc-scan-buttons [data-target="put-away-confirm"] { grid-column: 1 / -1; }
+.tc-scan-buttons [data-target="put-away-confirm"],
+.tc-scan-buttons .tc-scan-main { grid-column: 1 / -1; }
 
 .tc-pick p { margin: 0 0 var(--space-xs); }
 .tc-pick-place { font-size: 1.75rem; font-weight: 600; }

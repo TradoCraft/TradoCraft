@@ -1,6 +1,6 @@
 //! What the warehouse screens with a scanner share: changes and scans are handled one at a time.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 
 use leptos::prelude::*;
@@ -16,6 +16,10 @@ use crate::components::inputs::format_decimal_clean;
 use crate::components::scan::ScanMessage;
 use crate::pages::phase2 as ui;
 use crate::state::AppContext;
+
+/// Said about a scan that came in while something else had to be done first.
+pub(super) const FINISH_FIRST: &str =
+    "That scan was not used. Finish this step first, then scan again.";
 
 #[derive(Clone, Copy)]
 pub(super) struct Desk {
@@ -96,6 +100,95 @@ impl Desk {
     }
 }
 
+/// Who sent a step and for which company: the server, the person and the company. Signing in again
+/// does not lose the step.
+pub(super) type Sender = (String, Uuid, Uuid);
+
+pub(super) fn sender(connection: &ConnectionMode) -> Option<Sender> {
+    let server = match connection {
+        ConnectionMode::Live(session) => session.base_url.clone(),
+        ConnectionMode::MockDemo => String::new(),
+    };
+    expect_context::<AppContext>()
+        .session
+        .with_untracked(|s| s.as_ref().map(|s| (server, s.me.user_id, s.me.company.id)))
+}
+
+/// The steps that were sent without a clear answer yet, to be sent again exactly as they were.
+/// There is one at a time per sender and record. They outlive the page: leaving it and coming back
+/// does not make a new step of one that may be booked already.
+pub(super) struct Unanswered<T: Send + Sync + 'static> {
+    steps: RwSignal<HashMap<(Sender, Uuid), T>>,
+    /// Counts the answers. What was read before the last one may miss that step.
+    answers: RwSignal<u32>,
+}
+
+impl<T: Send + Sync + 'static> Clone for Unanswered<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: Send + Sync + 'static> Copy for Unanswered<T> {}
+
+impl<T: Clone + PartialEq + Send + Sync + 'static> Unanswered<T> {
+    /// Provided once, at the root of the application.
+    pub fn provide() {
+        provide_context(Self {
+            steps: RwSignal::new(HashMap::new()),
+            answers: RwSignal::new(0),
+        });
+    }
+
+    pub fn get(self, key: &(Sender, Uuid)) -> Option<T> {
+        self.steps.with(|all| all.get(key).cloned())
+    }
+
+    pub fn answers(self) -> u32 {
+        self.answers.get()
+    }
+
+    /// Sends a step and remembers it until its answer is clear, also when the page is left
+    /// meanwhile. `again`: it was sent before.
+    pub async fn send<R>(
+        self,
+        key: (Sender, Uuid),
+        step: T,
+        again: bool,
+        request: impl Future<Output = Result<R, ApiError>>,
+    ) -> Result<R, ApiError> {
+        self.steps.update(|all| {
+            all.insert(key.clone(), step.clone());
+        });
+        let result = request.await;
+        if result
+            .as_ref()
+            .map_or_else(|err| refused(err, again), |_| true)
+        {
+            self.steps.update(|all| {
+                // Another page may have had the answer first, and sent a new step.
+                if all.get(&key) == Some(&step) {
+                    all.remove(&key);
+                }
+            });
+            self.answers.update(|n| *n += 1);
+        }
+        result
+    }
+}
+
+/// Whether the server did not book the step. `again`: it was sent before without a clear answer,
+/// and being refused now for want of a permission says nothing about that first time.
+fn refused(err: &ApiError, again: bool) -> bool {
+    match err {
+        ApiError::InvalidConfig(_) => !again,
+        ApiError::Http { status, .. } => {
+            *status < 500 && !matches!(status, 401 | 408 | 429) && !(again && *status == 403)
+        }
+        _ => false,
+    }
+}
+
 /// The page, made anew for another sign-in.
 pub(super) fn per_session<V: IntoView + 'static>(page: fn(ConnectionMode) -> V) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
@@ -168,5 +261,32 @@ pub(super) fn not_for_here(result: &ScanResult) -> String {
             .unwrap_or_else(|| format!("Nothing found for {}.", result.code))
     } else {
         format!("{} does not belong here.", result.code)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_clear_refusal_lets_go_of_a_step() {
+        let http = |status| ApiError::Http {
+            status,
+            body: None,
+            raw_body: String::new(),
+        };
+        for status in [400, 403, 404, 409, 422] {
+            assert!(refused(&http(status), false), "{status}");
+        }
+        for status in [401, 408, 429, 500, 502, 504] {
+            assert!(!refused(&http(status), false), "{status}");
+        }
+        assert!(!refused(&http(403), true));
+        assert!(refused(&http(422), true));
+        let lost = ApiError::Decode {
+            message: String::new(),
+            body: String::new(),
+        };
+        assert!(!refused(&lost, false));
     }
 }

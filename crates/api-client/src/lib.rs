@@ -45,6 +45,7 @@ pub mod sales;
 pub mod setup;
 pub mod suppliers;
 pub mod todo;
+pub mod transfers;
 pub mod translations;
 pub mod vat;
 

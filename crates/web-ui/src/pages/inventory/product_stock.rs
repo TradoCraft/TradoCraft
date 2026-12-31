@@ -302,6 +302,7 @@ pub fn ProductStockPage() -> impl IntoView {
                                 <div class="tc-detail-grid" data-target="product-stock-summary">
                                     <div class="tc-detail-kv"><strong>"On hand"</strong><span>{s.on_hand.to_string()}</span></div>
                                     <div class="tc-detail-kv"><strong>"In vans"</strong><span>{s.in_vans.to_string()}</span></div>
+                                    <div class="tc-detail-kv"><strong>"On its way"</strong><span>{s.in_transit.to_string()}</span></div>
                                     <div class="tc-detail-kv"><strong>"Reserved"</strong><span>{s.reserved.to_string()}</span></div>
                                     <div class="tc-detail-kv"><strong>"Available"</strong><span>{s.available.to_string()}</span></div>
                                     <div class="tc-detail-kv">

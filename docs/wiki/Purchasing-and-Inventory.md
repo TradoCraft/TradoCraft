@@ -105,7 +105,7 @@ If you see "Enter a quantity for at least one line." or "Choose a destination lo
 
 ### How do I put received goods away?
 
-This is in the Flutter app, not in the web app yet. It works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
+This works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
 
 1. Open **Inventory** and click **Put away**. You see what stands in receiving, and where each product goes.
 2. Scan the goods (product, lot or serial number), or click them in the list. For a product with serial numbers, scan or choose the **Serial number** too.
@@ -281,7 +281,7 @@ If storage has nothing free, or the goods do not fit, the line stays on the list
 
 ### How do I send goods to another warehouse?
 
-**Transfer** moves stock at once, which suits moves inside a warehouse. When goods are on the road for a while, use a transfer between warehouses. This is in the Flutter app, not in the web app yet.
+**Transfer** moves stock at once, which suits moves inside a warehouse. When goods are on the road for a while, use a transfer between warehouses. This works the same in the web app.
 
 1. Open **Inventory** and click **Transfers between warehouses**, then **New transfer**. Choose the warehouses under **From** and **To**, and if you like the day it is **Expected on** and a **Note**.
 2. Scan the location, then the goods, or click **Add goods**. This is still a draft: no stock has moved and nothing is reserved.
