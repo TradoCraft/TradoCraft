@@ -13,6 +13,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [Unreleased]
 
 ### Security
+- Import: a small Excel file that repeats one long text in many cells is refused once the cells hold more text than an unpacked file may.
+  It could use gigabytes of memory and stop the server.
 - Repairs, field jobs and planning proposals: a colleague without the right is refused at once. Some answers told them whether a
   record exists before refusing; nothing could be read or changed.
 - A test calls every route of the API and fails when one does not check the rights of the user (ADR 0164).
