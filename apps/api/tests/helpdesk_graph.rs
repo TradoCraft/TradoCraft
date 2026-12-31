@@ -667,6 +667,16 @@ async fn tokens_are_reused_renewed_and_replaced(db: PgPool) {
         .await
         .contains("signing in to Microsoft 365: HTTP 429"));
     assert_eq!(w.pass().await, 1);
+
+    // Whoever enters the same application without its secret does not get the token of the
+    // company that knows it.
+    w.unread("m6", "Six", "t6@alpha.example");
+    let active = load_active(&w.db).await.unwrap();
+    assert_eq!(
+        poll_all(&w.db, &w.blobs, &active, &w.graph, &wrong_secret).await,
+        0
+    );
+    assert!(w.error().await.contains("Invalid client secret"));
 }
 
 /// A customer's answer to a reply after it has been through the stand-in with `mode`. Returns the

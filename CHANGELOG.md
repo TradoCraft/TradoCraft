@@ -396,6 +396,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   message was lost.
 - E-mail: a mail server that accepts the connection and then stays silent no longer stops the worker.
 - Helpdesk: an e-mail made to be slow to read can no longer hold up a mailbox.
+- Microsoft 365 mailboxes: a company that enters the application of another company without its secret can no longer use that company's
+  sign-in.
 - E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
   until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for

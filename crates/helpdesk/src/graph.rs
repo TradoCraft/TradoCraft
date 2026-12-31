@@ -148,6 +148,20 @@ struct Token {
     expires: Instant,
 }
 
+/// Which credential a token was obtained with. The hash of the secret is part of it: another
+/// company that enters the same application must not get the token without knowing the secret
+/// (the calendar connection does the same).
+type TokenKey = (String, String, [u8; 32]);
+
+fn token_key(m: &GraphMailbox) -> TokenKey {
+    use sha2::Digest;
+    (
+        m.tenant_id.to_ascii_lowercase(),
+        m.client_id.to_ascii_lowercase(),
+        sha2::Sha256::digest(m.client_secret.as_bytes()).into(),
+    )
+}
+
 /// The HTTP client and the access tokens, shared by all Graph mailboxes of the worker. Cloning is
 /// cheap and shares the token cache.
 #[derive(Clone)]
@@ -155,8 +169,8 @@ pub struct GraphClient {
     http: reqwest::Client,
     graph_url: String,
     login_url: String,
-    /// Per tenant and application; a token is valid for every mailbox the application may use.
-    tokens: Arc<Mutex<HashMap<(String, String), Token>>>,
+    /// Per credential; a token is valid for every mailbox the application may use.
+    tokens: Arc<Mutex<HashMap<TokenKey, Token>>>,
     /// Per mailbox: how often a message that is still unread could not be dealt with. Those are
     /// tried after the others, so a few bad mails cannot occupy every pass.
     failures: Arc<Mutex<HashMap<Uuid, HashMap<String, u32>>>>,
@@ -373,7 +387,7 @@ impl GraphClient {
     }
 
     async fn token(&self, m: &GraphMailbox) -> anyhow::Result<String> {
-        let key = (m.tenant_id.clone(), m.client_id.clone());
+        let key = token_key(m);
         let mut tokens = self.tokens.lock().await;
         if let Some(t) = tokens.get(&key)
             && t.expires > Instant::now()
@@ -410,10 +424,7 @@ impl GraphClient {
 
     /// Forgets the token of this mailbox's application, so the next call signs in again.
     async fn forget_token(&self, m: &GraphMailbox) {
-        self.tokens
-            .lock()
-            .await
-            .remove(&(m.tenant_id.clone(), m.client_id.clone()));
+        self.tokens.lock().await.remove(&token_key(m));
     }
 
     /// A refused token is not asked with again.
