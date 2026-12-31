@@ -294,7 +294,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       appBar: AppBar(title: Text(l.mrpTitle)),
       body: Column(
         children: [
-          Padding(
+          // Not centred: the buttons would move away under a press when the schedule arrives.
+          Container(
+            alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Wrap(
               spacing: 8,

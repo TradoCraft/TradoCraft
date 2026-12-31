@@ -296,9 +296,22 @@ void main() {
       (w) => w is AbsorbPointer && w.absorbing,
     );
     expect(lock, findsWidgets);
+    // The buttons also look disabled: a press would do nothing.
+    bool enabled(String label) => tester
+        .widget<ButtonStyleButton>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.bySubtype<ButtonStyleButton>(),
+          ),
+        )
+        .enabled;
+    expect(enabled('Save draft'), isFalse);
+    expect(enabled('Activate'), isFalse);
     gate.complete();
     await tester.pumpAndSettle();
     expect(lock, findsNothing);
+    expect(enabled('Save draft'), isTrue);
+    expect(enabled('Activate'), isTrue);
   });
 
   testWidgets('an unchanged routing is not sent again', (tester) async {
