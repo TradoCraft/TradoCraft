@@ -4941,6 +4941,7 @@
   "tutFullBenchOrdersBody": "Dos clientes quieren cintas transportadoras en la misma semana. Pulse el botón de abajo: libera una orden de 5 cintas y otra de 2, las dos a partir del primer lunes libre.",
   "tutFullBenchOrdersHint": "TradoCraft planifica los pasos en el banco de la lista de materiales. No mueve trabajo por su cuenta cuando un día se llena demasiado: eso lo decide usted.",
   "tutFullBenchOrdersAction": "Liberar las dos órdenes",
+  "tutFullBenchNoFreeDay": "En las próximas ocho semanas no hay ningún lunes en que los dos bancos estén libres 8 horas. No se ha liberado nada. En Producción › Puestos de trabajo, compruebe que BENCH-1 y BENCH-2 abren 8 horas el lunes con una capacidad de 1, o termine primero el trabajo planificado allí.",
   "tutFullBenchOpenTitle": "Abra la planificación",
   "tutFullBenchOpenBody": "Abra Producción, luego Capacidad y luego Planificación de centros de trabajo. Pulse la flecha a la derecha hasta ver la semana de ese lunes.",
   "tutFullBenchOpenHint": "Llévame allí abre directamente la semana correcta.",

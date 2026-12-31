@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'api_events.dart';
 
 /// Values captured from API answers during a mission (ids of records the user just created),
@@ -136,6 +137,16 @@ class ActionHost {
 
   /// What the mission captured so far.
   final MissionContext context;
+}
+
+/// Thrown by the work behind a button when the user has to solve something first; [text] says what,
+/// in the language of the app.
+class TutorialProblem implements Exception {
+  /// Creates the problem.
+  const TutorialProblem(this.text);
+
+  /// The sentences for the narrator card.
+  final String Function(AppLocalizations l) text;
 }
 
 /// Done when the user presses the step's button, which runs [run]. The label is the ARB key

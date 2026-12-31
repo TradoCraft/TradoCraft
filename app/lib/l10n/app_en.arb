@@ -7645,6 +7645,7 @@
   "tutFullBenchOrdersBody": "Two customers want conveyors in the same week. Press the button below: it releases an order for 5 conveyors and one for 2, both to start on the first free Monday.",
   "tutFullBenchOrdersHint": "TradoCraft plans the steps on the bench of the bill of materials. It does not move work by itself when a day gets too full: that is up to you.",
   "tutFullBenchOrdersAction": "Release the two orders",
+  "tutFullBenchNoFreeDay": "There is no Monday in the next eight weeks on which both benches are free for 8 hours. Nothing was released. Under Production › Work centres, check that BENCH-1 and BENCH-2 are open on Monday for 8 hours with a capacity of 1, or finish the work that is planned there.",
   "tutFullBenchOpenTitle": "Open the board",
   "tutFullBenchOpenBody": "Open Production, then Capacity, then Work-centre board. Press the arrow to the right until you see the week of that Monday.",
   "tutFullBenchOpenHint": "Take me there opens the right week at once.",

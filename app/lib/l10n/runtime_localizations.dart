@@ -13384,6 +13384,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutFullBenchOrdersAction => _m('tutFullBenchOrdersAction', const {}) ?? this.base.tutFullBenchOrdersAction;
 
   @override
+  String get tutFullBenchNoFreeDay => _m('tutFullBenchNoFreeDay', const {}) ?? this.base.tutFullBenchNoFreeDay;
+
+  @override
   String get tutFullBenchOpenTitle => _m('tutFullBenchOpenTitle', const {}) ?? this.base.tutFullBenchOpenTitle;
 
   @override
@@ -22812,6 +22815,7 @@ const runtimeMessageKeys = <String>[
   'tutFullBenchOrdersBody',
   'tutFullBenchOrdersHint',
   'tutFullBenchOrdersAction',
+  'tutFullBenchNoFreeDay',
   'tutFullBenchOpenTitle',
   'tutFullBenchOpenBody',
   'tutFullBenchOpenHint',

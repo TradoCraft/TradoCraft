@@ -15,6 +15,7 @@ import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
 import 'package:tradocraft_app/features/tutorial/model.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
+import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
 
@@ -2745,6 +2746,10 @@ void main() {
     var routing = <String, Object?>{};
     var orders = <Map<String, Object?>>[];
     var load = <String, int>{};
+    // Parallel units of the first bench: two of them are then open for half a day.
+    var units = 1;
+    // The first bench is closed on this day: work lands on the day after it.
+    String? closed;
     // The order in which the test runs are to be done on the first bench.
     var tests = <String>[];
 
@@ -2825,11 +2830,15 @@ void main() {
           for (final code in ['BENCH-1', 'BENCH-2'])
             {
               'code': code,
+              'capacity': code == 'BENCH-1' ? units : 1,
               'days': [
                 for (var w = 0; w < 8; w++)
                   {
                     'date': day(toMonday + 7 * w),
-                    'available_minutes': 480,
+                    'available_minutes':
+                        code == 'BENCH-1' && closed == day(toMonday + 7 * w)
+                        ? 0
+                        : 480,
                     'load_minutes': code == 'BENCH-1'
                         ? load[day(toMonday + 7 * w)] ?? 0
                         : 0,
@@ -2851,6 +2860,29 @@ void main() {
         };
         orders = [...orders, made];
         return made;
+      },
+      for (final id in ['old', 'mo1', 'mo2', 'mo3']) ...{
+        'POST /api/v1/production-orders/$id/schedule': (sent) {
+          final start = '${(sent! as Map)['start_date']}';
+          orders = [
+            for (final o in orders)
+              if (o['id'] == id)
+                {
+                  ...o,
+                  'operations': [work(60, '60', start), work(0, '15', start)],
+                }
+              else
+                o,
+          ];
+          return orders.firstWhere((o) => o['id'] == id);
+        },
+        'PUT /api/v1/production-orders/$id': (sent) {
+          orders = [
+            for (final o in orders)
+              if (o['id'] == id) {...o, ...(sent! as Map)} else o,
+          ];
+          return orders.firstWhere((o) => o['id'] == id);
+        },
       },
       'GET /api/v1/production/planning-board': (_) => board(),
       'PUT /api/v1/production-orders/mo2/operations/o1/move': (_) => {
@@ -2883,6 +2915,8 @@ void main() {
       routed('BENCH-1');
       orders = [];
       load = {};
+      units = 1;
+      closed = null;
       tests = [];
     });
 
@@ -2911,6 +2945,9 @@ void main() {
       moveAssembly('BENCH-2', day(toMonday + 1));
       await send(c, 'PUT', move, null);
       expect(step(c), 'move', reason: 'after its own test run');
+      moveAssembly('BENCH-1', day(0));
+      await send(c, 'PUT', move, null);
+      expect(step(c), 'move', reason: 'late work still counts on that Monday');
       moveAssembly('BENCH-2', monday);
       await send(c, 'PUT', move, null);
       expect(step(c), 'queue');
@@ -2963,19 +3000,59 @@ void main() {
     });
 
     test('the button finishes what stopped halfway', () async {
-      orders = [build('old', 2, day(-1)), build('mo2', 5, nextMonday)];
+      orders = [build('mo1', 5, monday)];
+      load = {monday: 435};
       final c = _boot(http(), active: 'fullBench');
       await start(c);
-      expect(step(c), 'orders', reason: 'the small order is of yesterday');
+      expect(step(c), 'orders');
       await press(c);
-      expect(orders, hasLength(3));
-      expect(orders.last['quantity'], '2');
-      expect(c.read(tutorialProvider).values, {
-        ...c.read(tutorialProvider).values,
-        'bigOrderId': 'mo2',
-        'smallOrderId': 'mo3',
-        'benchDay': nextMonday,
-      });
+      expect(
+        [for (final o in orders) '${o['id']} ${o['planned_ready_date']}'],
+        ['mo1 ${day(toMonday + 11)}', 'mo2 ${day(toMonday + 11)}'],
+        reason: 'both on the first Monday that is free',
+      );
+      expect(
+        c.read(tutorialProvider).values,
+        containsPair('benchDay', nextMonday),
+      );
+    });
+
+    test('trying again never leaves a second order', () async {
+      // The bench closed after the big order was made, so the small one landed a day later.
+      closed = monday;
+      orders = [build('mo1', 5, monday), build('mo2', 2, day(toMonday + 1))];
+      final c = _boot(http(), active: 'fullBench');
+      await start(c);
+      expect(step(c), 'orders');
+      await press(c);
+      expect(step(c), 'open');
+      expect(orders, hasLength(2));
+      expect(
+        c.read(tutorialProvider).values,
+        containsPair('benchDay', nextMonday),
+      );
+    });
+
+    test('without a free Monday the button makes nothing', () async {
+      Future<void> refused(String reason) async {
+        final c = _boot(http(), active: 'fullBench');
+        await start(c);
+        await press(c);
+        expect(step(c), 'orders', reason: reason);
+        expect(orders, isEmpty, reason: reason);
+        final error = c.read(tutorialProvider).actionError;
+        expect(
+          error?.problem?.text(lookupAppLocalizations(const Locale('en'))),
+          contains('no Monday'),
+          reason: reason,
+        );
+      }
+
+      units = 2;
+      await refused('two units for half a day each');
+      units = 1;
+      load = {for (var w = 0; w < 8; w++) day(toMonday + 7 * w): 60};
+      await refused('work on every Monday');
     });
 
     test('an order somebody made by hand is left alone', () async {

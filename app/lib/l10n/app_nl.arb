@@ -4941,6 +4941,7 @@
   "tutFullBenchOrdersBody": "Twee klanten willen transportbanden in dezelfde week. Druk op de knop hieronder: die geeft een order voor 5 transportbanden vrij en een voor 2, allebei vanaf de eerste vrije maandag.",
   "tutFullBenchOrdersHint": "TradoCraft plant de stappen op de werkbank van de stuklijst. Het verschuift zelf geen werk als een dag te vol wordt: dat beslis jij.",
   "tutFullBenchOrdersAction": "Geef de twee orders vrij",
+  "tutFullBenchNoFreeDay": "In de komende acht weken is er geen maandag waarop beide werkbanken 8 uur vrij zijn. Er is niets vrijgegeven. Controleer onder Productie › Werkplekken of BENCH-1 en BENCH-2 op maandag 8 uur open zijn met een capaciteit van 1, of werk eerst af wat daar gepland staat.",
   "tutFullBenchOpenTitle": "Open de planning",
   "tutFullBenchOpenBody": "Open Productie, dan Capaciteit, dan Werkplekplanning. Druk op de pijl naar rechts tot je de week van die maandag ziet.",
   "tutFullBenchOpenHint": "Breng me erheen opent meteen de juiste week.",

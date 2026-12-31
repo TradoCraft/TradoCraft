@@ -25920,6 +25920,12 @@ abstract class AppLocalizations {
   /// **'Release the two orders'**
   String get tutFullBenchOrdersAction;
 
+  /// No description provided for @tutFullBenchNoFreeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Monday in the next eight weeks on which both benches are free for 8 hours. Nothing was released. Under Production › Work centres, check that BENCH-1 and BENCH-2 are open on Monday for 8 hours with a capacity of 1, or finish the work that is planned there.'**
+  String get tutFullBenchNoFreeDay;
+
   /// No description provided for @tutFullBenchOpenTitle.
   ///
   /// In en, this message translates to:

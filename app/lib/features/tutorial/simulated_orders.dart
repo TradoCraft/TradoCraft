@@ -502,40 +502,44 @@ List<String> tutorialBenchCandidates(Object? json) => [
       '/api/v1/production-orders/${o['id']}',
 ];
 
-/// The orders of the chapter among [orders] that are still to be built, for [quantity] conveyors,
-/// with the day of their test run on the first bench.
-Iterable<({String id, String day})> _benchBuilds(
-  Object? orders,
-  int quantity,
-) sync* {
-  final today = _dayFromNow(0);
-  for (final o in tutorialRecords(orders)) {
-    final steps = tutorialRecords(o['operations']).toList();
-    if (o['notes'] != _benchNotes ||
-        num.tryParse('${o['quantity']}') != quantity ||
-        !tutorialBenchMinutes(steps)) {
-      continue;
-    }
-    // The test run stays on the bench, whatever happens to the assembly.
-    final day = '${steps.last['planned_start']}';
-    if (steps.last['work_centre_code'] == tutorialBench1 &&
-        steps.last['status'] == 'pending' &&
-        day.compareTo(today) >= 0) {
-      yield (id: '${o['id']}', day: day);
-    }
-  }
+/// The orders of the chapter among [orders] for [quantity] conveyors.
+Iterable<Map> _benchBuilds(Object? orders, int quantity) =>
+    tutorialRecords(orders).where(
+      (o) =>
+          o['notes'] == _benchNotes &&
+          num.tryParse('${o['quantity']}') == quantity &&
+          tutorialBenchMinutes(tutorialRecords(o['operations']).toList()),
+    );
+
+/// The day of the test run of [order], when that is still to be done on the first bench. It stays
+/// there, whatever happens to the assembly.
+String? _testDay(Map order) {
+  final test = tutorialRecords(order['operations']).last;
+  final day = '${test['planned_start']}';
+  return test['work_centre_code'] == tutorialBench1 &&
+          test['status'] == 'pending' &&
+          day.compareTo(_dayFromNow(0)) >= 0
+      ? day
+      : null;
 }
+
+/// Whether nothing happened to [order] since it was released, so it can be planned on another day.
+bool _untouched(Map order) => tutorialRecords(order['operations']).every(
+  (s) => s['status'] == 'pending' && s['work_centre_code'] == tutorialBench1,
+);
 
 /// The two orders of the chapter and their day, from the answers for the candidates; null unless
 /// both are planned on the same day.
 Map<String, String>? tutorialBenchOrders(Object? orders) {
   for (final big in _benchBuilds(orders, _bigBuild)) {
+    final day = _testDay(big);
+    if (day == null) continue;
     for (final small in _benchBuilds(orders, _smallBuild)) {
-      if (small.day == big.day) {
+      if (_testDay(small) == day) {
         return {
-          'bigOrderId': big.id,
-          'smallOrderId': small.id,
-          'benchDay': big.day,
+          'bigOrderId': '${big['id']}',
+          'smallOrderId': '${small['id']}',
+          'benchDay': day,
         };
       }
     }
@@ -544,8 +548,9 @@ Map<String, String>? tutorialBenchOrders(Object? orders) {
 }
 
 /// Releases two orders for the same Monday: together more than the first bench can do in a day. It
-/// takes the first Monday on which both benches are free, so the numbers in the texts are right. An
-/// attempt that stopped after the first order goes on with it.
+/// takes the first Monday on which both benches are free, so the numbers in the texts are right, and
+/// makes nothing when there is none. What an earlier attempt released is planned on that Monday
+/// too, so trying again never leaves a second order behind.
 Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
   final (:read, :post) = _api(host);
   Future<List<Object?>> builds() async => [
@@ -570,33 +575,53 @@ Future<Map<String, String>> prepareTutorialFullBench(ActionHost host) async {
   });
   final benches = tutorialRecords((capacity as Map)['centres'])
       .where((c) => const {tutorialBench1, tutorialBench2}.contains(c['code']));
-  bool free(String day) => benches.every(
-    (c) => tutorialRecords(c['days']).any(
-      (d) =>
-          d['date'] == day &&
-          d['available_minutes'] == _benchDayMinutes &&
-          d['load_minutes'] == 0,
-    ),
-  );
-  final half = [
-    ..._benchBuilds(orders, _bigBuild).map((o) => (_smallBuild, o.day)),
-    ..._benchBuilds(orders, _smallBuild).map((o) => (_bigBuild, o.day)),
-  ].firstOrNull;
-  final day = half?.$2 ?? mondays.where(free).firstOrNull ?? mondays.first;
+  bool free(String day) =>
+      benches.length == 2 &&
+      benches.every(
+        (c) => tutorialRecords(c['days']).any(
+          (d) =>
+              d['date'] == day &&
+              // One order works on one unit: two half days next to each other are not a whole one.
+              c['capacity'] == 1 &&
+              d['available_minutes'] == _benchDayMinutes &&
+              d['load_minutes'] == 0,
+        ),
+      );
+  final day = mondays.where(free).firstOrNull;
+  if (day == null) throw TutorialProblem((l) => l.tutFullBenchNoFreeDay);
   final product = tutorialRecords(
     await read('/products', {'code': tutorialConveyorCode}),
   ).firstWhere((p) => p['code'] == tutorialConveyorCode);
   final friday = DateTime.parse('${day}T00:00:00Z')
-      .add(const Duration(days: 4));
-  for (final quantity
-      in half == null ? const [_bigBuild, _smallBuild] : [half.$1]) {
-    await post('/production-orders', {
-      'product_id': product['id'],
-      'quantity': '$quantity',
+      .add(const Duration(days: 4))
+      .toIso8601String()
+      .substring(0, 10);
+  for (final quantity in const [_bigBuild, _smallBuild]) {
+    final earlier = _benchBuilds(
+      orders,
+      quantity,
+    ).where(_untouched).firstOrNull;
+    if (earlier == null) {
+      await post('/production-orders', {
+        'product_id': product['id'],
+        'quantity': '$quantity',
+        'start_date': day,
+        'planned_ready_date': friday,
+        'notes': _benchNotes,
+      });
+      continue;
+    }
+    await post('/production-orders/${earlier['id']}/schedule', {
       'start_date': day,
-      'planned_ready_date': friday.toIso8601String().substring(0, 10),
-      'notes': _benchNotes,
     });
+    await host.dio.put<Object?>(
+      '/api/v1/production-orders/${earlier['id']}',
+      data: {
+        'division_id': earlier['division_id'],
+        'planned_ready_date': friday,
+        'notes': _benchNotes,
+      },
+    );
   }
   orders = await builds();
   final made = tutorialBenchOrders(orders);

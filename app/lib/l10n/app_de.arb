@@ -4941,6 +4941,7 @@
   "tutFullBenchOrdersBody": "Zwei Kunden wollen in derselben Woche Förderbänder. Drücken Sie den Knopf unten: Er gibt einen Auftrag für 5 Förderbänder frei und einen für 2, beide ab dem ersten freien Montag.",
   "tutFullBenchOrdersHint": "TradoCraft plant die Schritte auf der Werkbank aus der Stückliste. Es verschiebt nicht selbst Arbeit, wenn ein Tag zu voll wird: Das entscheiden Sie.",
   "tutFullBenchOrdersAction": "Die zwei Aufträge freigeben",
+  "tutFullBenchNoFreeDay": "In den nächsten acht Wochen gibt es keinen Montag, an dem beide Werkbänke 8 Stunden frei sind. Es wurde nichts freigegeben. Prüfen Sie unter Produktion › Arbeitsplätze, ob BENCH-1 und BENCH-2 montags 8 Stunden mit einer Kapazität von 1 geöffnet sind, oder schließen Sie erst die dort geplante Arbeit ab.",
   "tutFullBenchOpenTitle": "Öffnen Sie die Planung",
   "tutFullBenchOpenBody": "Öffnen Sie Produktion, dann Kapazität, dann Arbeitsplatzplanung. Drücken Sie den Pfeil nach rechts, bis Sie die Woche dieses Montags sehen.",
   "tutFullBenchOpenHint": "Dorthin gehen öffnet sofort die richtige Woche.",

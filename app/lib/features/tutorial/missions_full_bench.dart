@@ -41,8 +41,9 @@ bool _showsDay(Object? json, MissionContext ctx) =>
     tutorialRecords(_centre(json, tutorialBench1)?['days'])
         .any((d) => d['date'] == ctx.values['benchDay']);
 
-/// The assembly of the small order no longer fills the first bench on that day, and is still done
-/// in time for its test run.
+/// The assembly of the small order is off the first bench, and is still done in time for its test
+/// run. An earlier day on the first bench does not help: the board counts late work on the first day
+/// it shows, so that Monday stays too full.
 bool _moved(Object? order, MissionContext ctx) {
   final day = ctx.values['benchDay'];
   final step = order is Map
@@ -50,8 +51,7 @@ bool _moved(Object? order, MissionContext ctx) {
       : null;
   if (step == null || day == null) return false;
   return '${step['planned_end']}'.compareTo(day) <= 0 &&
-      !(step['work_centre_code'] == tutorialBench1 &&
-          step['planned_end'] == day);
+      step['work_centre_code'] != tutorialBench1;
 }
 
 /// On the first bench, the test run of the small order comes before that of the big one.

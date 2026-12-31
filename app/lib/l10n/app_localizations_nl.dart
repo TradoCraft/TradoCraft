@@ -14945,6 +14945,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tutFullBenchOrdersAction => 'Geef de twee orders vrij';
 
   @override
+  String get tutFullBenchNoFreeDay =>
+      'In de komende acht weken is er geen maandag waarop beide werkbanken 8 uur vrij zijn. Er is niets vrijgegeven. Controleer onder Productie › Werkplekken of BENCH-1 en BENCH-2 op maandag 8 uur open zijn met een capaciteit van 1, of werk eerst af wat daar gepland staat.';
+
+  @override
   String get tutFullBenchOpenTitle => 'Open de planning';
 
   @override

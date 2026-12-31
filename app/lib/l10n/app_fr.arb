@@ -4941,6 +4941,7 @@
   "tutFullBenchOrdersBody": "Deux clients veulent des convoyeurs la même semaine. Appuyez sur le bouton ci-dessous : il lance un ordre pour 5 convoyeurs et un autre pour 2, tous deux à partir du premier lundi libre.",
   "tutFullBenchOrdersHint": "TradoCraft planifie les étapes sur l'établi de la nomenclature. Il ne déplace pas de travail lui-même quand un jour est trop chargé : c'est à vous de décider.",
   "tutFullBenchOrdersAction": "Lancer les deux ordres",
+  "tutFullBenchNoFreeDay": "Dans les huit prochaines semaines, il n'y a aucun lundi où les deux établis sont libres pendant 8 heures. Rien n'a été lancé. Sous Production › Postes de travail, vérifiez que BENCH-1 et BENCH-2 sont ouverts 8 heures le lundi avec une capacité de 1, ou terminez d'abord le travail qui y est prévu.",
   "tutFullBenchOpenTitle": "Ouvrez le planning",
   "tutFullBenchOpenBody": "Ouvrez Production, puis Capacité, puis Planning des postes de travail. Appuyez sur la flèche de droite jusqu'à la semaine de ce lundi.",
   "tutFullBenchOpenHint": "M'y emmener ouvre tout de suite la bonne semaine.",

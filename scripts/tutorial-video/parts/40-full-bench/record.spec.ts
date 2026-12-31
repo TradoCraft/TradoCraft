@@ -23,7 +23,12 @@ test('chapter 40: a full bench', async () => {
     await page.waitForTimeout(1500);
     await press('Work-centre board');
     await page.waitForTimeout(1500);
-    await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+    // The free Monday is mostly in the next week, but on a weekend the work of chapter 39 can fill that one.
+    const full = page.getByText('Too much for one day', { exact: true });
+    for (let week = 0; week < 8 && !(await full.isVisible()); week++) {
+      await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+      await full.waitFor({ timeout: 3_000 }).catch(() => {});
+    }
     await expectStep(page, 'fullBench', 'full');
   }, 2500);
   await r.beat('full', async () => {}, 7000);

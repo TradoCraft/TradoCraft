@@ -14978,6 +14978,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tutFullBenchOrdersAction => 'Die zwei Aufträge freigeben';
 
   @override
+  String get tutFullBenchNoFreeDay =>
+      'In den nächsten acht Wochen gibt es keinen Montag, an dem beide Werkbänke 8 Stunden frei sind. Es wurde nichts freigegeben. Prüfen Sie unter Produktion › Arbeitsplätze, ob BENCH-1 und BENCH-2 montags 8 Stunden mit einer Kapazität von 1 geöffnet sind, oder schließen Sie erst die dort geplante Arbeit ab.';
+
+  @override
   String get tutFullBenchOpenTitle => 'Öffnen Sie die Planung';
 
   @override
