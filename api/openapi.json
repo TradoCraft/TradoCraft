@@ -54944,6 +54944,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
@@ -60213,6 +60223,14 @@
         "type": "object",
         "description": "Where a ticket goes: both fields replace the current values (empty clears).",
         "properties": {
+          "expected_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The `version` the caller last saw. A ticket that has changed since is refused (409\n`record_changed`); left out, the assignment always goes through."
+          },
           "owner_user_id": {
             "type": [
               "string",

@@ -457,6 +457,16 @@ async fn ingest_ticket(
                 .await?;
             let number = format!("T{year}-{n:05}");
             let id = tradocraft_core::new_id();
+            // A reply about a quotation goes to the salesperson who made it, if they still work
+            // here.
+            let salesperson: Option<Uuid> = sqlx::query_scalar(
+                "SELECT u.id FROM core.users u JOIN core.user_companies uc ON uc.user_id = u.id
+                 WHERE u.id = $1 AND uc.company_id = $2 AND uc.active AND u.active",
+            )
+            .bind(quotation.as_ref().map(|q| q.created_by))
+            .bind(company_id)
+            .fetch_optional(&mut *tx)
+            .await?;
             sqlx::query(
                 "INSERT INTO helpdesk.tickets (id, company_id, number, subject, category, suggested_category, language,
                                                customer_id, contact_name, contact_email, owner_user_id, quotation_id, contact_id, channel,
@@ -478,8 +488,7 @@ async fn ingest_ticket(
                     .unwrap_or(&mail.from_name),
             )
             .bind(&mail.from_address)
-            // A reply about a quotation goes to the salesperson who made it.
-            .bind(quotation.as_ref().map(|q| q.created_by))
+            .bind(salesperson)
             .bind(quotation_id)
             .bind(contact.as_ref().map(|c| c.id))
             .bind(source.map(|s| s.mailbox_id))
@@ -497,6 +506,9 @@ async fn ingest_ticket(
                 Default::default(),
             )
             .await?;
+            if let Some(owner) = salesperson {
+                crate::collab::add_watcher(&mut tx, company_id, id, owner).await?;
+            }
             crate::sla::sync(&mut tx, id).await?;
             (id, number)
         }

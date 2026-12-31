@@ -462,6 +462,8 @@ pub struct Team {
 pub struct AssignmentInput {
     pub team_id: Option<Uuid>,
     pub owner_user_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_version: Option<i64>,
 }
 
 /// A prepared answer filled in for one ticket, returned by
@@ -1203,6 +1205,7 @@ mod tests {
         let assign = AssignmentInput {
             team_id: None,
             owner_user_id: Some(Uuid::nil()),
+            expected_version: None,
         };
         let v = serde_json::to_value(&assign).unwrap();
         // Both keys are always sent: `null` clears the team.

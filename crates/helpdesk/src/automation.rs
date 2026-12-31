@@ -405,6 +405,49 @@ async fn load_rules(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Vec<
     Ok(rows.into_iter().map(Rule::from).collect())
 }
 
+/// The rules as they can work today: an owner who left or a team that was closed is taken out of
+/// the actions, so the rules after it see the ticket as it really is.
+async fn load_working_rules(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Vec<Rule>> {
+    let mut rules = load_rules(conn, company_id).await?;
+    let named: Vec<Uuid> = rules
+        .iter()
+        .flat_map(|r| &r.actions)
+        .filter_map(|a| match a.kind.as_str() {
+            "set_owner" => a.user_id,
+            "set_team" => a.team_id,
+            _ => None,
+        })
+        .collect();
+    if named.is_empty() {
+        return Ok(rules);
+    }
+    let active: std::collections::HashSet<Uuid> = sqlx::query_scalar(
+        "SELECT u.id FROM core.users u JOIN core.user_companies uc ON uc.user_id = u.id
+         WHERE uc.company_id = $1 AND uc.active AND u.active AND u.id = ANY($2)
+         UNION SELECT id FROM helpdesk.teams WHERE company_id = $1 AND active AND id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(&named)
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .collect();
+    for r in &mut rules {
+        for a in &mut r.actions {
+            let target = match a.kind.as_str() {
+                "set_owner" => &mut a.user_id,
+                "set_team" => &mut a.team_id,
+                _ => continue,
+            };
+            if target.is_some_and(|id| !active.contains(&id)) {
+                tracing::warn!(rule = %r.name, kind = %a.kind, "automation action skipped: the person or team is not active");
+                *target = None;
+            }
+        }
+    }
+    Ok(rules)
+}
+
 async fn load_rule(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Rule> {
     let row: RuleRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{SELECT_RULE} WHERE id = $1 AND company_id = $2"
@@ -523,7 +566,7 @@ async fn run_rules(
     trigger: &str,
     allow_mail: bool,
 ) -> AppResult<Vec<RuleOutcome>> {
-    let rules = load_rules(conn, company_id).await?;
+    let rules = load_working_rules(conn, company_id).await?;
     if !rules.iter().any(|r| r.active && r.trigger == trigger) {
         return Ok(Vec::new());
     }
@@ -536,6 +579,12 @@ async fn run_rules(
             let applied = apply_change(conn, company_id, ticket_id, change, rule).await?;
             if !applied {
                 continue;
+            }
+            if let ("set_owner", Some(owner)) = (
+                change.kind.as_str(),
+                change.to.as_deref().and_then(|v| Uuid::parse_str(v).ok()),
+            ) {
+                crate::collab::add_watcher(conn, company_id, ticket_id, owner).await?;
             }
             sla_changed |= matches!(
                 change.kind.as_str(),
@@ -1055,7 +1104,7 @@ async fn dry_run(
             .fetch_optional(&mut *conn)
             .await?
             .ok_or(AppError::NotFound("ticket"))?;
-    let rules = load_rules(&mut conn, user.company_id).await?;
+    let rules = load_working_rules(&mut conn, user.company_id).await?;
     let facts = load_facts(&mut conn, user.company_id, input.ticket_id).await?;
     let (outcomes, _) = evaluate(&rules, &input.trigger, &facts);
     Ok(Json(DryRun {

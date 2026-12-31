@@ -587,6 +587,7 @@ fn assignment_from_form(team: &str, owner: &str) -> Result<AssignmentInput, Stri
     Ok(AssignmentInput {
         team_id: parse_opt_uuid("Team", team)?,
         owner_user_id: parse_opt_uuid("Owner", owner)?,
+        expected_version: None,
     })
 }
 
@@ -1645,7 +1646,10 @@ pub fn HelpdeskPage() -> impl IntoView {
                                     return;
                                 }
                                 let req = match assignment_from_form(&snapshot.assign_team, &snapshot.assign_owner) {
-                                    Ok(req) => req,
+                                    Ok(req) => AssignmentInput {
+                                        expected_version: snapshot.current_ticket().map(|t| t.version),
+                                        ..req
+                                    },
                                     Err(msg) => {
                                         update_ticket_tab(&open_tabs, &tid, |tab| {
                                             tab.error = Some(msg);
@@ -1920,8 +1924,13 @@ pub fn HelpdeskPage() -> impl IntoView {
                                                             if t.loading_detail {
                                                                 format!("{} (loading...)", ticket.id)
                                                             } else {
+                                                                let merged = ticket
+                                                                    .merged_into_number
+                                                                    .as_ref()
+                                                                    .map(|n| format!(" · merged into {n}: continue there"))
+                                                                    .unwrap_or_default();
                                                                 format!(
-                                                                    "{} · v{} · {}m logged",
+                                                                    "{} · v{} · {}m logged{merged}",
                                                                     ticket.id, ticket.version, ticket.time_minutes
                                                                 )
                                                             }

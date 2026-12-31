@@ -390,6 +390,13 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Helpdesk: a merged ticket can no longer be answered or changed; the message names the ticket to continue in. Tickets merged into it earlier
+  and the people who watch it move along.
+- Helpdesk: the time a ticket was closed no longer counts for its deadline, so a ticket reopened after weeks is not overdue at once.
+- Helpdesk: assigning a ticket somebody else changed in the meantime is refused, and other open screens see a new assignment at once.
+- Helpdesk: colleagues who left the company get no more deadline e-mails, a rule that names one no longer hides the ticket from the rules
+  after it, and an escalation by a team's only lead reaches the team or the administrators.
+- Helpdesk: who gets a ticket through a rule, a split or a quotation follows it, and so hears about new messages.
 - Helpdesk: an e-mail with a ticket number in its subject only joins that ticket when the sender has to do with it. Anyone could guess a
   number and write into the conversation the customer reads in the portal. A stranger who names a quotation is no longer linked to it.
 - Helpdesk: e-mails with text, a picture and text again keep all their text and the picture. The original of an e-mail can be downloaded

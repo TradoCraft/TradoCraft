@@ -1036,7 +1036,11 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   Future<void> _assign(String? teamId) => _run(
     () => _api.helpdesk.assign(
       id: widget.id,
-      body: AssignmentInput(teamId: teamId, ownerUserId: _ownerId),
+      body: AssignmentInput(
+        teamId: teamId,
+        ownerUserId: _ownerId,
+        expectedVersion: _d?.ticket.version,
+      ),
     ),
     success: context.l10n.saved,
   );
