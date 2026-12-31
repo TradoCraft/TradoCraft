@@ -25,6 +25,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
+- Web UI: **planned counts** (ADR 0157), so far only in the app. **Inventory > Cycle Counts > Planned counts** shows how far the counting of each
+  class is, makes a count at once, and lists the products with their class. The settings, with the difference above which is counted again, and the
+  class of a product can be set too. Counts made by the plan are marked **Planned**.
+- Web UI: **filling picking locations from storage** (ADR 0156), so far only in the app. **Inventory > Fill picking locations** shows the locations
+  that hold less than their minimum and where in storage the goods are; scan the goods and then the picking location, or do it by hand. The minimum
+  and maximum per product can be set too.
 - Web UI: **transfers between warehouses in two steps** (ADR 0155), so far only in the app. **Inventory > Transfers between warehouses** lists
   what is on its way. Fill a transfer by scanning or by hand, send it, and receive it at the other end, in parts too. What comes back or got lost is booked there
   as well. The stock per product shows what is on its way.
@@ -389,6 +395,14 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
+  until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
+- Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
+  that, so the customer got an error and the ticket was lost.
+- Web UI: **Receive goods** proposes the receiving location when there is exactly one, as the app does. It took the first location, so the
+  goods did not show under **Put away**.
+- Web UI: a step of a transfer between warehouses can no longer be confirmed while the page is busy. The window closed, but nothing was
+  booked and the reason that was typed was gone.
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.

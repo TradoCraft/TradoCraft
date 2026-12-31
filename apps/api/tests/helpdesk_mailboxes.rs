@@ -573,3 +573,94 @@ async fn a_clone_switches_every_mailbox_off(db: PgPool) {
     assert_eq!(list(&app).await.len(), 2);
     let _ = mailboxes::SECRET_ENV_PREFIX;
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_broken_mailbox_does_not_hold_up_the_others(db: PgPool) {
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let company = Uuid::parse_str(COMPANY).unwrap();
+    let broken = create(
+        &app,
+        with(
+            graph_input("General", "info@example.com"),
+            json!({ "is_default": true }),
+        ),
+    )
+    .await;
+    let healthy = create(&app, graph_input("Parts", "parts@example.com")).await;
+    let id = |m: &Value| Uuid::parse_str(m["id"].as_str().unwrap()).unwrap();
+    let (broken, healthy) = (id(&broken), id(&healthy));
+
+    // Replies: three through the broken mailbox, then one through the healthy one.
+    for no in 0..4 {
+        let (status, t) = call(
+            &app,
+            SUPPORT,
+            Method::POST,
+            "/api/v1/tickets",
+            Some(
+                json!({ "subject": "Call", "contact_email": "bob@alpha.example", "body": "note" }),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{t}");
+        let ticket = t["ticket"]["id"].as_str().unwrap();
+        if no == 3 {
+            sqlx::query("UPDATE helpdesk.tickets SET mailbox_id = $2 WHERE id = $1::uuid")
+                .bind(ticket)
+                .bind(healthy)
+                .execute(&db)
+                .await
+                .unwrap();
+        }
+        let (status, t) = call(
+            &app,
+            SUPPORT,
+            Method::POST,
+            &format!("/api/v1/tickets/{ticket}/replies"),
+            Some(json!({ "body": "We will call you." })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{t}");
+    }
+    // System e-mail: three of this company, then one of a company without a mailbox.
+    let other = Uuid::from_u128(0xc2);
+    sqlx::query("INSERT INTO core.companies (id, name, email) VALUES ($1, 'Other BV', 'info@other.example')")
+        .bind(other)
+        .execute(&db)
+        .await
+        .unwrap();
+    let mut conn = db.acquire().await.unwrap();
+    for sender in [company, company, company, other] {
+        tradocraft_core::mail::enqueue(&mut conn, sender, "bob@alpha.example", "Your link", "body")
+            .await
+            .unwrap();
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let files = || Mailer::Files(dir.path().to_path_buf());
+    let map = HashMap::from([
+        (broken, Err("no password".to_string())),
+        (healthy, Ok(files())),
+    ]);
+    let fallback = files();
+    let transports = Transports {
+        fallback: &fallback,
+        mailboxes: Some(&map),
+    };
+    // One round is enough for those that can be sent.
+    let replies = process_outbox_with(&db, &blobs, &transports, 10).await;
+    assert_eq!(replies.unwrap(), 1);
+    let system = process_system_mail_with(&db, &blobs, &transports, 10).await;
+    assert_eq!(system.unwrap(), 1);
+    let sent = eml_files(dir.path()).concat();
+    assert!(sent.contains("<parts@example.com>") && sent.contains("<info@other.example>"));
+    // The broken mailbox was tried once for each, not for every e-mail that waits.
+    let tried: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT sum(attempts) FROM helpdesk.articles WHERE delivery = 'queued'),
+                (SELECT sum(attempts)::bigint FROM core.mail_outbox WHERE delivery = 'queued')",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(tried, (1, 1));
+}

@@ -729,6 +729,23 @@ fn receipt_settled_by(status: u16, code: Option<&str>, retry: bool) -> bool {
 const UNSETTLED_RECEIPT_MESSAGE: &str = "The receipt may have been booked: book again to send the \
      same receipt, which is not booked twice.";
 
+/// The place to propose for a receipt, as `warehouse|location`: the receiving location when there is
+/// exactly one (ADR 0154), else the first place. `None` when `chosen` can stay.
+fn place_for_receipt(warehouses: &[Warehouse], chosen: &str) -> Option<String> {
+    let places: Vec<_> = warehouses
+        .iter()
+        .filter(|w| w.active)
+        .flat_map(|w| w.locations.iter().filter(|l| l.active))
+        .map(|l| (format!("{}|{}", l.warehouse_id, l.id), l.purpose.as_str()))
+        .collect();
+    if places.iter().any(|(place, _)| place == chosen) {
+        return None;
+    }
+    let mut receiving = places.iter().filter(|(_, purpose)| *purpose == "receiving");
+    let only = receiving.next().filter(|_| receiving.next().is_none());
+    only.or(places.first()).map(|(place, _)| place.clone())
+}
+
 #[component]
 fn ReceiveGoodsModal(
     open: RwSignal<bool>,
@@ -846,28 +863,13 @@ fn ReceiveGoodsModal(
             |client| async move { client.list_warehouses().await },
             move |res| match res {
                 Ok(list) => {
-                    let mut active_locs = Vec::new();
-                    for w in &list {
-                        if !w.active {
-                            continue;
-                        }
-                        for l in &w.locations {
-                            if l.active {
-                                active_locs.push((w.id, l.id));
-                            }
-                        }
-                    }
                     // A pending receipt keeps the location it was sent to.
                     let pending = unsettled.try_with_untracked(Option::is_some) == Some(true);
-                    if pending {
-                        // Nothing to choose.
-                    } else if active_locs.len() == 1 {
-                        let (wid, lid) = active_locs[0];
-                        let _ = set_alive(location_choice, format!("{wid}|{lid}"));
-                    } else if let Some((wid, lid)) = active_locs.first().copied()
-                        && location_choice.try_get_untracked().as_deref() == Some("")
+                    if !pending
+                        && let Some(chosen) = location_choice.try_get_untracked()
+                        && let Some(place) = place_for_receipt(&list, &chosen)
                     {
-                        let _ = set_alive(location_choice, format!("{wid}|{lid}"));
+                        let _ = set_alive(location_choice, place);
                     }
                     let _ = set_alive(warehouses, list);
                 }
@@ -1117,7 +1119,8 @@ fn ReceiveGoodsModal(
                             w.locations.into_iter().filter(|l| l.active).map(move |l| {
                                 let val = format!("{wid}|{}", l.id);
                                 let text = format!("{w_label} / {} · {}", l.code, l.name);
-                                view! { <option value=val>{text}</option> }
+                                let place = val.clone();
+                                view! { <option value=val selected=move || location_choice.with(|c| *c == place)>{text}</option> }
                             })
                         }).collect_view()}
                     </select>
@@ -1223,6 +1226,68 @@ fn ReceiveGoodsModal(
                 </fieldset>
             </div>
         </Modal>
+    }
+}
+
+#[cfg(test)]
+mod place_for_receipt_tests {
+    use super::{place_for_receipt, Warehouse};
+    use uuid::Uuid;
+
+    fn id(n: u128) -> Uuid {
+        Uuid::from_u128(n)
+    }
+
+    /// Warehouse 1 with these locations: number, purpose, active.
+    fn warehouse(locations: &[(u128, &str, bool)]) -> Vec<Warehouse> {
+        let locations: Vec<_> = locations
+            .iter()
+            .map(|(n, purpose, active)| {
+                serde_json::json!({
+                    "id": id(*n), "warehouse_id": id(1), "code": n.to_string(), "name": "",
+                    "purpose": purpose, "active": active
+                })
+            })
+            .collect();
+        serde_json::from_value(serde_json::json!([{
+            "id": id(1), "code": "WH", "name": "", "kind": "warehouse", "active": true,
+            "locations": locations
+        }]))
+        .unwrap()
+    }
+
+    fn place(n: u128) -> Option<String> {
+        Some(format!("{}|{}", id(1), id(n)))
+    }
+
+    #[test]
+    fn the_only_receiving_location_is_proposed() {
+        let one = [
+            (10, "storage", true),
+            (11, "receiving", true),
+            (12, "receiving", false),
+        ];
+        assert_eq!(place_for_receipt(&warehouse(&one), ""), place(11));
+        // What was chosen stays, unless it can no longer be used.
+        assert_eq!(
+            place_for_receipt(&warehouse(&one), &place(10).unwrap()),
+            None
+        );
+        assert_eq!(
+            place_for_receipt(&warehouse(&one), &place(12).unwrap()),
+            place(11)
+        );
+        // Without exactly one: the first place, as before.
+        let two = [
+            (10, "storage", true),
+            (11, "receiving", true),
+            (12, "receiving", true),
+        ];
+        assert_eq!(place_for_receipt(&warehouse(&two), ""), place(10));
+        assert_eq!(place_for_receipt(&warehouse(&two[..1]), ""), place(10));
+        let mut closed = warehouse(&one);
+        closed[0].active = false;
+        assert_eq!(place_for_receipt(&closed, ""), None);
     }
 }
 

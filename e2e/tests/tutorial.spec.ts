@@ -1348,7 +1348,7 @@ test('the tutorial from chapter 15: from delivering to a credit note', async ({ 
   });
 
   await test.step('chapter 29: saying sorry with a credit note', async () => {
-    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     await expectStep(page, 'credit', 'open');
     await railTo(page, 'Finance');
     await overviewTab(page);
@@ -1734,7 +1734,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
   });
 
   await test.step('chapter 37: call back a bad lot', async () => {
-    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const dialog = page.getByRole('alertdialog');
     await expectStep(page, 'recall', 'goods');
     await button('Prepare the sensors').click();
@@ -1792,7 +1792,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
   });
 
   await test.step('chapter 38: look ahead', async () => {
-    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const dialog = page.getByRole('alertdialog');
     const save = () => dialog.getByRole('button', { name: 'Save', exact: true }).click();
     const plan = async (then: string) => {

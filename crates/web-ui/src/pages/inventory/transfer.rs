@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use rust_decimal::Decimal;
 use tradocraft_api_client::engineering::{ListSerialsParams, SerialUnit};
 use tradocraft_api_client::inventory::{ListStockParams, StockRow};
-use tradocraft_api_client::products::{ListProductsParams, Product};
+use tradocraft_api_client::products::Product;
 use tradocraft_api_client::transfers::{
     WarehouseTransfer, WarehouseTransferDetail, WarehouseTransferLine, WarehouseTransferLineInput,
     WarehouseTransferSend,
@@ -14,6 +14,7 @@ use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
 use super::lot_note;
+use super::stock_products;
 use super::transfer_work::{sent_back, written_off, Entered, Scanned, Step, Work};
 use super::transfers::{is_late, status_badge};
 use crate::api::ConnectionMode;
@@ -631,7 +632,7 @@ fn dialog(what: Asking, moving: Moving) -> AnyView {
                 <p>{text}</p>
                 <div class="tc-phase-actions">
                     <button type="button" class="tc-btn tc-btn-primary" data-target="transfer-confirm"
-                        on:click=move |_| { close(); go(); }>{title}</button>
+                        disabled=move || moving.desk.busy.get() on:click=move |_| { close(); go(); }>{title}</button>
                     <button type="button" class="tc-btn" on:click=move |_| close()>{keep}</button>
                 </div>
             </DialogPanel>
@@ -697,7 +698,7 @@ fn Loss(moving: Moving, entered: Entered) -> impl IntoView {
             </label>
             <div class="tc-phase-actions">
                 <button type="button" class="tc-btn tc-btn-primary" data-target="transfer-confirm"
-                    disabled=empty on:click=write_off>"Write off as lost"</button>
+                    disabled=move || empty() || moving.desk.busy.get() on:click=write_off>"Write off as lost"</button>
                 <button type="button" class="tc-btn" on:click=move |_| close()>"Cancel"</button>
             </div>
         </DialogPanel>
@@ -737,12 +738,10 @@ fn AddGoods(moving: Moving) -> impl IntoView {
         place.set((rows == Some(1)).then_some(0));
         unit.set(None);
     });
-    let products = api_picker_search(ctx, |client, q| async move {
-        let params = ListProductsParams::new().q(q).active(true).limit(20);
-        let mut found = client.list_products(&params).await?.items;
-        found.retain(|p| p.product_type != "service");
-        Ok(found)
-    });
+    let products = api_picker_search(
+        ctx,
+        |client, q| async move { stock_products(&client, q).await },
+    );
     let close = move || moving.asking.set(None);
     let add = move |_| {
         let row = place
@@ -825,7 +824,8 @@ fn AddGoods(moving: Moving) -> impl IntoView {
                 None => ().into_any(),
             })}
             <div class="tc-phase-actions">
-                <button type="button" class="tc-btn tc-btn-primary" data-target="goods-add" on:click=add>"Add goods"</button>
+                <button type="button" class="tc-btn tc-btn-primary" data-target="goods-add"
+                    disabled=move || moving.desk.busy.get() on:click=add>"Add goods"</button>
                 <button type="button" class="tc-btn" on:click=move |_| close()>"Cancel"</button>
             </div>
         </DialogPanel>

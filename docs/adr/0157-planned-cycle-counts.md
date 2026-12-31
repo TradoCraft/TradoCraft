@@ -47,4 +47,4 @@ every day avoids both, but then somebody has to decide what, and how often. What
 * A place that the system thinks is empty is not planned; stock found there is added to a count by hand.
 * A planned count is best posted the same day. What moves after a line was counted is kept ([ADR 0158](0158-blind-counts-and-accuracy.md)).
 * A plan that fails is tried again the next working day, and the failure is in the log of the worker.
-* The Leptos web UI opens planned counts but has no page for the plan.
+* The Leptos web UI has the page too, with the settings, the classes and *Make a count now*.

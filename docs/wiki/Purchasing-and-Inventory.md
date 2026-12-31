@@ -269,7 +269,7 @@ Stock bought on a purchase order is booked through **Receive goods**, not here.
 
 ### How do I keep picking locations filled?
 
-This is in the Flutter app, not in the web app yet. It works for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
+This works the same in the Flutter app and in the web app. It is for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
 
 1. Open **Inventory**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
 2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Locations where the product has run out come first.
@@ -396,7 +396,7 @@ Units with a serial number are counted by scanning them, one location at a time.
 
 Instead of one large count a year, TradoCraft can make a small count every working day. Products that matter most are counted most often.
 
-1. In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Planned counts** (the web pages do not have it). Choose the warehouse.
+1. Open **Operations > Stock > Stock counts** (on the web pages **Inventory > Cycle Counts**) and click **Planned counts**. Choose the warehouse.
 2. Click **Settings** (needs the right to manage inventory). Fill in how often each class is counted, for example every 30, 90 and 365 days, and **Save**.
 3. Every working day a new count appears in the list, marked **Planned**. Count it like any other and post it, best on the same day. Until it is posted or cancelled no other planned count is made.
 

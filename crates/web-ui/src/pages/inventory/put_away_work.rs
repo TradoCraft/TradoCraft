@@ -2,11 +2,13 @@
 
 use rust_decimal::Decimal;
 use tradocraft_api_client::inventory::{
-    Location, PutAwayInput, PutAwayLine, PutAwayList, Warehouse,
+    Location, PutAwayInput, PutAwayLine, PutAwayList, StockMove, Warehouse,
 };
-use tradocraft_api_client::picking::ScanResult;
+use tradocraft_api_client::picking::{ScanMatch, ScanResult};
+use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
+use super::guided::{self, keep_named, Scanned};
 use crate::components::inputs::{format_decimal_clean, parse_decimal_input};
 use crate::pages::desk::{amount, is_goods, not_for_here};
 
@@ -24,14 +26,6 @@ pub(super) fn key(line: &PutAwayLine) -> Key {
     (line.location_id, line.product_id, line.lot_id)
 }
 
-#[derive(Debug, PartialEq)]
-pub(super) enum Scanned {
-    /// It fits; the text says what comes next.
-    Next(String),
-    /// The proposed or shown place: the goods go there.
-    Book,
-}
-
 /// The list of a warehouse, and the goods in hand.
 #[derive(Clone)]
 pub(super) struct Work {
@@ -44,7 +38,7 @@ pub(super) struct Work {
     /// As typed.
     pub quantity: String,
     /// The goods in hand were booked: what is left of them gets a proposal of its own.
-    pub booked: bool,
+    booked: bool,
 }
 
 fn places(warehouse: &Warehouse) -> Vec<Location> {
@@ -57,19 +51,6 @@ fn places(warehouse: &Warehouse) -> Vec<Location> {
 }
 
 impl Work {
-    pub fn new(warehouse: &Warehouse, list: PutAwayList) -> Self {
-        Self {
-            list,
-            warehouse_code: warehouse.code.clone(),
-            places: places(warehouse),
-            selected: None,
-            place: None,
-            unit: None,
-            quantity: String::new(),
-            booked: false,
-        }
-    }
-
     pub fn line(&self) -> Option<&PutAwayLine> {
         let selected = self.selected?;
         self.list.lines.iter().find(|l| key(l) == selected)
@@ -90,9 +71,64 @@ impl Work {
         self.selected = line.as_ref().map(key);
     }
 
+    pub fn place_name(&self, id: Uuid) -> String {
+        self.places
+            .iter()
+            .find(|l| l.id == id)
+            .map(|l| format!("{}/{}", self.warehouse_code, l.code))
+            .unwrap_or_default()
+    }
+
+    /// The shown place books the move; another one is shown first, to be confirmed.
+    fn scan_place(&mut self, id: Uuid) -> Result<Scanned, String> {
+        if self.line().is_none() {
+            return Err("Scan or choose the goods first.".into());
+        }
+        if !self.places.iter().any(|l| l.id == id) {
+            return Err("Goods are not put away there: it is not a storage, picking or quarantine location of this warehouse.".into());
+        }
+        if self.place == Some(id) {
+            return Ok(Scanned::Book);
+        }
+        self.place = Some(id);
+        Ok(Scanned::Next(format!(
+            "{} is not the place that was proposed. Scan it again or press the button to use it.",
+            self.place_name(id)
+        )))
+    }
+}
+
+impl guided::Work for Work {
+    type List = PutAwayList;
+    type Input = PutAwayInput;
+
+    const PAGE: &'static str = "put-away";
+    const HOME: &'static str = "receiving";
+
+    async fn fetch(client: Client, warehouse: Uuid) -> Result<PutAwayList, ApiError> {
+        client.put_away_list(warehouse).await
+    }
+
+    async fn send(client: Client, input: &PutAwayInput) -> Result<StockMove, ApiError> {
+        client.put_away(input).await
+    }
+
+    fn new(warehouse: &Warehouse, list: PutAwayList) -> Self {
+        Self {
+            list,
+            warehouse_code: warehouse.code.clone(),
+            places: places(warehouse),
+            selected: None,
+            place: None,
+            unit: None,
+            quantity: String::new(),
+            booked: false,
+        }
+    }
+
     /// Takes the list and the places as they are now. What was chosen stays as long as nothing
     /// changed about the goods in hand and the chosen place is still there.
-    pub fn show(&mut self, warehouse: &Warehouse, list: PutAwayList) {
+    fn show(&mut self, warehouse: &Warehouse, list: PutAwayList) {
         let before = self.line().cloned();
         self.list = list;
         self.places = places(warehouse);
@@ -104,16 +140,11 @@ impl Work {
         }
     }
 
-    pub fn place_name(&self, id: Uuid) -> String {
-        self.places
-            .iter()
-            .find(|l| l.id == id)
-            .map(|l| format!("{}/{}", self.warehouse_code, l.code))
-            .unwrap_or_default()
+    fn booked(&mut self) {
+        self.booked = true;
     }
 
-    /// What to scan next.
-    pub fn prompt(&self) -> String {
+    fn prompt(&self) -> String {
         match (self.line(), self.place) {
             (None, _) => "Scan the goods".into(),
             (Some(l), _) if l.tracking == "serial" && self.unit.is_none() => {
@@ -124,7 +155,7 @@ impl Work {
         }
     }
 
-    pub fn scan(&mut self, result: &ScanResult) -> Result<Scanned, String> {
+    fn scan(&mut self, result: &ScanResult) -> Result<Scanned, String> {
         let ambiguous = || {
             format!(
                 "{} stands for several records: choose by hand.",
@@ -143,7 +174,7 @@ impl Work {
             }
             return self.scan_place(place);
         }
-        let mut found: Vec<(Key, Option<Uuid>)> = Vec::new();
+        let mut found: Vec<(Key, &ScanMatch)> = Vec::new();
         for line in &self.list.lines {
             for m in result.matches.iter().filter(|m| is_goods(m)) {
                 let fits = m.product_id == Some(line.product_id)
@@ -152,13 +183,14 @@ impl Work {
                     && (m.serial_number.is_none() && m.serial_unit_id.is_none()
                         || line.serial_units.iter().any(|u| Some(u.id) == m.serial_unit_id));
                 if fits {
-                    found.push((key(line), m.serial_unit_id));
+                    found.push((key(line), m));
                 }
             }
         }
+        keep_named(&mut found);
         // The goods in hand, when the code fits them too.
         let in_hand = found.iter().find(|(k, _)| Some(*k) == self.selected);
-        let Some(&(line, unit)) = in_hand.or(found.first()) else {
+        let Some(&(line, scanned)) = in_hand.or(found.first()) else {
             return Err(if result.matches.iter().any(is_goods) {
                 format!("{} is not waiting to be put away here.", result.code)
             } else {
@@ -179,32 +211,13 @@ impl Work {
             }
             self.select(Some(line));
         }
-        if unit.is_some() {
-            self.unit = unit;
+        if scanned.serial_unit_id.is_some() {
+            self.unit = scanned.serial_unit_id;
         }
         Ok(Scanned::Next(self.prompt()))
     }
 
-    /// The shown place books the move; another one is shown first, to be confirmed.
-    fn scan_place(&mut self, id: Uuid) -> Result<Scanned, String> {
-        if self.line().is_none() {
-            return Err("Scan or choose the goods first.".into());
-        }
-        if !self.places.iter().any(|l| l.id == id) {
-            return Err("Goods are not put away there: it is not a storage, picking or quarantine location of this warehouse.".into());
-        }
-        if self.place == Some(id) {
-            return Ok(Scanned::Book);
-        }
-        self.place = Some(id);
-        Ok(Scanned::Next(format!(
-            "{} is not the place that was proposed. Scan it again or press the button to use it.",
-            self.place_name(id)
-        )))
-    }
-
-    /// The move of the goods in hand, and what it says when it is done.
-    pub fn booking(&self, id: Uuid) -> Result<(PutAwayInput, String), String> {
+    fn booking(&self, id: Uuid) -> Result<(PutAwayInput, String), String> {
         let line = self.line().ok_or("Scan or choose the goods first.")?;
         let quantity = parse_decimal_input(&self.quantity)
             .filter(|q| *q > Decimal::ZERO)
@@ -240,9 +253,9 @@ impl Work {
 
 #[cfg(test)]
 mod tests {
+    use super::guided::Work as _;
     use super::*;
     use serde_json::json;
-    use tradocraft_api_client::picking::ScanMatch;
 
     fn id(n: u128) -> Uuid {
         Uuid::from_u128(n)
@@ -381,6 +394,23 @@ mod tests {
         // The goods in hand win.
         w.scan(&code(vec![product(10)])).unwrap();
         assert_eq!(w.line().unwrap().lot_id, Some(id(21)));
+        assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
+    }
+
+    #[test]
+    fn a_lot_goes_before_the_product_with_the_same_code() {
+        let mut w = work(vec![line(10, Some(20), "5"), line(10, Some(21), "5")]);
+        w.select(Some((id(1), id(10), Some(id(20)))));
+        let named = |n: u128| ScanMatch {
+            kind: "lot".into(),
+            lot_id: Some(id(n)),
+            lot_number: Some("CODE".into()),
+            ..product(10)
+        };
+        w.scan(&code(vec![product(10), named(21)])).unwrap();
+        assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
+        // A lot that is not here does not stop the code of the product.
+        w.scan(&code(vec![product(10), named(22)])).unwrap();
         assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
     }
 

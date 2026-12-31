@@ -987,6 +987,47 @@ async fn a_portal_ticket_is_acknowledged_and_runs_mail_rules(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_portal_ticket_gets_the_checklist_of_a_rule(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let staff = |path: &'static str, body: Value| {
+        call(&app, "admin@example.com", Method::POST, path, Some(body))
+    };
+    let (status, template) = staff(
+        "/api/v1/helpdesk/checklist-templates",
+        json!({ "name": "Leak", "items": [{ "description": "Close the valve" }, { "description": "Send a photo" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{template}");
+    let (status, r) = staff(
+        "/api/v1/helpdesk/automation/rules",
+        json!({ "name": "Leaks", "trigger": "created",
+                "actions": [{ "kind": "apply_checklist", "template_id": template["id"] }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    let sofie = login(&app, &db, SOFIE).await;
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        "/tickets",
+        Some(json!({ "subject": "Pomp lekt", "category": "service", "body": "Sinds gisteren." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    let items: Vec<String> = sqlx::query_scalar(
+        "SELECT description FROM helpdesk.ticket_checklist_items
+         WHERE ticket_id = $1::uuid ORDER BY position",
+    )
+    .bind(t["ticket"]["id"].as_str().unwrap())
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(items, ["Close the valve", "Send a photo"]);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPool) {
     let app = setup(db.clone()).await;
     let laptop = login(&app, &db, JAN).await;

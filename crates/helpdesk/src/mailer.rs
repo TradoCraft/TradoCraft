@@ -149,6 +149,8 @@ struct Queued {
     in_reply_to: Option<String>,
     references: Option<Vec<String>>,
     attempts: i32,
+    /// The mailbox it leaves through, else the company: what is skipped after a failure.
+    sender_id: Uuid,
     /// The mailbox to send through: the article's, else the company's default.
     mailbox_id: Option<Uuid>,
     /// That mailbox's address: the transport only sends as that address.
@@ -228,7 +230,8 @@ fn build(q: &Queued, files: &[FileToSend]) -> anyhow::Result<Message> {
 }
 
 /// Sends up to `batch` queued e-mails. Each article is locked while it is being sent, so several
-/// workers can run side by side. Returns the number sent.
+/// workers can run side by side. After a failure the rest of that mailbox (of that company, when it
+/// has none) waits for the next round; the others go on. Returns the number sent.
 pub async fn process_outbox(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
@@ -250,6 +253,7 @@ pub async fn process_outbox_with(
     batch: i64,
 ) -> anyhow::Result<usize> {
     let mut sent = 0;
+    let mut failing: Vec<Uuid> = Vec::new();
     for _ in 0..batch {
         let mut tx = db.begin().await?;
         let next: Option<Queued> = sqlx::query_as(
@@ -258,17 +262,18 @@ pub async fn process_outbox_with(
                     (SELECT array_agg(x.message_id ORDER BY x.created_at) FROM helpdesk.articles x
                      WHERE x.ticket_id = a.ticket_id AND x.message_id IS NOT NULL AND x.id <> a.id
                        AND x.kind <> 'note') AS references,
-                    a.attempts, coalesce(a.mailbox_id, d.id) AS mailbox_id, e.address AS mailbox_address
+                    a.attempts, coalesce(a.mailbox_id, d.id, t.company_id) AS sender_id,
+                    coalesce(a.mailbox_id, d.id) AS mailbox_id, e.address AS mailbox_address
              FROM helpdesk.articles a
              JOIN helpdesk.tickets t ON t.id = a.ticket_id
              LEFT JOIN helpdesk.mailboxes d ON d.company_id = t.company_id AND d.is_default AND d.active
              LEFT JOIN helpdesk.mailboxes e ON e.id = coalesce(a.mailbox_id, d.id)
-             WHERE a.delivery = 'queued'
-             -- An e-mail that failed goes behind the others, so one broken mailbox does not hold
-             -- up the rest.
+             WHERE a.delivery = 'queued' AND coalesce(a.mailbox_id, d.id, t.company_id) <> ALL($1)
+             -- An e-mail that failed goes behind the others.
              ORDER BY a.attempts, a.created_at
              LIMIT 1 FOR UPDATE OF a SKIP LOCKED",
         )
+        .bind(&failing)
         .fetch_optional(&mut *tx)
         .await?;
         let Some(q) = next else { break };
@@ -352,9 +357,7 @@ pub async fn process_outbox_with(
                 .bind(failed)
                 .execute(&mut *tx)
                 .await?;
-                tx.commit().await?;
-                // Leave the rest for the next round.
-                break;
+                failing.push(q.sender_id);
             }
         }
         tx.commit().await?;
@@ -370,6 +373,8 @@ struct QueuedSystem {
     body: String,
     auto_generated: bool,
     attempts: i32,
+    /// The mailbox it leaves through, else the company: what is skipped after a failure.
+    sender_id: Uuid,
     attachment_name: Option<String>,
     attachment_type: Option<String>,
     attachment_storage_key: Option<String>,
@@ -492,7 +497,8 @@ fn build_system(q: &QueuedSystem, attachment_data: Option<&[u8]>) -> anyhow::Res
 }
 
 /// Sends up to `batch` queued system e-mails (portal login links). Same rules as the ticket
-/// outbox: rows are locked while sent and given up after [`MAX_ATTEMPTS`].
+/// outbox: rows are locked while sent and given up after [`MAX_ATTEMPTS`]. Mail merges go last, so a
+/// login link does not wait for them.
 pub async fn process_system_mail(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
@@ -514,19 +520,23 @@ pub async fn process_system_mail_with(
     batch: i64,
 ) -> anyhow::Result<usize> {
     let mut sent = 0;
+    let mut failing: Vec<Uuid> = Vec::new();
     for _ in 0..batch {
         let mut tx = db.begin().await?;
         let next: Option<QueuedSystem> = sqlx::query_as(
             "SELECT m.id, m.to_address, m.subject, m.body, m.auto_generated, m.attempts,
                     m.attachment_name, m.attachment_type, m.attachment_storage_key,
                     m.calendar_part, m.calendar_method, co.name AS company_name, co.email AS company_email,
+                    coalesce(d.id, m.company_id) AS sender_id,
                     d.id AS mailbox_id, d.address AS mailbox_address
              FROM core.mail_outbox m JOIN core.companies co ON co.id = m.company_id
              LEFT JOIN helpdesk.mailboxes d ON d.company_id = m.company_id AND d.is_default AND d.active
-             WHERE m.delivery = 'queued'
-             ORDER BY m.attempts, m.created_at
+             WHERE m.delivery = 'queued' AND coalesce(d.id, m.company_id) <> ALL($1)
+             ORDER BY EXISTS (SELECT 1 FROM crm.mailing_deliveries x WHERE x.outbox_id = m.id),
+                      m.attempts, m.created_at
              LIMIT 1 FOR UPDATE OF m SKIP LOCKED",
         )
+        .bind(&failing)
         .fetch_optional(&mut *tx)
         .await?;
         let Some(q) = next else { break };
@@ -562,8 +572,7 @@ pub async fn process_system_mail_with(
                 .bind(failed)
                 .execute(&mut *tx)
                 .await?;
-                tx.commit().await?;
-                break;
+                failing.push(q.sender_id);
             }
         }
         tx.commit().await?;
@@ -676,6 +685,7 @@ mod tests {
             body: "Ann invites you to a meeting.".into(),
             auto_generated: false,
             attempts: 0,
+            sender_id: Uuid::nil(),
             attachment_name: None,
             attachment_type: None,
             attachment_storage_key: None,

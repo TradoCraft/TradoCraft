@@ -33,6 +33,11 @@ pub fn count_status_badge_class(status: &str) -> &'static str {
     }
 }
 
+/// Marks a count that the count plan of the warehouse made.
+fn planned_badge() -> AnyView {
+    view! { " " <span class="tc-badge">"Planned"</span> }.into_any()
+}
+
 #[component]
 pub fn StockCountsPage() -> impl IntoView {
     let ctx = expect_context::<AppContext>();
@@ -193,21 +198,28 @@ pub fn StockCountsPage() -> impl IntoView {
                     <h1 class="tc-page-title">"Cycle Counts"</h1>
                     <p class="tc-page-subtitle">{move || format!("{} cycle counts", total.get())}</p>
                 </div>
-                <Show when=move || can_write.get()>
-                    <button
-                        type="button"
-                        class="tc-btn tc-btn-primary"
-                        data-target="count-create"
-                        on:click=move |_| {
-                            new_loc.set(String::new());
-                            new_product.set(None);
-                            new_note.set(String::new());
-                            create_open.set(true);
-                        }
-                    >
-                        "+ New cycle count"
-                    </button>
-                </Show>
+                <div class="tc-header-actions tc-wrap">
+                    <Show when=move || can_read.get()>
+                        <A href=app_href("/stock/counts/plan") attr:class="tc-btn" attr:data-target="counts-plan">
+                            "Planned counts"
+                        </A>
+                    </Show>
+                    <Show when=move || can_write.get()>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-primary"
+                            data-target="count-create"
+                            on:click=move |_| {
+                                new_loc.set(String::new());
+                                new_product.set(None);
+                                new_note.set(String::new());
+                                create_open.set(true);
+                            }
+                        >
+                            "+ New cycle count"
+                        </button>
+                    </Show>
+                </div>
             </div>
 
             <FeedbackView fb=fb prefix="counts" dismissible=true />
@@ -298,7 +310,10 @@ pub fn StockCountsPage() -> impl IntoView {
                                                     </A>
                                                 </td>
                                                 <td>{wh_loc}</td>
-                                                <td><span class=badge>{c.status}</span></td>
+                                                <td>
+                                                    <span class=badge>{c.status}</span>
+                                                    {c.planned.then(planned_badge)}
+                                                </td>
                                                 <td class="tc-num">{format!("{} / {}", c.counted_count, c.line_count)}</td>
                                                 <td>{c.created_by_name}</td>
                                                 <td class="tc-mono">{format_timestamp(c.created_at)}</td>
@@ -773,6 +788,7 @@ pub fn StockCountDetailPage() -> impl IntoView {
                                     <div class="tc-flex-center">
                                         <h1 class="tc-page-title tc-mono">{d.count.number}</h1>
                                         <span class=badge data-target="count-status-badge">{d.count.status}</span>
+                                        {d.count.planned.then(planned_badge)}
                                     </div>
                                     <p class="tc-page-subtitle">
                                         {format!("{wh_loc} · {}/{} counted · {}", d.count.counted_count, d.count.line_count, format_timestamp(d.count.created_at))}
