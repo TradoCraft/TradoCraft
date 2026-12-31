@@ -24,7 +24,7 @@ use uuid::Uuid;
 
 use crate::{
     insert_customer, resolve_customer_vat_regime, update_customer_row, upsert_terms, Customer,
-    CustomerInput, SELECT_CUSTOMER,
+    CustomerInput, CustomerRow, SELECT_CUSTOMER,
 };
 
 /// The columns, in export order. `code` is the key; the others are optional in an import file.
@@ -244,16 +244,19 @@ impl Importable for Customers {
         // Read and lock the rows we are going to change in one statement, so a concurrent edit
         // cannot slip in between the read and the lock (a row changed meanwhile is returned as
         // committed).
-        Ok(sqlx::query_as::<_, Customer>(sqlx::AssertSqlSafe(format!(
-            "{SELECT_CUSTOMER} WHERE c.code = ANY($2) ORDER BY c.id FOR UPDATE OF c"
-        )))
-        .bind(user.company_id)
-        .bind(keys)
-        .fetch_all(conn)
-        .await?
-        .into_iter()
-        .map(|c| (c.code.clone(), c))
-        .collect())
+        Ok(
+            sqlx::query_as::<_, CustomerRow>(sqlx::AssertSqlSafe(format!(
+                "{SELECT_CUSTOMER} WHERE c.code = ANY($2) ORDER BY c.id FOR UPDATE OF c"
+            )))
+            .bind(user.company_id)
+            .bind(keys)
+            .fetch_all(conn)
+            .await?
+            .into_iter()
+            .map(Customer::from)
+            .map(|c| (c.code.clone(), c))
+            .collect(),
+        )
     }
 
     fn stored_id(stored: &Customer) -> Uuid {
@@ -390,14 +393,19 @@ impl Importable for Customers {
         input.name = input.name.trim().to_string();
         input.country_code = input.country_code.to_uppercase();
         input.language = input.language.to_lowercase();
-        if input.vat_regime.is_none() {
-            input.vat_regime = Some(
-                tradocraft_core::vat::default_vat_regime(
-                    company_country,
-                    &input.country_code,
-                    input.vat_number.as_deref(),
-                )
-                .to_string(),
+        let default_regime = tradocraft_core::vat::default_vat_regime(
+            company_country,
+            &input.country_code,
+            input.vat_number.as_deref(),
+        );
+        let regime = input
+            .vat_regime
+            .get_or_insert_with(|| default_regime.to_string());
+        // Another regime than the default is a term too; the default is what an export wrote.
+        if current.is_some() && zone.is_none() && regime.as_str() != default_regime {
+            cells.error(
+                Some("vat_regime"),
+                "vat_regime needs a price zone: the customer has none, give price_zone_code",
             );
         }
         input.price_zone_id = zone.unwrap_or_default();
@@ -472,12 +480,13 @@ impl Importable for Customers {
     }
 
     async fn export(pool: &PgPool, user: &CurrentUser) -> AppResult<ExportTable> {
-        let customers: Vec<Customer> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        let customers: Vec<CustomerRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{SELECT_CUSTOMER} ORDER BY c.code"
         )))
         .bind(user.company_id)
         .fetch_all(pool)
         .await?;
+        let customers: Vec<Customer> = customers.into_iter().map(Customer::from).collect();
         Ok(
             ExportTable::fixed::<Self>(customers.iter().map(export_row).collect())
                 .with_record_ids(customers.iter().map(|c| c.id).collect()),

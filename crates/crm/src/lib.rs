@@ -541,6 +541,7 @@ const CUSTOMER_SORT: &[(&str, &str)] = &[
     ("blocked", "c.blocked"),
 ];
 
+/// Read as [`CustomerRow`], which gives a customer without terms in the company its VAT regime.
 pub(crate) const SELECT_CUSTOMER: &str = r#"
     SELECT c.id, c.version, c.code, c.name, c.vat_number, COALESCE(t.vat_regime, c.vat_regime) AS vat_regime,
            c.email, c.phone, c.street, c.postal_code, c.city,
@@ -548,24 +549,51 @@ pub(crate) const SELECT_CUSTOMER: &str = r#"
            c.delivery_street, c.delivery_postal_code, c.delivery_city,
            c.delivery_country_code::text AS delivery_country_code,
            c.blocked, c.blocked_reason, c.website, c.mobile, c.fax, c.peppol_id, c.invoice_reference,
-           t.price_zone_id, z.code AS price_zone_code, t.discount_percent, t.payment_terms_days
+           t.price_zone_id, z.code AS price_zone_code, t.discount_percent, t.payment_terms_days,
+           (SELECT co.country_code::text FROM core.companies co WHERE co.id = $1) AS company_country
     FROM crm.customers c
     LEFT JOIN crm.customer_terms t ON t.customer_id = c.id AND t.company_id = $1
     LEFT JOIN pricing.price_zones z ON z.id = t.price_zone_id
 "#;
+
+/// A row of [`SELECT_CUSTOMER`].
+#[derive(FromRow)]
+pub(crate) struct CustomerRow {
+    #[sqlx(flatten)]
+    customer: Customer,
+    company_country: String,
+}
+
+impl From<CustomerRow> for Customer {
+    fn from(row: CustomerRow) -> Self {
+        let mut customer = row.customer;
+        // Without terms in this company the stored regime is the one of the company that has them.
+        // `customer_terms.price_zone_id` is NOT NULL: none means no terms.
+        if customer.price_zone_id.is_none() {
+            customer.vat_regime = vat::default_vat_regime(
+                &row.company_country,
+                &customer.country_code,
+                customer.vat_number.as_deref(),
+            )
+            .to_string();
+        }
+        customer
+    }
+}
 
 pub async fn get_customer<'e>(
     db: impl PgExecutor<'e>,
     company_id: Uuid,
     id: Uuid,
 ) -> AppResult<Customer> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    sqlx::query_as::<_, CustomerRow>(sqlx::AssertSqlSafe(format!(
         "{SELECT_CUSTOMER} WHERE c.id = $2"
     )))
     .bind(company_id)
     .bind(id)
     .fetch_optional(db)
     .await?
+    .map(Customer::from)
     .ok_or(AppError::NotFound("customer"))
 }
 
@@ -597,13 +625,14 @@ pub async fn check_sales_hold(
     company_id: Uuid,
     id: Uuid,
 ) -> AppResult<()> {
-    let customer: Customer = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let customer = sqlx::query_as::<_, CustomerRow>(sqlx::AssertSqlSafe(format!(
         "{SELECT_CUSTOMER} WHERE c.id = $2 FOR SHARE OF c"
     )))
     .bind(company_id)
     .bind(id)
     .fetch_optional(conn)
     .await?
+    .map(Customer::from)
     .ok_or(AppError::NotFound("customer"))?;
     if customer.blocked {
         return Err(blocked_error(&customer));
@@ -754,7 +783,7 @@ async fn list_customers(
     let filter = customer_where(2, 5, 6, 7);
     let order =
         tradocraft_core::sort::order_by(p.sort.as_deref(), CUSTOMER_SORT, "c.id", "c.name")?;
-    let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let items: Vec<CustomerRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{SELECT_CUSTOMER} {filter} ORDER BY {order} LIMIT $3 OFFSET $4"
     )))
     .bind(user.company_id)
@@ -777,7 +806,10 @@ async fn list_customers(
     .bind(p.blocked)
     .fetch_one(&state.db)
     .await?;
-    Ok(Json(CustomerPage { items, total }))
+    Ok(Json(CustomerPage {
+        items: items.into_iter().map(Customer::from).collect(),
+        total,
+    }))
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -1092,9 +1124,10 @@ async fn update_customer(
     if let Some(m) = input.vat_problem(before.vat_number.as_deref()) {
         return Err(AppError::Validation(m));
     }
+    // Terms the company does not have yet start from its own default, not from a stored regime.
+    let own_regime = before.price_zone_id.map(|_| before.vat_regime.as_str());
     let (vat_regime, is_primary) =
-        resolve_customer_vat_regime(&mut tx, user.company_id, &input, Some(&before.vat_regime))
-            .await?;
+        resolve_customer_vat_regime(&mut tx, user.company_id, &input, own_regime).await?;
     update_customer_row(
         &mut tx,
         id,
