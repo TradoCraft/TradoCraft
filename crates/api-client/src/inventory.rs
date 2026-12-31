@@ -880,6 +880,109 @@ pub struct PutAwayRuleInput {
     pub position: i32,
 }
 
+/// A picking location that holds less of a product than its minimum
+/// (OpenAPI schema `ReplenishmentLine`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLine {
+    pub level_id: Uuid,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    /// `none | serial | lot`
+    pub tracking: String,
+    /// The picking location to fill.
+    pub location_id: Uuid,
+    pub location: String,
+    pub on_hand: Decimal,
+    pub min_quantity: Decimal,
+    pub max_quantity: Decimal,
+    /// What brings it to the maximum.
+    pub quantity: Decimal,
+    /// Less than `quantity`, or nothing, when storage does not have it or it does not fit.
+    pub proposals: Vec<ReplenishmentProposal>,
+    /// There is more in storage, but it does not fit in the location.
+    pub no_room: bool,
+}
+
+/// Goods to take from one storage location (OpenAPI schema `ReplenishmentProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentProposal {
+    pub location_id: Uuid,
+    pub location: String,
+    #[serde(default)]
+    pub lot_id: Option<Uuid>,
+    #[serde(default)]
+    pub lot_number: Option<String>,
+    #[serde(default)]
+    pub expiry_date: Option<NaiveDate>,
+    pub quantity: Decimal,
+    /// The units that stand there, of a product with serial numbers; any of them will do.
+    pub serial_units: Vec<ReplenishmentUnit>,
+}
+
+/// A unit with a serial number in a [`ReplenishmentProposal`] (OpenAPI schema `ReplenishmentUnit`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentUnit {
+    pub id: Uuid,
+    pub serial_number: String,
+}
+
+/// The picking locations of a warehouse that need filling (OpenAPI schema `ReplenishmentList`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentList {
+    pub warehouse_id: Uuid,
+    /// Whether any location of the warehouse has levels.
+    pub has_levels: bool,
+    pub lines: Vec<ReplenishmentLine>,
+}
+
+/// Request payload for `POST /api/v1/inventory/replenishment`
+/// (OpenAPI schema `ReplenishmentInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentInput {
+    /// Chosen here; a retry with the same id changes nothing.
+    pub id: Uuid,
+    pub product_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lot_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serial_unit_id: Option<Uuid>,
+    /// A storage location.
+    pub from_location_id: Uuid,
+    /// A picking location of the same warehouse.
+    pub to_location_id: Uuid,
+    /// In the stock unit; it may go over the maximum, but not over what fits.
+    pub quantity: Decimal,
+}
+
+/// How much of a product a picking location should hold (OpenAPI schema `ReplenishmentLevel`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLevel {
+    pub id: Uuid,
+    pub warehouse_id: Uuid,
+    pub location_id: Uuid,
+    pub location: String,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    pub min_quantity: Decimal,
+    pub max_quantity: Decimal,
+}
+
+/// One level per product and location (OpenAPI schema `ReplenishmentLevelInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplenishmentLevelInput {
+    /// A picking location.
+    pub location_id: Uuid,
+    pub product_id: Uuid,
+    /// Below this the location is filled, in the stock unit of the product.
+    pub min_quantity: Decimal,
+    /// Up to this; at least the minimum.
+    pub max_quantity: Decimal,
+}
+
 #[derive(Serialize)]
 struct WarehouseQuery {
     warehouse_id: Uuid,
@@ -969,6 +1072,60 @@ impl Client {
     /// Deletes a put-away rule (`DELETE /api/v1/inventory/put-away/rules/{id}`).
     pub async fn delete_put_away_rule(&self, id: Uuid) -> Result<(), ApiError> {
         self.delete_empty(&format!("/api/v1/inventory/put-away/rules/{id}"))
+            .await
+    }
+
+    /// Lists the picking locations that need filling (`GET /api/v1/inventory/replenishment`).
+    pub async fn replenishment_list(
+        &self,
+        warehouse_id: Uuid,
+    ) -> Result<ReplenishmentList, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/replenishment",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Brings goods from storage to a picking location (`POST /api/v1/inventory/replenishment`).
+    pub async fn replenish(&self, req: &ReplenishmentInput) -> Result<StockMove, ApiError> {
+        self.post_json("/api/v1/inventory/replenishment", req).await
+    }
+
+    /// Lists the levels of a warehouse (`GET /api/v1/inventory/replenishment/levels`).
+    pub async fn list_replenishment_levels(
+        &self,
+        warehouse_id: Uuid,
+    ) -> Result<Vec<ReplenishmentLevel>, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/replenishment/levels",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Creates a level (`POST /api/v1/inventory/replenishment/levels`).
+    pub async fn create_replenishment_level(
+        &self,
+        req: &ReplenishmentLevelInput,
+    ) -> Result<ReplenishmentLevel, ApiError> {
+        self.post_json("/api/v1/inventory/replenishment/levels", req)
+            .await
+    }
+
+    /// Changes a level (`PUT /api/v1/inventory/replenishment/levels/{id}`).
+    pub async fn update_replenishment_level(
+        &self,
+        id: Uuid,
+        req: &ReplenishmentLevelInput,
+    ) -> Result<ReplenishmentLevel, ApiError> {
+        self.put_json(&format!("/api/v1/inventory/replenishment/levels/{id}"), req)
+            .await
+    }
+
+    /// Deletes a level (`DELETE /api/v1/inventory/replenishment/levels/{id}`).
+    pub async fn delete_replenishment_level(&self, id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/inventory/replenishment/levels/{id}"))
             .await
     }
 

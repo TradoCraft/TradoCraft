@@ -269,7 +269,7 @@ Stock bought on a purchase order is booked through **Receive goods**, not here.
 
 ### How do I keep picking locations filled?
 
-This is in the Flutter app, not in the web app yet. It works for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
+This works the same in the Flutter app and in the web app. It is for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
 
 1. Open **Inventory**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
 2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Locations where the product has run out come first.

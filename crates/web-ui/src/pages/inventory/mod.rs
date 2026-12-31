@@ -2,11 +2,15 @@
 //! and shared stock move / lot / reversal dialogs.
 
 pub mod counts;
+mod guided;
 pub mod order_stock_panel;
 pub mod product_stock;
 pub mod put_away;
 pub mod put_away_rules;
 mod put_away_work;
+pub mod replenishment;
+pub mod replenishment_levels;
+mod replenishment_work;
 pub mod transfer;
 mod transfer_work;
 pub mod transfers;
@@ -24,6 +28,7 @@ use tradocraft_api_client::inventory::{
     ReverseInput, StockMove, StockRow, TransferInput, Warehouse,
 };
 use tradocraft_api_client::products::{ListProductsParams, Product};
+use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
@@ -36,6 +41,14 @@ use crate::components::tabs::{resolve_active_segment, SegmentTab, SegmentedTabs}
 use crate::pages::desk::Unanswered;
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
+
+/// The products that can lie in stock, by what is typed.
+async fn stock_products(client: &Client, q: String) -> Result<Vec<Product>, ApiError> {
+    let params = ListProductsParams::new().q(q).active(true).limit(20);
+    let mut found = client.list_products(&params).await?.items;
+    found.retain(|p| p.product_type != "service");
+    Ok(found)
+}
 
 pub fn stock_segments() -> Vec<SegmentTab> {
     vec![
@@ -671,7 +684,8 @@ pub fn MoveModal(
 
 /// Keeps the steps without an answer for as long as the application is open.
 pub fn provide_unanswered() {
-    Unanswered::<put_away::Order>::provide();
+    guided::Guided::<put_away_work::Work>::provide();
+    guided::Guided::<replenishment_work::Work>::provide();
     Unanswered::<transfer_work::Step>::provide();
 }
 
@@ -1169,6 +1183,9 @@ pub fn InventoryPage() -> impl IntoView {
                     </A>
                     <A href=app_href("/stock/put-away") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-put-away">
                         "Put away"
+                    </A>
+                    <A href=app_href("/stock/replenishment") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-replenishment">
+                        "Fill picking locations"
                     </A>
                     <A href=app_href("/stock/transfers") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-transfers">
                         "Transfers between warehouses"

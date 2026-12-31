@@ -4,11 +4,11 @@
 use std::collections::BTreeSet;
 
 use leptos::prelude::*;
-use leptos_router::hooks::use_query_map;
 use tradocraft_api_client::inventory::{PutAwayRule, PutAwayRuleInput, Warehouse};
-use tradocraft_api_client::products::{ListProductsParams, Product};
 use uuid::Uuid;
 
+use super::guided::{in_warehouse, warehouse_in_address, warehouse_select};
+use super::stock_products;
 use crate::components::inputs::{api_picker_search, SearchPicker};
 use crate::pages::desk::options;
 use crate::pages::parse_i32;
@@ -23,12 +23,9 @@ const GOODS: &[(&str, &str)] = &[
 
 #[component]
 pub fn PutAwayRulesPage() -> impl IntoView {
-    let query = use_query_map();
     let revision = RwSignal::new(0);
     let mutation = Mutation::new(revision);
-    let chosen = RwSignal::new(
-        query.with_untracked(|q| q.get("warehouse").and_then(|id| id.parse::<Uuid>().ok())),
-    );
+    let chosen = RwSignal::new(warehouse_in_address());
     let editing = RwSignal::new(None::<Option<PutAwayRule>>);
     let warehouses = ui::load(RwSignal::new(0), |client| async move {
         let mut all = client.list_warehouses().await?;
@@ -42,8 +39,9 @@ pub fn PutAwayRulesPage() -> impl IntoView {
             .or(all.first())
             .cloned()
     });
+    let here = Memo::new(move |_| warehouse.with(|w| w.as_ref().map(|w| w.id)));
     let rules = ui::load(revision, move |client| {
-        let id = warehouse.with(|w| w.as_ref().map(|w| w.id));
+        let id = here.get();
         async move {
             match id {
                 Some(id) => client.list_put_away_rules(id).await,
@@ -56,21 +54,18 @@ pub fn PutAwayRulesPage() -> impl IntoView {
         <div class="tc-stack-md" data-target="put-away-rules-page">
             <div class="tc-page-header">
                 <div>
-                    {ui::link("← Put away", "/stock/put-away")}
+                    {move || ui::link("← Put away", &in_warehouse("/stock/put-away", here.get()))}
                     <h1 class="tc-page-title">"Put-away rules"</h1>
                     <p class="tc-page-subtitle">"The rule for a product goes first, then the one for its family, then the one for everything. What no rule names goes where the product already is."</p>
                 </div>
                 <div class="tc-header-actions tc-wrap">
-                    {move || warehouses.get().and_then(Result::ok).filter(|all| all.len() > 1).map(|all| view! {
-                        <select class="tc-input tc-maxw-240" aria-label="Warehouse" data-target="rules-warehouse"
-                            on:change=move |ev| { mutation.message.set(None); chosen.set(event_target_value(&ev).parse().ok()); }>
-                            {all.into_iter().map(|w| view! {
-                                <option value=w.id.to_string() selected=move || warehouse.with(|x| x.as_ref().map(|x| x.id)) == Some(w.id)>
-                                    {format!("{} · {}", w.code, w.name)}
-                                </option>
-                            }).collect_view()}
-                        </select>
-                    })}
+                    {move || warehouses.get().and_then(Result::ok).map(|all| warehouse_select(
+                        all,
+                        "rules-warehouse".into(),
+                        here.into(),
+                        Signal::derive(|| false),
+                        move |id| { mutation.message.set(None); chosen.set(id); },
+                    ))}
                     <Show when=move || can_admin.get() && warehouse.with(Option::is_some)>
                         <button type="button" class="tc-btn tc-btn-primary" data-target="rule-new"
                             on:click=move |_| editing.set(Some(None))>"New rule"</button>
@@ -240,17 +235,9 @@ fn RuleDialog(
         client.list_families().await
     });
     let search = api_picker_search(ctx, |client, q| async move {
-        let params = ListProductsParams {
-            q: Some(q),
-            active: Some(true),
-            limit: Some(20),
-            ..Default::default()
-        };
-        let page = client.list_products(&params).await?;
-        Ok(page
-            .items
+        let found = stock_products(&client, q).await?;
+        Ok(found
             .into_iter()
-            .filter(|p: &Product| p.product_type != "service")
             .map(|p| (p.id, format!("{} · {}", p.code, p.name)))
             .collect())
     });

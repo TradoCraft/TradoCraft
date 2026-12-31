@@ -37,6 +37,8 @@ use crate::pages::inventory::counts::{StockCountDetailPage, StockCountsPage};
 use crate::pages::inventory::product_stock::ProductStockPage;
 use crate::pages::inventory::put_away::PutAwayPage;
 use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
+use crate::pages::inventory::replenishment::ReplenishmentPage;
+use crate::pages::inventory::replenishment_levels::ReplenishmentLevelsPage;
 use crate::pages::inventory::transfer::TransferPage;
 use crate::pages::inventory::transfers::TransfersPage;
 use crate::pages::inventory::warehouses::WarehousesPage;
@@ -690,6 +692,22 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <PutAwayRulesPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/replenishment")
+                    view=|| view! {
+                        <AppShell>
+                            <ReplenishmentPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/replenishment/levels")
+                    view=|| view! {
+                        <AppShell>
+                            <ReplenishmentLevelsPage />
                         </AppShell>
                     }
                 />
