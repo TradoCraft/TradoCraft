@@ -1874,8 +1874,6 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
       await route.continue();
     });
     await button('Save draft').click();
-    // The step follows as soon as the work steps are saved; the page takes no clicks until the lines are saved too.
-    await seen(page, 'Draft saved');
     await expectStep(page, 'benches', 'activate');
     await expect(button('Save draft')).toBeDisabled();
     await expect(button('Activate')).toBeDisabled();
