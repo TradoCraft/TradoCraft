@@ -1,6 +1,5 @@
 //! Delivery notes hub (`/delivery`): filterable list with planned closure badges and settings shortcut.
 
-mod desk;
 pub mod detail;
 pub mod order_deliveries_panel;
 pub mod pack;

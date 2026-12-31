@@ -13,10 +13,11 @@ use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
-use crate::components::inputs::DecimalInput;
+use crate::components::inputs::{format_decimal_clean, parse_decimal_input, DecimalInput};
 use crate::components::modal::Modal;
 use crate::components::shell::app_href;
 use crate::components::tabs::{resolve_active_segment, SegmentTab, SegmentedTabs};
+use crate::pages::desk::{label_of, options};
 use crate::pages::{opt_trimmed, parse_i32};
 use crate::state::AppContext;
 
@@ -35,6 +36,32 @@ pub const UOM_CATEGORIES: &[(&str, &str)] = &[
     ("volume", "Volume"),
     ("time", "Time"),
 ];
+
+/// What a location is for (ADR 0154).
+const PURPOSES: &[(&str, &str)] = &[
+    ("receiving", "Receiving"),
+    ("storage", "Storage"),
+    ("picking", "Picking"),
+    ("packing", "Packing"),
+    ("shipping", "Shipping"),
+    ("quarantine", "Quarantine"),
+];
+
+fn purpose_help(purpose: &str) -> &'static str {
+    match purpose {
+        "receiving" => "Goods arrive here and wait to be put away.",
+        "quarantine" => "Stock here cannot be reserved, shipped or used.",
+        _ => "",
+    }
+}
+
+/// A limit as the server takes it: 0 is no limit. `None` when it is not a number above 0.
+fn location_limit(typed: &str) -> Option<Decimal> {
+    if typed.trim().is_empty() {
+        return Some(Decimal::ZERO);
+    }
+    parse_decimal_input(typed).filter(|n| *n > Decimal::ZERO)
+}
 
 #[component]
 pub fn WarehousesPage() -> impl IntoView {
@@ -69,6 +96,11 @@ pub fn WarehousesPage() -> impl IntoView {
     let loc_name = RwSignal::new(String::new());
     let loc_zone = RwSignal::new(String::new());
     let loc_sequence = RwSignal::new(String::new());
+    let loc_purpose = RwSignal::new("storage".to_string());
+    // The most stock units, weight and volume; blank is no limit.
+    let loc_limits = [(); 3].map(|()| RwSignal::new(String::new()));
+    let loc_mixed_products = RwSignal::new(true);
+    let loc_mixed_lots = RwSignal::new(true);
     let loc_active = RwSignal::new(true);
 
     // UoM create modal state
@@ -261,6 +293,10 @@ pub fn WarehousesPage() -> impl IntoView {
         loc_name.set(String::new());
         loc_zone.set(String::new());
         loc_sequence.set("0".to_string());
+        loc_purpose.set("storage".to_string());
+        loc_limits.iter().for_each(|l| l.set(String::new()));
+        loc_mixed_products.set(true);
+        loc_mixed_lots.set(true);
         loc_active.set(true);
         loc_modal_open.set(true);
     });
@@ -273,6 +309,16 @@ pub fn WarehousesPage() -> impl IntoView {
         loc_name.set(l.name);
         loc_zone.set(l.zone);
         loc_sequence.set(l.pick_sequence.to_string());
+        loc_purpose.set(l.purpose);
+        for (field, limit) in
+            loc_limits
+                .iter()
+                .zip([l.max_quantity, l.max_weight_kg, l.max_volume_m3])
+        {
+            field.set(limit.map(format_decimal_clean).unwrap_or_default());
+        }
+        loc_mixed_products.set(l.mixed_products);
+        loc_mixed_lots.set(l.mixed_lots);
         loc_active.set(l.active);
         loc_modal_open.set(true);
     });
@@ -292,6 +338,14 @@ pub fn WarehousesPage() -> impl IntoView {
                 return;
             }
         };
+        let limits = loc_limits.map(|l| location_limit(&l.get_untracked()));
+        let [Some(max_quantity), Some(max_weight_kg), Some(max_volume_m3)] = limits else {
+            fb.fail("A limit is a number above 0, or empty for no limit.");
+            return;
+        };
+        let purpose = loc_purpose.get_untracked();
+        let mixed_products = loc_mixed_products.get_untracked();
+        let mixed_lots = loc_mixed_lots.get_untracked();
         let active = loc_active.get_untracked();
         let edit_id = editing_loc_id.get_untracked();
         let wh_id = loc_wh_id.get_untracked();
@@ -312,7 +366,12 @@ pub fn WarehousesPage() -> impl IntoView {
                     barcode: None,
                     pick_sequence: Some(sequence),
                     zone: Some(zone),
-                    ..Default::default()
+                    purpose: Some(purpose),
+                    max_quantity: Some(max_quantity),
+                    max_weight_kg: Some(max_weight_kg),
+                    max_volume_m3: Some(max_volume_m3),
+                    mixed_products: Some(mixed_products),
+                    mixed_lots: Some(mixed_lots),
                 };
                 match edit_id {
                     Some(id) => client.update_location(id, &req).await,
@@ -683,6 +742,8 @@ pub fn WarehousesPage() -> impl IntoView {
                                                         <tr>
                                                             <th>"Code"</th>
                                                             <th>"Location Name"</th>
+                                                            <th>"Type"</th>
+                                                            <th>"Zone"</th>
                                                             <th>"Status"</th>
                                                             <Show when=move || can_admin.get()>
                                                                 <th>"Actions"</th>
@@ -693,7 +754,7 @@ pub fn WarehousesPage() -> impl IntoView {
                                                         {if locs.is_empty() {
                                                             view! {
                                                                 <tr>
-                                                                    <td colspan="4" class="tc-muted">"No locations."</td>
+                                                                    <td colspan="6" class="tc-muted">"No locations."</td>
                                                                 </tr>
                                                             }.into_any()
                                                         } else {
@@ -706,6 +767,8 @@ pub fn WarehousesPage() -> impl IntoView {
                                                                     <tr data-target=format!("location-row-{loc_id}")>
                                                                         <td class="tc-mono">{loc.code}</td>
                                                                         <td>{loc.name}</td>
+                                                                        <td>{label_of(PURPOSES, &loc.purpose)}</td>
+                                                                        <td>{loc.zone}</td>
                                                                         <td>
                                                                             <span class=if loc.active { "tc-badge tc-badge-success" } else { "tc-badge tc-badge-error" }>
                                                                                 {if loc.active { "Active" } else { "Inactive" }}
@@ -880,6 +943,18 @@ pub fn WarehousesPage() -> impl IntoView {
                             on:input=move |ev| loc_name.set(event_target_value(&ev))
                         />
                     </div>
+                    <div class="tc-field tc-form-span-2">
+                        <label class="tc-label" for="loc-purpose">"Type"</label>
+                        <select
+                            id="loc-purpose"
+                            data-target="location-purpose"
+                            class="tc-select"
+                            on:change=move |ev| loc_purpose.set(event_target_value(&ev))
+                        >
+                            {options(PURPOSES, loc_purpose)}
+                        </select>
+                        <small class="tc-muted">{move || loc_purpose.with(|p| purpose_help(p))}</small>
+                    </div>
                     <div class="tc-field">
                         <label class="tc-label" for="loc-zone">"Zone"</label>
                         <input
@@ -905,6 +980,47 @@ pub fn WarehousesPage() -> impl IntoView {
                             on:input=move |ev| loc_sequence.set(event_target_value(&ev))
                         />
                         <small class="tc-muted">"Pick lists follow these numbers from low to high; 0 comes last."</small>
+                    </div>
+                    <DecimalInput
+                        value=loc_limits[0]
+                        scale=4
+                        label="Most stock units"
+                        target="location-max-quantity"
+                    />
+                    <DecimalInput
+                        value=loc_limits[1]
+                        scale=3
+                        label="Most weight (kg)"
+                        target="location-max-weight"
+                    />
+                    <DecimalInput
+                        value=loc_limits[2]
+                        scale=4
+                        label="Most volume (m³)"
+                        target="location-max-volume"
+                    />
+                    <small class="tc-muted tc-form-span-2">
+                        "Empty: no limit. Only put-away keeps to the limits. A product without a weight or size does not count for that limit, but always counts for the units."
+                    </small>
+                    <div class="tc-field tc-form-span-2">
+                        <label class="tc-checkbox-row">
+                            <input
+                                type="checkbox"
+                                data-target="location-mixed-products"
+                                prop:checked=move || loc_mixed_products.get()
+                                on:change=move |ev| loc_mixed_products.set(event_target_checked(&ev))
+                            />
+                            <span>"Takes different products"</span>
+                        </label>
+                        <label class="tc-checkbox-row">
+                            <input
+                                type="checkbox"
+                                data-target="location-mixed-lots"
+                                prop:checked=move || loc_mixed_lots.get()
+                                on:change=move |ev| loc_mixed_lots.set(event_target_checked(&ev))
+                            />
+                            <span>"Takes different lots of a product"</span>
+                        </label>
                     </div>
                     <Show when=move || editing_loc_id.get().is_some()>
                         <div class="tc-field tc-form-span-2">
@@ -977,5 +1093,19 @@ pub fn WarehousesPage() -> impl IntoView {
                 </div>
             </Modal>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_limit_takes_it_away() {
+        assert_eq!(location_limit("  "), Some(Decimal::ZERO));
+        assert_eq!(location_limit("2,5"), Some(Decimal::new(25, 1)));
+        for wrong in ["0", "-1", "ten"] {
+            assert_eq!(location_limit(wrong), None, "{wrong}");
+        }
     }
 }

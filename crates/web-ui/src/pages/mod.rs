@@ -5,6 +5,7 @@ pub mod configurator;
 pub mod customer_details;
 pub mod customers;
 pub mod delivery;
+mod desk;
 pub mod favorites;
 pub mod field;
 pub mod finance;

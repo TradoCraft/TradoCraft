@@ -4,24 +4,8 @@ use rust_decimal::Decimal;
 use tradocraft_api_client::picking::{PickList, PickListLine, ScanMatch, ScanResult};
 use uuid::Uuid;
 
-use super::desk::amount;
 use crate::components::inputs::format_decimal_clean;
-
-pub(super) fn is_goods(m: &ScanMatch) -> bool {
-    matches!(m.kind.as_str(), "product" | "lot" | "serial_unit")
-}
-
-/// Why a code that is no goods of this screen is refused.
-pub(super) fn not_for_here(result: &ScanResult) -> String {
-    if result.matches.is_empty() {
-        result
-            .problem
-            .clone()
-            .unwrap_or_else(|| format!("Nothing found for {}.", result.code))
-    } else {
-        format!("{} does not belong here.", result.code)
-    }
-}
+use crate::pages::desk::{amount, is_goods, not_for_here};
 
 #[derive(Debug, PartialEq)]
 pub(super) enum Scanned {

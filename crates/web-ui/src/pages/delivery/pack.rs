@@ -12,12 +12,11 @@ use tradocraft_api_client::picking::{
 use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
-use super::desk::{amount, label_of, options, per_record, Desk};
-use super::pick_walk::{is_goods, not_for_here};
 use crate::api::ConnectionMode;
 use crate::components::files::save_pdf;
 use crate::components::inputs::{format_decimal_clean, parse_decimal_input};
 use crate::components::scan::ScanField;
+use crate::pages::desk::{amount, is_goods, label_of, not_for_here, options, per_record, Desk};
 use crate::pages::opt_trimmed;
 use crate::pages::phase2::{self as ui, DialogPanel};
 
