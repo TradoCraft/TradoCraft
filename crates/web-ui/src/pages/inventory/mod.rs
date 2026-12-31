@@ -7,6 +7,9 @@ pub mod product_stock;
 pub mod put_away;
 pub mod put_away_rules;
 mod put_away_work;
+pub mod transfer;
+mod transfer_work;
+pub mod transfers;
 pub mod warehouses;
 
 use std::str::FromStr;
@@ -30,6 +33,7 @@ use crate::components::inputs::{api_picker_search, DecimalInput, SearchPicker};
 use crate::components::modal::{ConfirmDialog, Modal};
 use crate::components::shell::app_href;
 use crate::components::tabs::{resolve_active_segment, SegmentTab, SegmentedTabs};
+use crate::pages::desk::Unanswered;
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
 
@@ -665,6 +669,12 @@ pub fn MoveModal(
     }
 }
 
+/// Keeps the steps without an answer for as long as the application is open.
+pub fn provide_unanswered() {
+    Unanswered::<put_away::Order>::provide();
+    Unanswered::<transfer_work::Step>::provide();
+}
+
 /// ` (blocked)` or ` (in quarantine)` behind a lot that cannot be used, else nothing.
 pub(crate) fn lot_note(status: Option<&str>) -> &'static str {
     match status {
@@ -1160,6 +1170,9 @@ pub fn InventoryPage() -> impl IntoView {
                     <A href=app_href("/stock/put-away") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-put-away">
                         "Put away"
                     </A>
+                    <A href=app_href("/stock/transfers") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-transfers">
+                        "Transfers between warehouses"
+                    </A>
                     <A href=app_href("/stock/counts") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-counts">
                         "Cycle Counts"
                     </A>
@@ -1554,6 +1567,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                 <th>"Tracking"</th>
                                                 <th class="tc-num">"On hand"</th>
                                                 <th class="tc-num">"In vans"</th>
+                                                <th class="tc-num">"On its way"</th>
                                                 <th class="tc-num">"Reserved"</th>
                                                 <th class="tc-num">"Available"</th>
                                             </tr>
@@ -1563,7 +1577,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                 let list = product_rows.get();
                                                 if list.is_empty() {
                                                     return view! {
-                                                        <tr><td colspan="6" class="tc-muted">
+                                                        <tr><td colspan="7" class="tc-muted">
                                                             {if loading.get() { "Loading stock balances..." } else { "No stock rows match." }}
                                                         </td></tr>
                                                     }.into_any();
@@ -1585,6 +1599,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                             <td><span class="tc-badge">{p.tracking}</span></td>
                                                             <td class="tc-num">{format!("{} {}", p.on_hand, p.unit)}</td>
                                                             <td class="tc-num">{p.in_vans.to_string()}</td>
+                                                            <td class="tc-num">{p.in_transit.to_string()}</td>
                                                             <td class="tc-num">{p.reserved.to_string()}</td>
                                                             <td class="tc-num">{p.available.to_string()}</td>
                                                         </tr>

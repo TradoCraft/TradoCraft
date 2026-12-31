@@ -544,7 +544,7 @@ class _BomTabState extends ConsumerState<BomTab> {
               TutorialTarget(
                 id: 'bom-save-draft',
                 child: OutlinedButton.icon(
-                  onPressed: _saveDraft,
+                  onPressed: _saving ? null : _saveDraft,
                   icon: const Icon(AppIcons.save),
                   label: Text(context.l10n.saveDraft),
                 ),
@@ -552,7 +552,7 @@ class _BomTabState extends ConsumerState<BomTab> {
               TutorialTarget(
                 id: 'bom-activate',
                 child: FilledButton.icon(
-                  onPressed: _activate,
+                  onPressed: _saving ? null : _activate,
                   icon: const Icon(AppIcons.check),
                   label: Text(context.l10n.activate),
                 ),
