@@ -31,6 +31,7 @@ async fn the_portal_role_reaches_portal_data_and_no_staff_data(db: PgPool) {
         "SELECT 1 FROM sales.quotations LIMIT 1",
         "SELECT 1 FROM crm.opportunities LIMIT 1",
         "DELETE FROM helpdesk.tickets",
+        "UPDATE helpdesk.checklist_templates SET name = name",
         "DELETE FROM audit.events",
         "UPDATE audit.events SET action = action",
         "TRUNCATE portal.sessions",

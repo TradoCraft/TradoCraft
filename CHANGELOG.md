@@ -384,6 +384,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
+  that, so the customer got an error and the ticket was lost.
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.
