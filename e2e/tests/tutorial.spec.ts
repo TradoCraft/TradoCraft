@@ -2,7 +2,7 @@ import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
-import { boot, choose, dragWorkUp, dump, drawSignature, expectStep, field, fillClosure, fillForecast, fillWorkCentre, fillWorkStep, findSlotOnThatDay, moveToBench, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
+import { boot, chanceCard, choose, dragChance, dragWorkUp, dump, drawSignature, expectStep, field, fillClosure, fillForecast, fillWorkCentre, fillWorkStep, findSlotOnThatDay, moveToBench, next, openApp, overviewTab, pickAccount, pickLaterMonth, railTo, scan, searchPick, seen, startNextChapter, takeMeThere, typeInto } from './flutter';
 
 const api = `http://127.0.0.1:${API_PORT}/api/v1`;
 const headers = { 'x-dev-user': 'admin@example.com' };
@@ -1900,7 +1900,71 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'fullBench', 'done');
     await button('Close').click();
     await next(page, 1);
-    await expect(page.getByText('Chapter A full bench complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 41: will they buy?', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
+    const hall = 'Conveyors for the second hall';
+    const form = page.getByRole('alertdialog');
+    const board = async () => {
+      await railTo(page, 'Opportunities');
+      await overviewTab(page);
+      await expect(chanceCard(page, hall)).toBeVisible();
+    };
+    await expectStep(page, 'chances', 'open');
+    await railTo(page, 'Opportunities');
+    await overviewTab(page);
+    await segment(page, 'Board');
+    await expectStep(page, 'chances', 'add');
+    await button('Add to lead').click();
+    await typeInto(field(form, 'Title'), hall);
+    await searchPick(page, 'Customer', 'Brightwheel', /Brightwheel/);
+    await typeInto(field(form, 'Expected value (€)'), '29000');
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'chances', 'call');
+    await chanceCard(page, hall).click();
+    // The activities are below everything else.
+    await button('Show control').click();
+    await button('Schedule activity').click();
+    // Over this long page a choice can take longer than `choose` waits: then it is already Call.
+    await choose(page, /^To do|^Call/, 'Call');
+    await typeInto(field(form, 'Summary'), 'How many conveyors do they need?');
+    await form.getByRole('button', { name: 'Schedule activity', exact: true }).click();
+    await expectStep(page, 'chances', 'called');
+    await button('Mark done').click();
+    await typeInto(form.getByRole('textbox'), 'Twenty, in two months');
+    await form.getByRole('button', { name: 'Mark done', exact: true }).click();
+    await expectStep(page, 'chances', 'qualify');
+    await board();
+    await dragChance(page, hall, 1);
+    await expectStep(page, 'chances', 'quote');
+    await chanceCard(page, hall).click();
+    await expect(button('Schedule activity')).toBeVisible();
+    // The page opens where it was left: at the activities.
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(0, -5000);
+    await button('New quotation').click();
+    await searchPick(page, 'Add product', 'CONV-BELT-1M', /^CONV-BELT-1M ·/);
+    await typeInto(field(page, 'Quantity'), '20');
+    await button('Save draft').click();
+    await expectStep(page, 'chances', 'proposal');
+    // The board stayed open behind the quotation, and reads the cards again when it is shown.
+    await board();
+    await expect(page.getByRole('group', { name: /^proposal, 1/ })).toBeVisible();
+    await next(page);
+    await expectStep(page, 'chances', 'lost');
+    await chanceCard(page, 'Pump retrofit').getByRole('button', { name: 'Move to…' }).click();
+    await page.getByRole('menuitem', { name: 'Move to lost' }).click();
+    await typeInto(form.getByRole('textbox'), 'Chose a cheaper supplier');
+    await form.getByRole('button', { name: 'OK', exact: true }).click();
+    await expectStep(page, 'chances', 'accept');
+    await takeMeThere(page);
+    await button('Mark as sent').click();
+    await button('Accepted').click();
+    await expectStep(page, 'chances', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Will they buy? complete', { exact: true })).toBeVisible();
   });
   await context.close();
 });

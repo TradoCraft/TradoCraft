@@ -26007,7 +26007,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutFullBenchDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'No bench is too full, and everybody knows what comes first. From Maya\'s first e-mail to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'No bench is too full, and everybody knows what comes first. Next: what happens before a customer asks for a quotation?'**
   String get tutFullBenchDoneBody;
 
   /// No description provided for @tutFullBenchDoneHint.
@@ -26015,6 +26015,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Work that should have been finished before this week is listed on the right of the board, under Late operations. You may see the test run of chapter 39 there.'**
   String get tutFullBenchDoneHint;
+
+  /// No description provided for @tutChancesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Will they buy?'**
+  String get tutChancesTitle;
+
+  /// No description provided for @tutChancesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: salesperson. Brightwheel may want a second hall full of conveyors, but nothing is certain. Follow the chance until they say yes.'**
+  String get tutChancesSummary;
+
+  /// No description provided for @tutChancesNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier chapters first'**
+  String get tutChancesNeedsTitle;
+
+  /// No description provided for @tutChancesNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs the customer Brightwheel Logistics BV (chapter 10) and the conveyor CONV-BELT-1M (chapter 1), and could not find both. Finish those chapters first.'**
+  String get tutChancesNeedsBody;
+
+  /// No description provided for @tutChancesOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales that may come'**
+  String get tutChancesOpenTitle;
+
+  /// No description provided for @tutChancesOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale starts long before the quotation. TradoCraft calls a possible sale an opportunity. Open Opportunities and choose Board, at the top right.'**
+  String get tutChancesOpenBody;
+
+  /// No description provided for @tutChancesAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A second hall'**
+  String get tutChancesAddTitle;
+
+  /// No description provided for @tutChancesAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightwheel is thinking about a second hall. Press the + of the column “lead”. Title: Conveyors for the second hall. Customer: Brightwheel Logistics BV. Expected value: 29000. Leave the rest and press Save.'**
+  String get tutChancesAddBody;
+
+  /// No description provided for @tutChancesAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A lead has a chance of 10%. So these 29,000 euros count for 2,900 in the weighted amount above the column: what you can really expect.'**
+  String get tutChancesAddHint;
+
+  /// No description provided for @tutChancesCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not forget to call'**
+  String get tutChancesCallTitle;
+
+  /// No description provided for @tutChancesCallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the card you just made. The activities are at the very bottom: Show control takes you there. Press Schedule activity. Choose Call, and as summary: How many conveyors do they need? The date is already tomorrow. Press Schedule activity.'**
+  String get tutChancesCallBody;
+
+  /// No description provided for @tutChancesCallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every colleague who may see this opportunity sees the call too. You can also give it to somebody else.'**
+  String get tutChancesCallHint;
+
+  /// No description provided for @tutChancesCalledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You called'**
+  String get tutChancesCalledTitle;
+
+  /// No description provided for @tutChancesCalledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A day later, you have called. Press the check mark next to the activity. Write what came of it, for example: Twenty, in two months. Then press Mark done.'**
+  String get tutChancesCalledBody;
+
+  /// No description provided for @tutChancesCalledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The note stays in the history of this opportunity. A colleague who takes over reads what was said.'**
+  String get tutChancesCalledHint;
+
+  /// No description provided for @tutChancesQualifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'They mean it'**
+  String get tutChancesQualifyTitle;
+
+  /// No description provided for @tutChancesQualifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Twenty conveyors: this is a real plan. Go back to the board. Hold the card for a moment, then drag it to the column “qualified”.'**
+  String get tutChancesQualifyBody;
+
+  /// No description provided for @tutChancesQualifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No mouse? Use the three dots on the card. The chance is now 25%. You can set another percentage with Edit on the opportunity.'**
+  String get tutChancesQualifyHint;
+
+  /// No description provided for @tutChancesQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now a quotation'**
+  String get tutChancesQuoteTitle;
+
+  /// No description provided for @tutChancesQuoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the card again and press New quotation, at the top. The customer is already filled in. Add 20 of CONV-BELT-1M and press Save draft.'**
+  String get tutChancesQuoteBody;
+
+  /// No description provided for @tutChancesQuoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the quotation here, not under Quotations: then it belongs to this opportunity.'**
+  String get tutChancesQuoteHint;
+
+  /// No description provided for @tutChancesProposalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It moved by itself'**
+  String get tutChancesProposalTitle;
+
+  /// No description provided for @tutChancesProposalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the board. The card is now in “proposal”, and you did not move it: the quotation did. The chance is 50%, so it counts for 14,500 euros. Press Next.'**
+  String get tutChancesProposalBody;
+
+  /// No description provided for @tutChancesProposalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The next column, “negotiation”, is for when you are still talking about the price. You can skip columns.'**
+  String get tutChancesProposalHint;
+
+  /// No description provided for @tutChancesLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not every chance works out'**
+  String get tutChancesLostTitle;
+
+  /// No description provided for @tutChancesLostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bêta Industrie bought its pumps somewhere else. Move the card Pump retrofit to “lost”. TradoCraft asks for the reason, for example: Chose a cheaper supplier.'**
+  String get tutChancesLostBody;
+
+  /// No description provided for @tutChancesLostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'“Lost” is the last column: scroll the board to the right, or use the three dots on the card. If you do not see Pump retrofit, take another card, but not Brightwheel\'s.'**
+  String get tutChancesLostHint;
+
+  /// No description provided for @tutChancesAcceptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'They say yes'**
+  String get tutChancesAcceptTitle;
+
+  /// No description provided for @tutChancesAcceptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the quotation for Brightwheel. Press Mark as sent. A week later they agree: press Accepted.'**
+  String get tutChancesAcceptBody;
+
+  /// No description provided for @tutChancesAcceptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to order does the same and makes the order too. We stop at the yes: chapters 12 and 15 showed what comes after it.'**
+  String get tutChancesAcceptHint;
+
+  /// No description provided for @tutChancesDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Won!'**
+  String get tutChancesDoneTitle;
+
+  /// No description provided for @tutChancesDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the board: the card is in “won”, again by itself. From the first idea to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutChancesDoneBody;
+
+  /// No description provided for @tutChancesDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Won and lost opportunities stay on the board. The reasons for the lost ones show what you can do better next time.'**
+  String get tutChancesDoneHint;
 
   /// No description provided for @cbAddLine.
   ///

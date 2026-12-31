@@ -14997,11 +14997,131 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneBody =>
-      'Geen werkbank is te vol, en iedereen weet wat eerst komt. Van Maya\'s eerste e-mail tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Geen werkbank is te vol, en iedereen weet wat eerst komt. Hierna: wat gebeurt er vóór een klant een offerte vraagt?';
 
   @override
   String get tutFullBenchDoneHint =>
       'Werk dat vóór deze week klaar had moeten zijn, staat rechts van de planning, onder Achterstallige bewerkingen. Misschien zie je daar het proefdraaien van hoofdstuk 39.';
+
+  @override
+  String get tutChancesTitle => 'Gaan ze kopen?';
+
+  @override
+  String get tutChancesSummary =>
+      'Hoed: verkoper. Brightwheel wil misschien een tweede hal vol transportbanden, maar niets is zeker. Volg de kans tot ze ja zeggen.';
+
+  @override
+  String get tutChancesNeedsTitle => 'Eerst vroegere hoofdstukken';
+
+  @override
+  String get tutChancesNeedsBody =>
+      'Dit hoofdstuk heeft de klant Brightwheel Logistics BV (hoofdstuk 10) en de transportband CONV-BELT-1M (hoofdstuk 1) nodig, en vond ze niet allebei. Rond eerst die hoofdstukken af.';
+
+  @override
+  String get tutChancesOpenTitle => 'Verkopen die misschien komen';
+
+  @override
+  String get tutChancesOpenBody =>
+      'Een verkoop begint lang vóór de offerte. Een mogelijke verkoop heet in TradoCraft een opportuniteit. Open Opportuniteiten en kies rechtsboven Bord.';
+
+  @override
+  String get tutChancesAddTitle => 'Een tweede hal';
+
+  @override
+  String get tutChancesAddBody =>
+      'Brightwheel denkt aan een tweede hal. Druk op de + van de kolom “lead”. Titel: Transportbanden voor de tweede hal. Klant: Brightwheel Logistics BV. Verwachte waarde: 29000. Laat de rest zoals het is en druk op Opslaan.';
+
+  @override
+  String get tutChancesAddHint =>
+      'Een lead heeft 10% kans. Die 29.000 euro telt dus voor 2.900 mee in het gewogen bedrag boven de kolom: wat je echt mag verwachten.';
+
+  @override
+  String get tutChancesCallTitle => 'Vergeet niet te bellen';
+
+  @override
+  String get tutChancesCallBody =>
+      'Open de kaart die je net maakte. De activiteiten staan helemaal onderaan: met Bediening tonen ga je erheen. Druk op Activiteit plannen. Kies Bellen, met als samenvatting: Hoeveel transportbanden hebben ze nodig? De datum staat al op morgen. Druk op Activiteit plannen.';
+
+  @override
+  String get tutChancesCallHint =>
+      'Elke collega die deze opportuniteit mag zien, ziet dit ook staan. Je kunt het ook aan iemand anders geven.';
+
+  @override
+  String get tutChancesCalledTitle => 'Je hebt gebeld';
+
+  @override
+  String get tutChancesCalledBody =>
+      'Een dag later heb je gebeld. Druk op het vinkje naast de activiteit. Schrijf wat ervan gekomen is, bijvoorbeeld: Twintig, over twee maanden. Druk dan op Afronden.';
+
+  @override
+  String get tutChancesCalledHint =>
+      'De notitie blijft in de geschiedenis van deze opportuniteit. Een collega die overneemt, leest wat er gezegd is.';
+
+  @override
+  String get tutChancesQualifyTitle => 'Ze menen het';
+
+  @override
+  String get tutChancesQualifyBody =>
+      'Twintig transportbanden: dit is een echt plan. Ga terug naar het bord. Houd de kaart even vast en sleep ze naar de kolom “gekwalificeerd”.';
+
+  @override
+  String get tutChancesQualifyHint =>
+      'Geen muis? Gebruik de drie puntjes op de kaart. De kans is nu 25%. Met Bewerken op de opportuniteit kun je een ander percentage invullen.';
+
+  @override
+  String get tutChancesQuoteTitle => 'Nu een offerte';
+
+  @override
+  String get tutChancesQuoteBody =>
+      'Open de kaart opnieuw en druk bovenaan op Nieuwe offerte. De klant is al ingevuld. Voeg 20 keer CONV-BELT-1M toe en druk op Concept opslaan.';
+
+  @override
+  String get tutChancesQuoteHint =>
+      'Begin de offerte hier, niet bij Offertes: dan hoort ze bij deze opportuniteit.';
+
+  @override
+  String get tutChancesProposalTitle => 'Vanzelf verplaatst';
+
+  @override
+  String get tutChancesProposalBody =>
+      'Ga terug naar het bord. De kaart staat nu in “voorstel”, en jij hebt ze niet verplaatst: dat deed de offerte. De kans is 50%, dus ze telt mee voor 14.500 euro. Druk op Volgende.';
+
+  @override
+  String get tutChancesProposalHint =>
+      'De volgende kolom, “onderhandeling”, is voor als je nog over de prijs praat. Je mag kolommen overslaan.';
+
+  @override
+  String get tutChancesLostTitle => 'Niet elke kans lukt';
+
+  @override
+  String get tutChancesLostBody =>
+      'Bêta Industrie kocht zijn pompen ergens anders. Verplaats de kaart Pump retrofit naar “verloren”. TradoCraft vraagt de reden, bijvoorbeeld: Koos een goedkopere leverancier.';
+
+  @override
+  String get tutChancesLostHint =>
+      '“Verloren” is de laatste kolom: schuif het bord naar rechts, of gebruik de drie puntjes op de kaart. Zie je Pump retrofit niet? Neem dan een andere kaart, maar niet die van Brightwheel.';
+
+  @override
+  String get tutChancesAcceptTitle => 'Ze zeggen ja';
+
+  @override
+  String get tutChancesAcceptBody =>
+      'Open de offerte voor Brightwheel. Druk op Markeren als verzonden. Een week later zijn ze akkoord: druk op Aanvaard.';
+
+  @override
+  String get tutChancesAcceptHint =>
+      'Omzetten naar order doet hetzelfde en maakt ook de order. Wij stoppen bij de ja: hoofdstukken 12 en 15 lieten zien wat daarna komt.';
+
+  @override
+  String get tutChancesDoneTitle => 'Gewonnen!';
+
+  @override
+  String get tutChancesDoneBody =>
+      'Kijk op het bord: de kaart staat in “gewonnen”, opnieuw vanzelf. Van het eerste idee tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutChancesDoneHint =>
+      'Gewonnen en verloren opportuniteiten blijven op het bord staan. De redenen bij de verloren kansen tonen wat de volgende keer beter kan.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

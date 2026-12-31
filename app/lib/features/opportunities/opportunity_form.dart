@@ -9,6 +9,7 @@ import 'baseline_logic.dart';
 import '../../shared/search_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 final _customerCountryProvider = FutureProvider.autoDispose
     .family<String, String>(
@@ -250,9 +251,12 @@ class _OpportunityFormState extends ConsumerState<OpportunityForm> {
           onPressed: () => Navigator.pop(context),
           child: Text(context.l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(context.l10n.save),
+        TutorialTarget(
+          id: 'opportunity-save',
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(context.l10n.save),
+          ),
         ),
       ],
     );

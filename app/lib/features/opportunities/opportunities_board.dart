@@ -29,16 +29,19 @@ class OpportunitiesBoard extends ConsumerStatefulWidget {
   const OpportunitiesBoard({super.key});
 
   @override
-  ConsumerState<OpportunitiesBoard> createState() => _OpportunitiesBoardState();
+  ConsumerState<OpportunitiesBoard> createState() => OpportunitiesBoardState();
 }
 
-class _OpportunitiesBoardState extends ConsumerState<OpportunitiesBoard> {
+class OpportunitiesBoardState extends ConsumerState<OpportunitiesBoard> {
   final _search = TextEditingController();
   String? _q;
   KanbanController<Opportunity>? _controller;
   Locale? _locale;
 
   CrmClient get _crm => ref.read(apiProvider).crm;
+
+  /// Reads all columns again.
+  void reload() => _controller?.load();
 
   @override
   void initState() {

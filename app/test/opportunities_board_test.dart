@@ -132,7 +132,11 @@ _Server _server({
   return s;
 }
 
-Future<void> _pump(WidgetTester t, _Server http) async {
+Future<void> _pump(
+  WidgetTester t,
+  _Server http, {
+  ValueNotifier<bool>? shown,
+}) async {
   t.view.physicalSize = const Size(1500, 900);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -144,7 +148,14 @@ Future<void> _pump(WidgetTester t, _Server http) async {
           routes: [
             GoRoute(
               path: '/',
-              builder: (_, _) => const Scaffold(body: OpportunitiesPage()),
+              builder: (_, _) => Scaffold(
+                body: ValueListenableBuilder(
+                  valueListenable: shown ?? ValueNotifier(true),
+                  builder: (_, on, page) =>
+                      TickerMode(enabled: on, child: page!),
+                  child: const OpportunitiesPage(),
+                ),
+              ),
             ),
             GoRoute(
               path: '/opportunities/:id',
@@ -181,6 +192,38 @@ Finder _in(String stage, String id) => find.descendant(
 );
 
 void main() {
+  testWidgets('back from a tab, the page shows what changed meanwhile', (
+    t,
+  ) async {
+    final http = _server();
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _pump(t, http, shown: shown);
+
+    Future<void> meanwhile(void Function() change) async {
+      shown.value = false;
+      await t.pumpAndSettle();
+      change();
+      shown.value = true;
+      await t.pumpAndSettle();
+    }
+
+    // The list, with the sums above it.
+    http.requests.clear();
+    await meanwhile(() {});
+    expect(http.requests, contains('GET /api/v1/opportunities'));
+    expect(http.requests, contains('GET /api/v1/opportunities/pipeline'));
+
+    await _showBoard(t);
+    expect(_in('lead', '1'), findsOneWidget);
+    // A quotation in a tab moves the opportunity.
+    await meanwhile(
+      () => http.data['proposal']!.add(http.data['lead']!.removeLast()),
+    );
+    expect(_in('lead', '1'), findsNothing);
+    expect(_in('proposal', '1'), findsOneWidget);
+  });
+
   testWidgets('the list stays the default, the board is one switch away', (
     t,
   ) async {

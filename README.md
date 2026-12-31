@@ -204,9 +204,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part thirty-nine: benches and work steps](docs/media/tutorial-part-39-benches.jpg)](docs/media/tradocraft-tutorial-part-thirty-nine-benches-and-work-steps.mp4)
 
-**Tutorial, part forty: a full bench** (1:11): one bench gets more work than fits in a day. Find a free slot on the other one, and decide what is done first.
+**Tutorial, part forty: a full bench** (1:14): one bench gets more work than fits in a day. Find a free slot on the other one, and decide what is done first.
 
 [![TradoCraft tutorial part forty: a full bench](docs/media/tutorial-part-40-full-bench.jpg)](docs/media/tradocraft-tutorial-part-forty-a-full-bench.mp4)
+
+**Tutorial, part forty-one: will they buy?** (1:26): follow a possible sale on the board, from the first idea to a call, a quotation and a yes, and write down why another one was lost.
+
+[![TradoCraft tutorial part forty-one: will they buy?](docs/media/tutorial-part-41-chances.jpg)](docs/media/tradocraft-tutorial-part-forty-one-will-they-buy.mp4)
 
 ## Repository layout
 

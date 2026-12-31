@@ -3165,4 +3165,202 @@ void main() {
       expect(step(c), 'orders');
     });
   });
+
+  group('chapter 41', () {
+    var customers = <Map<String, Object?>>[];
+    var chances = <Map<String, Object?>>[];
+    var activities = <Map<String, Object?>>[];
+    var thread = <Map<String, Object?>>[];
+    var quotations = <Map<String, Object?>>[];
+
+    Map<String, Object?> chance(
+      String id,
+      String stage, {
+      String customer = 'k1',
+      String value = '29000.00',
+    }) => {
+      'id': id,
+      'customer_id': customer,
+      'expected_value': value,
+      'stage': stage,
+    };
+
+    Map<String, Object?> quotation(
+      String id, {
+      String quantity = '20.0000',
+      String status = 'draft',
+      String? of = 'o9',
+    }) => {
+      'id': id,
+      'opportunity_id': of,
+      'status': status,
+      'lines': [
+        {'product_id': 'c1', 'quantity': quantity},
+      ],
+    };
+
+    const called = {
+      'changes': [
+        {'field': 'activity_done', 'from': 'call', 'to': 'How many?'},
+      ],
+    };
+
+    setUp(() {
+      customers = [
+        {'id': 'k1', 'name': 'Brightwheel Logistics BV', 'active': true},
+      ];
+      chances = [chance('pump', 'lead', customer: 'k2', value: '8500.00')];
+      activities = [];
+      thread = [];
+      quotations = [];
+    });
+
+    FakeHttp http() {
+      late final FakeHttp server;
+      return server = FakeHttp({
+        'GET /api/v1/customers': (_) => {'items': customers},
+        'POST /api/v1/customers': (sent) => sent,
+        'GET /api/v1/products': (_) => {
+          'items': [
+            {'id': 'c1', 'code': 'CONV-BELT-1M'},
+          ],
+        },
+        'GET /api/v1/opportunities': (_) {
+          final q = server.queries.last;
+          return {
+            'items': [
+              for (final o in chances)
+                if ((q['stage'] ?? o['stage']) == o['stage'] &&
+                    (q['customer_id'] ?? o['customer_id']) == o['customer_id'])
+                  o,
+            ],
+          };
+        },
+        'POST /api/v1/opportunities': (sent) => sent,
+        for (final id in ['o9', 'pump']) ...{
+          'GET /api/v1/opportunities/$id': (_) =>
+              chances.firstWhere((o) => o['id'] == id),
+          'PUT /api/v1/opportunities/$id': (sent) => sent,
+          'POST /api/v1/opportunities/$id/stage': (_) =>
+              chances.firstWhere((o) => o['id'] == id),
+        },
+        'GET /api/v1/chatter/opportunity/o9/activities': (_) => activities,
+        'POST /api/v1/chatter/opportunity/o9/activities': (sent) => sent,
+        'GET /api/v1/chatter/opportunity/o9/thread': (_) => {'items': thread},
+        'GET /api/v1/quotations': (_) => {'items': quotations},
+        'POST /api/v1/quotations': (sent) => sent,
+        for (final id in ['q1', 'q2']) ...{
+          'GET /api/v1/quotations/$id': (_) =>
+              quotations.firstWhere((q) => q['id'] == id),
+          'PUT /api/v1/quotations/$id': (sent) => sent,
+          'POST /api/v1/quotations/$id/accept': (_) => null,
+          'POST /api/v1/quotations/$id/convert': (_) => null,
+        },
+      });
+    }
+
+    test('a chance is followed until it is won', () async {
+      customers = [];
+      final c = _boot(http(), active: 'chances');
+      final t = await start(c);
+      expect(step(c), 'needs');
+      customers = [
+        {'id': 'k1', 'name': 'Brightwheel Logistics BV', 'active': true},
+      ];
+      await send(c, 'POST', '/customers', null);
+      expect(step(c), 'open');
+      // The list asks for all stages at once.
+      await send(c, 'GET', '/opportunities', null);
+      expect(step(c), 'open');
+      await send(c, 'GET', '/opportunities', null, query: {'stage': 'won'});
+      expect(step(c), 'add');
+
+      // Another customer, then a wrong value that is corrected.
+      await send(
+        c,
+        'POST',
+        '/opportunities',
+        chance('o8', 'lead', customer: 'k2'),
+      );
+      chances = [...chances, chance('o9', 'lead', value: '2900.00')];
+      await send(c, 'POST', '/opportunities', chances.last);
+      expect(step(c), 'add');
+      chances = [chances.first, chance('o9', 'lead')];
+      await send(c, 'PUT', '/opportunities/o9', null);
+      expect(step(c), 'call');
+
+      activities = [
+        {'id': 'a1', 'kind': 'call'},
+      ];
+      await send(c, 'POST', '/chatter/opportunity/o9/activities', null);
+      expect(step(c), 'called');
+      await send(c, 'GET', '/chatter/opportunity/o9/thread', null);
+      expect(step(c), 'called');
+      thread = [called];
+      await send(c, 'GET', '/chatter/opportunity/o9/thread', null);
+      expect(step(c), 'qualify');
+
+      chances = [chances.first, chance('o9', 'qualified')];
+      await send(c, 'POST', '/opportunities/o9/stage', null);
+      expect(step(c), 'quote');
+
+      // Not from the opportunity, then a wrong quantity that is corrected.
+      await send(c, 'POST', '/quotations', quotation('q0', of: null));
+      quotations = [quotation('q1', quantity: '2.0000')];
+      await send(c, 'POST', '/quotations', quotations.single);
+      expect(step(c), 'quote');
+      quotations = [quotation('q1')];
+      await send(c, 'PUT', '/quotations/q1', null);
+      expect(step(c), 'proposal');
+      expect(c.read(tutorialProvider).values['chanceQuotationId'], 'q1');
+      t.next();
+      await pumpEventQueue(times: 200);
+
+      // Losing the chance of this chapter is not the one that is asked.
+      chances = [chances.first, chance('o9', 'lost')];
+      await send(c, 'POST', '/opportunities/o9/stage', null);
+      expect(step(c), 'lost');
+      chances = [
+        chance('pump', 'lost', customer: 'k2'),
+        chance('o9', 'proposal'),
+      ];
+      await send(c, 'POST', '/opportunities/pump/stage', null);
+      expect(step(c), 'accept');
+      await send(c, 'POST', '/quotations/q1/accept', null);
+      expect(step(c), 'done');
+    });
+
+    test('an order at once, or a new revision, wins it too', () async {
+      for (final path in ['/quotations/q1/convert', '/quotations/q2/accept']) {
+        chances = [
+          chance('pump', 'lost', customer: 'k2'),
+          chance('o9', 'proposal'),
+        ];
+        thread = [called];
+        quotations = [quotation('q2', status: 'superseded'), quotation('q1')];
+        final c = _boot(http(), active: 'chances');
+        final t = await start(c);
+        await send(c, 'GET', '/opportunities', null, query: {'stage': 'won'});
+        // Everything that was done before is skipped.
+        expect(step(c), 'proposal');
+        t.next();
+        await pumpEventQueue(times: 200);
+        expect(step(c), 'accept');
+        chances = [chances.first, chance('o9', 'won')];
+        await send(c, 'POST', path, null);
+        expect(step(c), 'done', reason: path);
+      }
+    });
+
+    test(
+      'a chance that was lost does not count as the one to follow',
+      () async {
+        chances = [chance('o9', 'lost')];
+        final c = _boot(http(), active: 'chances');
+        await start(c);
+        await send(c, 'GET', '/opportunities', null, query: {'stage': 'won'});
+        expect(step(c), 'add');
+      },
+    );
+  });
 }

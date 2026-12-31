@@ -399,3 +399,24 @@ export async function dragWorkUp(page: Page, from: number, to: number) {
   await page.waitForTimeout(300);
   await page.mouse.up();
 }
+
+/** The card with this title on the board of opportunities. */
+export const chanceCard = (page: Page, title: string) => page.getByRole('group', { name: new RegExp(`^O\\d+-\\d+ ${title}`) });
+
+/** Holds the card with this title for a moment and drags it `columns` columns to the right. */
+export async function dragChance(page: Page, title: string, columns: number) {
+  const card = chanceCard(page, title);
+  await settled(card);
+  const box = (await card.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  for (let i = 1; i <= 15; i++) {
+    await page.mouse.move(x + (300 * columns * i) / 15, y + (20 * i) / 15);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+}

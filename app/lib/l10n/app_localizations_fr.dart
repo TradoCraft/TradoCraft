@@ -15022,11 +15022,131 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneBody =>
-      'Aucun établi n\'est trop chargé, et chacun sait ce qui passe d\'abord. Du premier e-mail de Maya au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Aucun établi n\'est trop chargé, et chacun sait ce qui passe d\'abord. Ensuite : que se passe-t-il avant qu\'un client demande une offre ?';
 
   @override
   String get tutFullBenchDoneHint =>
       'Le travail qui devait être terminé avant cette semaine se trouve à droite du planning, sous Opérations en retard. Vous y verrez peut-être l\'essai du chapitre 39.';
+
+  @override
+  String get tutChancesTitle => 'Vont-ils acheter ?';
+
+  @override
+  String get tutChancesSummary =>
+      'Casquette : vendeur. Brightwheel voudra peut-être un deuxième hall rempli de convoyeurs, mais rien n\'est sûr. Suivez cette chance jusqu\'à ce qu\'ils disent oui.';
+
+  @override
+  String get tutChancesNeedsTitle => 'D\'abord les chapitres précédents';
+
+  @override
+  String get tutChancesNeedsBody =>
+      'Ce chapitre a besoin du client Brightwheel Logistics BV (chapitre 10) et du convoyeur CONV-BELT-1M (chapitre 1), et n\'a pas trouvé les deux. Terminez d\'abord ces chapitres.';
+
+  @override
+  String get tutChancesOpenTitle => 'Des ventes qui viendront peut-être';
+
+  @override
+  String get tutChancesOpenBody =>
+      'Une vente commence bien avant l\'offre. TradoCraft appelle une vente possible une opportunité. Ouvrez Opportunités et choisissez Tableau, en haut à droite.';
+
+  @override
+  String get tutChancesAddTitle => 'Un deuxième hall';
+
+  @override
+  String get tutChancesAddBody =>
+      'Brightwheel pense à un deuxième hall. Appuyez sur le + de la colonne « prospect ». Titre : Convoyeurs pour le deuxième hall. Client : Brightwheel Logistics BV. Valeur attendue : 29000. Laissez le reste et appuyez sur Enregistrer.';
+
+  @override
+  String get tutChancesAddHint =>
+      'Un prospect a 10 % de chances. Ces 29 000 euros comptent donc pour 2 900 dans le montant pondéré au-dessus de la colonne : ce que vous pouvez vraiment attendre.';
+
+  @override
+  String get tutChancesCallTitle => 'N\'oubliez pas d\'appeler';
+
+  @override
+  String get tutChancesCallBody =>
+      'Ouvrez la carte que vous venez de créer. Les activités sont tout en bas : Afficher la commande vous y amène. Appuyez sur Planifier une activité. Choisissez Appel, avec ce résumé : De combien de convoyeurs ont-ils besoin ? La date est déjà demain. Appuyez sur Planifier une activité.';
+
+  @override
+  String get tutChancesCallHint =>
+      'Chaque collègue qui peut voir cette opportunité voit aussi l\'appel. Vous pouvez aussi le confier à quelqu\'un d\'autre.';
+
+  @override
+  String get tutChancesCalledTitle => 'Vous avez appelé';
+
+  @override
+  String get tutChancesCalledBody =>
+      'Un jour plus tard, vous avez appelé. Appuyez sur la coche à côté de l\'activité. Écrivez ce qu\'il en est ressorti, par exemple : Vingt, dans deux mois. Appuyez ensuite sur Terminer.';
+
+  @override
+  String get tutChancesCalledHint =>
+      'La note reste dans l\'historique de cette opportunité. Un collègue qui prend le relais lit ce qui a été dit.';
+
+  @override
+  String get tutChancesQualifyTitle => 'C\'est sérieux';
+
+  @override
+  String get tutChancesQualifyBody =>
+      'Vingt convoyeurs : c\'est un vrai projet. Retournez au tableau. Maintenez la carte un instant, puis faites-la glisser vers la colonne « qualifiée ».';
+
+  @override
+  String get tutChancesQualifyHint =>
+      'Pas de souris ? Utilisez les trois points sur la carte. La probabilité est maintenant de 25 %. Avec Modifier sur l\'opportunité, vous pouvez en choisir une autre.';
+
+  @override
+  String get tutChancesQuoteTitle => 'Maintenant une offre';
+
+  @override
+  String get tutChancesQuoteBody =>
+      'Ouvrez de nouveau la carte et appuyez en haut sur Nouvelle offre. Le client est déjà rempli. Ajoutez 20 CONV-BELT-1M et appuyez sur Enregistrer le brouillon.';
+
+  @override
+  String get tutChancesQuoteHint =>
+      'Commencez l\'offre ici, pas sous Offres : elle appartient alors à cette opportunité.';
+
+  @override
+  String get tutChancesProposalTitle => 'Déplacée toute seule';
+
+  @override
+  String get tutChancesProposalBody =>
+      'Retournez au tableau. La carte est maintenant dans « proposition », et ce n\'est pas vous qui l\'avez déplacée : c\'est l\'offre. La probabilité est de 50 %, elle compte donc pour 14 500 euros. Appuyez sur Suivant.';
+
+  @override
+  String get tutChancesProposalHint =>
+      'La colonne suivante, « négociation », sert quand vous discutez encore du prix. Vous pouvez sauter des colonnes.';
+
+  @override
+  String get tutChancesLostTitle => 'Toutes les chances n\'aboutissent pas';
+
+  @override
+  String get tutChancesLostBody =>
+      'Bêta Industrie a acheté ses pompes ailleurs. Déplacez la carte Pump retrofit vers « perdue ». TradoCraft demande le motif, par exemple : A choisi un fournisseur moins cher.';
+
+  @override
+  String get tutChancesLostHint =>
+      '« Perdue » est la dernière colonne : faites défiler le tableau vers la droite, ou utilisez les trois points sur la carte. Vous ne voyez pas Pump retrofit ? Prenez une autre carte, mais pas celle de Brightwheel.';
+
+  @override
+  String get tutChancesAcceptTitle => 'Ils disent oui';
+
+  @override
+  String get tutChancesAcceptBody =>
+      'Ouvrez l\'offre pour Brightwheel. Appuyez sur Marquer comme envoyée. Une semaine plus tard, ils sont d\'accord : appuyez sur Acceptée.';
+
+  @override
+  String get tutChancesAcceptHint =>
+      'Convertir en commande fait la même chose et crée aussi la commande. Nous nous arrêtons au oui : les chapitres 12 et 15 ont montré la suite.';
+
+  @override
+  String get tutChancesDoneTitle => 'Gagnée !';
+
+  @override
+  String get tutChancesDoneBody =>
+      'Regardez le tableau : la carte est dans « gagnée », encore une fois toute seule. De la première idée au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+
+  @override
+  String get tutChancesDoneHint =>
+      'Les opportunités gagnées et perdues restent sur le tableau. Les motifs des perdues montrent ce que vous pouvez faire mieux la prochaine fois.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

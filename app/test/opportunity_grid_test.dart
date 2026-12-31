@@ -148,7 +148,41 @@ void main() {
     expect(find.byKey(const ValueKey('baseline-empty')), findsOneWidget);
   });
 
-  testWidgets('refreshing the screen fetches the matches again', (tester) async {
+  testWidgets('back in its tab, the screen shows what changed meanwhile', (
+    tester,
+  ) async {
+    final h = _http();
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _pump(
+      tester,
+      h,
+      ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (_, on, screen) => TickerMode(enabled: on, child: screen!),
+        child: const OpportunityScreen(id: 'o1'),
+      ),
+    );
+    expect(find.text('10 %'), findsOneWidget);
+    shown.value = false;
+    await tester.pumpAndSettle();
+    h.routes['GET /api/v1/opportunities/o1'] = (_) => {
+      ..._opp(),
+      'stage': 'qualified',
+      'probability': 25,
+    };
+    shown.value = true;
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('25 %'), findsOneWidget);
+    expect(find.text('10 %'), findsNothing);
+  });
+
+  testWidgets('refreshing the screen fetches the matches again', (
+    tester,
+  ) async {
     final h = _http(grid: 'g2');
     await _pump(tester, h, const OpportunityScreen(id: 'o1'));
     int loads() => h.requests

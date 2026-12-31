@@ -15,6 +15,7 @@ import 'matches_panel.dart';
 import 'opportunity_form.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 final _opportunityProvider = FutureProvider.autoDispose
     .family<Opportunity, String>(
@@ -72,6 +73,24 @@ class _OpportunityScreenState extends ConsumerState<OpportunityScreen> {
         }
       },
     );
+  }
+
+  bool _shown = true;
+
+  /// The tab stays open while the card is moved on the board, or a quotation moves it: read the
+  /// opportunity again when the tab is shown again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.invalidate(_opportunityProvider(id));
+        ref.invalidate(_quotationsProvider(id));
+      });
+    }
+    _shown = shown;
   }
 
   @override
@@ -138,178 +157,197 @@ class _OpportunityScreenState extends ConsumerState<OpportunityScreen> {
             refresh();
           }
 
-          return ListView(
+          // Not a ListView: that leaves out what is far below the screen, and the tutorial points at
+          // the activities at the end.
+          return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    onPressed: () => context.canPop()
-                        ? context.pop(true)
-                        : context.go('/opportunities'),
-                    icon: const Icon(AppIcons.arrowBack),
-                  ),
-                  Text(
-                    '${o.number}  ${o.title}',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  Chip(
-                    label: Text(
-                      context.l10n.opportunityStage(o.stage.json ?? ''),
-                    ),
-                  ),
-                  if (canWrite)
-                    OutlinedButton.icon(
-                      icon: const Icon(AppIcons.edit),
-                      label: Text(context.l10n.edit),
-                      onPressed: () async {
-                        if (await showOpportunityForm(
-                              context,
-                              opportunity: o,
-                            ) !=
-                            null) {
-                          refresh();
-                        }
-                      },
-                    ),
-                  if (canQuote && !closed)
-                    FilledButton.icon(
-                      icon: const Icon(AppIcons.requestQuote),
-                      label: Text(context.l10n.newQuotation),
-                      onPressed: () async {
-                        await context.push(
-                          '/quotations/new?customer=${o.customerId}&opportunity=${o.id}',
-                        );
-                        refresh();
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                children: [
-                  InfoItem(context.l10n.customer, o.customerName),
-                  InfoItem(context.l10n.owner, o.ownerName),
-                  InfoItem(context.l10n.expectedValue, money(o.expectedValue)),
-                  InfoItem(context.l10n.probability, '${o.probability} %'),
-                  InfoItem(context.l10n.expectedClose, date(o.expectedClose)),
-                  if (o.lostReason != null)
-                    InfoItem(context.l10n.lostReason, o.lostReason!),
-                  if (o.powerGridId != null)
-                    InfoItem(context.l10n.powerGrid, _gridText(o.powerGridId!)),
-                  if (o.buildingConstructionYear != null)
-                    InfoItem(
-                      context.l10n.buildingConstructionYear,
-                      '${o.buildingConstructionYear}',
-                    ),
-                ],
-              ),
-              if (o.notes.isNotEmpty) Text(o.notes),
-              if (canWrite) ...[
-                const SizedBox(height: 16),
-                Text(
-                  context.l10n.stage,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Wrap(
-                  spacing: 8,
+                  spacing: 12,
                   runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    SegmentedButton<OpportunityStage>(
-                      segments: [
-                        for (final s in _openStages)
-                          ButtonSegment(
-                            value: s,
-                            label: Text(context.l10n.opportunityStage(s.json!)),
-                          ),
-                      ],
-                      selected: {if (_openStages.contains(o.stage)) o.stage},
-                      emptySelectionAllowed: true,
-                      onSelectionChanged: (s) =>
-                          s.isEmpty ? null : setStage(s.first),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
+                      onPressed: () => context.canPop()
+                          ? context.pop(true)
+                          : context.go('/opportunities'),
+                      icon: const Icon(AppIcons.arrowBack),
                     ),
-                    FilledButton.tonal(
-                      onPressed: o.stage == OpportunityStage.won
-                          ? null
-                          : () => setStage(OpportunityStage.won),
-                      child: Text(context.l10n.won),
+                    Text(
+                      '${o.number}  ${o.title}',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    FilledButton.tonal(
-                      onPressed: o.stage == OpportunityStage.lost
-                          ? null
-                          : () async {
-                              final reason = await askText(
+                    Chip(
+                      label: Text(
+                        context.l10n.opportunityStage(o.stage.json ?? ''),
+                      ),
+                    ),
+                    if (canWrite)
+                      OutlinedButton.icon(
+                        icon: const Icon(AppIcons.edit),
+                        label: Text(context.l10n.edit),
+                        onPressed: () async {
+                          if (await showOpportunityForm(
                                 context,
-                                title: context.l10n.markAsLost,
-                                label: context.l10n.reason,
-                              );
-                              if (reason != null && reason.isNotEmpty) {
-                                await setStage(
-                                  OpportunityStage.lost,
-                                  reason: reason,
-                                );
-                              }
-                            },
-                      child: Text(context.l10n.lost),
-                    ),
+                                opportunity: o,
+                              ) !=
+                              null) {
+                            refresh();
+                          }
+                        },
+                      ),
+                    if (canQuote && !closed)
+                      TutorialTarget(
+                        id: 'opportunity-quote',
+                        child: FilledButton.icon(
+                          icon: const Icon(AppIcons.requestQuote),
+                          label: Text(context.l10n.newQuotation),
+                          onPressed: () async {
+                            await context.push(
+                              '/quotations/new?customer=${o.customerId}&opportunity=${o.id}',
+                            );
+                            refresh();
+                          },
+                        ),
+                      ),
                   ],
                 ),
-              ],
-              const SizedBox(height: 24),
-              BaselineSection(opportunityId: id),
-              const SizedBox(height: 24),
-              MatchesPanel(opportunityId: id),
-              const SizedBox(height: 24),
-              Text(
-                context.l10n.quotations,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              ref
-                  .watch(_quotationsProvider(id))
-                  .when(
-                    loading: () => const LinearProgressIndicator(),
-                    error: (e, _) => Text(errorMessage(e)),
-                    data: (page) => page.items.isEmpty
-                        ? Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Text(context.l10n.noQuotations),
-                          )
-                        : Column(
-                            children: [
-                              for (final q in page.items)
-                                ListTile(
-                                  title: Text(
-                                    '${q.number}  rev. ${q.revision}',
-                                  ),
-                                  subtitle: Text(
-                                    '${context.l10n.quotationStatus(q.status.json ?? '')} · ${date(q.quoteDate)}',
-                                  ),
-                                  trailing: Text(
-                                    money(q.subtotal, currency: q.currency),
-                                  ),
-                                  onTap: () async {
-                                    await context.push('/quotations/${q.id}');
-                                    refresh();
-                                  },
-                                ),
-                            ],
-                          ),
+                const SizedBox(height: 16),
+                Wrap(
+                  children: [
+                    InfoItem(context.l10n.customer, o.customerName),
+                    InfoItem(context.l10n.owner, o.ownerName),
+                    InfoItem(
+                      context.l10n.expectedValue,
+                      money(o.expectedValue),
+                    ),
+                    InfoItem(context.l10n.probability, '${o.probability} %'),
+                    InfoItem(context.l10n.expectedClose, date(o.expectedClose)),
+                    if (o.lostReason != null)
+                      InfoItem(context.l10n.lostReason, o.lostReason!),
+                    if (o.powerGridId != null)
+                      InfoItem(
+                        context.l10n.powerGrid,
+                        _gridText(o.powerGridId!),
+                      ),
+                    if (o.buildingConstructionYear != null)
+                      InfoItem(
+                        context.l10n.buildingConstructionYear,
+                        '${o.buildingConstructionYear}',
+                      ),
+                  ],
+                ),
+                if (o.notes.isNotEmpty) Text(o.notes),
+                if (canWrite) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n.stage,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-              const SizedBox(height: 16),
-              ChatterPanel(
-                kind: ChatterKind.opportunity,
-                recordId: o.id,
-                recordLabel: '${o.number} ${o.title}',
-                customerId: o.customerId,
-                refresh: _chatterTick,
-              ),
-            ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SegmentedButton<OpportunityStage>(
+                        segments: [
+                          for (final s in _openStages)
+                            ButtonSegment(
+                              value: s,
+                              label: Text(
+                                context.l10n.opportunityStage(s.json!),
+                              ),
+                            ),
+                        ],
+                        selected: {if (_openStages.contains(o.stage)) o.stage},
+                        emptySelectionAllowed: true,
+                        onSelectionChanged: (s) =>
+                            s.isEmpty ? null : setStage(s.first),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: o.stage == OpportunityStage.won
+                            ? null
+                            : () => setStage(OpportunityStage.won),
+                        child: Text(context.l10n.won),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: o.stage == OpportunityStage.lost
+                            ? null
+                            : () async {
+                                final reason = await askText(
+                                  context,
+                                  title: context.l10n.markAsLost,
+                                  label: context.l10n.reason,
+                                );
+                                if (reason != null && reason.isNotEmpty) {
+                                  await setStage(
+                                    OpportunityStage.lost,
+                                    reason: reason,
+                                  );
+                                }
+                              },
+                        child: Text(context.l10n.lost),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 24),
+                BaselineSection(opportunityId: id),
+                const SizedBox(height: 24),
+                MatchesPanel(opportunityId: id),
+                const SizedBox(height: 24),
+                Text(
+                  context.l10n.quotations,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                ref
+                    .watch(_quotationsProvider(id))
+                    .when(
+                      loading: () => const LinearProgressIndicator(),
+                      error: (e, _) => Text(errorMessage(e)),
+                      data: (page) => page.items.isEmpty
+                          ? Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text(context.l10n.noQuotations),
+                            )
+                          : Column(
+                              children: [
+                                for (final q in page.items)
+                                  ListTile(
+                                    title: Text(
+                                      '${q.number}  rev. ${q.revision}',
+                                    ),
+                                    subtitle: Text(
+                                      '${context.l10n.quotationStatus(q.status.json ?? '')} · ${date(q.quoteDate)}',
+                                    ),
+                                    trailing: Text(
+                                      money(q.subtotal, currency: q.currency),
+                                    ),
+                                    onTap: () async {
+                                      await context.push('/quotations/${q.id}');
+                                      refresh();
+                                    },
+                                  ),
+                              ],
+                            ),
+                    ),
+                const SizedBox(height: 16),
+                TutorialTarget(
+                  id: 'opportunity-activities',
+                  child: ChatterPanel(
+                    kind: ChatterKind.opportunity,
+                    recordId: o.id,
+                    recordLabel: '${o.number} ${o.title}',
+                    customerId: o.customerId,
+                    refresh: _chatterTick,
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),

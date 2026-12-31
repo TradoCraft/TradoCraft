@@ -7,4 +7,4 @@ slot | Look for a free slot for the assembly of the two conveyors, not before th
 move | So move it to the second bench.
 queue | Now decide what is done first. The two conveyors will be ready at eleven, while the first bench is still busy. So drag their test run up.
 board | The red is gone. Monday fits in one day again, and everybody knows what to do first.
-close | From the first e-mail to the last bolt, you have now seen the whole company at work. Enjoy TradoCraft.
+close | No bench is too full. In part forty-one, you follow a possible sale, long before the customer asks for a quotation.
