@@ -1440,39 +1440,6 @@ async fn concurrent_country_vat_creates_cannot_overlap(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn concurrent_country_vat_updates_cannot_overlap(db: PgPool) {
-    let app = setup(db).await;
-    let mut ids = Vec::new();
-    for year in [2020, 2021] {
-        let (status, row) = send(
-            &app,
-            ADMIN,
-            Method::POST,
-            "/admin/vat-rates",
-            json!({
-                "country_code": "ZZ", "category": "standard", "rate": "20",
-                "start_date": format!("{year}-01-01"), "end_date": format!("{year}-12-31"),
-            }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::CREATED, "{row}");
-        ids.push(format!("/admin/vat-rates/{}", row["id"].as_str().unwrap()));
-    }
-    let body = json!({"country_code": "zz", "category": "standard", "rate": "20", "start_date": "2025-01-01"});
-    let (a, b) = tokio::join!(
-        send(&app, ADMIN, Method::PUT, &ids[0], body.clone()),
-        send(&app, ADMIN, Method::PUT, &ids[1], body),
-    );
-    assert!(
-        matches!(
-            (a.0, b.0),
-            (StatusCode::OK, StatusCode::CONFLICT) | (StatusCode::CONFLICT, StatusCode::OK)
-        ),
-        "{a:?} {b:?}"
-    );
-}
-
-#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_shared_customer_does_not_bring_the_vat_regime_of_another_company(db: PgPool) {
     let app = setup(db.clone()).await;
     let (company, user, zone) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
@@ -1536,4 +1503,37 @@ async fn a_shared_customer_does_not_bring_the_vat_regime_of_another_company(db: 
     assert_eq!(status, StatusCode::OK, "{saved}");
     assert_eq!(saved["vat_regime"], "domestic_reverse_charge");
     assert_eq!(regime(ADMIN).await, "intra_eu");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn concurrent_country_vat_updates_cannot_overlap(db: PgPool) {
+    let app = setup(db).await;
+    let mut ids = Vec::new();
+    for year in [2020, 2021] {
+        let (status, row) = send(
+            &app,
+            ADMIN,
+            Method::POST,
+            "/admin/vat-rates",
+            json!({
+                "country_code": "ZZ", "category": "standard", "rate": "20",
+                "start_date": format!("{year}-01-01"), "end_date": format!("{year}-12-31"),
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{row}");
+        ids.push(format!("/admin/vat-rates/{}", row["id"].as_str().unwrap()));
+    }
+    let body = json!({"country_code": "zz", "category": "standard", "rate": "20", "start_date": "2025-01-01"});
+    let (a, b) = tokio::join!(
+        send(&app, ADMIN, Method::PUT, &ids[0], body.clone()),
+        send(&app, ADMIN, Method::PUT, &ids[1], body),
+    );
+    assert!(
+        matches!(
+            (a.0, b.0),
+            (StatusCode::OK, StatusCode::CONFLICT) | (StatusCode::CONFLICT, StatusCode::OK)
+        ),
+        "{a:?} {b:?}"
+    );
 }
