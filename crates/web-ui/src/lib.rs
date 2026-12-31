@@ -35,6 +35,8 @@ use crate::pages::helpdesk::HelpdeskPage;
 use crate::pages::home::HomePage;
 use crate::pages::inventory::counts::{StockCountDetailPage, StockCountsPage};
 use crate::pages::inventory::product_stock::ProductStockPage;
+use crate::pages::inventory::put_away::PutAwayPage;
+use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
 use crate::pages::inventory::warehouses::WarehousesPage;
 use crate::pages::inventory::InventoryPage;
 use crate::pages::kb::KbPage;
@@ -66,6 +68,7 @@ use crate::state::{apply_theme_to_dom, AppContext};
 pub fn App() -> impl IntoView {
     let ctx = AppContext::new();
     provide_context(ctx);
+    crate::pages::inventory::put_away::UnansweredPutAways::provide();
     let initial_portal_base = ctx.draft_connection.with_untracked(|c| match c {
         crate::api::ConnectionMode::Live(s) => s.base_url.clone(),
         crate::api::ConnectionMode::MockDemo => String::new(),
@@ -669,6 +672,22 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <WarehousesPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/put-away")
+                    view=|| view! {
+                        <AppShell>
+                            <PutAwayPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/put-away/rules")
+                    view=|| view! {
+                        <AppShell>
+                            <PutAwayRulesPage />
                         </AppShell>
                     }
                 />

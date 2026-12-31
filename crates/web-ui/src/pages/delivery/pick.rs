@@ -9,12 +9,12 @@ use tradocraft_api_client::picking::{
 use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
-use super::desk::{amount, label_of, options, per_record, Desk};
 use super::pick_walk::{Scanned, Walk};
 use crate::api::ConnectionMode;
 use crate::components::inputs::{format_decimal_clean, parse_decimal_input};
 use crate::components::scan::ScanField;
 use crate::components::shell::app_href;
+use crate::pages::desk::{amount, label_of, options, per_record, Desk};
 use crate::pages::phase2::{self as ui, DialogPanel};
 use crate::state::AppContext;
 

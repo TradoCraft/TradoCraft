@@ -770,6 +770,121 @@ pub struct Rebuilt {
     pub cost_rows: i64,
 }
 
+/// Goods that stand in receiving, with where they go (OpenAPI schema `PutAwayLine`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayLine {
+    pub location_id: Uuid,
+    /// `WAREHOUSE/LOCATION`
+    pub location: String,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    /// `none | serial | lot`
+    pub tracking: String,
+    pub unit: String,
+    #[serde(default)]
+    pub lot_id: Option<Uuid>,
+    #[serde(default)]
+    pub lot_number: Option<String>,
+    /// `available | quarantine | blocked`; none without a lot.
+    #[serde(default)]
+    pub lot_status: Option<String>,
+    /// On hand without what is reserved.
+    pub quantity: Decimal,
+    /// Reserved for orders: it stays there.
+    pub reserved: Decimal,
+    pub serial_units: Vec<PutAwayUnit>,
+    /// Less than `quantity`, or nothing, when no rule names a place with room.
+    pub proposals: Vec<PutAwayProposal>,
+}
+
+/// A unit with a serial number in a [`PutAwayLine`] (OpenAPI schema `PutAwayUnit`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayUnit {
+    pub id: Uuid,
+    pub serial_number: String,
+}
+
+/// A place for a [`PutAwayLine`] (OpenAPI schema `PutAwayProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayProposal {
+    pub location_id: Uuid,
+    pub location: String,
+    pub quantity: Decimal,
+}
+
+/// What is to be put away in a warehouse (OpenAPI schema `PutAwayList`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayList {
+    pub warehouse_id: Uuid,
+    pub has_receiving: bool,
+    pub lines: Vec<PutAwayLine>,
+}
+
+/// Request payload for `POST /api/v1/inventory/put-away` (OpenAPI schema `PutAwayInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayInput {
+    /// Chosen by the client; a retry with the same id changes nothing.
+    pub id: Uuid,
+    pub product_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lot_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serial_unit_id: Option<Uuid>,
+    pub from_location_id: Uuid,
+    pub to_location_id: Uuid,
+    pub quantity: Decimal,
+}
+
+/// Where received goods go (OpenAPI schema `PutAwayRule`): for a product, a family or everything.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayRule {
+    pub id: Uuid,
+    pub warehouse_id: Uuid,
+    #[serde(default)]
+    pub product_id: Option<Uuid>,
+    #[serde(default)]
+    pub product_code: Option<String>,
+    #[serde(default)]
+    pub product_name: Option<String>,
+    #[serde(default)]
+    pub family_id: Option<Uuid>,
+    #[serde(default)]
+    pub family_name: Option<String>,
+    #[serde(default)]
+    pub location_id: Option<Uuid>,
+    /// `WAREHOUSE/LOCATION`
+    #[serde(default)]
+    pub location: Option<String>,
+    #[serde(default)]
+    pub zone: Option<String>,
+    pub position: i32,
+}
+
+/// Request payload for `POST /api/v1/inventory/put-away/rules` and
+/// `PUT /api/v1/inventory/put-away/rules/{id}` (OpenAPI schema `PutAwayRuleInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutAwayRuleInput {
+    pub warehouse_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location_id: Option<Uuid>,
+    /// Any storage or picking location of this zone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// The lowest comes first among rules for the same goods.
+    #[serde(default)]
+    pub position: i32,
+}
+
+#[derive(Serialize)]
+struct WarehouseQuery {
+    warehouse_id: Uuid,
+}
+
 impl Client {
     /// Lists all warehouses and their locations (`GET /api/v1/inventory/warehouses`).
     pub async fn list_warehouses(&self) -> Result<Vec<Warehouse>, ApiError> {
@@ -803,6 +918,57 @@ impl Client {
         req: &LocationInput,
     ) -> Result<Location, ApiError> {
         self.put_json(&format!("/api/v1/inventory/locations/{id}"), req)
+            .await
+    }
+
+    /// Lists what stands in receiving and where it goes (`GET /api/v1/inventory/put-away`).
+    pub async fn put_away_list(&self, warehouse_id: Uuid) -> Result<PutAwayList, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/put-away",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Books that goods were put away (`POST /api/v1/inventory/put-away`).
+    pub async fn put_away(&self, req: &PutAwayInput) -> Result<StockMove, ApiError> {
+        self.post_json("/api/v1/inventory/put-away", req).await
+    }
+
+    /// Lists the put-away rules of a warehouse (`GET /api/v1/inventory/put-away/rules`).
+    pub async fn list_put_away_rules(
+        &self,
+        warehouse_id: Uuid,
+    ) -> Result<Vec<PutAwayRule>, ApiError> {
+        self.get_json(
+            "/api/v1/inventory/put-away/rules",
+            &WarehouseQuery { warehouse_id },
+        )
+        .await
+    }
+
+    /// Creates a put-away rule (`POST /api/v1/inventory/put-away/rules`).
+    pub async fn create_put_away_rule(
+        &self,
+        req: &PutAwayRuleInput,
+    ) -> Result<PutAwayRule, ApiError> {
+        self.post_json("/api/v1/inventory/put-away/rules", req)
+            .await
+    }
+
+    /// Changes a put-away rule (`PUT /api/v1/inventory/put-away/rules/{id}`).
+    pub async fn update_put_away_rule(
+        &self,
+        id: Uuid,
+        req: &PutAwayRuleInput,
+    ) -> Result<PutAwayRule, ApiError> {
+        self.put_json(&format!("/api/v1/inventory/put-away/rules/{id}"), req)
+            .await
+    }
+
+    /// Deletes a put-away rule (`DELETE /api/v1/inventory/put-away/rules/{id}`).
+    pub async fn delete_put_away_rule(&self, id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/inventory/put-away/rules/{id}"))
             .await
     }
 
