@@ -390,6 +390,13 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Helpdesk: an e-mail with a ticket number in its subject only joins that ticket when the sender has to do with it. Anyone could guess a
+  number and write into the conversation the customer reads in the portal. A stranger who names a quotation is no longer linked to it.
+- Helpdesk: e-mails with text, a picture and text again keep all their text and the picture. The original of an e-mail can be downloaded
+  (`GET /tickets/{id}/articles/{article_id}/original`).
+- Helpdesk: an e-mail that cannot be read no longer holds up the others of an IMAP mailbox, and the mailbox page says what was skipped.
+- Helpdesk: an address gets at most ten automatic e-mails of rules in an hour, robots get no satisfaction survey, and an out-of-office
+  reply no longer reopens a closed ticket.
 - Customer portal: a ticket is saved again when the "ticket received" e-mail uses a prepared answer. The customer got an error and the
   ticket was lost. E-mails of automation rules that use a prepared answer are sent for portal tickets too.
 - Customer portal: what a customer writes is kept when an automation rule makes the ticket internal. The customer got an error and the

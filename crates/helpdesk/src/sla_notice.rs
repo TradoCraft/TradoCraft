@@ -420,6 +420,29 @@ fn automated(address: &str) -> bool {
     .any(|p| local == *p || local.starts_with(&format!("{p}+")))
 }
 
+/// Whether mail to this address of the ticket would reach a program: the address says so, or the
+/// last e-mail that came in was an automatic one.
+pub(crate) async fn is_robot(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    ticket_id: Uuid,
+    address: &str,
+) -> Result<bool, sqlx::Error> {
+    if automated(address) {
+        return Ok(true);
+    }
+    let latest_inbound_is_automatic: Option<bool> = sqlx::query_scalar(
+        "SELECT auto_submitted FROM helpdesk.articles
+         WHERE ticket_id = $1 AND company_id = $2 AND kind = 'email_in'
+         ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(ticket_id)
+    .bind(company_id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(latest_inbound_is_automatic == Some(true))
+}
+
 /// Queues a notice of `kind` for the ticket, once. Returns false when nothing was queued.
 fn validate_answer(
     answer: &crate::answers::PreparedAnswer,
@@ -563,19 +586,7 @@ async fn queue(
     calendar: Option<&Calendar>,
 ) -> AppResult<bool> {
     let address = t.contact_email.trim().to_lowercase();
-    if !valid_address(&address) || automated(&address) {
-        return Ok(false);
-    }
-    let latest_inbound_is_automatic: Option<bool> = sqlx::query_scalar(
-        "SELECT auto_submitted FROM helpdesk.articles
-         WHERE ticket_id = $1 AND company_id = $2 AND kind = 'email_in'
-         ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(t.id)
-    .bind(t.company_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if latest_inbound_is_automatic == Some(true) {
+    if !valid_address(&address) || is_robot(&mut *conn, t.company_id, t.id, &address).await? {
         return Ok(false);
     }
     // Held until the transaction ends, so the count, the claim and the enqueue of concurrent

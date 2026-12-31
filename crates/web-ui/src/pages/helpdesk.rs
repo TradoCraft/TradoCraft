@@ -1847,6 +1847,34 @@ pub fn HelpdeskPage() -> impl IntoView {
                                 });
                             };
 
+                            let on_download_original = move |article_id: Uuid| {
+                                let Some(session) = ctx.session.get_untracked() else {
+                                    return;
+                                };
+                                let tid = tab_id_sv.get_value();
+                                let Some(ticket_id) = read_ticket_tab(&open_tabs, &tid, |t| t.ticket_id).flatten() else {
+                                    return;
+                                };
+                                let connection = session.connection;
+                                spawn_local(async move {
+                                    let res = match live_client(&connection) {
+                                        Ok(client) => client
+                                            .download_original_mail(ticket_id, article_id)
+                                            .await
+                                            .map_err(|err| err.user_message()),
+                                        Err(err) => Err(err.user_message()),
+                                    };
+                                    let saved = res.and_then(|bytes| save_file("mail.eml", "message/rfc822", &bytes));
+                                    update_ticket_tab(&open_tabs, &tid, |tab| match saved {
+                                        Ok(()) => {
+                                            tab.error = None;
+                                            tab.notice = Some("Downloaded mail.eml.".to_string());
+                                        }
+                                        Err(msg) => tab.error = Some(msg),
+                                    });
+                                });
+                            };
+
                             let on_download_attachment = move |file: FileInfo| {
                                 let Some(session) = ctx.session.get_untracked() else {
                                     return;
@@ -2194,6 +2222,7 @@ pub fn HelpdeskPage() -> impl IntoView {
                                                                                                 }
                                                                                             });
                                                                                         let stamp = format!("{} {}", art.created_at.date_naive(), art.created_at.time());
+                                                                                        let is_mail = art.kind == "email_in";
                                                                                         view! {
                                                                                             <div style="padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); border: 1px solid var(--outline-variant); background: var(--surface);">
                                                                                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs); margin-bottom: 4px; font-size: 11px;">
@@ -2207,6 +2236,19 @@ pub fn HelpdeskPage() -> impl IntoView {
                                                                     <span class="tc-mono tc-muted">{stamp}</span>
                                                                 </div>
                                                                 <div style="white-space: pre-wrap; font-size: 13px;">{art.body}</div>
+                                                                {is_mail.then(|| {
+                                                                    let article_id = art.id;
+                                                                    view! {
+                                                                        <button
+                                                                            type="button"
+                                                                            class="tc-chip tc-mt-xs"
+                                                                            data-target="ticket-original-mail"
+                                                                            on:click=move |_| on_download_original(article_id)
+                                                                        >
+                                                                            "Original e-mail"
+                                                                        </button>
+                                                                    }
+                                                                })}
                                                                 {(!art.attachments.is_empty()).then(|| view! {
                                                                     <div class="tc-chip-row tc-mt-xs" data-target="ticket-article-attachments">
                                                                         {art.attachments.iter().cloned().map(|file| {

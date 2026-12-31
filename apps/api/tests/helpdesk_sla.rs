@@ -1461,6 +1461,35 @@ async fn satisfaction_survey_is_optional_single_use_and_expires(db: PgPool) {
         Some(json!({ "default_team_id": null, "csat_enabled": true })),
     )
     .await;
+    // A robot is not asked how satisfied it is.
+    let (_, r) = call_raw(
+        &app,
+        SUPPORT,
+        "/api/v1/helpdesk/inbound",
+        "message/rfc822",
+        b"From: noreply@shop.example\r\nSubject: Shipped\r\n\r\nYour parcel is on its way\r\n"
+            .to_vec(),
+    )
+    .await;
+    let robot = r["ticket_id"].as_str().unwrap();
+    update(&app, robot, None, Some("closed")).await;
+    assert!(survey_mails(db.clone()).await.is_empty());
+    // The mail can be read as it arrived.
+    let article = get(&app, robot).await["articles"][0]["id"].clone();
+    let (s, _, body) = raw(
+        &app,
+        Who::Staff(SUPPORT),
+        Method::GET,
+        &format!(
+            "/api/v1/tickets/{robot}/articles/{}/original",
+            article.as_str().unwrap()
+        ),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.starts_with(b"From: noreply@shop.example\r\n"));
+
     // Dutch customer: the mail is in Dutch and goes to the contact's address.
     let (_, t) = call(
         &app,
@@ -1476,6 +1505,12 @@ async fn satisfaction_survey_is_optional_single_use_and_expires(db: PgPool) {
     assert_eq!(mails.len(), 1, "{mails:?}");
     assert_eq!(mails[0].0, JAN);
     assert!(mails[0].1.contains("Hoe tevreden"), "{}", mails[0].1);
+    let automatic: bool =
+        sqlx::query_scalar("SELECT bool_and(auto_generated) FROM core.mail_outbox")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(automatic, "an out-of-office reply to a survey is no answer");
     let token = token_of(&mails[0].2, "good");
     assert!(mails[0].2.contains("http://localhost:8081/csat#token="));
     // Only the hash is stored.

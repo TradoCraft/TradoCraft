@@ -54844,6 +54844,57 @@
         }
       }
     },
+    "/api/v1/tickets/{id}/articles/{article_id}/original": {
+      "get": {
+        "tags": [
+          "helpdesk"
+        ],
+        "summary": "The e-mail exactly as it arrived (an `.eml` file), with everything the ticket does not show:\nquoted text, layout and files of a type that is not kept.",
+        "operationId": "get_original_mail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "article_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "message/rfc822": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets/{id}/assignment": {
       "put": {
         "tags": [

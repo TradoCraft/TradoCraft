@@ -5,13 +5,18 @@ pub fn ticket_tag(number: &str) -> String {
     format!("[Ticket#{number}]")
 }
 
-/// Finds a ticket number tag in a subject.
-pub fn find_ticket_number(subject: &str) -> Option<String> {
-    let start = subject.find("[Ticket#")? + "[Ticket#".len();
-    let rest = &subject[start..];
-    let end = rest.find(']')?;
-    let n = rest[..end].trim();
-    is_document_number(n, 'T').then(|| n.to_string())
+/// The ticket number tags in a subject, in order. There can be more than one: another helpdesk
+/// may have put its own tag before ours.
+pub fn find_ticket_numbers(subject: &str) -> Vec<String> {
+    subject
+        .split("[Ticket#")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(']'))
+        .map(|(n, _)| n.trim())
+        .filter(|n| is_document_number(n, 'T'))
+        .take(5)
+        .map(str::to_string)
+        .collect()
 }
 
 /// `T2026-00012`, `Q2026-00012`, ...: a letter, 4 digits, a dash and 5 digits.
@@ -163,9 +168,13 @@ mod tests {
     #[test]
     fn ticket_tags_round_trip() {
         let subject = format!("Re: Your question {}", ticket_tag("T2026-00042"));
-        assert_eq!(find_ticket_number(&subject), Some("T2026-00042".into()));
-        assert_eq!(find_ticket_number("[Ticket#hello]"), None);
-        assert_eq!(find_ticket_number("no tag"), None);
+        assert_eq!(find_ticket_numbers(&subject), ["T2026-00042"]);
+        assert!(find_ticket_numbers("[Ticket#hello] [Ticket#T2026-00001").is_empty());
+        assert!(find_ticket_numbers("no tag").is_empty());
+        assert_eq!(
+            find_ticket_numbers("Re: x [Ticket#T2026-00005] [Ticket#T2026-00099]"),
+            ["T2026-00005", "T2026-00099"]
+        );
     }
 
     #[test]

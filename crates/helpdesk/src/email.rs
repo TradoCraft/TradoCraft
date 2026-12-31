@@ -1,6 +1,6 @@
 //! Parsing incoming e-mail (RFC 5322) into the fields the helpdesk needs.
 
-use mail_parser::{AddressList, MessageParser};
+use mail_parser::{AddressList, MessageParser, PartKind};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct InboundEmail {
@@ -79,6 +79,10 @@ fn addresses(a: Option<AddressList<'_>>) -> Vec<String> {
         .map(|s| s.to_lowercase())
         .collect()
 }
+
+/// More than any real conversation refers to. Each one is looked up, and anyone can send a header
+/// full of them.
+const MAX_REFERENCES: usize = 100;
 
 fn strip_brackets(s: &str) -> String {
     s.trim()
@@ -161,18 +165,25 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
         .flat_map(|list| list.iter())
         .map(strip_brackets)
         .collect();
-    for r in m.in_reply_to().into_iter().flat_map(|list| list.iter()) {
+    // The most recent ones are last.
+    references.drain(..references.len().saturating_sub(MAX_REFERENCES));
+    for r in m
+        .in_reply_to()
+        .into_iter()
+        .flat_map(|list| list.iter())
+        .take(MAX_REFERENCES)
+    {
         let r = strip_brackets(r);
         if !references.contains(&r) {
             references.push(r);
         }
     }
-    let body = m
-        .body_text(0)
-        .map(|b| b.into_owned())
-        .or_else(|| m.body_html(0).map(|h| html_to_text(&h)))
-        .unwrap_or_default();
-    Some(InboundEmail {
+    // Phones send text, picture, text as separate parts: all of it is the message.
+    let mut body = join_parts(m.text_bodies().map(|b| b.into_owned()));
+    if body.is_empty() {
+        body = join_parts(m.html_bodies().map(|h| html_to_text(&h)));
+    }
+    let mut mail = InboundEmail {
         message_id: m.message_id().map(strip_brackets),
         references,
         from_address: from
@@ -199,11 +210,22 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
             .trim()
             .to_string(),
         attachments: {
-            let mut files: Vec<InboundAttachment> = m
-                .attachments()
+            let attached: Vec<_> = m.attachments().collect();
+            // The parser counts a picture between two texts as part of the body, not as an
+            // attachment.
+            let inline: Vec<_> = m
+                .text_body()
+                .filter(|p| {
+                    !matches!(p.kind(), PartKind::Text | PartKind::Html)
+                        && attached.iter().all(|a| a.id() != p.id())
+                })
+                .collect();
+            let mut files: Vec<InboundAttachment> = attached
+                .iter()
+                .chain(&inline)
                 .map(|a| InboundAttachment {
                     filename: a.attachment_name().unwrap_or_default().to_string(),
-                    content_type: content_type_of(&a),
+                    content_type: content_type_of(a),
                     data: a.decoded().into_owned(),
                 })
                 .collect();
@@ -229,7 +251,32 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
             }
             files
         },
-    })
+    };
+    // PostgreSQL stores no NUL characters; the mail would fail on every pass.
+    for s in [
+        &mut mail.from_address,
+        &mut mail.from_name,
+        &mut mail.subject,
+        &mut mail.body,
+    ]
+    .into_iter()
+    .chain(&mut mail.message_id)
+    .chain(&mut mail.references)
+    .chain(&mut mail.to)
+    .chain(&mut mail.cc)
+    {
+        s.retain(|c| c != '\0');
+    }
+    Some(mail)
+}
+
+/// The non-empty parts, with an empty line between them.
+fn join_parts(parts: impl Iterator<Item = String>) -> String {
+    parts
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n")
 }
 
 /// Whether an `Authentication-Results` value says the sender's address failed: DMARC failed, or
@@ -339,6 +386,35 @@ mod tests {
     }
 
     use super::*;
+
+    /// What a phone sends when somebody puts a picture between two paragraphs.
+    #[test]
+    fn a_picture_between_two_texts_loses_nothing() {
+        let raw = b"From: a@b.example\r\nSubject: x\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/mixed; boundary=q\r\n\r\n\
+--q\r\nContent-Type: text/plain\r\n\r\nThis is leaking:\r\n\
+--q\r\nContent-Type: image/jpeg; name=pump.jpg\r\nContent-Disposition: inline; filename=pump.jpg\r\n\
+Content-Transfer-Encoding: base64\r\n\r\n/9j/4AAQ\r\n\
+--q\r\nContent-Type: text/plain\r\n\r\nCan you come?\r\n--q--\r\n";
+        let m = parse(raw).unwrap();
+        assert_eq!(m.body, "This is leaking:\n\nCan you come?");
+        assert_eq!(m.attachments.len(), 1);
+        assert_eq!(m.attachments[0].filename, "pump.jpg");
+        assert_eq!(m.attachments[0].content_type, "image/jpeg");
+    }
+
+    #[test]
+    fn nul_characters_and_endless_references_are_dropped() {
+        let many: String = (0..5_000).map(|n| format!("<r{n}@b.example> ")).collect();
+        let raw = format!(
+            "From: a@b.example\r\nSubject: x\r\nReferences: {many}\r\n\
+Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nbe=00fore\r\n"
+        );
+        let m = parse(raw.as_bytes()).unwrap();
+        assert_eq!(m.body, "before");
+        assert_eq!(m.references.len(), 100);
+        assert_eq!(m.references.last().unwrap(), "r4999@b.example");
+    }
 
     #[test]
     fn parses_a_reply() {

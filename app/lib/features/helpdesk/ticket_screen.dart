@@ -2228,6 +2228,23 @@ class _ArticleCard extends StatelessWidget {
                   dio: dio,
                   pathFor: (id) => '/api/v1/tickets/$ticketId/attachments/$id',
                 ),
+                // The e-mail as it arrived, with what is not shown here (quoted text, layout).
+                if (a.kind == 'email_in')
+                  AttachmentChips(
+                    files: [
+                      FileInfo(
+                        id: 'original-${a.id}',
+                        filename: 'mail.eml',
+                        contentType: 'message/rfc822',
+                        createdAt: a.createdAt,
+                        sizeBytes: 0,
+                        uploaderName: '',
+                      ),
+                    ],
+                    dio: dio,
+                    pathFor: (_) =>
+                        '/api/v1/tickets/$ticketId/articles/${a.id}/original',
+                  ),
                 if (a.deliveryError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),

@@ -686,11 +686,7 @@ impl ActiveMailbox {
                     company_id: self.company_id,
                     source: Some(self.source()),
                 };
-                Ok(Polled {
-                    ingested: crate::imap::poll(db, blobs, &cfg).await?,
-                    problems: Vec::new(),
-                    complete: true,
-                })
+                crate::imap::poll(db, blobs, &cfg).await
             }
         }
     }

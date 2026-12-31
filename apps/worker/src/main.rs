@@ -330,10 +330,17 @@ async fn main() -> anyhow::Result<()> {
         if let (Some(cfg), Some(active)) = (&imap, &active)
             && fallback_due(cfg.company_id, active)
         {
-            match poll(&db, &blobs, cfg).await {
-                Ok(0) => {}
-                Ok(n) => tracing::info!(n, "e-mails fetched"),
-                Err(e) => tracing::error!(error = ?e, "IMAP poll failed"),
+            match tokio::time::timeout(mailboxes::POLL_TIMEOUT, poll(&db, &blobs, cfg)).await {
+                Ok(Ok(polled)) => {
+                    for problem in &polled.problems {
+                        tracing::warn!(%problem, "fetching mail");
+                    }
+                    if polled.ingested > 0 {
+                        tracing::info!(n = polled.ingested, "e-mails fetched");
+                    }
+                }
+                Ok(Err(e)) => tracing::error!(error = ?e, "IMAP poll failed"),
+                Err(_) => tracing::error!("IMAP poll took too long"),
             }
         }
         let active_list = active.as_deref().unwrap_or_default();

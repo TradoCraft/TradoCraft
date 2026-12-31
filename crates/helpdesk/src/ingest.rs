@@ -1,7 +1,8 @@
 //! Turning an incoming e-mail into a ticket article.
 //!
 //! Threading (like Zammad): a reply is attached to its ticket through the In-Reply-To /
-//! References headers, or through the `[Ticket#T2026-00012]` tag in the subject. Anything else
+//! References headers, or through the `[Ticket#T2026-00012]` tag in the subject when the sender
+//! already takes part in that ticket. Anything else
 //! opens a new ticket. The sender is matched to a person (contact) by e-mail address, which also
 //! gives the customer and the language to answer in; failing that to a customer by e-mail
 //! address, then by company domain; quotation numbers in the text are linked; the language and a category are suggested.
@@ -18,7 +19,9 @@ use chrono::Datelike;
 use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::classify::{find_quotation_numbers, find_ticket_number, strip_quoted, suggest_category};
+use crate::classify::{
+    find_quotation_numbers, find_ticket_numbers, strip_quoted, suggest_category,
+};
 use crate::email::{parse, InboundEmail};
 use crate::language::detect_language;
 
@@ -154,6 +157,7 @@ async fn find_ticket(
     conn: &mut PgConnection,
     company_id: Uuid,
     mail: &InboundEmail,
+    customer_id: Option<Uuid>,
 ) -> anyhow::Result<Option<TicketRef>> {
     if !mail.references.is_empty() {
         let t: Option<TicketRef> = sqlx::query_as(
@@ -169,19 +173,38 @@ async fn find_ticket(
             return Ok(t);
         }
     }
-    if let Some(number) = find_ticket_number(&mail.subject) {
-        // A merged ticket's number leads to the ticket it was merged into.
-        return Ok(sqlx::query_as(
-            "SELECT t2.id, t2.number, t2.contact_email FROM helpdesk.tickets t
-             JOIN helpdesk.tickets t2 ON t2.id = coalesce(t.merged_into_id, t.id)
-             WHERE t.company_id = $1 AND t.number = $2",
-        )
-        .bind(company_id)
-        .bind(number)
-        .fetch_optional(&mut *conn)
-        .await?);
+    let numbers = find_ticket_numbers(&mail.subject);
+    if numbers.is_empty() {
+        return Ok(None);
     }
-    Ok(None)
+    // Every company that uses this program has the same ticket numbers, and anyone can guess one.
+    // So the tag only counts from someone who has to do with the ticket: its contact, its
+    // customer, an earlier sender or recipient, or a colleague. The customer reads the messages
+    // of their ticket in the portal, so a mail of somebody else must not end up there.
+    // A merged ticket's number leads to the ticket it was merged into.
+    Ok(sqlx::query_as(
+        "SELECT t2.id, t2.number, t2.contact_email FROM helpdesk.tickets t
+         JOIN helpdesk.tickets t2 ON t2.id = coalesce(t.merged_into_id, t.id)
+         WHERE t.company_id = $1 AND t.number = ANY($2)
+           AND (lower(btrim(t2.contact_email)) = $3
+                OR t2.customer_id = $4
+                OR EXISTS (SELECT 1 FROM helpdesk.articles a
+                           WHERE a.ticket_id = t2.id
+                             AND (lower(a.from_address) = $3
+                                  OR $3 = ANY(lower(a.to_addresses::text)::text[])
+                                  OR $3 = ANY(lower(a.cc_addresses::text)::text[])))
+                OR EXISTS (SELECT 1 FROM core.users u
+                           JOIN core.user_companies uc ON uc.user_id = u.id
+                           WHERE lower(u.email) = $3 AND u.active
+                             AND uc.company_id = $1 AND uc.active))
+         ORDER BY array_position($2, t.number) LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(numbers)
+    .bind(&mail.from_address)
+    .bind(customer_id)
+    .fetch_optional(&mut *conn)
+    .await?)
 }
 
 #[derive(FromRow)]
@@ -344,14 +367,20 @@ async fn ingest_ticket(
     )
     .await?;
     let suggestion = suggest_category(&mail.subject, &body, quotation.is_some());
+    // A stranger can guess a quotation number: it only routes their mail to the salesperson. A
+    // link would let a reply template fill in the prices of another customer.
+    let quotation_id = quotation
+        .as_ref()
+        .filter(|_| customer.is_some())
+        .map(|q| q.id);
     let detected = detect_language(&body);
 
-    let existing = find_ticket(&mut tx, company_id, &mail).await?;
+    let existing = find_ticket(&mut tx, company_id, &mail, customer.as_ref().map(|c| c.id)).await?;
     let new_ticket = existing.is_none();
     let (ticket_id, ticket_number) = match existing {
         Some(t) => {
             crate::checklists::lock_ticket(&mut tx, company_id, t.id).await?;
-            // Anyone who knows the ticket number can reply onto it (ADR 0013), so only a reply
+            // Others than the ticket's contact can reply onto it (ADR 0013), so only a reply
             // from the ticket's own address may fill in its customer, contact or quotation:
             // another sender would otherwise claim the ticket and see its history in the portal.
             let own_sender = t
@@ -360,7 +389,7 @@ async fn ingest_ticket(
                 .eq_ignore_ascii_case(&mail.from_address);
             let (quotation, customer, contact) = if own_sender {
                 (
-                    quotation.as_ref().map(|q| q.id),
+                    quotation_id,
                     customer.as_ref().map(|c| c.id),
                     contact.as_ref().map(|c| c.id),
                 )
@@ -368,11 +397,12 @@ async fn ingest_ticket(
                 (None, None, None)
             };
             let before = crate::collab::ticket_status(&mut tx, company_id, t.id).await?;
-            // A customer reply reopens the ticket; links found now are added if still empty.
+            // A customer reply reopens the ticket, but an out-of-office answer to the closing
+            // e-mail does not; links found now are added if still empty.
             sqlx::query(
                 "UPDATE helpdesk.tickets SET
-                    status = CASE WHEN status IN ('pending_customer', 'closed') THEN 'open' ELSE status END,
-                    closed_at = NULL,
+                    status = CASE WHEN status = 'pending_customer' OR (status = 'closed' AND NOT $7) THEN 'open' ELSE status END,
+                    closed_at = CASE WHEN $7 THEN closed_at END,
                     quotation_id = coalesce(quotation_id, $2),
                     customer_id = coalesce(customer_id, $3),
                     contact_id = coalesce(contact_id, $5),
@@ -387,6 +417,7 @@ async fn ingest_ticket(
             .bind(suggestion)
             .bind(contact)
             .bind(source.map(|s| s.mailbox_id))
+            .bind(mail.auto_submitted)
             .execute(&mut *tx)
             .await?;
             crate::collab::record_status_change(&mut tx, company_id, t.id, None, &before).await?;
@@ -449,7 +480,7 @@ async fn ingest_ticket(
             .bind(&mail.from_address)
             // A reply about a quotation goes to the salesperson who made it.
             .bind(quotation.as_ref().map(|q| q.created_by))
-            .bind(quotation.as_ref().map(|q| q.id))
+            .bind(quotation_id)
             .bind(contact.as_ref().map(|c| c.id))
             .bind(source.map(|s| s.mailbox_id))
             .bind(source.and_then(|s| s.team_id))

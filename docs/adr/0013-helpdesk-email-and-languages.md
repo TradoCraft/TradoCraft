@@ -11,7 +11,10 @@ The design takes its inspiration from Zammad.
 * **E-mail → ticket.** The worker polls a mailbox over IMAP (`IMAP_*`) and stores each message
   before marking it read; `POST /helpdesk/inbound` imports a raw e-mail the same way. A reply is
   attached to its ticket through In-Reply-To/References, else through the `[Ticket#T2026-00012]`
-  subject tag; anything else opens a new ticket. Duplicate Message-IDs are ignored. Quoted history
+  subject tag. The tag only counts from someone who has to do with the ticket: its contact, a
+  person of its customer, an earlier sender or recipient, or a colleague. Ticket numbers can be
+  guessed, and the customer reads the messages of the ticket in the portal. Anything else opens a
+  new ticket. Duplicate Message-IDs are ignored. Quoted history
   is stripped for display; the raw message is kept.
 * **Matching.** Sender → customer by exact e-mail, else by an unambiguous company domain (never
   for public mail providers). Language: the customer's, else detected from the text, else the

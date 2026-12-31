@@ -791,6 +791,19 @@ impl Client {
         .await
     }
 
+    /// Downloads an e-mail as it arrived
+    /// (`GET /api/v1/tickets/{id}/articles/{article_id}/original`).
+    pub async fn download_original_mail(
+        &self,
+        ticket_id: Uuid,
+        article_id: Uuid,
+    ) -> Result<Vec<u8>, ApiError> {
+        self.get_bytes(&format!(
+            "/api/v1/tickets/{ticket_id}/articles/{article_id}/original"
+        ))
+        .await
+    }
+
     /// Lists prepared answers (`GET /api/v1/prepared-answers`).
     pub async fn list_prepared_answers(
         &self,
