@@ -76,4 +76,5 @@ afterwards. Nothing recorded which goods went into which box.
   `delivery_note_packed`). Clients that send unchanged lines with other changes keep working.
 * The carrier and tracking number are typed or scanned. Carrier integration stays out of scope.
 * There is no printed pick list; the picking list of a delivery note still exists.
-* The Leptos web UI has no screens for picking and packing yet; they follow under the parity plan.
+* The Leptos web UI has the same screens under Delivery > Pick lists. A keyboard scanner works there, also when no field has the focus. The camera,
+  the sounds and the scanner settings are only in the app.

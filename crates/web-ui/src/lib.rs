@@ -20,6 +20,9 @@ use crate::pages::admin::AdminPage;
 use crate::pages::answers::AnswersPage;
 use crate::pages::customers::CustomersPage;
 use crate::pages::delivery::detail::DeliveryDetailPage;
+use crate::pages::delivery::pack::PackPage;
+use crate::pages::delivery::pick::PickPage;
+use crate::pages::delivery::pick_lists::{PickListsPage, PlanPickingPage};
 use crate::pages::delivery::settings::DeliverySettingsPage;
 use crate::pages::delivery::DeliveriesPage;
 use crate::pages::field::contracts::{FieldContractDetailPage, FieldContractsPage};
@@ -280,6 +283,38 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <DeliverySettingsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/delivery/pick-lists")
+                    view=|| view! {
+                        <AppShell>
+                            <PickListsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/delivery/pick-lists/new")
+                    view=|| view! {
+                        <AppShell>
+                            <PlanPickingPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/delivery/pick-lists/:id")
+                    view=|| view! {
+                        <AppShell>
+                            <PickPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/delivery/:id/pack")
+                    view=|| view! {
+                        <AppShell>
+                            <PackPage />
                         </AppShell>
                     }
                 />

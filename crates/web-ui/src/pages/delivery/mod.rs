@@ -1,7 +1,12 @@
 //! Delivery notes hub (`/delivery`): filterable list with planned closure badges and settings shortcut.
 
+mod desk;
 pub mod detail;
 pub mod order_deliveries_panel;
+pub mod pack;
+pub mod pick;
+pub mod pick_lists;
+mod pick_walk;
 pub mod settings;
 
 use chrono::NaiveDate;
@@ -108,11 +113,18 @@ pub fn DeliveriesPage() -> impl IntoView {
                     <h1 class="tc-page-title">"Delivery Notes"</h1>
                     <p class="tc-page-subtitle">{move || format!("{} deliveries", total.get())}</p>
                 </div>
-                <Show when=move || can_admin.get()>
-                    <A href=app_href("/delivery/settings") attr:class="tc-btn tc-btn-sm" attr:data-target="delivery-settings-link">
-                        "Closure settings"
-                    </A>
-                </Show>
+                <div class="tc-header-actions tc-wrap">
+                    <Show when=move || can_read.get()>
+                        <A href=app_href("/delivery/pick-lists") attr:class="tc-btn tc-btn-sm" attr:data-target="pick-lists-link">
+                            "Pick lists"
+                        </A>
+                    </Show>
+                    <Show when=move || can_admin.get()>
+                        <A href=app_href("/delivery/settings") attr:class="tc-btn tc-btn-sm" attr:data-target="delivery-settings-link">
+                            "Settings"
+                        </A>
+                    </Show>
+                </div>
             </div>
 
             <FeedbackView fb=fb prefix="deliveries" dismissible=true />

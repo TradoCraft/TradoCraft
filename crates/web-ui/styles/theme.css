@@ -1315,6 +1315,12 @@ select {
   min-width: 0;
 }
 
+.tc-phase-field .tc-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
 .tc-phase-fieldset {
   grid-column: 1 / -1;
   min-width: 0;
@@ -2077,3 +2083,59 @@ div.tc-error {
     transition: none;
   }
 }
+
+/* Picking and packing: read from a distance and used with gloves on. */
+.tc-scan-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-lg);
+  align-items: start;
+  /* Room to scroll the last buttons above the floating tutorial buttons. */
+  margin-bottom: 5rem;
+}
+
+.tc-scan-prompt { font-size: 1.25rem; font-weight: 600; }
+
+.tc-scan .tc-input { min-height: 3rem; font-size: 1.1rem; }
+
+.tc-scan-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-sm);
+}
+
+.tc-scan-buttons .tc-btn {
+  justify-content: center;
+  min-height: 3.5rem;
+  font-size: 1.1rem;
+}
+
+.tc-scan-buttons [data-target="pick-all"] { grid-column: 1 / -1; }
+
+.tc-pick p { margin: 0 0 var(--space-xs); }
+.tc-pick-place { font-size: 1.75rem; font-weight: 600; }
+.tc-pick-goods { font-size: 1.15rem; }
+.tc-pick-amount { font-size: 2rem; font-weight: 700; }
+
+.tc-pick-lines {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-pick-line {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.tc-pick-line[aria-current] { border-color: var(--primary); }
+.tc-pick-line .tc-btn { min-height: 2.75rem; }
+.tc-pick-short { border-color: var(--error); }
+.tc-package { margin-bottom: var(--space-sm); }
+.tc-package-target { border-color: var(--primary); }
