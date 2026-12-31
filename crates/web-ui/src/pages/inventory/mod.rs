@@ -1,6 +1,7 @@
 //! Inventory hub (`/stock`): product/location balances, lots, moves ledger, integrity check,
 //! and shared stock move / lot / reversal dialogs.
 
+pub mod count_plan;
 pub mod counts;
 mod guided;
 pub mod order_stock_panel;

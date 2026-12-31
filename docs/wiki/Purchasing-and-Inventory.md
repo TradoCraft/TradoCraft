@@ -396,7 +396,7 @@ Units with a serial number are counted by scanning them, one location at a time.
 
 Instead of one large count a year, TradoCraft can make a small count every working day. Products that matter most are counted most often.
 
-1. In the TradoCraft app, open **Operations > Stock > Stock counts** and click **Planned counts** (the web pages do not have it). Choose the warehouse.
+1. Open **Operations > Stock > Stock counts** (on the web pages **Inventory > Cycle Counts**) and click **Planned counts**. Choose the warehouse.
 2. Click **Settings** (needs the right to manage inventory). Fill in how often each class is counted, for example every 30, 90 and 365 days, and **Save**.
 3. Every working day a new count appears in the list, marked **Planned**. Count it like any other and post it, best on the same day. Until it is posted or cancelled no other planned count is made.
 
