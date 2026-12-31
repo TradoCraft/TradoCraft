@@ -15117,11 +15117,109 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutChancesDoneBody =>
-      'Kijk op het bord: de kaart staat in “gewonnen”, opnieuw vanzelf. Van het eerste idee tot de laatste bout: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Kijk op het bord: de kaart staat in “gewonnen”, opnieuw vanzelf. Hierna: wie zijn je beste klanten?';
 
   @override
   String get tutChancesDoneHint =>
       'Gewonnen en verloren opportuniteiten blijven op het bord staan. De redenen bij de verloren kansen tonen wat de volgende keer beter kan.';
+
+  @override
+  String get tutReportTitle => 'Wie koopt het meest?';
+
+  @override
+  String get tutReportSummary =>
+      'Hoed: manager. Je hebt een vraag, en geen enkele pagina geeft er een antwoord op. Bouw je eigen rapport en krijg het elke maandag per mail.';
+
+  @override
+  String get tutReportNeedsTitle => 'Eerst vroegere hoofdstukken';
+
+  @override
+  String get tutReportNeedsBody =>
+      'Dit hoofdstuk vergelijkt klanten en heeft dus orders van minstens twee klanten nodig. Rond eerst hoofdstukken 12 en 21 af.';
+
+  @override
+  String get tutReportOpenTitle => 'Je eigen vraag';
+
+  @override
+  String get tutReportOpenBody =>
+      'Wie zijn je beste klanten? Open Rapporten, in de groep Inzicht, en druk op Nieuw rapport.';
+
+  @override
+  String get tutReportCountTitle => 'Hoeveel orders per klant?';
+
+  @override
+  String get tutReportCountBody =>
+      'Kies Orders bij Rapport over. Druk op Groepering toevoegen en kies Klant. Druk dan op Kolom toevoegen: Aantal records is al gekozen. Druk onderaan op Uitvoeren.';
+
+  @override
+  String get tutReportCountHint =>
+      'Groeperen zet alle orders van één klant samen op één regel. Zonder groepering zie je elke order apart.';
+
+  @override
+  String get tutReportTotalTitle => 'Hoeveel geld?';
+
+  @override
+  String get tutReportTotalBody =>
+      'Het aantal orders zegt niet alles. Druk opnieuw op Kolom toevoegen. Veld: Totaal. Samenvatting: Som. Druk dan op Sortering toevoegen, kies Totaal (som) en zet Aflopend aan. Druk op Uitvoeren.';
+
+  @override
+  String get tutReportTotalHint =>
+      'Aflopend betekent: het hoogste bedrag eerst. Pagina gesloten vóór je opgeslagen had? Begin dan opnieuw aan het rapport.';
+
+  @override
+  String get tutReportChartTitle => 'In één oogopslag';
+
+  @override
+  String get tutReportChartBody =>
+      'Kies Taart bij Grafiek. Categorieën blijft Klant. Kies bij Waarden Totaal (som). Druk op Uitvoeren. Brightwheel brengt bijna alles binnen.';
+
+  @override
+  String get tutReportChartHint =>
+      'TradoCraft tekent de aandelen als balken, met het percentage ernaast. Eén heel grote klant is fijn, maar ook een risico: wat als die vertrekt?';
+
+  @override
+  String get tutReportSaveTitle => 'Bewaar het';
+
+  @override
+  String get tutReportSaveBody =>
+      'Ga naar de bovenkant van de pagina. Naam: Wie koopt het meest? Zet Delen met iedereen in het bedrijf aan. Druk dan op Opslaan.';
+
+  @override
+  String get tutReportSaveHint =>
+      'TradoCraft bewaart de vraag, niet het antwoord. Telkens als je het rapport opent, telt het opnieuw. Een collega die geen orders mag zien, ziet dit rapport ook niet.';
+
+  @override
+  String get tutReportPdfTitle => 'Op papier';
+
+  @override
+  String get tutReportPdfBody =>
+      'Dit is je rapport. Druk op PDF exporteren om het mee te nemen naar een vergadering.';
+
+  @override
+  String get tutReportPdfHint =>
+      'CSV exporteren geeft een bestand voor een rekenblad, zoals Excel.';
+
+  @override
+  String get tutReportMailTitle => 'Elke maandag in je mailbox';
+
+  @override
+  String get tutReportMailBody =>
+      'Ga terug naar Rapporten en druk op Geplande mails, dan op Nieuw schema. Naam: Beste klanten. Rapport: Wie koopt het meest? Wekelijks, maandag, 07:00 en PDF staan al ingevuld. Kies wie het krijgt, bijvoorbeeld jezelf, en druk op Opslaan.';
+
+  @override
+  String get tutReportMailHint =>
+      'Het bestand wordt op maandagochtend gemaakt, met de cijfers van dat moment.';
+
+  @override
+  String get tutReportDoneTitle => 'Jij vroeg, TradoCraft antwoordde';
+
+  @override
+  String get tutReportDoneBody =>
+      'Je hebt een rapport gemaakt zonder iemand om hulp te vragen. Van het eerste idee tot de laatste bout, en tot de cijfers erachter: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutReportDoneHint =>
+      'Probeer een andere vraag, bijvoorbeeld: hoeveel offertes maakte je per maand? Kies Offertes en groepeer op Offertedatum, Per maand.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

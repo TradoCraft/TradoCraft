@@ -208,9 +208,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part forty: a full bench](docs/media/tutorial-part-40-full-bench.jpg)](docs/media/tradocraft-tutorial-part-forty-a-full-bench.mp4)
 
-**Tutorial, part forty-one: will they buy?** (1:26): follow a possible sale on the board, from the first idea to a call, a quotation and a yes, and write down why another one was lost.
+**Tutorial, part forty-one: will they buy?** (1:27): follow a possible sale on the board, from the first idea to a call, a quotation and a yes, and write down why another one was lost.
 
 [![TradoCraft tutorial part forty-one: will they buy?](docs/media/tutorial-part-41-chances.jpg)](docs/media/tradocraft-tutorial-part-forty-one-will-they-buy.mp4)
+
+**Tutorial, part forty-two: who buys the most?** (1:16): ask your own question: a report on your orders, with a chart, a PDF for the meeting, and a mail every Monday.
+
+[![TradoCraft tutorial part forty-two: who buys the most?](docs/media/tutorial-part-42-report.jpg)](docs/media/tradocraft-tutorial-part-forty-two-who-buys-the-most.mp4)
 
 ## Repository layout
 

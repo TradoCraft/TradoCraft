@@ -10,4 +10,4 @@ proposal | Look at the board. The card moved to proposal by itself, and its chan
 lost | Not every sale works out. Move the pump retrofit to lost, and write down why. That helps you next time.
 accept | But Brightwheel says yes. Send the quotation, and mark it as accepted.
 won | The card is now under won, again by itself.
-close | From the first idea to the last bolt, you have now seen the whole company at work. Enjoy TradoCraft.
+close | From the first idea to a yes. In part forty-two, you ask your own question: who buys the most?

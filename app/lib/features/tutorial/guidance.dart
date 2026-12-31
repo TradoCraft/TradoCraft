@@ -49,6 +49,8 @@ String? tutorialMenuPath(
     (_, _) when route == '/production/divisions' => l.productionDivisions,
     (_, _) when route == '/production/release' => l.productionToRelease,
     ('chances', _) when route == '/opportunities' => l.kanbanViewBoard,
+    (_, _) when route == '/reports/new' => l.crNew,
+    (_, _) when route == '/reports/schedules' => l.rsOpen,
     (_, _) when route == '/mrp' => l.mrpTitle,
     (_, _) when route == '/mrp/forecasts' =>
       '${l.mrpTitle} › ${l.mrpForecasts}',

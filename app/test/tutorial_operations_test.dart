@@ -3363,4 +3363,173 @@ void main() {
       },
     );
   });
+
+  group('chapter 42', () {
+    var orders = <Map<String, Object?>>[];
+    var reports = <Map<String, Object?>>[];
+    var schedules = <Map<String, Object?>>[];
+
+    Map<String, Object?> report({
+      bool shared = true,
+      bool mine = true,
+      String kind = 'pie',
+      String y = 'order.total:sum',
+    }) => {
+      'id': 'r9',
+      'name': 'Who buys the most?',
+      'shared': shared,
+      'mine': mine,
+      'definition': {
+        'object': 'order',
+        'group_by': [
+          {'field': 'order.customer_name'},
+        ],
+        'chart': {'kind': kind, 'x': 'order.customer_name', 'y': y},
+      },
+    };
+
+    Map<String, Object?> schedule({
+      String of = 'r9',
+      String frequency = 'weekly',
+    }) => {
+      'id': 's1',
+      'source': 'custom',
+      'report_id': of,
+      'frequency': frequency,
+      'active': true,
+    };
+
+    Map<String, Object?> result(
+      List<String> keys,
+      List<List<Object?>> rows, [
+      Object? chart,
+    ]) => {
+      'columns': [
+        for (final k in keys) {'key': k},
+      ],
+      'rows': rows,
+      'chart': chart,
+    };
+
+    const keys = ['order.customer_name', 'order.records:count'];
+    const all = [...keys, 'order.total:sum'];
+
+    setUp(() {
+      orders = [
+        {'id': 'o1', 'customer_id': 'k1'},
+        {'id': 'o2', 'customer_id': 'k1'},
+        {'id': 'o3', 'customer_id': 'k2'},
+      ];
+      reports = [];
+      schedules = [];
+    });
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/orders': (_) => {'items': orders},
+      'POST /api/v1/orders': (sent) => sent,
+      'GET /api/v1/custom-reports/catalog': (_) => <String, Object?>{},
+      'POST /api/v1/custom-reports/run': (sent) => sent,
+      'GET /api/v1/custom-reports': (_) => reports,
+      'POST /api/v1/custom-reports': (sent) => sent,
+      'PUT /api/v1/custom-reports/r9': (sent) => sent,
+      'GET /api/v1/custom-reports/r9/export': (_) => null,
+      'GET /api/v1/report-schedules': (_) => schedules,
+      'POST /api/v1/report-schedules': (sent) => sent,
+      'PUT /api/v1/report-schedules/s1': (sent) => sent,
+    });
+
+    test('a question becomes a report, a PDF and a weekly mail', () async {
+      final third = orders.removeLast();
+      final c = _boot(http(), active: 'report');
+      await start(c);
+      expect(step(c), 'needs');
+      orders.add(third);
+      await send(c, 'POST', '/orders', null);
+      expect(step(c), 'open');
+      await send(c, 'GET', '/custom-reports/catalog', null);
+      expect(step(c), 'count');
+
+      Future<void> run(Object? r) => send(c, 'POST', '/custom-reports/run', r);
+
+      // Without the grouping by customer it is one number.
+      await run(
+        result(
+          ['order.records:count'],
+          [
+            [7],
+          ],
+        ),
+      );
+      expect(step(c), 'count');
+      await run(
+        result(keys, [
+          ['Alpha', 2],
+          ['Brightwheel', 4],
+        ]),
+      );
+      expect(step(c), 'total');
+
+      await run(
+        result(all, [
+          ['Alpha', 2, 126.35],
+          ['Brightwheel', 4, 68294],
+        ]),
+      );
+      expect(step(c), 'total', reason: 'the smallest is first');
+      final rows = [
+        ['Brightwheel', 4, 68294],
+        ['Alpha', 2, 126.35],
+      ];
+      await run(result(all, rows));
+      expect(step(c), 'chart');
+
+      Map<String, String> chart(String kind, String y) => {
+        'kind': kind,
+        'x': 'order.customer_name',
+        'y': y,
+      };
+      await run(result(all, rows, chart('pie', 'order.records:count')));
+      await run(result(all, rows, chart('bar', 'order.total:sum')));
+      expect(step(c), 'chart');
+      await run(result(all, rows, chart('pie', 'order.total:sum')));
+      expect(step(c), 'save');
+
+      // Not shared yet: corrected afterwards.
+      reports = [report(shared: false)];
+      await send(c, 'POST', '/custom-reports', reports.single);
+      expect(step(c), 'save');
+      reports = [report()];
+      await send(c, 'PUT', '/custom-reports/r9', null);
+      expect(step(c), 'pdf');
+      expect(c.read(tutorialProvider).values['reportId'], 'r9');
+
+      const export = '/custom-reports/r9/export?format=';
+      await send(c, 'GET', '${export}csv&language=en', null);
+      expect(step(c), 'pdf');
+      await send(c, 'GET', '${export}pdf&language=en&as_of=2027-01-01', null);
+      expect(step(c), 'mail');
+
+      await send(c, 'POST', '/report-schedules', schedule(of: 'r1'));
+      schedules = [schedule(frequency: 'daily')];
+      await send(c, 'POST', '/report-schedules', schedules.single);
+      expect(step(c), 'mail');
+      schedules = [schedule()];
+      await send(c, 'PUT', '/report-schedules/s1', null);
+      expect(step(c), 'done');
+    });
+
+    test('a report that was saved before is not built again', () async {
+      for (final (r, expected) in [
+        (report(mine: false), 'count'),
+        (report(kind: 'bar'), 'count'),
+        (report(), 'pdf'),
+      ]) {
+        reports = [r];
+        final c = _boot(http(), active: 'report');
+        await start(c);
+        await send(c, 'GET', '/custom-reports/catalog', null);
+        expect(step(c), expected);
+      }
+    });
+  });
 }

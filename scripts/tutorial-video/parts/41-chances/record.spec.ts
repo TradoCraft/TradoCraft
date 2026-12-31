@@ -116,5 +116,5 @@ test('chapter 41: will they buy?', async () => {
     await showBoard();
     await expect(page.getByRole('group', { name: /^won, 1/ })).toBeVisible();
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

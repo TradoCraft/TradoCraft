@@ -22,6 +22,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
+  files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **transfers between warehouses in two steps** (ADR 0155), so far only in the app. **Inventory > Transfers between warehouses** lists
   what is on its way. Fill a transfer by scanning or by hand, send it, and receive it at the other end, in parts too. What comes back or got lost is booked there
   as well. The stock per product shows what is on its way.
@@ -350,6 +353,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
+  the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
 - **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
   country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
