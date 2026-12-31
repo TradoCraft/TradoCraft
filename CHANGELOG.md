@@ -386,6 +386,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Fixed
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
   that, so the customer got an error and the ticket was lost.
+- Web UI: **Receive goods** proposes the receiving location when there is exactly one, as the app does. It took the first location, so the
+  goods did not show under **Put away**.
+- Web UI: a step of a transfer between warehouses can no longer be confirmed while the page is busy. The window closed, but nothing was
+  booked and the reason that was typed was gone.
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.

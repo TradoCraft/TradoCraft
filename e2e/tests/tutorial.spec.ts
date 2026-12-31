@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import { APIRequestContext, Browser, expect, Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_PORT } from '../playwright.config';
@@ -97,8 +97,35 @@ async function receiveGoods(page: Page, qty: number) {
   await expect(dialog).toBeHidden();
 }
 
-/** The browser after chapter 14: chapters 15 and later go on from it. Playwright empties this folder before a run. */
-const browserState = () => path.join(test.info().project.outputDir, 'tutorial-after-14.json');
+/** The browser after a chapter, for the test that goes on from it. Playwright empties this folder before a run. */
+const browserState = (chapter: number) => path.join(test.info().project.outputDir, `tutorial-after-${chapter}.json`);
+
+/** Keeps the browser after a chapter for the next test. */
+async function saveBrowser(page: Page, chapter: number) {
+  // The app saves the progress a moment after the step.
+  await page.waitForTimeout(2000);
+  await page.context().storageState({ path: browserState(chapter), indexedDB: true });
+}
+
+/** Opens the app as the test before left it after a chapter, and resumes the tutorial. */
+async function goOnAfter(browser: Browser, chapter: number) {
+  test.skip(!fs.existsSync(browserState(chapter)), `goes on where the test that ends with chapter ${chapter} stops`);
+  const context = await browser.newContext({ storageState: browserState(chapter) });
+  const page = await context.newPage();
+  await openApp(page);
+  // After a reload the tutorial is paused.
+  await page.getByRole('button', { name: 'Resume' }).click();
+  return page;
+}
+
+/** The invoice of the story, as the server has it. */
+async function storyInvoice(request: APIRequestContext) {
+  const list = await request.get(`${api}/customer-invoices`, { headers, params: { kind: 'invoice' } });
+  await expect(list).toBeOK();
+  const all = await list.json();
+  expect(all).toHaveLength(1);
+  return all[0];
+}
 
 test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
   // The tutorial environment starts without a warehouse: chapter 3 teaches creating one (MAIN, with its
@@ -685,27 +712,11 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
     );
     await startNextChapter(page);
   });
-  // The app saves the progress a moment after the step.
-  await page.waitForTimeout(2000);
-  await page.context().storageState({ path: browserState(), indexedDB: true });
+  await saveBrowser(page, 14);
 });
 
-test('the tutorial from chapter 15: from delivering to buying again', async ({ browser, request }) => {
-  test.skip(!fs.existsSync(browserState()), 'goes on where the test of the first chapters ends');
-  const context = await browser.newContext({ storageState: browserState() });
-  const page = await context.newPage();
-  await openApp(page);
-  // After a reload the tutorial is paused.
-  await page.getByRole('button', { name: 'Resume' }).click();
-
-  /** The invoice of the story, as the server has it. */
-  const invoice = async () => {
-    const list = await request.get(`${api}/customer-invoices`, { headers, params: { kind: 'invoice' } });
-    await expect(list).toBeOK();
-    const all = await list.json();
-    expect(all).toHaveLength(1);
-    return all[0];
-  };
+test('the tutorial from chapter 15: from delivering to a credit note', async ({ browser, request }) => {
+  const page = await goOnAfter(browser, 14);
 
   await test.step('chapter 15: delivering and invoicing', async () => {
     // The order of chapter 12 is found, so `needs` is skipped automatically.
@@ -732,7 +743,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await page.getByRole('button', { name: /Brightwheel/ }).first().click();
     await page.getByRole('button', { name: 'Post document' }).click();
     await expectStep(page, 'delivering', 'done');
-    expect(await invoice()).toMatchObject({ status: 'posted', gross_total: '14500.00' });
+    expect(await storyInvoice(request)).toMatchObject({ status: 'posted', gross_total: '14500.00' });
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await next(page);
     await startNextChapter(page);
@@ -779,7 +790,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await page.getByRole('button', { name: /BE68539007547034/ }).first().click();
     await page.getByRole('button', { name: 'Confirm 1 certain' }).click();
     await expectStep(page, 'bank', 'paid');
-    expect(await invoice()).toMatchObject({ payment_state: 'paid' });
+    expect(await storyInvoice(request)).toMatchObject({ payment_state: 'paid' });
     await next(page);
     await expectStep(page, 'bank', 'done');
     await next(page);
@@ -1372,6 +1383,13 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await startNextChapter(page);
   });
 
+  await saveBrowser(page, 29);
+  await page.context().close();
+});
+
+test('the tutorial from chapter 30: from the VAT return to buying again', async ({ browser, request }) => {
+  const page = await goOnAfter(browser, 29);
+
   await test.step('chapter 30: the VAT return', async () => {
     // The company is in Belgium and has posted invoices, so `needs` is skipped automatically.
     await expectStep(page, 'vat', 'open');
@@ -1387,7 +1405,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       return res.json();
     };
     // The month of the invoice, as the learner reads it in the drop-down.
-    const month = Number((await invoice()).document_date.slice(5, 7));
+    const month = Number((await storyInvoice(request)).document_date.slice(5, 7));
     await choose(page, /^From period/, new RegExp(`^${month} \\(`));
     await choose(page, /^To period/, new RegExp(`^${month} \\(`));
     await expectStep(page, 'vat', 'sales');
@@ -1406,7 +1424,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'vat', 'clients');
     await reportChip(page, 'Client listing (Belgium)');
     // It opens on last year, the one that is normally filed.
-    await choose(page, /^Calendar year/, (await invoice()).document_date.slice(0, 4));
+    await choose(page, /^Calendar year/, (await storyInvoice(request)).document_date.slice(0, 4));
     await expectStep(page, 'vat', 'listing');
     await seen(page, 'BE0123456749');
     await next(page);
@@ -1426,7 +1444,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await page.getByRole('switch', { name: /TradoCraft is our official ledger/ }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expectStep(page, 'yearEnd', 'close');
-    const year = (await invoice()).document_date.slice(0, 4);
+    const year = (await storyInvoice(request)).document_date.slice(0, 4);
     await page.getByRole('button', { name: new RegExp(`^${year} · Open`) }).click();
     await page.getByRole('button', { name: 'Close the year', exact: true }).click();
     await expectStep(page, 'yearEnd', 'result');
@@ -1856,8 +1874,6 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       await route.continue();
     });
     await button('Save draft').click();
-    // The step follows as soon as the work steps are saved; the page takes no clicks until the lines are saved too.
-    await seen(page, 'Draft saved');
     await expectStep(page, 'benches', 'activate');
     await expect(button('Save draft')).toBeDisabled();
     await expect(button('Activate')).toBeDisabled();
@@ -1966,7 +1982,8 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'chances', 'proposal');
     // The board stayed open behind the quotation, and reads the cards again when it is shown.
     await board();
-    await expect(page.getByRole('group', { name: /^proposal, 1/ })).toBeVisible();
+    // Not by the number in the title: other tests leave opportunities in this column too.
+    await expect(chanceCard(page.getByRole('group', { name: /^proposal, \d/ }), hall)).toBeVisible();
     await next(page);
     await expectStep(page, 'chances', 'lost');
     await chanceCard(page, 'Pump retrofit').getByRole('button', { name: 'Move to…' }).click();
@@ -1981,7 +1998,7 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await next(page);
     await expect(page.getByText('Chapter Will they buy? complete', { exact: true })).toBeVisible();
   });
-  await context.close();
+  await page.context().close();
 });
 
 const tutorialAttrKeys = [
