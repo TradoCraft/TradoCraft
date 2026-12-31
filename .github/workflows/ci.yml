@@ -213,6 +213,7 @@ jobs:
           --health-cmd "pg_isready -U tradocraft" --health-interval 2s --health-retries 30
     env:
       TRUNK_VERSION: 0.22.2
+      TYPST_VERSION: 0.15.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, toolchain defaults to stable
@@ -229,6 +230,16 @@ jobs:
         run: |
           curl -sSL "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" | tar -xz
           sudo mv trunk /usr/local/bin/
+      - name: Install Typst
+        # The API makes PDFs with it; the specs send orders and print package labels.
+        run: |
+          # -f fails on an HTTP error instead of piping its body into tar; the retries cover the GitHub release
+          # download answering with something that is not the archive now and then (it failed this job once).
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 120 \
+            -o typst.tar.xz "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz"
+          tar -xJf typst.tar.xz
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/
+          rm -rf typst.tar.xz typst-x86_64-unknown-linux-musl
       - run: cargo build -p tradocraft-api
       - name: Build the Leptos web UI
         working-directory: crates/web-ui
