@@ -73,8 +73,9 @@ pub fn ScanField(
 fn focus_when_scanned(field: NodeRef<leptos::html::Input>) {
     let listener = window_event_listener(leptos::ev::keydown, move |ev| {
         let key = ev.key();
-        let types = key.chars().count() == 1 && key != " ";
-        if !types || ev.ctrl_key() || ev.alt_key() || ev.meta_key() || ev.default_prevented() {
+        let types = key.chars().count() == 1 && key != " " && !ev.ctrl_key();
+        let separator = key == "]" && ev.ctrl_key();
+        if !(types || separator) || ev.alt_key() || ev.meta_key() || ev.default_prevented() {
             return;
         }
         let document = document();
@@ -88,6 +89,11 @@ fn focus_when_scanned(field: NodeRef<leptos::html::Input>) {
             .is_some();
         if let (false, Some(field)) = (busy, field.try_get_untracked().flatten()) {
             let _ = field.focus();
+            // The browser types no separator; a GS1 code can start with one.
+            if separator {
+                ev.prevent_default();
+                field.set_value(&format!("{}{GS1_SEPARATOR}", field.value()));
+            }
         }
     });
     on_cleanup(move || listener.remove());

@@ -79,15 +79,33 @@ fn scan(p: &Packing, result: &ScanResult) -> Result<Scanned, String> {
     if let Some(package) = package {
         return Ok(Scanned::Into(package.id));
     }
+    let goods: Vec<_> = result.matches.iter().filter(|m| is_goods(m)).collect();
+    // The code of one product can be the lot number of another.
+    let mut products = p
+        .lines
+        .iter()
+        .filter(|l| goods.iter().any(|m| fits(l, m)))
+        .map(|l| l.product_id);
+    if let Some(first) = products.next()
+        && products.any(|id| id != first)
+    {
+        return Err(format!(
+            "{} stands for more than one thing. Scan another code.",
+            result.code
+        ));
+    }
     let mut full = None;
-    for m in result.matches.iter().filter(|m| is_goods(m)) {
+    // Why the first line that is not full cannot take it; a later line of the product may.
+    let mut refusal = None;
+    for m in goods {
         for line in p.lines.iter().filter(|l| fits(l, m)) {
             if left(line) <= Decimal::ZERO {
                 full = Some(line);
                 continue;
             }
             if line.to_pick {
-                return Err(format!("{}: still to pick", line.product_code));
+                refusal.get_or_insert(format!("{}: still to pick", line.product_code));
+                continue;
             }
             // The code names no lot while several are packed: which one it is, matters.
             if line.tracking == "lot"
@@ -100,17 +118,19 @@ fn scan(p: &Packing, result: &ScanResult) -> Result<Scanned, String> {
             }
             let quantity = m.quantity.unwrap_or(Decimal::ONE);
             if quantity > left(line) {
-                return Err(format!(
+                refusal.get_or_insert(format!(
                     "More than asked: only {} to pack.",
                     amount(left(line), &line.unit)
                 ));
+                continue;
             }
             return Ok(Scanned::Pack(line.delivery_note_line_id, quantity));
         }
     }
-    Err(match full {
-        Some(line) => format!("{} is packed completely.", line.product_code),
-        None => not_for_here(result),
+    Err(match (refusal, full) {
+        (Some(refusal), _) => refusal,
+        (None, Some(line)) => format!("{} is packed completely.", line.product_code),
+        (None, None) => not_for_here(result),
     })
 }
 
@@ -865,6 +885,52 @@ mod tests {
         assert_eq!(
             scan(&p, &code(product(13))),
             Err("CODE does not belong here.".into())
+        );
+    }
+
+    #[test]
+    fn a_later_line_takes_what_the_first_cannot() {
+        let mut to_pick = line(1, 10, "5", "0");
+        to_pick["to_pick"] = json!(true);
+        let p = packing(vec![to_pick, line(2, 10, "2", "0"), line(3, 10, "9", "0")]);
+        assert_eq!(
+            scan(&p, &code(product(10))),
+            Ok(Scanned::Pack(id(2), Decimal::ONE))
+        );
+        let carton = |quantity: i64| {
+            code(ScanMatch {
+                quantity: Some(Decimal::from(quantity)),
+                ..product(10)
+            })
+        };
+        assert_eq!(
+            scan(&p, &carton(6)),
+            Ok(Scanned::Pack(id(3), Decimal::from(6)))
+        );
+        assert_eq!(scan(&p, &carton(10)), Err("P10: still to pick".into()));
+    }
+
+    #[test]
+    fn a_code_for_two_products_is_refused() {
+        let mut lot = line(2, 11, "2", "0");
+        lot["tracking"] = json!("lot");
+        lot["lot_id"] = json!(id(30));
+        lot["lot_number"] = json!("CODE");
+        let mut both = code(product(10));
+        both.matches.push(ScanMatch {
+            kind: "lot".into(),
+            lot_id: Some(id(30)),
+            lot_number: Some("CODE".into()),
+            ..product(11)
+        });
+        assert_eq!(
+            scan(&packing(vec![line(1, 10, "2", "0"), lot]), &both),
+            Err("CODE stands for more than one thing. Scan another code.".into())
+        );
+        // Only one of them is on this note.
+        assert_eq!(
+            scan(&packing(vec![line(1, 10, "2", "0")]), &both),
+            Ok(Scanned::Pack(id(1), Decimal::ONE))
         );
     }
 

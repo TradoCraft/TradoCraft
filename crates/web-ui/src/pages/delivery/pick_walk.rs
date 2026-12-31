@@ -160,6 +160,22 @@ impl Walk {
                 .filter(|l| l.id != line.id && l.location_id == line.location_id)
                 .cloned(),
         );
+        let ambiguous = format!(
+            "{} stands for more than one thing. Scan another code.",
+            result.code
+        );
+        // Not this pick: then the code has to name one product among the others.
+        if !goods.iter().any(|m| fits(&line, m)) {
+            let mut products = here
+                .iter()
+                .filter(|pick| goods.iter().any(|m| fits(pick, m)))
+                .map(|pick| pick.product_id);
+            if let Some(first) = products.next()
+                && products.any(|id| id != first)
+            {
+                return Err(ambiguous);
+            }
+        }
         for pick in here {
             let fits: Vec<_> = goods.iter().filter(|m| fits(&pick, m)).collect();
             match fits[..] {
@@ -170,12 +186,7 @@ impl Walk {
                     }
                     return self.take(&pick, m);
                 }
-                _ => {
-                    return Err(format!(
-                        "{} stands for more than one thing. Scan another code.",
-                        result.code
-                    ))
-                }
+                _ => return Err(ambiguous),
             }
         }
         // Nothing fits: say what is wrong, closest first.
@@ -391,6 +402,29 @@ mod tests {
         assert!(!w.at_location());
         w.skip();
         assert_eq!(w.line().unwrap().id, id(1));
+    }
+
+    #[test]
+    fn a_code_for_two_other_picks_is_refused() {
+        let mut lot = line(3, 12, 20, "2");
+        lot["tracking"] = json!("lot");
+        let mut w = walk(vec![line(1, 10, 20, "2"), line(2, 11, 20, "2"), lot]);
+        w.scan(&location(20)).unwrap();
+        let mut both = code(product(11));
+        both.matches.push(ScanMatch {
+            kind: "lot".into(),
+            lot_id: Some(id(30)),
+            lot_number: Some("CODE".into()),
+            ..product(12)
+        });
+        assert_eq!(
+            w.scan(&both),
+            Err("CODE stands for more than one thing. Scan another code.".into())
+        );
+        // It is what this pick asks for.
+        w.select(id(2));
+        w.scan(&both).unwrap();
+        assert_eq!((w.line().unwrap().id, w.counted), (id(2), Decimal::ONE));
     }
 
     #[test]

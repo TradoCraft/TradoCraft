@@ -112,9 +112,31 @@ test('a delivery is planned, picked by scanning, comes up short, is packed and s
   await expect(page.locator('[data-target="scan-error"]')).toBeVisible();
   await scan(page, atPlace, `${wh}-A-01`);
   await expect(pick.getByText('You are here')).toBeVisible();
-  // Three scans right after each other, faster than the answers come.
+  // Three scans right after each other: the first answer is held until the others are in.
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let asked = 0;
+  await page.route('**/api/v1/inventory/scan*', async (route) => {
+    asked += 1;
+    if (asked === 1) await released;
+    await route.continue();
+  });
   for (let n = 0; n < 3; n += 1) await scan(page, `Scan ${pump}`, pump);
+  await expect.poll(() => asked).toBe(1);
+  await expect(page.locator('[data-target="pick-counted"]')).toHaveCount(0);
+  release();
   await expect(page.locator('[data-target="pick-counted"]')).toHaveText('3 of 5 pcs scanned');
+  expect(asked).toBe(3);
+  await page.unroute('**/api/v1/inventory/scan*');
+  // The separator that a GS1 code starts with counts too while no field has the focus.
+  await pick.getByRole('heading', { level: 1 }).click();
+  await expect(page.locator('[data-target="scan-field"]')).not.toBeFocused();
+  const gs1 = page.waitForRequest((r) => r.url().includes('/inventory/scan'));
+  await page.keyboard.press('Control+BracketRight');
+  await page.keyboard.type('240NOTHING');
+  await page.keyboard.press('Enter');
+  expect(decodeURIComponent((await gs1).url())).toContain('\u001d240NOTHING');
+  await expect(page.locator('[data-target="scan-error"]')).toBeVisible();
   // A scanner types while a heading was tapped and no field has the focus.
   await pick.getByRole('heading', { level: 1 }).click();
   await page.keyboard.type(pump);
