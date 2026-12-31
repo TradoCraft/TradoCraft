@@ -384,6 +384,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
+  until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.
