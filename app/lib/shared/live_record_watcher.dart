@@ -55,6 +55,9 @@ class RecordChangeEvent {
 /// Subscribes to the shared SSE channel (`GET /api/v1/events/records`) for one record and calls
 /// [onChange] whenever another user updates it. Safe to attach in `initState` / `didChangeDependencies`
 /// and dispose in `dispose`; connection errors are retried with backoff and never thrown.
+///
+/// Each stream holds a connection, and over HTTP/1.1 a browser opens only six to one server: a
+/// watcher of a screen nobody sees must be paused with [setActive], or all requests of the app wait.
 class RecordLiveWatcher {
   RecordLiveWatcher({
     required this.dio,
@@ -72,6 +75,31 @@ class RecordLiveWatcher {
   Timer? _retryTimer;
   Completer<void>? _retryCompleter;
   bool _disposed = false;
+  bool _active = true;
+  Completer<void>? _resumed;
+  void Function()? _onDispose;
+
+  /// Closes the stream while the screen is hidden. When it is shown again the watcher connects
+  /// and first asks for the version, as after any lost connection.
+  void setActive(bool active) {
+    if (_disposed || active == _active) return;
+    _active = active;
+    if (active) {
+      _resumed?.complete();
+      _resumed = null;
+    } else {
+      _endWait();
+      _cancel?.cancel('hidden');
+    }
+  }
+
+  /// Ends the pause before the next attempt.
+  void _endWait() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final wait = _retryCompleter;
+    if (wait != null && !wait.isCompleted) wait.complete();
+  }
 
   void start() {
     if (_disposed || _cancel != null) return;
@@ -82,6 +110,13 @@ class RecordLiveWatcher {
     var backoffSeconds = 2;
     var isReconnect = false;
     while (!_disposed) {
+      if (!_active) {
+        final resumed = _resumed = Completer<void>();
+        await resumed.future;
+        backoffSeconds = 2;
+        isReconnect = true;
+        continue;
+      }
       final cancel = CancelToken();
       _cancel = cancel;
       try {
@@ -111,6 +146,7 @@ class RecordLiveWatcher {
         cancel.cancel();
       }
       if (_disposed) break;
+      if (!_active) continue;
       final wait = Completer<void>();
       _retryCompleter = wait;
       _retryTimer = Timer(Duration(seconds: backoffSeconds), () {
@@ -187,11 +223,11 @@ class RecordLiveWatcher {
 
   void dispose() {
     _disposed = true;
-    _retryTimer?.cancel();
-    _retryTimer = null;
-    if (_retryCompleter != null && !_retryCompleter!.isCompleted) {
-      _retryCompleter!.complete();
-    }
+    _onDispose?.call();
+    _onDispose = null;
+    _endWait();
+    _resumed?.complete();
+    _resumed = null;
     _cancel?.cancel('disposed');
     _cancel = null;
   }
@@ -201,7 +237,8 @@ class RecordLiveWatcher {
 /// the loaded version is something the screen already has.
 bool isVersionedChange(String kind) => kind == 'updated' || kind == 'note';
 
-/// Convenience helper for screens using Riverpod [WidgetRef] to watch a record's SSE channel.
+/// Convenience helper for screens using Riverpod [WidgetRef] to watch a record's SSE channel, for
+/// as long as the screen is visible (not in a background tab or under another page).
 RecordLiveWatcher watchRecordChanges(
   WidgetRef ref, {
   required String entityType,
@@ -238,6 +275,11 @@ RecordLiveWatcher watchRecordChanges(
       onExternalChange(ev);
     },
   );
+  final visible = TickerMode.getValuesNotifier(ref.context);
+  void follow() => watcher.setActive(visible.value.enabled);
+  visible.addListener(follow);
+  watcher._onDispose = () => visible.removeListener(follow);
+  follow();
   watcher.start();
   return watcher;
 }

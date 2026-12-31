@@ -13432,6 +13432,105 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutFullBenchDoneHint => _m('tutFullBenchDoneHint', const {}) ?? this.base.tutFullBenchDoneHint;
 
   @override
+  String get tutChancesTitle => _m('tutChancesTitle', const {}) ?? this.base.tutChancesTitle;
+
+  @override
+  String get tutChancesSummary => _m('tutChancesSummary', const {}) ?? this.base.tutChancesSummary;
+
+  @override
+  String get tutChancesNeedsTitle => _m('tutChancesNeedsTitle', const {}) ?? this.base.tutChancesNeedsTitle;
+
+  @override
+  String get tutChancesNeedsBody => _m('tutChancesNeedsBody', const {}) ?? this.base.tutChancesNeedsBody;
+
+  @override
+  String get tutChancesOpenTitle => _m('tutChancesOpenTitle', const {}) ?? this.base.tutChancesOpenTitle;
+
+  @override
+  String get tutChancesOpenBody => _m('tutChancesOpenBody', const {}) ?? this.base.tutChancesOpenBody;
+
+  @override
+  String get tutChancesAddTitle => _m('tutChancesAddTitle', const {}) ?? this.base.tutChancesAddTitle;
+
+  @override
+  String get tutChancesAddBody => _m('tutChancesAddBody', const {}) ?? this.base.tutChancesAddBody;
+
+  @override
+  String get tutChancesAddHint => _m('tutChancesAddHint', const {}) ?? this.base.tutChancesAddHint;
+
+  @override
+  String get tutChancesCallTitle => _m('tutChancesCallTitle', const {}) ?? this.base.tutChancesCallTitle;
+
+  @override
+  String get tutChancesCallBody => _m('tutChancesCallBody', const {}) ?? this.base.tutChancesCallBody;
+
+  @override
+  String get tutChancesCallHint => _m('tutChancesCallHint', const {}) ?? this.base.tutChancesCallHint;
+
+  @override
+  String get tutChancesCalledTitle => _m('tutChancesCalledTitle', const {}) ?? this.base.tutChancesCalledTitle;
+
+  @override
+  String get tutChancesCalledBody => _m('tutChancesCalledBody', const {}) ?? this.base.tutChancesCalledBody;
+
+  @override
+  String get tutChancesCalledHint => _m('tutChancesCalledHint', const {}) ?? this.base.tutChancesCalledHint;
+
+  @override
+  String get tutChancesQualifyTitle => _m('tutChancesQualifyTitle', const {}) ?? this.base.tutChancesQualifyTitle;
+
+  @override
+  String get tutChancesQualifyBody => _m('tutChancesQualifyBody', const {}) ?? this.base.tutChancesQualifyBody;
+
+  @override
+  String get tutChancesQualifyHint => _m('tutChancesQualifyHint', const {}) ?? this.base.tutChancesQualifyHint;
+
+  @override
+  String get tutChancesQuoteTitle => _m('tutChancesQuoteTitle', const {}) ?? this.base.tutChancesQuoteTitle;
+
+  @override
+  String get tutChancesQuoteBody => _m('tutChancesQuoteBody', const {}) ?? this.base.tutChancesQuoteBody;
+
+  @override
+  String get tutChancesQuoteHint => _m('tutChancesQuoteHint', const {}) ?? this.base.tutChancesQuoteHint;
+
+  @override
+  String get tutChancesProposalTitle => _m('tutChancesProposalTitle', const {}) ?? this.base.tutChancesProposalTitle;
+
+  @override
+  String get tutChancesProposalBody => _m('tutChancesProposalBody', const {}) ?? this.base.tutChancesProposalBody;
+
+  @override
+  String get tutChancesProposalHint => _m('tutChancesProposalHint', const {}) ?? this.base.tutChancesProposalHint;
+
+  @override
+  String get tutChancesLostTitle => _m('tutChancesLostTitle', const {}) ?? this.base.tutChancesLostTitle;
+
+  @override
+  String get tutChancesLostBody => _m('tutChancesLostBody', const {}) ?? this.base.tutChancesLostBody;
+
+  @override
+  String get tutChancesLostHint => _m('tutChancesLostHint', const {}) ?? this.base.tutChancesLostHint;
+
+  @override
+  String get tutChancesAcceptTitle => _m('tutChancesAcceptTitle', const {}) ?? this.base.tutChancesAcceptTitle;
+
+  @override
+  String get tutChancesAcceptBody => _m('tutChancesAcceptBody', const {}) ?? this.base.tutChancesAcceptBody;
+
+  @override
+  String get tutChancesAcceptHint => _m('tutChancesAcceptHint', const {}) ?? this.base.tutChancesAcceptHint;
+
+  @override
+  String get tutChancesDoneTitle => _m('tutChancesDoneTitle', const {}) ?? this.base.tutChancesDoneTitle;
+
+  @override
+  String get tutChancesDoneBody => _m('tutChancesDoneBody', const {}) ?? this.base.tutChancesDoneBody;
+
+  @override
+  String get tutChancesDoneHint => _m('tutChancesDoneHint', const {}) ?? this.base.tutChancesDoneHint;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22831,6 +22930,39 @@ const runtimeMessageKeys = <String>[
   'tutFullBenchDoneTitle',
   'tutFullBenchDoneBody',
   'tutFullBenchDoneHint',
+  'tutChancesTitle',
+  'tutChancesSummary',
+  'tutChancesNeedsTitle',
+  'tutChancesNeedsBody',
+  'tutChancesOpenTitle',
+  'tutChancesOpenBody',
+  'tutChancesAddTitle',
+  'tutChancesAddBody',
+  'tutChancesAddHint',
+  'tutChancesCallTitle',
+  'tutChancesCallBody',
+  'tutChancesCallHint',
+  'tutChancesCalledTitle',
+  'tutChancesCalledBody',
+  'tutChancesCalledHint',
+  'tutChancesQualifyTitle',
+  'tutChancesQualifyBody',
+  'tutChancesQualifyHint',
+  'tutChancesQuoteTitle',
+  'tutChancesQuoteBody',
+  'tutChancesQuoteHint',
+  'tutChancesProposalTitle',
+  'tutChancesProposalBody',
+  'tutChancesProposalHint',
+  'tutChancesLostTitle',
+  'tutChancesLostBody',
+  'tutChancesLostHint',
+  'tutChancesAcceptTitle',
+  'tutChancesAcceptBody',
+  'tutChancesAcceptHint',
+  'tutChancesDoneTitle',
+  'tutChancesDoneBody',
+  'tutChancesDoneHint',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

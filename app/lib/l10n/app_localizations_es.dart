@@ -14998,11 +14998,131 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneBody =>
-      'Ningún banco está demasiado lleno y todos saben qué va primero. Desde el primer correo de Maya hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Ningún banco está demasiado lleno y todos saben qué va primero. Después: ¿qué pasa antes de que un cliente pida un presupuesto?';
 
   @override
   String get tutFullBenchDoneHint =>
       'El trabajo que debía estar terminado antes de esta semana aparece a la derecha de la planificación, en Operaciones atrasadas. Quizá vea allí la prueba del capítulo 39.';
+
+  @override
+  String get tutChancesTitle => '¿Comprarán?';
+
+  @override
+  String get tutChancesSummary =>
+      'Sombrero: vendedor. Quizá Brightwheel quiera una segunda nave llena de cintas transportadoras, pero nada es seguro. Siga la oportunidad hasta que digan que sí.';
+
+  @override
+  String get tutChancesNeedsTitle => 'Primero los capítulos anteriores';
+
+  @override
+  String get tutChancesNeedsBody =>
+      'Este capítulo necesita el cliente Brightwheel Logistics BV (capítulo 10) y la cinta transportadora CONV-BELT-1M (capítulo 1), y no ha encontrado los dos. Termine antes esos capítulos.';
+
+  @override
+  String get tutChancesOpenTitle => 'Ventas que quizá lleguen';
+
+  @override
+  String get tutChancesOpenBody =>
+      'Una venta empieza mucho antes del presupuesto. TradoCraft llama oportunidad a una venta posible. Abra Oportunidades y elija Tablero, arriba a la derecha.';
+
+  @override
+  String get tutChancesAddTitle => 'Una segunda nave';
+
+  @override
+  String get tutChancesAddBody =>
+      'Brightwheel piensa en una segunda nave. Pulse el + de la columna «prospecto». Título: Cintas para la segunda nave. Cliente: Brightwheel Logistics BV. Valor esperado: 29000. Deje el resto y pulse Guardar.';
+
+  @override
+  String get tutChancesAddHint =>
+      'Un prospecto tiene un 10 % de probabilidad. Estos 29.000 euros cuentan entonces como 2.900 en el importe ponderado sobre la columna: lo que de verdad puede esperar.';
+
+  @override
+  String get tutChancesCallTitle => 'No olvide llamar';
+
+  @override
+  String get tutChancesCallBody =>
+      'Abra la tarjeta que acaba de crear. Las actividades están abajo del todo: Mostrar control le lleva allí. Pulse Programar actividad. Elija Llamada, con este resumen: ¿Cuántas cintas necesitan? La fecha ya es mañana. Pulse Programar actividad.';
+
+  @override
+  String get tutChancesCallHint =>
+      'Todos los compañeros que pueden ver esta oportunidad ven también la llamada. También puede dársela a otra persona.';
+
+  @override
+  String get tutChancesCalledTitle => 'Ya ha llamado';
+
+  @override
+  String get tutChancesCalledBody =>
+      'Un día después, ya ha llamado. Pulse la marca junto a la actividad. Escriba en qué quedó, por ejemplo: Veinte, dentro de dos meses. Pulse luego Marcar como hecha.';
+
+  @override
+  String get tutChancesCalledHint =>
+      'La nota se queda en el historial de esta oportunidad. Quien la continúe lee lo que se dijo.';
+
+  @override
+  String get tutChancesQualifyTitle => 'Va en serio';
+
+  @override
+  String get tutChancesQualifyBody =>
+      'Veinte cintas: es un plan de verdad. Vuelva al tablero. Mantenga pulsada la tarjeta un momento y arrástrela a la columna «cualificada».';
+
+  @override
+  String get tutChancesQualifyHint =>
+      '¿Sin ratón? Use los tres puntos de la tarjeta. La probabilidad es ahora del 25 %. Con Editar en la oportunidad puede poner otro porcentaje.';
+
+  @override
+  String get tutChancesQuoteTitle => 'Ahora un presupuesto';
+
+  @override
+  String get tutChancesQuoteBody =>
+      'Abra otra vez la tarjeta y pulse arriba Nuevo presupuesto. El cliente ya está puesto. Añada 20 de CONV-BELT-1M y pulse Guardar borrador.';
+
+  @override
+  String get tutChancesQuoteHint =>
+      'Empiece el presupuesto aquí, no en Presupuestos: así pertenece a esta oportunidad.';
+
+  @override
+  String get tutChancesProposalTitle => 'Se ha movido sola';
+
+  @override
+  String get tutChancesProposalBody =>
+      'Vuelva al tablero. La tarjeta está ahora en «propuesta», y no la ha movido usted: ha sido el presupuesto. La probabilidad es del 50 %, así que cuenta como 14.500 euros. Pulse Siguiente.';
+
+  @override
+  String get tutChancesProposalHint =>
+      'La columna siguiente, «negociación», es para cuando todavía se habla del precio. Puede saltarse columnas.';
+
+  @override
+  String get tutChancesLostTitle => 'No todo sale bien';
+
+  @override
+  String get tutChancesLostBody =>
+      'Bêta Industrie compró sus bombas en otro sitio. Mueva la tarjeta Pump retrofit a «perdida». TradoCraft pide el motivo, por ejemplo: Eligió un proveedor más barato.';
+
+  @override
+  String get tutChancesLostHint =>
+      '«Perdida» es la última columna: desplace el tablero a la derecha o use los tres puntos de la tarjeta. ¿No ve Pump retrofit? Tome otra tarjeta, pero no la de Brightwheel.';
+
+  @override
+  String get tutChancesAcceptTitle => 'Dicen que sí';
+
+  @override
+  String get tutChancesAcceptBody =>
+      'Abra el presupuesto para Brightwheel. Pulse Marcar como enviado. Una semana después están de acuerdo: pulse Aceptado.';
+
+  @override
+  String get tutChancesAcceptHint =>
+      'Convertir en pedido hace lo mismo y crea también el pedido. Nosotros paramos en el sí: los capítulos 12 y 15 mostraron lo que viene después.';
+
+  @override
+  String get tutChancesDoneTitle => '¡Ganada!';
+
+  @override
+  String get tutChancesDoneBody =>
+      'Mire el tablero: la tarjeta está en «ganada», otra vez sola. Desde la primera idea hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutChancesDoneHint =>
+      'Las oportunidades ganadas y perdidas se quedan en el tablero. Los motivos de las perdidas muestran qué puede hacer mejor la próxima vez.';
 
   @override
   String get cbAddLine => 'Añadir línea';

@@ -55,5 +55,5 @@ test('chapter 40: a full bench', async () => {
   await r.beat('board', async () => {
     await press('Close');
   }, 6000);
-  await r.cut({ last: true });
+  await r.cut();
 });

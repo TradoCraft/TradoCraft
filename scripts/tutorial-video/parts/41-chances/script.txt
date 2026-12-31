@@ -1,0 +1,13 @@
+hook | Not every customer who calls will buy. In part forty-one, you follow a possible sale, before there is a quotation.
+open | Open Sales, then Opportunities, and choose the board. Every card is a possible sale. Every column is one step closer to a yes.
+add | Brightwheel is thinking about conveyors for a second hall. Add a card under lead, worth twenty-nine thousand euros.
+weight | A first idea has a chance of ten percent. So the board counts only two thousand nine hundred euros for it.
+call | Open the card, and go down to the activities. Plan a call for tomorrow, so nobody forgets to ask how many they need.
+called | After the call, mark it as done, and write down what they said: twenty, in two months.
+qualify | This is a real plan. Hold the card, and drag it to qualified.
+quote | Now make the quotation, from this same card. The customer is already filled in. Add twenty conveyors, check the total, and save it as a draft.
+proposal | Look at the board. The card moved to proposal by itself, and its chance is now fifty percent.
+lost | Not every sale works out. Move the pump retrofit to lost, and write down why. That helps you next time.
+accept | But Brightwheel says yes. Send the quotation, and mark it as accepted.
+won | The card is now under won, again by itself.
+close | From the first idea to the last bolt, you have now seen the whole company at work. Enjoy TradoCraft.

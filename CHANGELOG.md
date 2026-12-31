@@ -132,6 +132,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   compare the planned minutes with the real ones. In all five languages.
 - Tutorial: the chapter **A full bench**: see on the work-centre board that a bench has too much work for one day, find a free slot on the other
   bench, and decide what is done first. In all five languages.
+- Tutorial: the chapter **Will they buy?**: follow a possible sale on the board, from the first idea, a call and a quotation to a yes, and write
+  down why another one was lost. In all five languages.
 - **Put away** and **Fill picking locations** no longer say for a moment that there are no warehouses while they load.
 - Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
   story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
@@ -379,6 +381,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
+  another tab. Until now the old ones stayed until you reloaded.
+- The page of an opportunity no longer becomes slow when many products are listed as not suitable.
+- With many records open in tabs, the app in the browser no longer waits seconds for every answer. Each open tab kept a connection to listen
+  for changes by colleagues, and a browser opens only a few; now only the page on screen listens, and a page checks for changes when you come
+  back to it.
 - Web UI: saving a draft quotation works out the VAT rate of its lines again. The form sent the old rate back, so a line stayed at 0 % when
   the purpose or VAT regime changed from reverse charge to a normal sale. Saving also keeps the linked opportunity and the building year.
 - Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices

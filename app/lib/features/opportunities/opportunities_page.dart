@@ -9,6 +9,7 @@ import '../../shared/format.dart';
 import 'opportunities_board.dart';
 import 'opportunity_form.dart';
 import '../../l10n/l10n.dart';
+import '../tutorial/targets.dart';
 
 final pipelineProvider = FutureProvider.autoDispose<List<PipelineStage>>(
   (ref) => ref.watch(apiProvider).crm.pipeline(),
@@ -23,9 +24,27 @@ class OpportunitiesPage extends ConsumerStatefulWidget {
 
 class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   final _list = GlobalKey<EntityListState<Opportunity>>();
+  final _boardKey = GlobalKey<OpportunitiesBoardState>();
   OpportunityStage? _stage;
   bool _openOnly = true;
   bool _board = false;
+  bool _shown = true;
+
+  /// Behind a tab the page stays as it was, while a quotation there can move an opportunity to
+  /// another stage: read again when the page is shown again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _reload();
+        _boardKey.currentState?.reload();
+      });
+    }
+    _shown = shown;
+  }
 
   void _reload() {
     ref.invalidate(pipelineProvider);
@@ -127,27 +146,30 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Align(
             alignment: Alignment.centerRight,
-            child: SegmentedButton<bool>(
-              key: const ValueKey('opportunities-view'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  icon: const Icon(AppIcons.viewList),
-                  label: Text(context.l10n.kanbanViewList),
-                ),
-                ButtonSegment(
-                  value: true,
-                  icon: const Icon(AppIcons.viewKanban),
-                  label: Text(context.l10n.kanbanViewBoard),
-                ),
-              ],
-              selected: {_board},
-              onSelectionChanged: (s) => setState(() => _board = s.first),
+            child: TutorialTarget(
+              id: _board ? 'opportunities-board' : 'opportunities-view',
+              child: SegmentedButton<bool>(
+                key: const ValueKey('opportunities-view'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(AppIcons.viewList),
+                    label: Text(context.l10n.kanbanViewList),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: const Icon(AppIcons.viewKanban),
+                    label: Text(context.l10n.kanbanViewBoard),
+                  ),
+                ],
+                selected: {_board},
+                onSelectionChanged: (s) => setState(() => _board = s.first),
+              ),
             ),
           ),
         ),
-        Expanded(child: _board ? const OpportunitiesBoard() : list),
+        Expanded(child: _board ? OpportunitiesBoard(key: _boardKey) : list),
       ],
     );
   }

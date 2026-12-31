@@ -15030,11 +15030,131 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutFullBenchDoneBody =>
-      'Keine Werkbank ist zu voll, und alle wissen, was zuerst kommt. Von Mayas erster E-Mail bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Keine Werkbank ist zu voll, und alle wissen, was zuerst kommt. Als Nächstes: Was passiert, bevor ein Kunde ein Angebot verlangt?';
 
   @override
   String get tutFullBenchDoneHint =>
       'Arbeit, die vor dieser Woche hätte fertig sein sollen, steht rechts neben der Planung unter Verspätete Arbeitsgänge. Vielleicht sehen Sie dort den Probelauf aus Kapitel 39.';
+
+  @override
+  String get tutChancesTitle => 'Werden sie kaufen?';
+
+  @override
+  String get tutChancesSummary =>
+      'Hut: Verkäufer. Brightwheel will vielleicht eine zweite Halle voller Förderbänder, aber nichts ist sicher. Verfolgen Sie die Chance, bis sie Ja sagen.';
+
+  @override
+  String get tutChancesNeedsTitle => 'Zuerst frühere Kapitel';
+
+  @override
+  String get tutChancesNeedsBody =>
+      'Dieses Kapitel braucht den Kunden Brightwheel Logistics BV (Kapitel 10) und das Förderband CONV-BELT-1M (Kapitel 1) und hat nicht beide gefunden. Schließen Sie zuerst diese Kapitel ab.';
+
+  @override
+  String get tutChancesOpenTitle => 'Verkäufe, die vielleicht kommen';
+
+  @override
+  String get tutChancesOpenBody =>
+      'Ein Verkauf beginnt lange vor dem Angebot. Einen möglichen Verkauf nennt TradoCraft eine Verkaufschance. Öffnen Sie Verkaufschancen und wählen Sie oben rechts Board.';
+
+  @override
+  String get tutChancesAddTitle => 'Eine zweite Halle';
+
+  @override
+  String get tutChancesAddBody =>
+      'Brightwheel denkt über eine zweite Halle nach. Drücken Sie das + der Spalte „Lead“. Titel: Förderbänder für die zweite Halle. Kunde: Brightwheel Logistics BV. Erwarteter Wert: 29000. Lassen Sie den Rest und drücken Sie Speichern.';
+
+  @override
+  String get tutChancesAddHint =>
+      'Ein Lead hat eine Chance von 10 %. Diese 29.000 Euro zählen also mit 2.900 im gewichteten Betrag über der Spalte: was Sie wirklich erwarten können.';
+
+  @override
+  String get tutChancesCallTitle => 'Anrufen nicht vergessen';
+
+  @override
+  String get tutChancesCallBody =>
+      'Öffnen Sie die neue Karte. Die Aktivitäten stehen ganz unten: Bedienelement zeigen bringt Sie hin. Drücken Sie Aktivität planen. Wählen Sie Anruf, mit der Zusammenfassung: Wie viele Förderbänder brauchen sie? Das Datum steht schon auf morgen. Drücken Sie Aktivität planen.';
+
+  @override
+  String get tutChancesCallHint =>
+      'Alle, die diese Verkaufschance sehen dürfen, sehen auch den Anruf. Sie können ihn auch jemand anderem geben.';
+
+  @override
+  String get tutChancesCalledTitle => 'Sie haben angerufen';
+
+  @override
+  String get tutChancesCalledBody =>
+      'Einen Tag später haben Sie angerufen. Drücken Sie das Häkchen neben der Aktivität. Schreiben Sie, was daraus geworden ist, zum Beispiel: Zwanzig, in zwei Monaten. Drücken Sie dann Erledigt.';
+
+  @override
+  String get tutChancesCalledHint =>
+      'Die Notiz bleibt im Verlauf dieser Verkaufschance. Wer sie übernimmt, liest, was gesagt wurde.';
+
+  @override
+  String get tutChancesQualifyTitle => 'Sie meinen es ernst';
+
+  @override
+  String get tutChancesQualifyBody =>
+      'Zwanzig Förderbänder: Das ist ein echter Plan. Gehen Sie zurück zum Board. Halten Sie die Karte kurz fest und ziehen Sie sie in die Spalte „qualifiziert“.';
+
+  @override
+  String get tutChancesQualifyHint =>
+      'Keine Maus? Nehmen Sie die drei Punkte auf der Karte. Die Chance ist jetzt 25 %. Mit Bearbeiten in der Verkaufschance können Sie einen anderen Prozentsatz eintragen.';
+
+  @override
+  String get tutChancesQuoteTitle => 'Jetzt ein Angebot';
+
+  @override
+  String get tutChancesQuoteBody =>
+      'Öffnen Sie die Karte wieder und drücken Sie ganz oben Neues Angebot. Der Kunde ist schon eingetragen. Fügen Sie 20 CONV-BELT-1M hinzu und drücken Sie Entwurf speichern.';
+
+  @override
+  String get tutChancesQuoteHint =>
+      'Beginnen Sie das Angebot hier, nicht unter Angebote: Dann gehört es zu dieser Verkaufschance.';
+
+  @override
+  String get tutChancesProposalTitle => 'Von selbst verschoben';
+
+  @override
+  String get tutChancesProposalBody =>
+      'Gehen Sie zurück zum Board. Die Karte steht jetzt in „Angebot“, und Sie haben sie nicht verschoben: Das war das Angebot. Die Chance ist 50 %, also zählt sie mit 14.500 Euro. Drücken Sie Weiter.';
+
+  @override
+  String get tutChancesProposalHint =>
+      'Die nächste Spalte, „Verhandlung“, ist für den Fall, dass Sie noch über den Preis sprechen. Sie dürfen Spalten überspringen.';
+
+  @override
+  String get tutChancesLostTitle => 'Nicht jede Chance klappt';
+
+  @override
+  String get tutChancesLostBody =>
+      'Bêta Industrie hat seine Pumpen woanders gekauft. Verschieben Sie die Karte Pump retrofit nach „verloren“. TradoCraft fragt nach dem Grund, zum Beispiel: Wählte einen günstigeren Lieferanten.';
+
+  @override
+  String get tutChancesLostHint =>
+      '„Verloren“ ist die letzte Spalte: Schieben Sie das Board nach rechts, oder nehmen Sie die drei Punkte auf der Karte. Sie sehen Pump retrofit nicht? Nehmen Sie eine andere Karte, aber nicht die von Brightwheel.';
+
+  @override
+  String get tutChancesAcceptTitle => 'Sie sagen Ja';
+
+  @override
+  String get tutChancesAcceptBody =>
+      'Öffnen Sie das Angebot für Brightwheel. Drücken Sie Als versendet markieren. Eine Woche später sind sie einverstanden: Drücken Sie Angenommen.';
+
+  @override
+  String get tutChancesAcceptHint =>
+      'In Auftrag umwandeln tut dasselbe und legt auch den Auftrag an. Wir hören beim Ja auf: Kapitel 12 und 15 haben gezeigt, was danach kommt.';
+
+  @override
+  String get tutChancesDoneTitle => 'Gewonnen!';
+
+  @override
+  String get tutChancesDoneBody =>
+      'Sehen Sie auf das Board: Die Karte steht in „gewonnen“, wieder von selbst. Von der ersten Idee bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+
+  @override
+  String get tutChancesDoneHint =>
+      'Gewonnene und verlorene Verkaufschancen bleiben auf dem Board. Die Gründe der verlorenen zeigen, was Sie nächstes Mal besser machen können.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

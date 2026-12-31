@@ -1,5 +1,5 @@
 PART='forty'; TITLE='A full bench'; SUB='Chapter 40: more work than fits in a day'; HAT='Your hat: production planner'
-ENDLINE='Tutorial, part forty: a full bench'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part forty: a full bench'; NEXT='Next: will they buy?'
 ITEMS=[
  P('o_orders','Two orders for one Monday','5 conveyors and 2 conveyors','S.orders.start+0.5','S.open.start-0.1',center=True),
  P('o_open','Open the board','Production > Capacity > Work-centre board','S.open.start+0.5','S.full.start-0.1',center=True),
