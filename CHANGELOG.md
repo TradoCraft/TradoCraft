@@ -370,6 +370,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Fixed
 - Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices
   for another minimum quantity, budget lines of another cost centre and supplier products found by another kind of code were left out.
+  Two rows that name the same record in different ways, such as an empty minimum quantity and the minimum order itself, are now reported
+  as an error instead of one being dropped.
 - Web UI: buttons that could never be clicked work again. Among them are **Save Order**, **Confirm Cancel** and **Set Priority** on an order,
   adding a closure or rebate to a customer, adding helpdesk mailboxes, templates and rules, and **Next** under most lists.
 - Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.

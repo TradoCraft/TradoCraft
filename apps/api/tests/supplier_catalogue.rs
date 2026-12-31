@@ -815,7 +815,7 @@ async fn the_duplicate_rule_keeps_the_price_of_every_quantity(db: PgPool) {
             "supplier_code,product_code,valid_from,min_quantity,unit_price\n\
              ACME,BOLT-M8,{from},1,5\n\
              ACME,BOLT-M8,{from},100,4\n\
-             acme,BOLT-M8,{from},1.0,6\n"
+             ACME,BOLT-M8,{from},1.0,6\n"
         ),
     )
     .await;
