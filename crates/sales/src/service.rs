@@ -369,18 +369,18 @@ pub async fn price_lines(
                 product.code
             )));
         }
-        let line_vat_rate = tradocraft_core::vat_rates::resolve_rate_from_rules(
-            &vat_rules,
-            &tradocraft_core::vat_rates::VatResolutionContext {
-                country_code: &company.country_code,
-                category: &qp.product.vat_category,
-                product_override: input.vat_rate.or(qp.product.vat_rate_override),
-                vat_regime: Some(&vat_regime),
-                purpose: Some(ctx.purpose),
-                building_construction_year: ctx.building_construction_year,
-                as_of: ctx.quote_date,
-            },
-        );
+        let vat_context = tradocraft_core::vat_rates::VatResolutionContext {
+            country_code: &company.country_code,
+            category: &qp.product.vat_category,
+            product_override: input.vat_rate.or(qp.product.vat_rate_override),
+            vat_regime: Some(&vat_regime),
+            purpose: Some(ctx.purpose),
+            building_construction_year: ctx.building_construction_year,
+            as_of: ctx.quote_date,
+        };
+        let line_vat_rate =
+            tradocraft_core::vat_rates::resolve_rate_from_rules(&vat_rules, &vat_context)
+                .ok_or_else(|| tradocraft_core::vat_rates::missing_rate(&vat_context))?;
         let p = price_line(&LineInput {
             list_unit_price: list_price,
             quantity: input.quantity,

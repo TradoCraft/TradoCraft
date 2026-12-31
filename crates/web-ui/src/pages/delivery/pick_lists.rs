@@ -11,8 +11,8 @@ use tradocraft_api_client::picking::{
 };
 use uuid::Uuid;
 
-use super::desk::options;
 use crate::components::shell::app_href;
+use crate::pages::desk::options;
 use crate::pages::phase2::{self as ui, DialogPanel, Mutation, Status};
 use crate::pages::{last_page, opt_trimmed};
 

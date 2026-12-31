@@ -4,6 +4,9 @@
 pub mod counts;
 pub mod order_stock_panel;
 pub mod product_stock;
+pub mod put_away;
+pub mod put_away_rules;
+mod put_away_work;
 pub mod warehouses;
 
 use std::str::FromStr;
@@ -1153,6 +1156,9 @@ pub fn InventoryPage() -> impl IntoView {
                 <div class="tc-header-actions tc-wrap">
                     <A href=app_href("/stock/warehouses") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-warehouses">
                         "Warehouses & UoMs"
+                    </A>
+                    <A href=app_href("/stock/put-away") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-put-away">
+                        "Put away"
                     </A>
                     <A href=app_href("/stock/counts") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-counts">
                         "Cycle Counts"

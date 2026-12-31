@@ -463,24 +463,23 @@ async fn validate_lines(
         None => default_regime(&company.country_code, supplier_country, &inputs, po),
     };
     let without_vat = tradocraft_core::vat::vat_exempt_for_regime(regime);
-    let standard = tradocraft_core::vat_rates::resolve_vat_rate(
-        &mut *conn,
-        &tradocraft_core::vat_rates::VatResolutionContext {
-            country_code: &company.country_code,
-            category: "standard",
-            product_override: None,
-            vat_regime: Some("domestic"),
-            purpose: None,
-            building_construction_year: None,
-            as_of: invoice_date,
-        },
-    )
-    .await?;
+    let context = tradocraft_core::vat_rates::VatResolutionContext {
+        country_code: &company.country_code,
+        category: "standard",
+        product_override: None,
+        vat_regime: Some("domestic"),
+        purpose: None,
+        building_construction_year: None,
+        as_of: invoice_date,
+    };
+    let standard = tradocraft_core::vat_rates::resolve_vat_rate(&mut *conn, &context).await?;
+    // Only a line that gives no rate needs it.
+    let standard_rate =
+        || standard.ok_or_else(|| tradocraft_core::vat_rates::missing_rate(&context));
     // A supplier abroad that charges VAT gives the rate; nobody guesses it.
     let at_home = supplier_country
         .trim()
         .eq_ignore_ascii_case(&company.country_code);
-    let default_standard = if at_home { standard } else { Decimal::ZERO };
     let product_ids: Vec<Uuid> = inputs
         .iter()
         .filter_map(|l| l.product_id)
@@ -554,18 +553,23 @@ async fn validate_lines(
                 ));
             }
             let from_order = po_line_vat.filter(|r| !r.is_zero());
-            // Customs charges the VAT of goods from outside the EU.
-            let default = if regime == "outside_eu" && nature != "services" {
-                Decimal::ZERO
-            } else {
-                from_order.unwrap_or(standard)
+            let reverse_charge_rate = match (l.reverse_charge_rate, from_order) {
+                (Some(rate), _) => rate,
+                // Customs charges the VAT of goods from outside the EU.
+                _ if regime == "outside_eu" && nature != "services" => Decimal::ZERO,
+                (None, Some(rate)) => rate,
+                (None, None) => standard_rate()?,
             };
-            (Decimal::ZERO, l.reverse_charge_rate.unwrap_or(default))
+            (Decimal::ZERO, reverse_charge_rate)
         } else {
             if l.reverse_charge_rate.is_some_and(|r| !r.is_zero()) {
                 return Err(bad("a reverse charge rate needs a VAT regime without VAT"));
             }
-            let rate = l.vat_rate.or(po_line_vat).unwrap_or(default_standard);
+            let rate = match l.vat_rate.or(po_line_vat) {
+                Some(rate) => rate,
+                None if at_home => standard_rate()?,
+                None => Decimal::ZERO,
+            };
             (rate, Decimal::ZERO)
         };
         if !valid_rate(vat_rate) || !valid_rate(reverse_charge_rate) {

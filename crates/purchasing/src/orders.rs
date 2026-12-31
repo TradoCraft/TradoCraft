@@ -435,9 +435,8 @@ async fn validate_lines(
                 }
                 r
             }
-            None if domestic => tradocraft_core::vat_rates::resolve_rate_from_rules(
-                &rules,
-                &tradocraft_core::vat_rates::VatResolutionContext {
+            None if domestic => {
+                let context = tradocraft_core::vat_rates::VatResolutionContext {
                     country_code: &company.country_code,
                     category: &vat_category,
                     product_override: vat_override,
@@ -445,8 +444,10 @@ async fn validate_lines(
                     purpose: None,
                     building_construction_year: None,
                     as_of: order_date,
-                },
-            ),
+                };
+                tradocraft_core::vat_rates::resolve_rate_from_rules(&rules, &context)
+                    .ok_or_else(|| tradocraft_core::vat_rates::missing_rate(&context))?
+            }
             None => Decimal::ZERO,
         };
 

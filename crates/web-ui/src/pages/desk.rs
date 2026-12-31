@@ -1,4 +1,4 @@
-//! What the screens for picking and packing share: changes and scans are handled one at a time.
+//! What the warehouse screens with a scanner share: changes and scans are handled one at a time.
 
 use std::collections::VecDeque;
 use std::future::Future;
@@ -6,6 +6,7 @@ use std::future::Future;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use rust_decimal::Decimal;
+use tradocraft_api_client::picking::{ScanMatch, ScanResult};
 use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
@@ -79,12 +80,32 @@ impl Desk {
         self.run(async {}, scan);
     }
 
+    /// Forgets the scans that wait; true when there were any.
+    pub fn drop_waiting(self) -> bool {
+        self.waiting
+            .try_update_value(|waiting| !std::mem::take(waiting).is_empty())
+            .unwrap_or(false)
+    }
+
     pub fn ok(self, text: impl Into<String>) {
         set_alive(self.message, Some(Ok(text.into())));
     }
 
     pub fn fail(self, text: impl Into<String>) {
         set_alive(self.message, Some(Err(text.into())));
+    }
+}
+
+/// The page, made anew for another sign-in.
+pub(super) fn per_session<V: IntoView + 'static>(page: fn(ConnectionMode) -> V) -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let connection = Memo::new(move |_| {
+        ctx.session
+            .with(|s| s.as_ref().map(|s| s.connection.clone()))
+    });
+    move || match connection.get() {
+        Some(connection) => page(connection).into_any(),
+        None => view! { <p>"Sign in to load this page."</p> }.into_any(),
     }
 }
 
@@ -132,4 +153,20 @@ pub(super) fn label_of(choices: &[(&str, &str)], value: &str) -> String {
         .find(|(v, _)| *v == value)
         .map_or(value, |(_, label)| label)
         .to_owned()
+}
+
+pub(super) fn is_goods(m: &ScanMatch) -> bool {
+    matches!(m.kind.as_str(), "product" | "lot" | "serial_unit")
+}
+
+/// Why a code that is no goods of this screen is refused.
+pub(super) fn not_for_here(result: &ScanResult) -> String {
+    if result.matches.is_empty() {
+        result
+            .problem
+            .clone()
+            .unwrap_or_else(|| format!("Nothing found for {}.", result.code))
+    } else {
+        format!("{} does not belong here.", result.code)
+    }
 }

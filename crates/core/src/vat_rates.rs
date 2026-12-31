@@ -89,6 +89,8 @@ pub struct CountryVatRateInput {
     /// When creating a new rate period, set `end_date = start_date - 1` on any
     /// earlier rule for the same `(country_code, category, min_building_age_years)`
     /// that would otherwise remain open past the new start date.
+    /// With an `end_date` the earlier rate resumes the day after it, if it was still valid then.
+    /// An earlier rule that starts the same day is replaced.
     #[serde(default)]
     pub close_previous: bool,
 }
@@ -121,18 +123,21 @@ pub struct VatResolutionContext<'a> {
 /// 4. If `purpose == Some("installation")`, `category != "zero"`, and `building_construction_year`
 ///    satisfies an active `"construction"` rule's `min_building_age_years` on `as_of`,
 ///    returns `min(construction_rate, base_rate)` so lower `reduced` items are preserved.
+///
+/// `None` when the country has no rate for the category on that date. Whoever charges VAT must then
+/// refuse ([`missing_rate`]): 0 would be a guess.
 pub fn resolve_rate_from_rules(
     rules: &[CountryVatRate],
     ctx: &VatResolutionContext<'_>,
-) -> Decimal {
+) -> Option<Decimal> {
     if ctx
         .vat_regime
         .is_some_and(crate::vat::vat_exempt_for_regime)
     {
-        return Decimal::ZERO;
+        return Some(Decimal::ZERO);
     }
-    if let Some(rate) = ctx.product_override {
-        return rate;
+    if ctx.product_override.is_some() {
+        return ctx.product_override;
     }
 
     let country = ctx.country_code.trim().to_ascii_uppercase();
@@ -155,13 +160,9 @@ pub fn resolve_rate_from_rules(
 
     let base_rate = match ctx.category {
         "zero" => find_cat("zero").unwrap_or(Decimal::ZERO),
-        "reduced" => find_cat("reduced")
-            .or_else(|| find_cat("standard"))
-            .unwrap_or(Decimal::ZERO),
-        "intermediate" => find_cat("intermediate")
-            .or_else(|| find_cat("standard"))
-            .unwrap_or(Decimal::ZERO),
-        _ => find_cat("standard").unwrap_or(Decimal::ZERO),
+        "reduced" => find_cat("reduced").or_else(|| find_cat("standard"))?,
+        "intermediate" => find_cat("intermediate").or_else(|| find_cat("standard"))?,
+        _ => find_cat("standard")?,
     };
 
     if ctx.purpose == Some("installation")
@@ -178,11 +179,19 @@ pub fn resolve_rate_from_rules(
             })
             .max_by_key(|r| (r.min_building_age_years.unwrap_or(0), r.start_date))
         {
-            return rule.rate.min(base_rate);
+            return Some(rule.rate.min(base_rate));
         }
     }
 
-    base_rate
+    Some(base_rate)
+}
+
+/// The refusal when [`resolve_rate_from_rules`] finds no rate.
+pub fn missing_rate(ctx: &VatResolutionContext<'_>) -> AppError {
+    AppError::Validation(format!(
+        "no {} VAT rate is set for {} on {}; an administrator can add it to the VAT rates",
+        ctx.category, ctx.country_code, ctx.as_of
+    ))
 }
 
 /// Match an explicit numeric rate (for backwards-compatible product inputs/imports)
@@ -244,20 +253,12 @@ pub async fn load_all_rules<'e>(db: impl PgExecutor<'e>) -> AppResult<Vec<Countr
     Ok(rows)
 }
 
-/// Resolve a single effective VAT rate directly from PostgreSQL rules.
+/// Resolve a single effective VAT rate directly from PostgreSQL rules; `None` as in
+/// [`resolve_rate_from_rules`].
 pub async fn resolve_vat_rate<'e>(
     db: impl PgExecutor<'e>,
     ctx: &VatResolutionContext<'_>,
-) -> AppResult<Decimal> {
-    if ctx
-        .vat_regime
-        .is_some_and(crate::vat::vat_exempt_for_regime)
-    {
-        return Ok(Decimal::ZERO);
-    }
-    if let Some(rate) = ctx.product_override {
-        return Ok(rate);
-    }
+) -> AppResult<Option<Decimal>> {
     let rules = load_country_rules(db, ctx.country_code).await?;
     Ok(resolve_rate_from_rules(&rules, ctx))
 }
@@ -433,7 +434,50 @@ async fn create_vat_rate(
     let n = validate_input(body, crate::today())?;
     lock_country(&mut tx, &n.country_code).await?;
 
+    let mut resumed: Option<Uuid> = None;
+    let mut replaced: Option<Uuid> = None;
     if n.close_previous {
+        // A temporary rate: what is left of the earlier rule after it becomes a rule of its own.
+        // Without it that time would have no rate.
+        if let Some(end) = n.end_date {
+            resumed = sqlx::query_scalar(
+                "INSERT INTO core.country_vat_rates
+                     (id, country_code, category, rate, min_building_age_years, start_date, end_date, notes)
+                 SELECT $5, country_code, category, rate, min_building_age_years,
+                        ($6::date + INTERVAL '1 day')::date, end_date, notes
+                 FROM core.country_vat_rates
+                 WHERE country_code = $1
+                   AND category = $2
+                   AND min_building_age_years IS NOT DISTINCT FROM $3
+                   AND start_date <= $4::date
+                   AND (end_date IS NULL OR end_date > $6::date)
+                 RETURNING id",
+            )
+            .bind(&n.country_code)
+            .bind(&n.category)
+            .bind(n.min_building_age_years)
+            .bind(n.start_date)
+            .bind(new_id())
+            .bind(end)
+            .fetch_optional(&mut *tx)
+            .await?;
+        }
+        // A rule that starts the same day has no time left before the new one: it is replaced. That is
+        // how a new rate follows a temporary one, after which the earlier rate had resumed.
+        replaced = sqlx::query_scalar(
+            "DELETE FROM core.country_vat_rates
+             WHERE country_code = $1
+               AND category = $2
+               AND min_building_age_years IS NOT DISTINCT FROM $3
+               AND start_date = $4::date
+             RETURNING id",
+        )
+        .bind(&n.country_code)
+        .bind(&n.category)
+        .bind(n.min_building_age_years)
+        .bind(n.start_date)
+        .fetch_optional(&mut *tx)
+        .await?;
         sqlx::query(
             "UPDATE core.country_vat_rates
              SET end_date = ($4::date - INTERVAL '1 day')::date,
@@ -489,6 +533,8 @@ async fn create_vat_rate(
             "rate": row.rate.to_string(),
             "start_date": row.start_date,
             "end_date": row.end_date,
+            "resumed_rule_id": resumed,
+            "replaced_rule_id": replaced,
         }),
     )
     .await?;
@@ -738,24 +784,24 @@ mod tests {
         };
         assert_eq!(
             resolve_rate_from_rules(&rules, &make_ctx("standard", d(2020, 6, 30))),
-            dec!(19)
+            Some(dec!(19))
         );
         assert_eq!(
             resolve_rate_from_rules(&rules, &make_ctx("standard", d(2020, 7, 15))),
-            dec!(16)
+            Some(dec!(16))
         );
         assert_eq!(
             resolve_rate_from_rules(&rules, &make_ctx("reduced", d(2020, 12, 31))),
-            dec!(5)
+            Some(dec!(5))
         );
         assert_eq!(
             resolve_rate_from_rules(&rules, &make_ctx("standard", d(2021, 1, 1))),
-            dec!(19)
+            Some(dec!(19))
         );
         // DE has no intermediate category -> falls back to standard.
         assert_eq!(
             resolve_rate_from_rules(&rules, &make_ctx("intermediate", d(2021, 1, 1))),
-            dec!(19)
+            Some(dec!(19))
         );
     }
 
@@ -772,14 +818,20 @@ mod tests {
             building_construction_year: Some(2015),
             as_of: d(2026, 5, 1),
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx_old_2026), dec!(6));
+        assert_eq!(
+            resolve_rate_from_rules(&rules, &ctx_old_2026),
+            Some(dec!(6))
+        );
 
         // Built 2017 -> only 9 years old in 2026 -> standard 21%.
         let ctx_new_2026 = VatResolutionContext {
             building_construction_year: Some(2017),
             ..ctx_old_2026
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx_new_2026), dec!(21));
+        assert_eq!(
+            resolve_rate_from_rules(&rules, &ctx_new_2026),
+            Some(dec!(21))
+        );
 
         // Built 2010 in 2015 (6 years old): old 5-year threshold applied before 2016-02-12.
         let ctx_hist_2015 = VatResolutionContext {
@@ -787,14 +839,17 @@ mod tests {
             as_of: d(2015, 6, 1),
             ..ctx_old_2026
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx_hist_2015), dec!(6));
+        assert_eq!(
+            resolve_rate_from_rules(&rules, &ctx_hist_2015),
+            Some(dec!(6))
+        );
 
         // Supply-only never triggers construction rate even on an old building.
         let ctx_supply = VatResolutionContext {
             purpose: Some("supply_only"),
             ..ctx_old_2026
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx_supply), dec!(21));
+        assert_eq!(resolve_rate_from_rules(&rules, &ctx_supply), Some(dec!(21)));
     }
 
     #[test]
@@ -809,7 +864,7 @@ mod tests {
             building_construction_year: Some(2010),
             as_of: d(2026, 1, 15),
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx), dec!(5.5));
+        assert_eq!(resolve_rate_from_rules(&rules, &ctx), Some(dec!(5.5)));
     }
 
     #[test]
@@ -824,7 +879,10 @@ mod tests {
             building_construction_year: Some(2000),
             as_of: d(2026, 1, 1),
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx_override), dec!(12));
+        assert_eq!(
+            resolve_rate_from_rules(&rules, &ctx_override),
+            Some(dec!(12))
+        );
 
         for exempt in ["intra_eu", "outside_eu", "domestic_reverse_charge"] {
             let ctx_exempt = VatResolutionContext {
@@ -833,14 +891,14 @@ mod tests {
             };
             assert_eq!(
                 resolve_rate_from_rules(&rules, &ctx_exempt),
-                dec!(0),
+                Some(dec!(0)),
                 "{exempt}"
             );
         }
     }
 
     #[test]
-    fn unseeded_country_falls_back_to_zero() {
+    fn a_country_or_a_date_without_a_rate_has_none() {
         let rules = sample_rules();
         let ctx = VatResolutionContext {
             country_code: "ZZ",
@@ -851,6 +909,28 @@ mod tests {
             building_construction_year: None,
             as_of: d(2026, 1, 1),
         };
-        assert_eq!(resolve_rate_from_rules(&rules, &ctx), dec!(0));
+        assert_eq!(resolve_rate_from_rules(&rules, &ctx), None);
+
+        // A gap between two periods, also through the fallback to the standard rate.
+        let mut rules = rules;
+        rules.retain(|r| r.start_date != d(2020, 7, 1));
+        for category in ["standard", "reduced", "intermediate"] {
+            let ctx = VatResolutionContext {
+                country_code: "DE",
+                category,
+                as_of: d(2020, 8, 1),
+                ..ctx
+            };
+            assert_eq!(resolve_rate_from_rules(&rules, &ctx), None, "{category}");
+        }
+        // Zero-rated goods need no rule, and an exempt sale needs no rate.
+        for (category, vat_regime) in [("zero", "domestic"), ("standard", "intra_eu")] {
+            let ctx = VatResolutionContext {
+                category,
+                vat_regime: Some(vat_regime),
+                ..ctx
+            };
+            assert_eq!(resolve_rate_from_rules(&rules, &ctx), Some(dec!(0)));
+        }
     }
 }

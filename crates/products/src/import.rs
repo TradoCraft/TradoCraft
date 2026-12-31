@@ -693,7 +693,7 @@ impl Importable for Products {
             input.vat_rate = input.vat_rate_override;
         } else if cat_given && input.vat_rate_override.is_none() {
             let cat = input.vat_category.as_deref().unwrap_or("standard");
-            input.vat_rate = Some(tradocraft_core::vat_rates::resolve_rate_from_rules(
+            let rate = tradocraft_core::vat_rates::resolve_rate_from_rules(
                 vat_rules,
                 &tradocraft_core::vat_rates::VatResolutionContext {
                     country_code: company_country,
@@ -704,7 +704,8 @@ impl Importable for Products {
                     building_construction_year: None,
                     as_of: tradocraft_core::today(),
                 },
-            ));
+            );
+            input.vat_rate = Some(rate.unwrap_or_default());
         }
 
         bounded(cells, "reorder_min", 4, Decimal::new(99_999_999_999_999, 4))

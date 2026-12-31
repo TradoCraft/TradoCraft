@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::csv_io::{format_error, RowError};
-use crate::import::{composite_key, CellValue, RawTable, Table, EXTERNAL_ID, EXTERNAL_SOURCE};
+use crate::import::{CellValue, RawTable, Row, Table, EXTERNAL_ID, EXTERNAL_SOURCE};
 
 /// Most conditions one import takes.
 pub const MAX_FILTERS: usize = 50;
@@ -210,32 +210,19 @@ pub fn skip_filtered(raw: &mut RawTable, filters: &[RowFilter]) -> Result<usize,
     Ok(before - raw.rows.len())
 }
 
-/// Applies `rule` to rows of `table` with the same key (the trimmed values of `key_columns`, as
-/// the import compares them) and returns how many rows were left out: with `first` or `last` only
-/// that row of each key stays. `error` leaves the rows for the import to report. Rows without a
-/// complete key are kept; the import reports them.
-pub fn keep_one_per_key(table: &mut Table, key_columns: &[&str], rule: OnDuplicate) -> usize {
-    keep_one_per_normalized_key(table, key_columns, rule, std::convert::identity)
-}
-
-/// Applies the duplicate rule with the same key normalization as the importer.
-pub fn keep_one_per_normalized_key(
+/// Applies `rule` to rows of `table` with the same `key` (as the import compares them, see
+/// [`crate::import::ImportEntity::row_key`]) and returns how many rows were left out: with `first`
+/// or `last` only that row of each key stays. `error` leaves the rows for the import to report.
+/// Rows without a complete key are kept; the import reports them.
+pub fn keep_one_per_key(
     table: &mut Table,
-    key_columns: &[&str],
     rule: OnDuplicate,
-    normalize: impl Fn(String) -> String,
+    key: impl Fn(&Row) -> Option<String>,
 ) -> usize {
-    if rule == OnDuplicate::Error || key_columns.is_empty() {
+    if rule == OnDuplicate::Error {
         return 0;
     }
-    let keys: Vec<Option<String>> = table
-        .rows
-        .iter()
-        .map(|row| {
-            let parts: Option<Vec<&str>> = key_columns.iter().map(|c| row.get_trimmed(c)).collect();
-            parts.map(|p| normalize(composite_key(&p)))
-        })
-        .collect();
+    let keys: Vec<Option<String>> = table.rows.iter().map(key).collect();
     // The position of the row that stays for each key.
     let mut chosen: HashMap<&str, usize> = HashMap::new();
     for (n, key) in keys.iter().enumerate() {
@@ -267,7 +254,7 @@ pub fn keep_one_per_normalized_key(
 /// is the record its external reference names, so two rows are the same record when they have
 /// the same source and id. Applies `rule` to them like [`keep_one_per_key`] and returns how many
 /// rows were left out. Rows with a key value are left alone (see
-/// [`keep_one_per_normalized_key`]); two rows without a key and without an external id are
+/// [`keep_one_per_key`]); two rows without a key and without an external id are
 /// different records and are kept (the import reports them).
 pub fn keep_one_keyless_per_reference(
     table: &mut Table,
@@ -315,7 +302,7 @@ pub fn keep_one_keyless_per_reference(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::import::{bind, RawRow};
+    use crate::import::{bind, composite_key, RawRow};
 
     fn filter(column: &str, op: FilterOp, value: Option<&str>) -> RowFilter {
         RowFilter {
@@ -493,6 +480,13 @@ mod tests {
         bind(raw(rows), &["code", "status", "name"], &["code"], None).unwrap()
     }
 
+    fn key(columns: &'static [&'static str]) -> impl Fn(&Row) -> Option<String> {
+        |row| {
+            let parts: Option<Vec<&str>> = columns.iter().map(|c| row.get_trimmed(c)).collect();
+            parts.map(|p| composite_key(&p))
+        }
+    }
+
     fn names(t: &Table) -> Vec<&str> {
         t.rows.iter().map(|r| r.get("name").unwrap()).collect()
     }
@@ -507,12 +501,21 @@ mod tests {
             &["A", "x", "a3"],
         ];
         let mut t = bound(rows);
-        assert_eq!(keep_one_per_key(&mut t, &["code"], OnDuplicate::Error), 0);
+        assert_eq!(
+            keep_one_per_key(&mut t, OnDuplicate::Error, key(&["code"])),
+            0
+        );
         assert_eq!(t.rows.len(), 5);
-        assert_eq!(keep_one_per_key(&mut t, &["code"], OnDuplicate::First), 2);
+        assert_eq!(
+            keep_one_per_key(&mut t, OnDuplicate::First, key(&["code"])),
+            2
+        );
         assert_eq!(names(&t), ["a1", "b1", "none"]);
         let mut t = bound(rows);
-        assert_eq!(keep_one_per_key(&mut t, &["code"], OnDuplicate::Last), 2);
+        assert_eq!(
+            keep_one_per_key(&mut t, OnDuplicate::Last, key(&["code"])),
+            2
+        );
         assert_eq!(names(&t), ["b1", "none", "a3"]);
     }
 
@@ -521,7 +524,7 @@ mod tests {
         let rows: &[&[&str]] = &[&["A", "x", "1"], &["A", "y", "2"], &["A", "x", "3"]];
         let mut t = bound(rows);
         assert_eq!(
-            keep_one_per_key(&mut t, &["code", "status"], OnDuplicate::Last),
+            keep_one_per_key(&mut t, OnDuplicate::Last, key(&["code", "status"])),
             1
         );
         assert_eq!(names(&t), ["2", "3"]);

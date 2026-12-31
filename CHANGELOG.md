@@ -13,6 +13,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [Unreleased]
 
 ### Security
+- Import: a small Excel file that repeats one long text in many cells is refused once the cells hold more text than an unpacked file may.
+  It could use gigabytes of memory and stop the server.
 - Repairs, field jobs and planning proposals: a colleague without the right is refused at once. Some answers told them whether a
   record exists before refusing; nothing could be read or changed.
 - A test calls every route of the API and fails when one does not check the rights of the user (ADR 0164).
@@ -20,6 +22,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **putting received goods away** (ADR 0154), so far only in the app. **Inventory > Put away** shows what stands in receiving and
+  where it goes; scan the goods and then the place, or do it by hand. The put-away rules, and the type and limits of a location, can be set too.
 - Web UI: **picking and packing** (ADR 0144), so far only in the app. **Delivery > Pick lists** plans what is picked together, and guides the
   picker by scanning or by hand, also when less is found than asked. **Pack** on a delivery note puts the goods in packages, prints packing
   slips and labels, and ships. The zone and pick order of a location, and the GS1 company prefix, can be set too.
@@ -343,6 +347,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
+  country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
   move can be reversed. The unit showed as in stock while the customer had it.
 - The lines of a delivery note cannot be changed while it is on an open pick list or has packages, and it does not
@@ -378,6 +384,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.
+- Import: keeping only the first or last row of a repeated key no longer drops rows that differ in an optional key column. Supplier prices
+  for another minimum quantity, budget lines of another cost centre and supplier products found by another kind of code were left out.
+  Two rows that name the same record in different ways, such as an empty minimum quantity and the minimum order itself, are now reported
+  as an error instead of one being dropped.
 - Web UI: buttons that could never be clicked work again. Among them are **Save Order**, **Confirm Cancel** and **Set Priority** on an order,
   adding a closure or rebate to a customer, adding helpdesk mailboxes, templates and rules, and **Next** under most lists.
 - Inventory: reversing a shipment booked on an order line makes that quantity reservable for the line again.
@@ -394,6 +404,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   (ADR 0112). It always took the price of the minimum order quantity.
 - A new database could not be set up: two migrations had the same number. A test database that already has the
   asset disposals under their old number has to be made again.
+- VAT rates: a temporary rate that closes the previous one no longer leaves the time after it without a rate; the previous rate comes back
+  the next day. A new rate that starts the same day as the one it closes replaces it.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18

@@ -25,10 +25,9 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
-    bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference,
-    keep_one_per_normalized_key, read_raw, skip_filtered, BoxFuture, CellValue, JobCompletion,
-    Limits, MatchOn, OnDuplicate, Phase, Progress, RawRow, RawTable, RowFilter, RunOptions,
-    MAX_FILTER_VALUE,
+    bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_key,
+    read_raw, skip_filtered, BoxFuture, CellValue, JobCompletion, Limits, MatchOn, OnDuplicate,
+    Phase, Progress, RawRow, RawTable, RowFilter, RunOptions, MAX_FILTER_VALUE,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -421,10 +420,7 @@ async fn execute(
         .iter()
         .map(String::as_str)
         .collect();
-    let mut duplicates =
-        keep_one_per_normalized_key(&mut table, &required, job.on_duplicate, |key| {
-            entity.normalize_key(key)
-        });
+    let mut duplicates = keep_one_per_key(&mut table, job.on_duplicate, |row| entity.row_key(row));
     if entity.key_optional_with_external_id() && match_on == MatchOn::ExternalId {
         duplicates += keep_one_keyless_per_reference(&mut table, &required, job.on_duplicate);
     }
