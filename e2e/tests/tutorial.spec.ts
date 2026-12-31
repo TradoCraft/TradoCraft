@@ -1348,7 +1348,7 @@ test('the tutorial from chapter 15: from delivering to a credit note', async ({ 
   });
 
   await test.step('chapter 29: saying sorry with a credit note', async () => {
-    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
     await expectStep(page, 'credit', 'open');
     await railTo(page, 'Finance');
     await overviewTab(page);
@@ -1734,7 +1734,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
   });
 
   await test.step('chapter 37: call back a bad lot', async () => {
-    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
     const dialog = page.getByRole('alertdialog');
     await expectStep(page, 'recall', 'goods');
     await button('Prepare the sensors').click();
@@ -1792,7 +1792,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
   });
 
   await test.step('chapter 38: look ahead', async () => {
-    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
     const dialog = page.getByRole('alertdialog');
     const save = () => dialog.getByRole('button', { name: 'Save', exact: true }).click();
     const plan = async (then: string) => {
@@ -2000,7 +2000,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
   });
 
   await test.step('chapter 42: who buys the most?', async () => {
-    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).last();
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
     const question = 'Who buys the most?';
     // The page is longer than the screen.
     const scroll = async (by: number) => {
@@ -2025,10 +2025,12 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await button('Add column').click();
     await choose(page, /^Number$/, /^Total$/);
     // The last of the two: the first one belongs to the number of records.
+    await expect(page.getByRole('button', { name: 'Count', exact: true })).toHaveCount(2);
     await button('Count').click();
     await page.getByRole('menuitem', { name: 'Sum', exact: true }).click();
     await button('Add sort').click();
-    // The grouping above is on the customer too.
+    // The grouping above is on the customer too: wait for the new row.
+    await expect(page.getByRole('checkbox', { name: 'Descending' })).toBeVisible();
     await button('Customer').click();
     await page.getByRole('menuitem', { name: 'Total (sum)', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Descending' }).click();
@@ -2036,8 +2038,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await expectStep(page, 'report', 'chart');
     await choose(page, /^No chart$/, 'Pie');
     await scroll(5000);
-    // Now the values are the last drop-down with the number of records.
-    await button(/^Number of records/).click();
+    await button('Number of records (count)').click();
     await page.getByRole('menuitem', { name: 'Total (sum)', exact: true }).click();
     await run();
     await expectStep(page, 'report', 'save');

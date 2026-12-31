@@ -8,7 +8,7 @@ test('chapter 42: who buys the most?', async () => {
   const r = await Recorder.open();
   const { page } = r;
   page.setDefaultTimeout(60_000);
-  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).last();
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
   const pick = (name: string) => page.getByRole('menuitem', { name, exact: true }).click();
   const scroll = async (by: number) => {
     await page.mouse.move(800, 500);
@@ -53,11 +53,13 @@ test('chapter 42: who buys the most?', async () => {
     await button('Add column').click();
     await choose(page, /^Number$/, /^Total$/);
     // The last of the two: the first one belongs to the number of records.
+    await expect(page.getByRole('button', { name: 'Count', exact: true })).toHaveCount(2);
     await button('Count').click();
     await pick('Sum');
     await scroll(400);
     await button('Add sort').click();
-    // The grouping above is on the customer too.
+    // The grouping above is on the customer too: wait for the new row.
+    await expect(page.getByRole('checkbox', { name: 'Descending' })).toBeVisible();
     await button('Customer').click();
     await pick('Total (sum)');
     await page.getByRole('checkbox', { name: 'Descending' }).click();
@@ -71,8 +73,7 @@ test('chapter 42: who buys the most?', async () => {
   await r.beat('chart', async () => {
     await choose(page, /^No chart$/, 'Pie');
     await scroll(5000);
-    // Now the values are the last drop-down with the number of records.
-    await button(/^Number of records/).click();
+    await button('Number of records (count)').click();
     await pick('Total (sum)');
     await run();
     await expectStep(page, 'report', 'save');
