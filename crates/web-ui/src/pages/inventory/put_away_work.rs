@@ -4,11 +4,11 @@ use rust_decimal::Decimal;
 use tradocraft_api_client::inventory::{
     Location, PutAwayInput, PutAwayLine, PutAwayList, StockMove, Warehouse,
 };
-use tradocraft_api_client::picking::ScanResult;
+use tradocraft_api_client::picking::{ScanMatch, ScanResult};
 use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
-use super::guided::{self, Scanned};
+use super::guided::{self, keep_named, Scanned};
 use crate::components::inputs::{format_decimal_clean, parse_decimal_input};
 use crate::pages::desk::{amount, is_goods, not_for_here};
 
@@ -174,7 +174,7 @@ impl guided::Work for Work {
             }
             return self.scan_place(place);
         }
-        let mut found: Vec<(Key, Option<Uuid>)> = Vec::new();
+        let mut found: Vec<(Key, &ScanMatch)> = Vec::new();
         for line in &self.list.lines {
             for m in result.matches.iter().filter(|m| is_goods(m)) {
                 let fits = m.product_id == Some(line.product_id)
@@ -183,13 +183,14 @@ impl guided::Work for Work {
                     && (m.serial_number.is_none() && m.serial_unit_id.is_none()
                         || line.serial_units.iter().any(|u| Some(u.id) == m.serial_unit_id));
                 if fits {
-                    found.push((key(line), m.serial_unit_id));
+                    found.push((key(line), m));
                 }
             }
         }
+        keep_named(&mut found);
         // The goods in hand, when the code fits them too.
         let in_hand = found.iter().find(|(k, _)| Some(*k) == self.selected);
-        let Some(&(line, unit)) = in_hand.or(found.first()) else {
+        let Some(&(line, scanned)) = in_hand.or(found.first()) else {
             return Err(if result.matches.iter().any(is_goods) {
                 format!("{} is not waiting to be put away here.", result.code)
             } else {
@@ -210,8 +211,8 @@ impl guided::Work for Work {
             }
             self.select(Some(line));
         }
-        if unit.is_some() {
-            self.unit = unit;
+        if scanned.serial_unit_id.is_some() {
+            self.unit = scanned.serial_unit_id;
         }
         Ok(Scanned::Next(self.prompt()))
     }
@@ -255,7 +256,6 @@ mod tests {
     use super::guided::Work as _;
     use super::*;
     use serde_json::json;
-    use tradocraft_api_client::picking::ScanMatch;
 
     fn id(n: u128) -> Uuid {
         Uuid::from_u128(n)
@@ -394,6 +394,23 @@ mod tests {
         // The goods in hand win.
         w.scan(&code(vec![product(10)])).unwrap();
         assert_eq!(w.line().unwrap().lot_id, Some(id(21)));
+        assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
+    }
+
+    #[test]
+    fn a_lot_goes_before_the_product_with_the_same_code() {
+        let mut w = work(vec![line(10, Some(20), "5"), line(10, Some(21), "5")]);
+        w.select(Some((id(1), id(10), Some(id(20)))));
+        let named = |n: u128| ScanMatch {
+            kind: "lot".into(),
+            lot_id: Some(id(n)),
+            lot_number: Some("CODE".into()),
+            ..product(10)
+        };
+        w.scan(&code(vec![product(10), named(21)])).unwrap();
+        assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
+        // A lot that is not here does not stop the code of the product.
+        w.scan(&code(vec![product(10), named(22)])).unwrap();
         assert_eq!(w.booking(id(99)).unwrap().0.lot_id, Some(id(21)));
     }
 

@@ -1856,12 +1856,11 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
       await route.continue();
     });
     await button('Save draft').click();
-    // The step follows as soon as the work steps are saved; the page takes no clicks until the lines are saved too.
-    await seen(page, 'Draft saved');
     await expectStep(page, 'benches', 'activate');
     await expect(button('Save draft')).toBeDisabled();
     await expect(button('Activate')).toBeDisabled();
     release();
+    await seen(page, 'Draft saved');
     await button('Activate').click();
     await expectStep(page, 'benches', 'cost');
     await page.unroute(bom);

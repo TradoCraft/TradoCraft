@@ -231,4 +231,18 @@ test('a move without an answer is sent again as it was, also after leaving the p
   await expect(at(page, 'replenishment-unanswered')).toHaveCount(0);
   expect(ids[1]).toBe(ids[0]);
   expect(await stock(send, goods.id)).toMatchObject({ 'F-01': 1, 'S-01': 7 });
+
+  // The list is read again after that answer; that does not hide why there are no warehouses.
+  await at(page, 'replenishment-warehouse').selectOption(wh.id);
+  await at(page, 'replenishment-levels').click();
+  await expect(page.getByRole('heading', { name: 'Minimum and maximum' })).toBeVisible();
+  await page.route('**/api/v1/inventory/warehouses', (route) => route.abort());
+  const list = page.waitForResponse((r) => r.url().includes('/inventory/replenishment?warehouse_id='));
+  await page.getByRole('link', { name: '← Fill picking locations' }).click();
+  await (await list).finished();
+  await page.waitForTimeout(300);
+  await expect(at(page, 'replenishment-failed')).toBeVisible();
+  await page.unroute('**/api/v1/inventory/warehouses');
+  await page.getByRole('button', { name: 'Load again' }).click();
+  await expect(at(page, 'replenishment-lines')).toBeVisible();
 });

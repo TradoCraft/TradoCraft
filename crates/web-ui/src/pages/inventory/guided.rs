@@ -8,7 +8,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_query_map;
 use tradocraft_api_client::inventory::{StockMove, Warehouse};
-use tradocraft_api_client::picking::ScanResult;
+use tradocraft_api_client::picking::{ScanMatch, ScanResult};
 use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
@@ -181,13 +181,14 @@ impl<W: Work> Guided<W> {
     }
 
     fn show(self, warehouse: Uuid, list: W::List) {
-        self.failed.try_set(None);
         let Some(Some(warehouse)) = self
             .warehouses
             .try_with_untracked(|all| all.as_ref()?.iter().find(|w| w.id == warehouse).cloned())
         else {
+            // Why there are no warehouses is still on the page.
             return;
         };
+        self.failed.try_set(None);
         self.work.try_update(|work| match work {
             Some(work) => work.show(&warehouse, list),
             None => *work = Some(W::new(&warehouse, list)),
@@ -383,6 +384,20 @@ impl<W: Work> Guided<W> {
         }
         .into_any()
     }
+}
+
+/// A code can be that of a product and of one of its lots or units. The lot or unit says more, so
+/// for that product the match with the product itself is left out.
+pub(super) fn keep_named<T>(found: &mut Vec<(T, &ScanMatch)>) {
+    let is_named = |m: &ScanMatch| {
+        m.lot_number.is_some() || m.serial_number.is_some() || m.serial_unit_id.is_some()
+    };
+    let named: Vec<Option<Uuid>> = found
+        .iter()
+        .filter(|(_, m)| is_named(m))
+        .map(|(_, m)| m.product_id)
+        .collect();
+    found.retain(|(_, m)| is_named(m) || !named.contains(&m.product_id));
 }
 
 /// The warehouse named in the address (`?warehouse=`).
