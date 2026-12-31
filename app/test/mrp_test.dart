@@ -563,6 +563,21 @@ void main() {
     expect(find.byKey(const ValueKey('mrp-more')), findsOneWidget);
   });
 
+  testWidgets('Run planning stays in place when the schedule arrives', (
+    tester,
+  ) async {
+    final http = _server();
+    final late = Completer<Object?>();
+    http.routes['GET /api/v1/mrp/schedule'] = (_) => late.future;
+    await _pump(tester, http, size: const Size(1600, 900));
+    final run = find.byKey(const ValueKey('mrp-run'));
+    final before = tester.getTopLeft(run);
+    late.complete(_schedule());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-automatic')), findsOneWidget);
+    expect(tester.getTopLeft(run), before);
+  });
+
   testWidgets('sets when the planning runs by itself', (tester) async {
     final http = _server();
     await _pump(tester, http);

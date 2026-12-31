@@ -1847,12 +1847,24 @@ test('the tutorial from chapter 15: from delivering to buying again', async ({ b
     await expectStep(page, 'benches', 'steps');
     await fillWorkStep(page, 0, 'Assemble', '60', '60');
     await fillWorkStep(page, 1, 'Test run', '0', '15');
+    // Saving takes two requests and the step goes on after the first: hold the second to see that the buttons wait.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const bom = /\/api\/v1\/boms\/[^/]+$/;
+    await page.route(bom, async (route) => {
+      if (route.request().method() === 'PUT') await held;
+      await route.continue();
+    });
     await button('Save draft').click();
     // The step follows as soon as the work steps are saved; the page takes no clicks until the lines are saved too.
     await seen(page, 'Draft saved');
     await expectStep(page, 'benches', 'activate');
+    await expect(button('Save draft')).toBeDisabled();
+    await expect(button('Activate')).toBeDisabled();
+    release();
     await button('Activate').click();
     await expectStep(page, 'benches', 'cost');
+    await page.unroute(bom);
     await button('Cost roll-up').click();
     await seen(page, '101,25');
     await typeInto(field(dialog, 'Quantity'), '10');
