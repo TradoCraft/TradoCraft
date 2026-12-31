@@ -31,7 +31,6 @@ struct QuotationLineDraft {
     quantity: String,
     line_discount_percent: String,
     unit_price: String,
-    vat_rate: String,
     customer_remark: String,
     production_remark: String,
     favorite_item_id: Option<Uuid>,
@@ -49,7 +48,6 @@ impl QuotationLineDraft {
             quantity: "1".to_string(),
             line_discount_percent: "0".to_string(),
             unit_price: String::new(),
-            vat_rate: String::new(),
             customer_remark: String::new(),
             production_remark: String::new(),
             favorite_item_id: None,
@@ -70,7 +68,6 @@ impl QuotationLineDraft {
             } else {
                 String::new()
             },
-            vat_rate: line.vat_rate.to_string(),
             customer_remark: line.customer_remark.clone(),
             production_remark: line.production_remark.clone(),
             favorite_item_id: line.favorite_item_id,
@@ -96,14 +93,12 @@ impl QuotationLineDraft {
             Decimal::ZERO,
         )?;
         let unit_price = parse_opt_decimal(&format!("Line {row} unit price"), &self.unit_price)?;
-        let vat_rate = parse_opt_decimal(&format!("Line {row} VAT %"), &self.vat_rate)?;
         Ok(QuotationLineInput {
             product_id,
             description: opt_trimmed(&self.description),
             quantity,
             line_discount_percent,
             unit_price,
-            vat_rate,
             customer_remark: self.customer_remark.trim().to_string(),
             production_remark: self.production_remark.trim().to_string(),
             favorite_item_id: self.favorite_item_id,
@@ -2032,5 +2027,25 @@ fn quotation_text_field_always_editable(
                 }
             />
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_edited_line_leaves_the_vat_rate_to_the_server() {
+        let line: QuotationLine = serde_json::from_value(serde_json::json!({
+            "position": 1, "product_id": Uuid::from_u128(2), "product_code": "BOILER",
+            "description": "Boiler", "unit": "pcs", "quantity": "1", "list_unit_price": "100",
+            "non_discountable": false, "price_on_request": false, "price_is_indicative": false,
+            "rebate_percent": "0", "rebate_source": "general", "line_discount_percent": "0",
+            "net_unit_price": "100", "line_total": "100", "vat_rate": "0", "price_confirmed": true
+        }))
+        .unwrap();
+        let input = QuotationLineDraft::from_line(1, &line).to_input(0).unwrap();
+        // The stored 0 of a reverse charge would stay after the purpose or regime changes.
+        assert_eq!(input.vat_rate, None);
     }
 }
