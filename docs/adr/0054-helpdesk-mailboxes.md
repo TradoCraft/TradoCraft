@@ -51,8 +51,9 @@ is sent from the ticket's mailbox when it is still active, else from the default
 (no mailboxes) from the company address through the worker's own transport, as before. The
 outbox picks the transport per e-mail. When the mailbox of an e-mail cannot send (its secret is
 missing, or it was switched off after the reply was queued), the e-mail fails with that reason;
-it never leaves through another server. Failed e-mails go behind the others in the queue, so one
-broken mailbox does not hold up the rest.
+it never leaves through another server. After a failure the rest of that mailbox waits for the next
+pass and the other mailboxes go on, so one broken mailbox does not hold up the rest. Failed e-mails
+go behind the others in the queue, and mail merges go after all other system e-mail.
 
 *Worker.* On every pass it reads the active mailboxes (a change in the app needs no restart),
 fetches each, and writes `last_poll_at`, `last_ok_at` and `last_error` (the whole error chain, at

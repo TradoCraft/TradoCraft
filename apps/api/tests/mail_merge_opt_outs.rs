@@ -633,3 +633,40 @@ async fn an_opt_out_stops_queued_mailings_to_that_address(db: PgPool) {
     .unwrap();
     assert_eq!(audited["cancelled_mails"], 1);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_login_link_does_not_wait_for_a_mailing(db: PgPool) {
+    use tradocraft_helpdesk::mailer::{process_system_mail, Mailer};
+
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let draft = prepare(&app, &db).await;
+    let (status, preview) = call(&app, ADMIN, Method::PUT, MERGE, Some(draft)).await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    let confirm = format!(
+        "{MERGE}/{}/confirm",
+        preview["approval_id"].as_str().unwrap()
+    );
+    let (status, body) = call(&app, ADMIN, Method::POST, &confirm, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let company = "00000000-0000-7000-8000-000000000001".parse().unwrap();
+    let mut conn = db.acquire().await.unwrap();
+    tradocraft_core::mail::enqueue(&mut conn, company, "jan@alpha.example", "Your link", "body")
+        .await
+        .unwrap();
+
+    let sent = || async {
+        sqlx::query_scalar::<_, String>(
+            "SELECT to_address FROM core.mail_outbox WHERE delivery = 'sent'",
+        )
+        .fetch_all(&db)
+        .await
+        .unwrap()
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let mailer = Mailer::Files(dir.path().to_path_buf());
+    process_system_mail(&db, &blobs, &mailer, 1).await.unwrap();
+    assert_eq!(sent().await, ["jan@alpha.example"]);
+    // The mailing follows.
+    process_system_mail(&db, &blobs, &mailer, 10).await.unwrap();
+    assert!(sent().await.iter().any(|to| to == ONE));
+}

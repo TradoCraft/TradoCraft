@@ -384,6 +384,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
+  until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
   that, so the customer got an error and the ticket was lost.
 - Web UI: **Receive goods** proposes the receiving location when there is exactly one, as the app does. It took the first location, so the
