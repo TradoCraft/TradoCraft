@@ -51,8 +51,10 @@ GRANT SELECT, INSERT, UPDATE ON helpdesk.tickets, helpdesk.ticket_attachments,
     helpdesk.sla_pauses, helpdesk.ticket_checklist_items
     TO {role};
 GRANT SELECT, INSERT ON helpdesk.articles, helpdesk.ticket_events, helpdesk.ticket_tags,
-    helpdesk.sla_policies
+    helpdesk.sla_policies, helpdesk.ticket_applied_templates
     TO {role};
+-- A rule that applies a checklist locks the template (FOR SHARE), which needs UPDATE on a column.
+GRANT UPDATE (updated_at) ON helpdesk.checklist_templates TO {role};
 GRANT SELECT, UPDATE ON helpdesk.ticket_watchers, helpdesk.csat_surveys TO {role};
 GRANT SELECT, INSERT, UPDATE ON helpdesk.automation_mail_log TO {role};
 GRANT SELECT, INSERT ON helpdesk.sla_notice_log TO {role};
