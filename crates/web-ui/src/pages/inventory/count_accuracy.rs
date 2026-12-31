@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use super::count_plan::money;
 use super::guided::warehouse_in_address;
+use crate::pages::calendar::zone::now_utc;
 use crate::pages::phase2 as ui;
-use crate::pages::planning::today_date;
 use crate::state::AppContext;
 
 const PATH: &str = "/stock/counts/accuracy";
@@ -30,8 +30,8 @@ pub fn CountAccuracyPage() -> impl IntoView {
     let report = ui::load(RwSignal::new(0), move |client| {
         let params = CountAccuracyParams {
             warehouse_id: warehouse.get(),
-            from: first_day(today_date(), months.get()),
-            // Today, as the server has it.
+            // In UTC, as the server ends the period: the date of the browser can be another one.
+            from: first_day(now_utc().date_naive(), months.get()),
             to: None,
         };
         async move { client.count_accuracy(&params).await }

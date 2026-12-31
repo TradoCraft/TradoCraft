@@ -113,3 +113,18 @@ test('who may not see costs sees no values', async ({ page, request }) => {
   await expect(at(page, 'count-accuracy-page')).not.toContainText('EUR');
   errors.assertClean();
 });
+
+test.describe('where it is still yesterday', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('the period starts by the date of the server', async ({ page }) => {
+    await page.clock.setFixedTime('2026-12-15T01:00:00Z');
+    await signInAsAdmin(page);
+    await openModule(page, 'nav-stock', /\/app\/stock$/);
+    await at(page, 'stock-nav-counts').click();
+    await at(page, 'counts-accuracy').click();
+    const asked = page.waitForRequest((r) => r.url().includes('/count-accuracy?') && r.url().includes('from=2026-11'));
+    await at(page, 'accuracy-months').selectOption('Last month');
+    expect(new URL((await asked).url()).searchParams.get('from')).toBe('2026-11-15');
+  });
+});
