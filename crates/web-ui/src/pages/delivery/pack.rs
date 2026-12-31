@@ -126,6 +126,10 @@ fn scan(p: &Packing, result: &ScanResult) -> Result<Scanned, String> {
             }
             return Ok(Scanned::Pack(line.delivery_note_line_id, quantity));
         }
+        // Six that were refused are not one of the lot that has the same code.
+        if refusal.is_some() {
+            break;
+        }
     }
     Err(match (refusal, full) {
         (Some(refusal), _) => refusal,
@@ -931,6 +935,29 @@ mod tests {
         assert_eq!(
             scan(&packing(vec![line(1, 10, "2", "0")]), &both),
             Ok(Scanned::Pack(id(1), Decimal::ONE))
+        );
+    }
+
+    #[test]
+    fn a_refused_carton_is_not_packed_as_one() {
+        let mut lot = line(1, 10, "4", "0");
+        lot["tracking"] = json!("lot");
+        lot["lot_id"] = json!(id(30));
+        lot["lot_number"] = json!("CODE");
+        let mut both = code(ScanMatch {
+            quantity: Some(Decimal::from(6)),
+            ..product(10)
+        });
+        both.matches.push(ScanMatch {
+            kind: "lot".into(),
+            lot_id: Some(id(30)),
+            lot_number: Some("CODE".into()),
+            quantity: None,
+            ..product(10)
+        });
+        assert_eq!(
+            scan(&packing(vec![lot]), &both),
+            Err("More than asked: only 4 pcs to pack.".into())
         );
     }
 
