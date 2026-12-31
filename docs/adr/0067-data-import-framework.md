@@ -63,6 +63,8 @@ refused with one error, everything else is read as CSV.
   within the cells in the sheet).
 * *XLSX* is read cell by cell, so a sparse sheet never allocates its bounding box. The cells of a
   row must come in column order; a file that does not is refused with one error naming the row.
+  The file stores a repeated text once, so the text of the cells is counted per cell, against the
+  declared unpacked size.
 * *ODS* cannot be streamed: `calamine` expands the whole of `content.xml` into dense ranges when the
   workbook is opened, and repeated rows and columns make that possible from a few bytes. A scan of
   `content.xml` therefore runs first (`quick-xml`, no allocation per cell) and refuses a file whose

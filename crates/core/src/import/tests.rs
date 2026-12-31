@@ -1051,6 +1051,35 @@ fn a_sparse_xlsx_cell_far_away_is_refused_without_allocating_its_bounding_box() 
     assert_eq!(raw(&xlsx).rows[0].row, 1_048_576);
 }
 
+#[test]
+fn an_xlsx_text_shared_by_many_cells_counts_once_per_cell() {
+    // The file holds the text once; 100 cells of 30 000 bytes are 3 MB.
+    let long = "x".repeat(30_000);
+    let xlsx = xlsx_with(|s| {
+        s.write_string(0, 0, "code").unwrap();
+        for r in 1..=100 {
+            s.write_string(r, 0, &long).unwrap();
+        }
+    });
+    assert!(xlsx.len() < 50_000, "{} bytes", xlsx.len());
+    let limits = |unpacked_bytes| Limits {
+        unpacked_bytes,
+        ..Limits::request()
+    };
+    let e = raw_err(&xlsx, None, &limits(2_000_000));
+    assert_eq!(e.len(), 1);
+    assert!(
+        e[0].limit && e[0].message.contains("too much text"),
+        "{e:?}"
+    );
+    // A preview keeps few rows but reads them all.
+    let e = raw_err(&xlsx, None, &limits(2_000_000).preview(1));
+    assert!(e[0].message.contains("too much text"), "{e:?}");
+    // The header's 4 bytes count too.
+    assert!(read_raw(&xlsx, None, &limits(3_000_004)).is_ok());
+    assert!(read_raw(&xlsx, None, &limits(3_000_003)).is_err());
+}
+
 fn xlsx_with_sheet_data(data: &str) -> Vec<u8> {
     let base = xlsx_with(|s| {
         s.write_string(0, 0, "code").unwrap();

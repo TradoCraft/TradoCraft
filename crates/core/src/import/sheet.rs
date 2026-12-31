@@ -9,7 +9,7 @@
 
 use std::io::{BufReader, Cursor, Read};
 
-use calamine::{Data, ExcelDateTime, Ods, Range, Reader, SheetType, Xlsx};
+use calamine::{Data, DataRef, ExcelDateTime, Ods, Range, Reader, SheetType, Xlsx};
 use chrono::{NaiveDate, NaiveDateTime};
 use quick_xml::events::{BytesStart, Event};
 use zip::ZipArchive;
@@ -59,6 +59,13 @@ fn fatal(message: impl Into<String>) -> Vec<RowError> {
 
 fn over_limit(message: impl Into<String>) -> Vec<RowError> {
     vec![limit_error(1, message)]
+}
+
+fn too_much_text(limits: &Limits) -> Vec<RowError> {
+    over_limit(format!(
+        "too much text: the cells hold more than {} bytes of text",
+        limits.unpacked_bytes
+    ))
 }
 
 fn pick_sheet(names: &[String], wanted: Option<&str>) -> Result<String, Vec<RowError>> {
@@ -406,12 +413,22 @@ fn read_xlsx(
         .map_err(|e| damaged("an XLSX workbook", e))?;
     let mut builder = Builder::new(limits);
     let mut current: Option<SheetRow> = None;
+    let mut text = 0u64;
     while let Some(cell) = reader
         .next_cell()
         .map_err(|e| damaged("an XLSX workbook", e))?
     {
         let (r, c) = cell.get_position();
         let row = r as usize + 1;
+        // The file stores a repeated text once, but every cell gets its own copy.
+        text += match cell.get_value() {
+            DataRef::SharedString(s) => s.len() as u64,
+            DataRef::String(s) => s.len() as u64,
+            _ => 0,
+        };
+        if text > limits.unpacked_bytes {
+            return Err(too_much_text(limits));
+        }
         let value = convert(Data::from(cell.get_value().clone()));
         match &mut current {
             Some(cur) if cur.row == row => cur.cells.push((c as usize, value)),
@@ -655,12 +672,6 @@ fn scan_ods_content(
             limits.total_cells
         ))
     };
-    let too_much_text = || {
-        over_limit(format!(
-            "too much text: the cells hold more than {} bytes of text",
-            limits.unpacked_bytes
-        ))
-    };
     loop {
         buf.clear();
         let event = reader
@@ -735,7 +746,7 @@ fn scan_ods_content(
                             .saturating_mul(u128::from(row_repeat)),
                     );
                     if text > u128::from(limits.unpacked_bytes) {
-                        return Err(too_much_text());
+                        return Err(too_much_text(limits));
                     }
                     if !empty {
                         in_cell = true;
@@ -747,7 +758,7 @@ fn scan_ods_content(
                     let n = attr_u64(e, "text:c")?;
                     text = text.saturating_add(u128::from(n).saturating_mul(cell_repeat));
                     if text > u128::from(limits.unpacked_bytes) {
-                        return Err(too_much_text());
+                        return Err(too_much_text(limits));
                     }
                 }
                 _ => {}
@@ -756,7 +767,7 @@ fn scan_ods_content(
             if in_cell {
                 text = text.saturating_add((t.len() as u128).saturating_mul(cell_repeat));
                 if text > u128::from(limits.unpacked_bytes) {
-                    return Err(too_much_text());
+                    return Err(too_much_text(limits));
                 }
             }
         } else if let Event::End(e) = &event {
