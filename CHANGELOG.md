@@ -336,6 +336,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
+  country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
   move can be reversed. The unit showed as in stock while the customer had it.
 - The lines of a delivery note cannot be changed while it is on an open pick list or has packages, and it does not
@@ -385,7 +387,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - A new database could not be set up: two migrations had the same number. A test database that already has the
   asset disposals under their old number has to be made again.
 - VAT rates: a temporary rate that closes the previous one no longer leaves the time after it without a rate; the previous rate comes back
-  the next day. Quotations, purchase orders and supplier invoices that need a rate nobody has set are refused; they silently took 0 %.
+  the next day. A new rate that starts the same day as the one it closes replaces it.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18

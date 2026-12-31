@@ -90,6 +90,7 @@ pub struct CountryVatRateInput {
     /// earlier rule for the same `(country_code, category, min_building_age_years)`
     /// that would otherwise remain open past the new start date.
     /// With an `end_date` the earlier rate resumes the day after it.
+    /// An earlier rule that starts the same day is replaced.
     #[serde(default)]
     pub close_previous: bool,
 }
@@ -434,6 +435,7 @@ async fn create_vat_rate(
     lock_country(&mut tx, &n.country_code).await?;
 
     let mut resumed: Option<Uuid> = None;
+    let mut replaced: Option<Uuid> = None;
     if n.close_previous {
         // A temporary rate: what is left of the earlier rule after it becomes a rule of its own.
         // Without it that time would have no rate.
@@ -447,7 +449,7 @@ async fn create_vat_rate(
                  WHERE country_code = $1
                    AND category = $2
                    AND min_building_age_years IS NOT DISTINCT FROM $3
-                   AND start_date < $4::date
+                   AND start_date <= $4::date
                    AND (end_date IS NULL OR end_date > $6::date)
                  RETURNING id",
             )
@@ -460,6 +462,22 @@ async fn create_vat_rate(
             .fetch_optional(&mut *tx)
             .await?;
         }
+        // A rule that starts the same day has no time left before the new one: it is replaced. That is
+        // how a new rate follows a temporary one, after which the earlier rate had resumed.
+        replaced = sqlx::query_scalar(
+            "DELETE FROM core.country_vat_rates
+             WHERE country_code = $1
+               AND category = $2
+               AND min_building_age_years IS NOT DISTINCT FROM $3
+               AND start_date = $4::date
+             RETURNING id",
+        )
+        .bind(&n.country_code)
+        .bind(&n.category)
+        .bind(n.min_building_age_years)
+        .bind(n.start_date)
+        .fetch_optional(&mut *tx)
+        .await?;
         sqlx::query(
             "UPDATE core.country_vat_rates
              SET end_date = ($4::date - INTERVAL '1 day')::date,
@@ -516,6 +534,7 @@ async fn create_vat_rate(
             "start_date": row.start_date,
             "end_date": row.end_date,
             "resumed_rule_id": resumed,
+            "replaced_rule_id": replaced,
         }),
     )
     .await?;

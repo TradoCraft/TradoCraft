@@ -1523,6 +1523,22 @@ async fn the_previous_rate_comes_back_after_a_temporary_one(db: PgPool) {
             period("2090-07-01", Value::Null, "21"),
         ]
     );
+
+    // A rate that starts the day a rule resumes replaces that rule, only for its own time.
+    let body = temporary("22", "2090-07-01", "2090-12-31");
+    let (status, created) = send(&app, ADMIN, Method::POST, "/admin/vat-rates", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    let mut body = temporary("23", "2091-01-01", "");
+    body["end_date"] = Value::Null;
+    let (status, created) = send(&app, ADMIN, Method::POST, "/admin/vat-rates", body).await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(
+        periods().await[3..],
+        [
+            period("2090-07-01", json!("2090-12-31"), "22"),
+            period("2091-01-01", Value::Null, "23"),
+        ]
+    );
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

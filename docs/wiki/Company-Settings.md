@@ -52,7 +52,8 @@ rate that applies is resolved from your company's country rules on the price dat
    Construction (renovation)), **Rate (%)**, **Min. building age (years)** (only for Construction, 1 to
    200), **Start date** (YYYY-MM-DD), **End date (optional)**, **Notes**.
 4. Tick **Close previous open rule automatically** when a new rate replaces the one that is still open;
-   the old rule's end date is set for you.
+   the old rule's end date is set for you. If the new rate has an end date, the old rate comes back the
+   day after it, as a rule of its own. A rule that starts the same day as the new one is replaced.
 
 **Result:** "Saved". A change of rate is a new rule with a start date, so documents already priced keep
 their rate.
@@ -61,6 +62,9 @@ What to know:
 
 - Rules for the same country and category cannot overlap in time; the server answers "VAT rate period
   overlaps an existing rule for this country and category".
+- Without a standard rate for the date, quotations, purchase orders and supplier invoices that need one
+  are refused. A missing Reduced or Intermediate rate takes the Standard rate. Deleting a temporary rate
+  does not bring the old rate back for that time: add or edit a rule to cover it.
 - The EU member states, Northern Ireland (`XI`) and a few other countries (GB, CH, NO, IS, US, CA, AU)
   come pre-filled. Check the ones you use against your own tax advice before relying on them.
 - The Construction category is for renovation work on a building of a minimum age (for example a
