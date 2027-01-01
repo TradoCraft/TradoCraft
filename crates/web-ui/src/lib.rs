@@ -47,6 +47,8 @@ use crate::pages::inventory::recall_mail::RecallMailPage;
 use crate::pages::inventory::recalls::RecallsPage;
 use crate::pages::inventory::replenishment::ReplenishmentPage;
 use crate::pages::inventory::replenishment_levels::ReplenishmentLevelsPage;
+use crate::pages::inventory::serial_count::SerialCountPage;
+use crate::pages::inventory::serial_counts::SerialCountsPage;
 use crate::pages::inventory::trace::TracePage;
 use crate::pages::inventory::transfer::TransferPage;
 use crate::pages::inventory::transfers::TransfersPage;
@@ -765,6 +767,22 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <TracePage serial=true />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/serial-counts")
+                    view=|| view! {
+                        <AppShell>
+                            <SerialCountsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/serial-counts/:id")
+                    view=|| view! {
+                        <AppShell>
+                            <SerialCountPage />
                         </AppShell>
                     }
                 />

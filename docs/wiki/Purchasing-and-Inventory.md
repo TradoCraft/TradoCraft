@@ -382,14 +382,14 @@ Open **Operations > Stock > Stock counts** (on the web pages **Inventory > Cycle
 
 Units with a serial number are counted by scanning them, one location at a time.
 
-1. In the TradoCraft app, open **Operations > Stock > Stock counts**, click **Serial numbers** and then **New serial number count** (the web pages do not have it). Choose the **Location**, and one product if you want to count only that.
-2. Scan every unit at the location, or type its serial number. Scanned the wrong one? Click the cross next to it.
+1. Open **Operations > Stock > Stock counts** (on the web pages **Inventory > Cycle Counts**), click **Serial numbers** and then **New serial number count**. Choose the **Location**, and one product if you want to count only that.
+2. Scan every unit at the location, or type its serial number. Scanned the wrong one? Click the cross next to it (on the web pages **Take back**).
 3. An inventory administrator sees under **Missing** which units were not scanned, and chooses for each one: **Leave as it is**, **Write off**, or **It is at another location**.
 4. Under **Found, will be booked at this location** are units the system has somewhere else, or that were written off before.
 5. Click **Post count** and confirm. Only then does the stock change.
 
 - Units that were delivered, installed or built in according to the system are shown, but nothing is changed for them: find out what happened first.
-- If units are moved during the count, the list follows. **Reload** shows the latest state.
+- If units are moved during the count, the list follows. **Reload** (on the web pages **Refresh**) shows the latest state.
 - **Cancel count** closes the count without changing any stock.
 
 ### How do I have stock counted a little every day?
