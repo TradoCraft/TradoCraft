@@ -24126,7 +24126,7 @@
           "finance"
         ],
         "summary": "The run's file (`pain.001.001.03`), the same bytes at every download.",
-        "description": "Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a\ncopy of live data keeps the files it copied.",
+        "description": "Refused once it could pay something twice or to the wrong account: the run is cancelled, a\ntransfer was taken out after the file was made, or, before the run was executed, an invoice was\npaid otherwise or a supplier's account changed.\n\nLike making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a\ncopy of live data keeps the files it copied.",
         "operationId": "payment_run_file",
         "parameters": [
           {
@@ -24169,6 +24169,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The file may not be uploaded any more",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -24179,7 +24189,7 @@
           "finance"
         ],
         "summary": "Takes a transfer out of a run (audited).",
-        "description": "Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its\ninvoices are open again.",
+        "description": "Allowed in a draft run, or in an exported run when the bank rejected the transfer; the run's\nfile is not given out after that. Its invoices are open again.",
         "operationId": "remove_run_payment",
         "parameters": [
           {
@@ -24193,6 +24203,79 @@
           },
           {
             "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveRunPaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/undo-execution": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Undoes the execution of a run that was booked by hand, for example on a wrong day (audited).",
+        "description": "Its entry is reversed and its invoices are in payment again. A run on a bank statement is undone\nthere.",
+        "operationId": "undo_payment_run_execution",
+        "parameters": [
+          {
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -24233,7 +24316,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Not executed, on a bank statement, or a closed period",
             "content": {
               "application/json": {
                 "schema": {
@@ -90285,6 +90368,15 @@
           }
         }
       },
+      "RemoveRunPaymentInput": {
+        "type": "object",
+        "properties": {
+          "bank_rejected": {
+            "type": "boolean",
+            "description": "Required once the file was made: the bank rejected the transfer."
+          }
+        }
+      },
       "RenderFormat": {
         "type": "string",
         "enum": [
@@ -93427,6 +93519,7 @@
           "remittance",
           "structured",
           "removed",
+          "rejected",
           "items"
         ],
         "properties": {
@@ -93456,6 +93549,10 @@
             "items": {
               "$ref": "#/components/schemas/RunItem"
             }
+          },
+          "rejected": {
+            "type": "boolean",
+            "description": "Taken out after the file was made: the file is not given out any more."
           },
           "remittance": {
             "type": "string"

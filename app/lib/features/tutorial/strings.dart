@@ -1,14 +1,22 @@
 import '../../l10n/l10n.dart';
+import 'simulated_mail.dart';
 
 /// The text of a mission key (see `missionKey` and `stepKey` in `model.dart`) in the language of
 /// [l], or the key itself when it is unknown (so a half-written chapter shows its key instead of
-/// crashing; the completeness test fails for it).
-String tutorialText(AppLocalizations l, String key) =>
-    tutorialTextOrNull(l, key) ?? key;
+/// crashing; the completeness test fails for it). [values] are those the chapter captured.
+String tutorialText(
+  AppLocalizations l,
+  String key, [
+  Map<String, String> values = const {},
+]) => tutorialTextOrNull(l, key, values) ?? key;
 
 /// Like [tutorialText], but null for an unknown key. ARB keys are compile-time getters, so each
 /// mission key is listed in this table.
-String? tutorialTextOrNull(AppLocalizations l, String key) => switch (key) {
+String? tutorialTextOrNull(
+  AppLocalizations l,
+  String key, [
+  Map<String, String> values = const {},
+]) => switch (key) {
   'tutWelcomeTitle' => l.tutWelcomeTitle,
   'tutWelcomeSummary' => l.tutWelcomeSummary,
   'tutConveyorsTitle' => l.tutConveyorsTitle,
@@ -1132,5 +1140,40 @@ String? tutorialTextOrNull(AppLocalizations l, String key) => switch (key) {
   'tutReportDoneTitle' => l.tutReportDoneTitle,
   'tutReportDoneBody' => l.tutReportDoneBody,
   'tutReportDoneHint' => l.tutReportDoneHint,
+  'tutUrgentTitle' => l.tutUrgentTitle,
+  'tutUrgentSummary' => l.tutUrgentSummary,
+  'tutUrgentNeedsTitle' => l.tutUrgentNeedsTitle,
+  'tutUrgentNeedsBody' => l.tutUrgentNeedsBody,
+  'tutUrgentOpenTitle' => l.tutUrgentOpenTitle,
+  'tutUrgentOpenBody' => l.tutUrgentOpenBody,
+  'tutUrgentOpenHint' => l.tutUrgentOpenHint,
+  'tutUrgentRuleTitle' => l.tutUrgentRuleTitle,
+  'tutUrgentRuleBody' => l.tutUrgentRuleBody,
+  'tutUrgentRuleHint' => l.tutUrgentRuleHint,
+  'tutUrgentActionsTitle' => l.tutUrgentActionsTitle,
+  'tutUrgentActionsBody' => l.tutUrgentActionsBody,
+  'tutUrgentActionsHint' => l.tutUrgentActionsHint,
+  'tutUrgentMailTitle' => l.tutUrgentMailTitle,
+  'tutUrgentMailBody' => l.tutUrgentMailBody('{ticket_number}'),
+  'tutUrgentMailHint' => l.tutUrgentMailHint('{ticket_number}'),
+  'tutUrgentDryRunTitle' => l.tutUrgentDryRunTitle,
+  'tutUrgentDryRunBody' => l.tutUrgentDryRunBody,
+  'tutUrgentDryRunHint' => l.tutUrgentDryRunHint,
+  'tutUrgentMondayTitle' => l.tutUrgentMondayTitle,
+  'tutUrgentMondayBody' => l.tutUrgentMondayBody,
+  'tutUrgentMondayHint' => l.tutUrgentMondayHint,
+  'tutUrgentMondayAction' => l.tutUrgentMondayAction,
+  'tutUrgentListTitle' => l.tutUrgentListTitle,
+  // The mail is in the language of the rule, which may not be the one of the app any more.
+  'tutUrgentListBody' => l.tutUrgentListBody(
+    values['urgentSubject'] ?? tutorialMondayMails(l.localeName)[1].subject,
+  ),
+  'tutUrgentListHint' => l.tutUrgentListHint,
+  'tutUrgentReadTitle' => l.tutUrgentReadTitle,
+  'tutUrgentReadBody' => l.tutUrgentReadBody,
+  'tutUrgentReadHint' => l.tutUrgentReadHint,
+  'tutUrgentDoneTitle' => l.tutUrgentDoneTitle,
+  'tutUrgentDoneBody' => l.tutUrgentDoneBody,
+  'tutUrgentDoneHint' => l.tutUrgentDoneHint,
   _ => null,
 };

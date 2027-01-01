@@ -7,7 +7,7 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
-use tradocraft_core::{AppResult, AppState, CurrentUser, Permission};
+use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -303,6 +303,31 @@ pub(crate) async fn post_entry(
     Ok(Json(entry))
 }
 
+/// Refuses to reverse the entry of a payment run, or the reversal of one, by hand: the run would
+/// stay executed while its invoices can be paid again.
+async fn refuse_payment_run(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    entry_id: Uuid,
+) -> AppResult<()> {
+    let run: Option<String> = sqlx::query_scalar(
+        "SELECT o.reference FROM accounting.journal_entries e
+           JOIN accounting.journal_entries o
+             ON o.company_id = e.company_id AND o.id = COALESCE(e.reversed_of, e.id)
+          WHERE e.company_id = $1 AND e.id = $2 AND o.source_type = 'payment_run'",
+    )
+    .bind(company_id)
+    .bind(entry_id)
+    .fetch_optional(conn)
+    .await?;
+    match run {
+        Some(number) => Err(AppError::Conflict(format!(
+            "the entry books the payment run {number}: undo it in the run, or on its bank statement"
+        ))),
+        None => Ok(()),
+    }
+}
+
 /// Reverses a posted entry with a new posted entry that swaps its debits and credits.
 #[utoipa::path(post, path = "/accounting/entries/{id}/reverse", tag = "accounting", params(("id" = Uuid, Path)),
     request_body = ReverseEntryInput,
@@ -320,6 +345,7 @@ pub(crate) async fn reverse_entry(
     let mut tx = state.db.begin().await?;
     crate::assets::refuse_reversal(&mut tx, user.company_id, id).await?;
     crate::year_end::refuse_reversal(&mut tx, user.company_id, id).await?;
+    refuse_payment_run(&mut tx, user.company_id, id).await?;
     let reversal =
         posting::reverse_entry(&mut tx, &user, id, input.date, input.memo.as_deref()).await?;
     let entry = posting::load_entry(&mut tx, user.company_id, reversal).await?;

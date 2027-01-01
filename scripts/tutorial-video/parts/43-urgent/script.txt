@@ -1,0 +1,11 @@
+hook | It is Monday morning, and the mailbox fills up. In part forty-three, the helpdesk sorts its own mail, so that what is urgent comes first.
+open | In the helpdesk, open the settings, and then Automation rules.
+rule | Make a new rule, for every new ticket with the word stopped in its subject.
+actions | What must happen then? Make it urgent, and add a tag: breakdown.
+mail | And tell the customer at once that you are on it. TradoCraft fills in the ticket number. Then save the rule.
+try | Try it first, on an old ticket. That customer asked for a quotation, so the rule does not match. A test changes nothing.
+monday | And now, three customers write to you: about the opening hours, a stopped conveyor, and an invoice.
+list | What is on top? The conveyor, although it was not the last one to arrive.
+ticket | It is urgent, and it has its tag. And you have one hour to answer, instead of eight.
+done | Nobody had to read three mails to find it.
+close | From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Enjoy TradoCraft.

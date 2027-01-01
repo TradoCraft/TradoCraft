@@ -72,7 +72,10 @@ String buildRfc822({
 }) {
   final headers = <String>[
     'Message-ID: $messageId',
-    if (inReplyTo != null) ...['In-Reply-To: $inReplyTo', 'References: $inReplyTo'],
+    if (inReplyTo != null) ...[
+      'In-Reply-To: $inReplyTo',
+      'References: $inReplyTo',
+    ],
     'Date: ${rfc2822Date(date)}',
     'From: ${encodeHeaderText(fromName)} <$fromAddress>',
     'To: $toAddress',
@@ -125,25 +128,70 @@ const _sign = '\n\nMaya Okafor\nBrightwheel Logistics';
 
 final _texts = <TutorialMailKind, Map<String, (String, String)>>{
   TutorialMailKind.request: {
-    'en': ('Request for quotation: CONV-BELT-1M', 'Hello,\n\nWe are looking for 8 conveyor belt assemblies (your model CONV-BELT-1M) for our warehouse. Could you send us a quotation with a delivery time?\n\nKind regards$_sign'),
-    'nl': ('Offerteaanvraag: CONV-BELT-1M', 'Goedendag,\n\nWij zoeken 8 transportbanden (uw model CONV-BELT-1M) voor ons magazijn. Kunt u ons een offerte met leveringstermijn sturen?\n\nMet vriendelijke groet$_sign'),
-    'fr': ('Demande de devis : CONV-BELT-1M', 'Bonjour,\n\nNous cherchons 8 convoyeurs (votre modèle CONV-BELT-1M) pour notre entrepôt. Pouvez-vous nous envoyer un devis avec un délai de livraison ?\n\nCordialement$_sign'),
-    'de': ('Angebotsanfrage: CONV-BELT-1M', 'Guten Tag,\n\nwir suchen 8 Förderbänder (Ihr Modell CONV-BELT-1M) für unser Lager. Können Sie uns ein Angebot mit Lieferzeit schicken?\n\nMit freundlichen Grüßen$_sign'),
-    'es': ('Solicitud de presupuesto: CONV-BELT-1M', 'Hola,\n\nBuscamos 8 cintas transportadoras (su modelo CONV-BELT-1M) para nuestro almacén. ¿Pueden enviarnos un presupuesto con plazo de entrega?\n\nUn saludo$_sign'),
+    'en': (
+      'Request for quotation: CONV-BELT-1M',
+      'Hello,\n\nWe are looking for 8 conveyor belt assemblies (your model CONV-BELT-1M) for our warehouse. Could you send us a quotation with a delivery time?\n\nKind regards$_sign',
+    ),
+    'nl': (
+      'Offerteaanvraag: CONV-BELT-1M',
+      'Goedendag,\n\nWij zoeken 8 transportbanden (uw model CONV-BELT-1M) voor ons magazijn. Kunt u ons een offerte met leveringstermijn sturen?\n\nMet vriendelijke groet$_sign',
+    ),
+    'fr': (
+      'Demande de devis : CONV-BELT-1M',
+      'Bonjour,\n\nNous cherchons 8 convoyeurs (votre modèle CONV-BELT-1M) pour notre entrepôt. Pouvez-vous nous envoyer un devis avec un délai de livraison ?\n\nCordialement$_sign',
+    ),
+    'de': (
+      'Angebotsanfrage: CONV-BELT-1M',
+      'Guten Tag,\n\nwir suchen 8 Förderbänder (Ihr Modell CONV-BELT-1M) für unser Lager. Können Sie uns ein Angebot mit Lieferzeit schicken?\n\nMit freundlichen Grüßen$_sign',
+    ),
+    'es': (
+      'Solicitud de presupuesto: CONV-BELT-1M',
+      'Hola,\n\nBuscamos 8 cintas transportadoras (su modelo CONV-BELT-1M) para nuestro almacén. ¿Pueden enviarnos un presupuesto con plazo de entrega?\n\nUn saludo$_sign',
+    ),
   },
   TutorialMailKind.details: {
-    'en': ('Re: Request for quotation: CONV-BELT-1M', 'Hello,\n\nThank you. Our company details:\n\nBrightwheel Logistics BV\nVAT number: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, Belgium\n\nKind regards$_sign'),
-    'nl': ('Re: Offerteaanvraag: CONV-BELT-1M', 'Goedendag,\n\nBedankt. Onze bedrijfsgegevens:\n\nBrightwheel Logistics BV\nBTW-nummer: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, België\n\nMet vriendelijke groet$_sign'),
-    'fr': ('Re: Demande de devis : CONV-BELT-1M', 'Bonjour,\n\nMerci. Les coordonnées de notre société :\n\nBrightwheel Logistics BV\nNuméro de TVA : BE0123456749\nVoorbeeldlaan 12, 9000 Gand, Belgique\n\nCordialement$_sign'),
-    'de': ('Re: Angebotsanfrage: CONV-BELT-1M', 'Guten Tag,\n\nvielen Dank. Unsere Firmendaten:\n\nBrightwheel Logistics BV\nUSt-IdNr.: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, Belgien\n\nMit freundlichen Grüßen$_sign'),
-    'es': ('Re: Solicitud de presupuesto: CONV-BELT-1M', 'Hola,\n\nGracias. Los datos de nuestra empresa:\n\nBrightwheel Logistics BV\nNIF-IVA: BE0123456749\nVoorbeeldlaan 12, 9000 Gante, Bélgica\n\nUn saludo$_sign'),
+    'en': (
+      'Re: Request for quotation: CONV-BELT-1M',
+      'Hello,\n\nThank you. Our company details:\n\nBrightwheel Logistics BV\nVAT number: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, Belgium\n\nKind regards$_sign',
+    ),
+    'nl': (
+      'Re: Offerteaanvraag: CONV-BELT-1M',
+      'Goedendag,\n\nBedankt. Onze bedrijfsgegevens:\n\nBrightwheel Logistics BV\nBTW-nummer: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, België\n\nMet vriendelijke groet$_sign',
+    ),
+    'fr': (
+      'Re: Demande de devis : CONV-BELT-1M',
+      'Bonjour,\n\nMerci. Les coordonnées de notre société :\n\nBrightwheel Logistics BV\nNuméro de TVA : BE0123456749\nVoorbeeldlaan 12, 9000 Gand, Belgique\n\nCordialement$_sign',
+    ),
+    'de': (
+      'Re: Angebotsanfrage: CONV-BELT-1M',
+      'Guten Tag,\n\nvielen Dank. Unsere Firmendaten:\n\nBrightwheel Logistics BV\nUSt-IdNr.: BE0123456749\nVoorbeeldlaan 12, 9000 Gent, Belgien\n\nMit freundlichen Grüßen$_sign',
+    ),
+    'es': (
+      'Re: Solicitud de presupuesto: CONV-BELT-1M',
+      'Hola,\n\nGracias. Los datos de nuestra empresa:\n\nBrightwheel Logistics BV\nNIF-IVA: BE0123456749\nVoorbeeldlaan 12, 9000 Gante, Bélgica\n\nUn saludo$_sign',
+    ),
   },
   TutorialMailKind.change: {
-    'en': ('Re: Quotation for 8 conveyor assemblies', 'Hello,\n\nWe accept your quotation, but we need 10 conveyor assemblies instead of 8. Could you send an updated quotation?\n\nKind regards$_sign'),
-    'nl': ('Re: Offerte voor 8 transportbanden', 'Goedendag,\n\nWij gaan akkoord met uw offerte, maar we hebben 10 transportbanden nodig in plaats van 8. Kunt u een aangepaste offerte sturen?\n\nMet vriendelijke groet$_sign'),
-    'fr': ('Re: Devis pour 8 convoyeurs', 'Bonjour,\n\nNous acceptons votre devis, mais il nous faut 10 convoyeurs au lieu de 8. Pouvez-vous envoyer un devis mis à jour ?\n\nCordialement$_sign'),
-    'de': ('Re: Angebot für 8 Förderbänder', 'Guten Tag,\n\nwir nehmen Ihr Angebot an, brauchen aber 10 Förderbänder statt 8. Können Sie ein angepasstes Angebot schicken?\n\nMit freundlichen Grüßen$_sign'),
-    'es': ('Re: Presupuesto para 8 cintas transportadoras', 'Hola,\n\nAceptamos su presupuesto, pero necesitamos 10 cintas transportadoras en lugar de 8. ¿Pueden enviar un presupuesto actualizado?\n\nUn saludo$_sign'),
+    'en': (
+      'Re: Quotation for 8 conveyor assemblies',
+      'Hello,\n\nWe accept your quotation, but we need 10 conveyor assemblies instead of 8. Could you send an updated quotation?\n\nKind regards$_sign',
+    ),
+    'nl': (
+      'Re: Offerte voor 8 transportbanden',
+      'Goedendag,\n\nWij gaan akkoord met uw offerte, maar we hebben 10 transportbanden nodig in plaats van 8. Kunt u een aangepaste offerte sturen?\n\nMet vriendelijke groet$_sign',
+    ),
+    'fr': (
+      'Re: Devis pour 8 convoyeurs',
+      'Bonjour,\n\nNous acceptons votre devis, mais il nous faut 10 convoyeurs au lieu de 8. Pouvez-vous envoyer un devis mis à jour ?\n\nCordialement$_sign',
+    ),
+    'de': (
+      'Re: Angebot für 8 Förderbänder',
+      'Guten Tag,\n\nwir nehmen Ihr Angebot an, brauchen aber 10 Förderbänder statt 8. Können Sie ein angepasstes Angebot schicken?\n\nMit freundlichen Grüßen$_sign',
+    ),
+    'es': (
+      'Re: Presupuesto para 8 cintas transportadoras',
+      'Hola,\n\nAceptamos su presupuesto, pero necesitamos 10 cintas transportadoras en lugar de 8. ¿Pueden enviar un presupuesto actualizado?\n\nUn saludo$_sign',
+    ),
   },
 };
 
@@ -187,15 +235,38 @@ Future<InboundMailResult> sendTutorialMail(
   final id = messageId ?? newMessageId(at, kind.name, salt ?? at.microsecond);
   final text = tutorialMailText(kind, lang);
   final tag = ticketNumber == null ? '' : ' [Ticket#$ticketNumber]';
-  final raw = buildRfc822(
-    messageId: id,
-    inReplyTo: inReplyTo,
+  return _postMail(
+    dio,
     fromName: tutorialCustomerPerson,
     fromAddress: tutorialCustomerMail,
-    toAddress: tutorialMailbox,
     subject: '${text.subject}$tag',
     body: text.body,
     date: at,
+    messageId: id,
+    inReplyTo: inReplyTo,
+  );
+}
+
+/// Hands one e-mail to the helpdesk, as the mail importer does.
+Future<InboundMailResult> _postMail(
+  Dio dio, {
+  required String fromName,
+  required String fromAddress,
+  required String subject,
+  required String body,
+  required DateTime date,
+  required String messageId,
+  String? inReplyTo,
+}) async {
+  final raw = buildRfc822(
+    messageId: messageId,
+    inReplyTo: inReplyTo,
+    fromName: fromName,
+    fromAddress: fromAddress,
+    toAddress: tutorialMailbox,
+    subject: subject,
+    body: body,
+    date: date,
   );
   final res = await dio.post<Object?>(
     '/api/v1/helpdesk/inbound',
@@ -203,11 +274,141 @@ Future<InboundMailResult> sendTutorialMail(
     options: Options(contentType: 'message/rfc822'),
   );
   final json = res.data;
-  if (json is! Map) throw StateError('unexpected answer of the inbound endpoint');
+  if (json is! Map) {
+    throw StateError('unexpected answer of the inbound endpoint');
+  }
   return InboundMailResult(
     ticketId: '${json['ticket_id']}',
     ticketNumber: '${json['ticket_number']}',
-    messageId: id,
+    messageId: messageId,
     newTicket: json['new_ticket'] == true,
   );
 }
+
+/// One of the three e-mails of Monday morning (chapter 43).
+typedef TutorialMondayMail = ({
+  String kind,
+  String name,
+  String address,
+  String subject,
+  String body,
+});
+
+/// The three e-mails of Monday morning in [lang], in the order they arrive. The second one cannot
+/// wait: a conveyor at Brightwheel stands still. The other two have a domain of their own, as the
+/// helpdesk takes everybody at `example.test` for Brightwheel.
+List<TutorialMondayMail> tutorialMondayMails(String lang) {
+  final [hours, stopped, invoice] =
+      _monday[tutorialMailLanguages.contains(lang) ? lang : 'en']!;
+  return [
+    (
+      kind: 'hours',
+      name: 'Tom Verbeke',
+      address: 'tom@verbeke.test',
+      subject: hours.$1,
+      body: '${hours.$2}\n\nTom Verbeke',
+    ),
+    (
+      kind: 'stopped',
+      name: tutorialCustomerPerson,
+      address: tutorialCustomerMail,
+      subject: stopped.$1,
+      body: '${stopped.$2}$_sign',
+    ),
+    (
+      kind: 'invoice',
+      name: 'Ana Silva',
+      address: 'ana@silva.test',
+      subject: invoice.$1,
+      body: '${invoice.$2}\n\nAna Silva',
+    ),
+  ];
+}
+
+const _monday = <String, List<(String, String)>>{
+  'en': [
+    ('Opening hours', 'Hello,\n\nAre you open on Saturday?'),
+    (
+      'Conveyor stopped',
+      'Hello,\n\nThe conveyor in hall 2 has not moved since this morning, and our trucks are waiting. Can you help us quickly?',
+    ),
+    (
+      'Copy of an invoice',
+      'Hello,\n\nCould you send me a copy of last month’s invoice?',
+    ),
+  ],
+  'nl': [
+    ('Openingsuren', 'Goedendag,\n\nZijn jullie open op zaterdag?'),
+    (
+      'Transportband gestopt',
+      'Goedendag,\n\nDe transportband in hal 2 staat stil sinds vanmorgen, en onze vrachtwagens wachten. Kunnen jullie ons snel helpen?',
+    ),
+    (
+      'Kopie van een factuur',
+      'Goedendag,\n\nKunt u mij een kopie van de factuur van vorige maand sturen?',
+    ),
+  ],
+  'fr': [
+    ("Heures d'ouverture", 'Bonjour,\n\nÊtes-vous ouverts le samedi ?'),
+    (
+      'Convoyeur en panne',
+      "Bonjour,\n\nLe convoyeur du hall 2 est à l'arrêt depuis ce matin, et nos camions attendent. Pouvez-vous nous aider rapidement ?",
+    ),
+    (
+      "Copie d'une facture",
+      "Bonjour,\n\nPourriez-vous m'envoyer une copie de la facture du mois dernier ?",
+    ),
+  ],
+  'de': [
+    ('Öffnungszeiten', 'Guten Tag,\n\nhaben Sie am Samstag geöffnet?'),
+    (
+      'Förderband gestoppt',
+      'Guten Tag,\n\ndas Förderband in Halle 2 steht seit heute Morgen still, und unsere Lkw warten. Können Sie uns schnell helfen?',
+    ),
+    (
+      'Kopie einer Rechnung',
+      'Guten Tag,\n\nkönnen Sie mir eine Kopie der Rechnung vom letzten Monat schicken?',
+    ),
+  ],
+  'es': [
+    ('Horario de apertura', 'Hola:\n\n¿Abren los sábados?'),
+    (
+      'Cinta parada',
+      'Hola:\n\nLa cinta transportadora de la nave 2 está parada desde esta mañana, y nuestros camiones esperan. ¿Pueden ayudarnos rápido?',
+    ),
+    (
+      'Copia de una factura',
+      'Hola:\n\n¿Podría enviarme una copia de la factura del mes pasado?',
+    ),
+  ],
+};
+
+/// The language of the story whose urgent e-mail has [word] in its subject, and the two others
+/// do not; [preferred] goes first. Null when a rule on that word sorts out nothing.
+String? tutorialMondayLanguage(String word, [String preferred = 'en']) {
+  final wanted = word.trim().toLowerCase();
+  if (wanted.isEmpty) return null;
+  bool sorts(String lang) => tutorialMondayMails(lang).every(
+    (m) => m.subject.toLowerCase().contains(wanted) == (m.kind == 'stopped'),
+  );
+  return [
+    if (tutorialMailLanguages.contains(preferred)) preferred,
+    ...tutorialMailLanguages,
+  ].where(sorts).firstOrNull;
+}
+
+/// Lets [mail] arrive in the helpdesk. [messageId] stays the same in a retry, so that it does not
+/// arrive twice.
+Future<InboundMailResult> sendTutorialMondayMail(
+  Dio dio,
+  TutorialMondayMail mail, {
+  required String messageId,
+}) => _postMail(
+  dio,
+  fromName: mail.name,
+  fromAddress: mail.address,
+  subject: mail.subject,
+  body: mail.body,
+  date: DateTime.now(),
+  messageId: messageId,
+);

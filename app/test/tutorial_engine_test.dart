@@ -586,6 +586,51 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a form that must stay light only moves the card', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final c = boot(missions: [aside]);
+      await tester.pumpWidget(
+        _host(
+          c,
+          targets: false,
+          // Where Save is in a window of 688 wide.
+          home: Align(
+            alignment: const Alignment(0.5, 0.9),
+            child: TutorialTarget(
+              id: 'the-button',
+              child: FilledButton(
+                key: const ValueKey('the-button'),
+                onPressed: () => _tapped++,
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final t = c.read(tutorialProvider.notifier);
+      await tester.runAsync(() => t.ready);
+      await tester.runAsync(() => t.start('aside'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byKey(const ValueKey('tutorial-scrim')), findsNothing);
+      final button = find.byKey(const ValueKey('the-button'));
+      expect(
+        tester
+            .getRect(find.byKey(const ValueKey('tutorial-card')))
+            .overlaps(tester.getRect(button)),
+        isFalse,
+      );
+      await tester.tap(button);
+      expect(_tapped, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets(
       'Show control leaves the target tappable and restores instructions',
       (tester) async {
@@ -848,6 +893,13 @@ const spot = Mission(
   ],
 );
 
+const aside = Mission(
+  id: 'aside',
+  steps: [
+    MissionStep(id: 'a', targets: ['the-button'], dimmed: false),
+  ],
+);
+
 GoRouter _router() => GoRouter(
   routes: [
     GoRoute(
@@ -873,7 +925,11 @@ GoRouter _router() => GoRouter(
 );
 
 /// The app with the tutorial host; [targets] false leaves the target out of the page.
-Widget _host(ProviderContainer c, {required bool targets}) {
+Widget _host(
+  ProviderContainer c, {
+  required bool targets,
+  Widget home = const Text('home'),
+}) {
   _tapped = 0;
   final router = targets
       ? _router()
@@ -881,7 +937,7 @@ Widget _host(ProviderContainer c, {required bool targets}) {
           routes: [
             GoRoute(
               path: '/',
-              builder: (_, _) => const Scaffold(body: Text('home')),
+              builder: (_, _) => Scaffold(body: home),
             ),
             GoRoute(
               path: '/far',

@@ -10,4 +10,4 @@ save | Give the report a name, share it with your colleagues, and save it. Trado
 pdf | Do you have a meeting? Take it with you as a PDF.
 mail | And now the best part. Under Scheduled mails, add a schedule: every Monday, at seven. Choose the report, and who gets it.
 done | From now on, the answer comes to you.
-close | From the first idea to the last bolt, and the figures behind it, you have now seen the whole company at work. Enjoy TradoCraft.
+close | So the figures come to you, every Monday. In part forty-three, the helpdesk learns to put first things first.

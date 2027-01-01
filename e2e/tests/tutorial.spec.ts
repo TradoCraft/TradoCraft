@@ -2060,7 +2060,77 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await form.getByRole('button', { name: 'Save', exact: true }).click();
     await expectStep(page, 'report', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Who buys the most? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 43: first things first', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
+    const form = page.getByRole('alertdialog');
+    // The window is longer than the screen.
+    const scroll = async (by: number) => {
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel(0, by);
+      await page.waitForTimeout(500);
+    };
+    /** Adds an action and makes it one of `kind`: a new one is "Set priority", as the first one stays. */
+    const addAction = async (kind: string) => {
+      await scroll(5000);
+      await button('Add action').click();
+      const added = form.getByRole('button', { name: /Set priority$/ });
+      await expect(added).toHaveCount(2);
+      await added.last().click();
+      await page.getByRole('menuitem', { name: kind, exact: true }).click();
+      await scroll(5000);
+    };
+    await expectStep(page, 'urgent', 'open');
+    await railTo(page, 'Helpdesk');
+    await overviewTab(page);
+    await button('Helpdesk settings').click();
+    await button('Automation rules').click();
+    await expectStep(page, 'urgent', 'rule');
+    await button('New rule').click();
+    await typeInto(field(form, 'Name'), 'Standing still');
+    await scroll(700);
+    await typeInto(field(form, 'Subject contains'), 'stopped');
+    await next(page);
+    await expectStep(page, 'urgent', 'actions');
+    await scroll(5000);
+    await button('Add action').click();
+    await choose(page, /^Priority$/, /^urgent$/);
+    await addAction('Add tag');
+    await typeInto(field(form, 'Tag').last(), 'breakdown');
+    await next(page);
+    await expectStep(page, 'urgent', 'mail');
+    await addAction('Send e-mail');
+    await typeInto(field(form, 'Subject'), 'We are on it: {ticket_number}');
+    await typeInto(field(form, 'Message'), 'We call you within the hour.');
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'urgent', 'dryRun');
+    await button('Try on a ticket').click();
+    await searchPick(page, 'Ticket', 'CONV', /CONV-BELT-1M/);
+    await form.getByRole('button', { name: 'Run test', exact: true }).click();
+    await expectStep(page, 'urgent', 'monday');
+    await form.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Let three mails arrive' }).click();
+    await expectStep(page, 'urgent', 'list');
+    const found = await request.get(`${api}/tickets`, { headers, params: { limit: 200 } });
+    await expect(found).toBeOK();
+    const tickets = (await found.json()).items as { subject: string; priority: string; tags: string[] }[];
+    const at = (subject: string) => tickets.findIndex((t) => t.subject === subject);
+    expect(tickets[at('Conveyor stopped')]).toMatchObject({ priority: 'urgent', tags: ['breakdown'] });
+    for (const other of ['Opening hours', 'Copy of an invoice']) {
+      expect(tickets[at(other)]).toMatchObject({ priority: 'normal', tags: [] });
+      expect(at('Conveyor stopped')).toBeLessThan(at(other));
+    }
+    await railTo(page, 'Helpdesk');
+    await overviewTab(page);
+    await button('All').click();
+    await page.getByRole('button', { name: 'Conveyor stopped' }).first().click();
+    await expectStep(page, 'urgent', 'read');
+    await next(page);
+    await expectStep(page, 'urgent', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter First things first complete', { exact: true })).toBeVisible();
   });
   await page.context().close();
 });

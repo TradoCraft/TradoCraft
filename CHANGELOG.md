@@ -31,6 +31,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **← Lots** on the page of a lot goes back to the list as you had it.
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
   in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
@@ -413,6 +414,13 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Payment runs: a supplier with a payment that is not matched with an invoice yet is left out and named, so an invoice that was already paid is
+  not paid again. Match the payment on the open items first; book an advance on its own account.
+- Payment runs: the supplier's bank account is checked again when the file is made and downloaded, not only at the approval.
+- Payment runs: a file is no longer given out when its run is cancelled, a transfer was taken out after the file was made, or one of its invoices
+  was paid otherwise meanwhile. Taking a transfer out then asks for the confirmation that the bank rejected it (`bank_rejected` in the API).
+- Payment runs: **Undo the booking** takes a run that was booked by hand back. Its entry can no longer be reversed in the ledger alone, which
+  left the run executed while its invoices could be paid again.
 - Quotations: a line whose favorite was deleted while the quotation was open is saved without that link, instead of refusing the whole save.
 - Quotations: saving one in the web interface keeps its sections, comments, options and percentage prices, and works when it has a shipping
   line. The web interface and the app keep the language of a remark and the link to a favourite.

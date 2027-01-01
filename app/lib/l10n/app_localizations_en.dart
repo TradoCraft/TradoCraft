@@ -15151,11 +15151,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutReportDoneBody =>
-      'You made a report without asking anyone for help. From the first idea to the last bolt, and to the figures behind it, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'You made a report without asking anyone for help, and it comes to you every Monday. That same Monday, the mailbox of the helpdesk fills up. Next: what comes first?';
 
   @override
   String get tutReportDoneHint =>
       'Try another question, for example: how many quotations did you make each month? Choose Quotations and group by Quote date, By month.';
+
+  @override
+  String get tutUrgentTitle => 'First things first';
+
+  @override
+  String get tutUrgentSummary =>
+      'Hat: helpdesk manager. On Monday morning the mailbox fills up. Make a rule that puts the urgent mail on top by itself.';
+
+  @override
+  String get tutUrgentNoRule =>
+      'No rule sorts these mails yet, so nothing was sent. Go to Automation rules and check your rule: it is switched on, Subject contains is stopped, the other conditions are empty, and there are three actions: priority urgent, a tag, and a mail to the customer.';
+
+  @override
+  String get tutUrgentNeedsTitle => 'Chapter 10 first';
+
+  @override
+  String get tutUrgentNeedsBody =>
+      'You will test your rule on the ticket from chapter 10, and that ticket is not here. Finish chapter 10 first.';
+
+  @override
+  String get tutUrgentOpenTitle => 'Let the helpdesk sort its own mail';
+
+  @override
+  String get tutUrgentOpenBody =>
+      'A customer with a stopped conveyor must not wait behind a question about opening hours. Open Helpdesk, in the group Service. Press Helpdesk settings, then Automation rules.';
+
+  @override
+  String get tutUrgentOpenHint =>
+      'A rule does what you would do by hand for every new ticket, but at once, and also at night.';
+
+  @override
+  String get tutUrgentRuleTitle => 'When does it apply?';
+
+  @override
+  String get tutUrgentRuleBody =>
+      'Press New rule. Name: Standing still. At When, A ticket is created is already chosen. Scroll down to Subject contains and type: stopped. Leave the window open and press Next here.';
+
+  @override
+  String get tutUrgentRuleHint =>
+      'All conditions you fill in must match. Leave the others empty. Capitals do not matter.';
+
+  @override
+  String get tutUrgentActionsTitle => 'What must happen?';
+
+  @override
+  String get tutUrgentActionsBody =>
+      'Scroll down and press Add action. Set priority is already chosen: choose urgent next to it. Press Add action again, choose Add tag and type: breakdown. Leave the window open and press Next here.';
+
+  @override
+  String get tutUrgentActionsHint =>
+      'One rule can do several things. They happen from top to bottom.';
+
+  @override
+  String get tutUrgentMailTitle => 'Tell the customer';
+
+  @override
+  String tutUrgentMailBody(String code) {
+    return 'Press Add action once more and choose Send e-mail. The customer is already chosen. Subject: We are on it: $code. Message: We call you within the hour. Then press Save.';
+  }
+
+  @override
+  String tutUrgentMailHint(String code) {
+    return 'TradoCraft replaces $code by the real number. Did you save, and does this step stay here? Press the pencil next to your rule and check it: one condition and three actions.';
+  }
+
+  @override
+  String get tutUrgentDryRunTitle => 'Try it first';
+
+  @override
+  String get tutUrgentDryRunBody =>
+      'Press Try on a ticket. At Ticket, type CONV and choose the ticket from chapter 10. Then press Run test. That mail was about a quotation, so you see: no match.';
+
+  @override
+  String get tutUrgentDryRunHint =>
+      'A test changes nothing and sends nothing. So you can safely see what a rule would do.';
+
+  @override
+  String get tutUrgentMondayTitle => 'Monday morning, 8 o\'clock';
+
+  @override
+  String get tutUrgentMondayBody =>
+      'Your rule is ready. Close the test window. Press the button: three customers write to you, one after the other. The second one is Maya.';
+
+  @override
+  String get tutUrgentMondayHint =>
+      'The button plays the customers. With a real mailbox, mails arrive by themselves.';
+
+  @override
+  String get tutUrgentMondayAction => 'Let three mails arrive';
+
+  @override
+  String get tutUrgentListTitle => 'What is on top?';
+
+  @override
+  String tutUrgentListBody(String subject) {
+    return 'Open Helpdesk and press All. $subject is above the other two new mails, although it was not the last to arrive. Open it.';
+  }
+
+  @override
+  String get tutUrgentListHint =>
+      'The list shows urgent tickets first. Without your rule, the newest mail would be on top.';
+
+  @override
+  String get tutUrgentReadTitle => 'Sorted before you looked';
+
+  @override
+  String get tutUrgentReadBody =>
+      'Look at the properties: the priority is urgent, and the tag is there. At First response you have 1 hour, not the usual 8. The answer to Maya is ready too. Look around, then press Next.';
+
+  @override
+  String get tutUrgentReadHint =>
+      'The answer is waiting to be sent. In this tutorial no mail really leaves.';
+
+  @override
+  String get tutUrgentDoneTitle => 'The helpdesk sorts its own mail';
+
+  @override
+  String get tutUrgentDoneBody =>
+      'Nobody had to read three mails to find the one that could not wait. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+
+  @override
+  String get tutUrgentDoneHint =>
+      'Try a second rule, for example: when the subject contains invoice, add the tag bookkeeping.';
 
   @override
   String get cbAddLine => 'Add line';
@@ -18496,6 +18619,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payRemoved => 'taken out';
+
+  @override
+  String payRejectTitle(String supplier) {
+    return 'Take $supplier out of the run?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Only for a transfer that the bank rejected. Its invoices become open again, and the file of this run can no longer be downloaded. If the file was not uploaded yet, cancel the run instead.';
+
+  @override
+  String get payBankRejected => 'The bank rejected this transfer';
+
+  @override
+  String get payUndo => 'Undo the booking';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Undo the booking of $number?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Its entry is reversed, and its invoices are in payment again.';
 
   @override
   String get payCreditNote => 'credit note';

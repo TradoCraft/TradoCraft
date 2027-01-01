@@ -57,6 +57,8 @@ String? tutorialMenuPath(
     ('ahead', _)
         when route == '/purchasing' || route.startsWith('/suppliers/') =>
       l.purchSuppliers,
+    (_, _) when route == '/helpdesk/automation' =>
+      '${l.helpdeskSettings} › ${l.automationRules}',
     (_, _) when route == '/helpdesk/answers' => l.preparedAnswers,
     ('invoices', 'tolerances') => l.finSettings,
     ('invoices', 'second') => l.finSupplierInvoices,

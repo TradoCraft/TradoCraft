@@ -15240,11 +15240,134 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutReportDoneBody =>
-      'Vous avez créé un rapport sans demander d\'aide à personne. De la première idée au dernier boulon, et jusqu\'aux chiffres : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Vous avez créé un rapport sans demander d\'aide à personne, et il vient à vous chaque lundi. Ce même lundi, la boîte mail du service client se remplit. Ensuite : par quoi commencer ?';
 
   @override
   String get tutReportDoneHint =>
       'Essayez une autre question, par exemple : combien d\'offres avez-vous faites par mois ? Choisissez Offres et regroupez par Date de l\'offre, Par mois.';
+
+  @override
+  String get tutUrgentTitle => 'Le plus urgent d\'abord';
+
+  @override
+  String get tutUrgentSummary =>
+      'Casquette : responsable du service client. Le lundi matin, la boîte mail se remplit. Créez une règle qui met toute seule l\'e-mail urgent en haut.';
+
+  @override
+  String get tutUrgentNoRule =>
+      'Aucune règle ne trie encore ces e-mails : rien n\'a été envoyé. Allez dans Règles d\'automatisation et vérifiez votre règle : elle est activée, Le sujet contient est panne, les autres conditions sont vides, et il y a trois actions : la priorité urgente, une étiquette et un e-mail au client.';
+
+  @override
+  String get tutUrgentNeedsTitle => 'D\'abord le chapitre 10';
+
+  @override
+  String get tutUrgentNeedsBody =>
+      'Vous testerez votre règle sur le ticket du chapitre 10, et ce ticket n\'est pas là. Terminez d\'abord le chapitre 10.';
+
+  @override
+  String get tutUrgentOpenTitle => 'Le service client trie son propre courrier';
+
+  @override
+  String get tutUrgentOpenBody =>
+      'Un client dont le convoyeur est en panne ne doit pas attendre derrière une question sur les heures d\'ouverture. Ouvrez Service client, dans le groupe Service. Appuyez sur Paramètres du helpdesk, puis sur Règles d\'automatisation.';
+
+  @override
+  String get tutUrgentOpenHint =>
+      'Une règle fait ce que vous feriez à la main pour chaque nouveau ticket, mais tout de suite, et aussi la nuit.';
+
+  @override
+  String get tutUrgentRuleTitle => 'Quand s\'applique-t-elle ?';
+
+  @override
+  String get tutUrgentRuleBody =>
+      'Appuyez sur Nouvelle règle. Nom : À l\'arrêt. À Quand, Un ticket est créé est déjà choisi. Descendez jusqu\'à Le sujet contient et tapez : panne. Laissez la fenêtre ouverte et appuyez ici sur Suivant.';
+
+  @override
+  String get tutUrgentRuleHint =>
+      'Toutes les conditions remplies doivent correspondre. Laissez les autres vides. Les majuscules ne comptent pas.';
+
+  @override
+  String get tutUrgentActionsTitle => 'Que doit-il se passer ?';
+
+  @override
+  String get tutUrgentActionsBody =>
+      'Descendez et appuyez sur Ajouter une action. Définir la priorité est déjà choisi : choisissez urgente à côté. Appuyez encore sur Ajouter une action, choisissez Ajouter une étiquette et tapez : panne. Laissez la fenêtre ouverte et appuyez ici sur Suivant.';
+
+  @override
+  String get tutUrgentActionsHint =>
+      'Une règle peut faire plusieurs choses. Elles se font de haut en bas.';
+
+  @override
+  String get tutUrgentMailTitle => 'Prévenez le client';
+
+  @override
+  String tutUrgentMailBody(String code) {
+    return 'Appuyez encore une fois sur Ajouter une action et choisissez Envoyer un e-mail. Le client est déjà choisi. Objet : Nous nous en occupons : $code. Message : Nous vous appelons dans l\'heure. Puis appuyez sur Enregistrer.';
+  }
+
+  @override
+  String tutUrgentMailHint(String code) {
+    return 'TradoCraft remplace $code par le vrai numéro. Vous avez enregistré et cette étape reste là ? Appuyez sur le crayon à côté de votre règle et vérifiez-la : une condition et trois actions.';
+  }
+
+  @override
+  String get tutUrgentDryRunTitle => 'Essayez d\'abord';
+
+  @override
+  String get tutUrgentDryRunBody =>
+      'Appuyez sur Tester sur un ticket. À Ticket, tapez CONV et choisissez le ticket du chapitre 10. Puis appuyez sur Lancer le test. Cet e-mail demandait un devis, vous voyez donc : ne correspond pas.';
+
+  @override
+  String get tutUrgentDryRunHint =>
+      'Un test ne change rien et n\'envoie rien. Vous voyez ainsi sans risque ce qu\'une règle ferait.';
+
+  @override
+  String get tutUrgentMondayTitle => 'Lundi matin, 8 heures';
+
+  @override
+  String get tutUrgentMondayBody =>
+      'Votre règle est prête. Fermez la fenêtre de test. Appuyez sur le bouton : trois clients vous écrivent, l\'un après l\'autre. Le deuxième message vient de Maya.';
+
+  @override
+  String get tutUrgentMondayHint =>
+      'Le bouton joue les clients. Avec une vraie boîte mail, les messages arrivent tout seuls.';
+
+  @override
+  String get tutUrgentMondayAction => 'Faire arriver trois e-mails';
+
+  @override
+  String get tutUrgentListTitle => 'Qu\'y a-t-il en haut ?';
+
+  @override
+  String tutUrgentListBody(String subject) {
+    return 'Ouvrez Service client et appuyez sur Tous. $subject est au-dessus des deux autres nouveaux e-mails, alors qu\'il n\'est pas arrivé en dernier. Ouvrez-le.';
+  }
+
+  @override
+  String get tutUrgentListHint =>
+      'La liste montre d\'abord les tickets urgents. Sans votre règle, l\'e-mail le plus récent serait en haut.';
+
+  @override
+  String get tutUrgentReadTitle => 'Trié avant même de regarder';
+
+  @override
+  String get tutUrgentReadBody =>
+      'Regardez les propriétés : la priorité est urgente et l\'étiquette est là. À Première réponse, vous avez 1 heure, et non les 8 habituelles. La réponse à Maya est prête aussi. Regardez autour de vous, puis appuyez sur Suivant.';
+
+  @override
+  String get tutUrgentReadHint =>
+      'La réponse attend d\'être envoyée. Dans ce tutoriel, aucun e-mail ne part vraiment.';
+
+  @override
+  String get tutUrgentDoneTitle => 'Le service client trie son courrier';
+
+  @override
+  String get tutUrgentDoneBody =>
+      'Personne n\'a dû lire trois e-mails pour trouver celui qui ne pouvait pas attendre. De la première idée au dernier boulon, et jusqu\'au client qui a besoin d\'aide : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+
+  @override
+  String get tutUrgentDoneHint =>
+      'Essayez une deuxième règle, par exemple : si le sujet contient facture, ajoutez l\'étiquette comptabilité.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';
@@ -18615,6 +18738,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get payRemoved => 'retiré';
+
+  @override
+  String payRejectTitle(String supplier) {
+    return 'Retirer $supplier du lot ?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Uniquement pour un virement que la banque a refusé. Ses factures redeviennent ouvertes et le fichier de ce lot ne peut plus être téléchargé. Si le fichier n\'a pas encore été envoyé, annulez plutôt le lot.';
+
+  @override
+  String get payBankRejected => 'La banque a refusé ce virement';
+
+  @override
+  String get payUndo => 'Annuler la comptabilisation';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Annuler la comptabilisation de $number ?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Son écriture est extournée et ses factures sont de nouveau en cours de paiement.';
 
   @override
   String get payCreditNote => 'note de crédit';

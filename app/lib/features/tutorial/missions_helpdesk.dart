@@ -12,24 +12,24 @@ Map? _tutorialTicket(Object? json) {
   return null;
 }
 
+/// Finds the ticket of Maya's first e-mail, and captures its id and number.
+final tutorialTicketProbe = Probe(
+  '/api/v1/tickets',
+  query: const {'q': 'CONV-BELT-1M', 'limit': 50},
+  done: (json, _) => _tutorialTicket(json) != null,
+  capture: (json, _) {
+    final t = _tutorialTicket(json);
+    return t == null
+        ? const {}
+        : {'ticketId': '${t['id']}', 'ticketNumber': '${t['number']}'};
+  },
+);
+
 /// Chapter 10: the helpdesk agent's day on the ticket from chapter 7.
 final helpdeskMission = Mission(
   id: 'helpdesk',
   steps: [
-    MissionStep(
-      id: 'needs',
-      probe: Probe(
-        '/api/v1/tickets',
-        query: {'q': 'CONV-BELT-1M', 'limit': 50},
-        done: (json, _) => _tutorialTicket(json) != null,
-        capture: (json, _) {
-          final t = _tutorialTicket(json);
-          return t == null
-              ? const {}
-              : {'ticketId': '${t['id']}', 'ticketNumber': '${t['number']}'};
-        },
-      ),
-    ),
+    MissionStep(id: 'needs', probe: tutorialTicketProbe),
     MissionStep(
       id: 'note',
       hasHint: true,

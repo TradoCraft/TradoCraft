@@ -16,6 +16,7 @@ RunPayment _$RunPaymentFromJson(Map<String, dynamic> json) => RunPayment(
   items: (json['items'] as List<dynamic>)
       .map((e) => RunItem.fromJson(e as Map<String, dynamic>))
       .toList(),
+  rejected: json['rejected'] as bool,
   remittance: json['remittance'] as String,
   removed: json['removed'] as bool,
   seq: (json['seq'] as num).toInt(),
@@ -33,6 +34,7 @@ Map<String, dynamic> _$RunPaymentToJson(RunPayment instance) =>
       'iban': instance.iban,
       'id': instance.id,
       'items': instance.items,
+      'rejected': instance.rejected,
       'remittance': instance.remittance,
       'removed': instance.removed,
       'seq': instance.seq,

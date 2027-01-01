@@ -17,6 +17,7 @@ import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
 import 'package:tradocraft_app/features/tutorial/missions_report.dart';
 import 'package:tradocraft_app/features/tutorial/model.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
+import 'package:tradocraft_app/features/tutorial/strings.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
@@ -3594,6 +3595,282 @@ void main() {
         await send(c, 'GET', '/custom-reports/catalog', null);
         expect(step(c), expected);
       }
+    });
+  });
+
+  group('chapter 43', () {
+    const rulesPath = '/helpdesk/automation/rules';
+    var rules = <Map<String, Object?>>[];
+    var tickets = <Map<String, Object?>>[];
+
+    Map<String, Object?> rule({
+      String word = 'stopped',
+      String trigger = 'created',
+      bool active = true,
+      String priority = 'urgent',
+      String recipient = 'customer',
+      String? last,
+      Map<String, Object?> also = const {},
+    }) => {
+      'id': 'u1',
+      'name': 'Standing still',
+      'active': active,
+      'trigger': trigger,
+      'conditions': {
+        'subject_contains': word,
+        'priorities': <String>[],
+        'team_id': null,
+        ...also,
+      },
+      'actions': [
+        {'kind': 'set_priority', 'value': priority},
+        {'kind': 'add_tag', 'value': 'breakdown'},
+        {'kind': 'send_email', 'recipient': recipient, 'subject': 'x'},
+        if (last != null) {'kind': 'set_priority', 'value': last},
+      ],
+    };
+
+    Map<String, Object?> ticket(
+      String id,
+      String subject, {
+      String priority = 'urgent',
+      String status = 'new',
+      String from = tutorialCustomerMail,
+    }) => {
+      'id': id,
+      'number': 'T-$id',
+      'subject': subject,
+      'contact_email': from,
+      'priority': priority,
+      'status': status,
+    };
+
+    setUp(() {
+      rules = [];
+      tickets = [ticket('old', 'Request for quotation: CONV-BELT-1M')];
+    });
+
+    final sent = <String>[];
+    FakeHttp http({bool Function()? fails}) => FakeHttp({
+      'GET /api/v1/tickets': (_) => {'items': tickets},
+      'GET /api/v1$rulesPath': (_) => rules,
+      'POST /api/v1$rulesPath': (sent) => sent,
+      'PUT /api/v1$rulesPath/u1': (sent) => sent,
+      'POST /api/v1/helpdesk/automation/dry-run': (sent) => sent,
+      'POST /api/v1/helpdesk/inbound': (body) {
+        sent.add('$body');
+        if (fails?.call() ?? false) return const FakeStatus(500, null);
+        return {
+          'ticket_id': 'm${sent.length}',
+          'ticket_number': 'T-m${sent.length}',
+          'new_ticket': true,
+        };
+      },
+    });
+    setUp(sent.clear);
+
+    Future<void> next(ProviderContainer c) async {
+      c.read(tutorialProvider.notifier).next();
+      await pumpEventQueue(times: 200);
+    }
+
+    void show(ProviderContainer c, String location) =>
+        c.read(tutorialProvider.notifier).routeChanged(location);
+
+    test('a rule puts the mail about the stopped conveyor on top', () async {
+      final c = _boot(http(), active: 'urgent');
+      await start(c);
+      expect(step(c), 'open');
+      show(c, '/helpdesk/automation');
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'rule');
+      await next(c);
+      expect(step(c), 'actions');
+      await next(c);
+      expect(step(c), 'mail');
+
+      for (final wrong in [
+        rule(word: 'opening'),
+        rule(word: 'o'),
+        rule(word: ''),
+        rule(trigger: 'updated'),
+        rule(active: false),
+        rule(priority: 'high'),
+        rule(recipient: 'team'),
+        rule(last: 'low'),
+        rule(also: {'team_id': 'x'}),
+        rule(
+          also: {
+            'priorities': ['low'],
+          },
+        ),
+      ]) {
+        rules = [wrong];
+        await send(c, 'POST', rulesPath, wrong);
+        expect(step(c), 'mail', reason: '$wrong');
+      }
+      // The pencil repairs it.
+      rules = [rule(word: ' Stopped ')];
+      await send(c, 'PUT', '$rulesPath/u1', rules.single);
+      expect(step(c), 'dryRun');
+
+      Future<void> dryRun(String result, {String trigger = 'created'}) =>
+          send(c, 'POST', '/helpdesk/automation/dry-run', {
+            'ticket_number': 'T-old',
+            'trigger': trigger,
+            'rules': [
+              {'rule_id': 'other', 'result': 'no_match'},
+              {'rule_id': 'u1', 'result': result},
+            ],
+          });
+      await dryRun('matched');
+      expect(step(c), 'dryRun');
+      await dryRun('no_match', trigger: 'updated');
+      expect(step(c), 'dryRun');
+      await dryRun('no_match');
+      expect(step(c), 'monday');
+
+      await c.read(tutorialProvider.notifier).runAction();
+      expect(step(c), 'list');
+      expect(sent, hasLength(3));
+      expect(sent[1], contains('Subject: Conveyor stopped'));
+      expect(sent[1], contains(tutorialCustomerMail));
+      expect(sent[0] + sent[2], isNot(contains(tutorialCustomerMail)));
+      show(c, '/helpdesk/m1');
+      expect(step(c), 'list');
+      show(c, '/helpdesk/m2');
+      expect(step(c), 'read');
+      await next(c);
+      expect(step(c), 'done');
+    });
+
+    test('a rule saved early skips the window', () async {
+      final c = _boot(http(), active: 'urgent');
+      await start(c);
+      show(c, '/helpdesk/automation');
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'rule');
+      rules = [rule()];
+      await send(c, 'POST', rulesPath, rules.single);
+      expect(step(c), 'dryRun');
+    });
+
+    Future<ProviderContainer> atMonday(FakeHttp h) async {
+      rules = [rule(word: 'gestopt')];
+      final c = _boot(h, active: 'urgent');
+      await start(c);
+      show(c, '/helpdesk/automation');
+      await pumpEventQueue(times: 200);
+      await send(c, 'POST', '/helpdesk/automation/dry-run', {
+        'trigger': 'created',
+        'rules': [
+          {'rule_id': 'u1', 'result': 'no_match'},
+        ],
+      });
+      expect(step(c), 'monday');
+      return c;
+    }
+
+    test('without the rule no mail arrives', () async {
+      final c = await atMonday(http());
+      rules = [rule(active: false)];
+      await c.read(tutorialProvider.notifier).runAction();
+      expect(step(c), 'monday');
+      expect(sent, isEmpty);
+      expect(c.read(tutorialProvider).actionError?.problem, isNotNull);
+    });
+
+    test(
+      'the mails are in the language of the rule, and arrive once',
+      () async {
+        var broken = true;
+        final c = await atMonday(http(fails: () => broken && sent.length == 2));
+        await c.read(tutorialProvider.notifier).runAction();
+        expect(step(c), 'monday');
+        broken = false;
+        // A pause in between does not make them new mails.
+        c.read(tutorialProvider.notifier).pause();
+        await c.read(tutorialProvider.notifier).resume();
+        await pumpEventQueue(times: 200);
+        await c.read(tutorialProvider.notifier).runAction();
+        expect(step(c), 'list');
+        // The text names the mail that arrived, not its translation.
+        expect(
+          tutorialText(
+            lookupAppLocalizations(const Locale('en')),
+            'tutUrgentListBody',
+            c.read(tutorialProvider).values,
+          ),
+          contains('Transportband gestopt'),
+        );
+        expect(sent[1], contains('Subject: Transportband gestopt'));
+        String id(String mail) =>
+            RegExp('Message-ID: (.*)').firstMatch(mail)![1]!;
+        expect(sent.map(id).toList().sublist(2, 4), [id(sent[0]), id(sent[1])]);
+        expect(sent.map(id).toSet(), hasLength(3));
+      },
+    );
+
+    test('an open ticket of an earlier Monday is used again', () async {
+      for (final (lang, t, missing, expected) in [
+        ('en', ticket('c', 'Conveyor stopped'), '', 'list'),
+        ('es', ticket('c', 'Cinta parada'), '', 'list'),
+        ('en', ticket('c', 'Conveyor stopped'), 'invoice', 'monday'),
+        ('nl', ticket('c', 'Conveyor stopped'), '', 'monday'),
+        (
+          'en',
+          ticket('c', 'Conveyor stopped', priority: 'normal'),
+          '',
+          'monday',
+        ),
+        ('en', ticket('c', 'Conveyor stopped', status: 'closed'), '', 'monday'),
+      ]) {
+        tickets = [
+          tickets.first,
+          t,
+          for (final m in tutorialMondayMails(lang))
+            if (m.kind != 'stopped' && m.kind != missing)
+              ticket(m.kind, m.subject, priority: 'normal', from: m.address),
+        ];
+        rules = [rule()];
+        final c = _boot(http(), active: 'urgent');
+        await start(c);
+        show(c, '/helpdesk/automation');
+        await pumpEventQueue(times: 200);
+        await send(c, 'POST', '/helpdesk/automation/dry-run', {
+          'trigger': 'created',
+          'rules': [
+            {'rule_id': 'u1', 'result': 'no_match'},
+          ],
+        });
+        expect(step(c), expected, reason: '$lang $t $missing');
+      }
+    });
+
+    test('in every language the word in the text sorts the mails', () {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(locale);
+        final lang = locale.languageCode;
+        // "... and type: stopped. Leave the window open ..."
+        final word = l.tutUrgentRuleBody.split(': ').last.split('.').first;
+        expect(tutorialMondayLanguage(word, lang), lang, reason: word);
+        expect(l.tutUrgentNoRule, contains(word));
+        expect(
+          tutorialText(l, 'tutUrgentListBody'),
+          contains(tutorialMondayMails(lang)[1].subject),
+        );
+        expect(l.tutUrgentRuleBody, contains(l.subjectContains));
+        expect(l.tutUrgentRuleBody, contains(l.ruleTriggerCreated));
+        expect(l.tutUrgentActionsBody, contains(l.priorityUrgent));
+        expect(
+          l.tutUrgentMailBody('{ticket_number}'),
+          contains(l.actionSendEmail),
+        );
+        expect(l.tutUrgentDryRunBody, contains(l.ruleResultNoMatch));
+        expect(l.tutUrgentDryRunBody, contains(l.dryRunRun));
+        expect(l.tutUrgentReadBody, contains(l.slaFirstResponse));
+      }
+      expect(tutorialMondayLanguage('e'), isNull);
     });
   });
 }

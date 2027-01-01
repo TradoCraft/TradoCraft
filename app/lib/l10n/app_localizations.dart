@@ -26367,7 +26367,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutReportDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'You made a report without asking anyone for help. From the first idea to the last bolt, and to the figures behind it, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'You made a report without asking anyone for help, and it comes to you every Monday. That same Monday, the mailbox of the helpdesk fills up. Next: what comes first?'**
   String get tutReportDoneBody;
 
   /// No description provided for @tutReportDoneHint.
@@ -26375,6 +26375,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try another question, for example: how many quotations did you make each month? Choose Quotations and group by Quote date, By month.'**
   String get tutReportDoneHint;
+
+  /// No description provided for @tutUrgentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First things first'**
+  String get tutUrgentTitle;
+
+  /// No description provided for @tutUrgentSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: helpdesk manager. On Monday morning the mailbox fills up. Make a rule that puts the urgent mail on top by itself.'**
+  String get tutUrgentSummary;
+
+  /// No description provided for @tutUrgentNoRule.
+  ///
+  /// In en, this message translates to:
+  /// **'No rule sorts these mails yet, so nothing was sent. Go to Automation rules and check your rule: it is switched on, Subject contains is stopped, the other conditions are empty, and there are three actions: priority urgent, a tag, and a mail to the customer.'**
+  String get tutUrgentNoRule;
+
+  /// No description provided for @tutUrgentNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 10 first'**
+  String get tutUrgentNeedsTitle;
+
+  /// No description provided for @tutUrgentNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will test your rule on the ticket from chapter 10, and that ticket is not here. Finish chapter 10 first.'**
+  String get tutUrgentNeedsBody;
+
+  /// No description provided for @tutUrgentOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the helpdesk sort its own mail'**
+  String get tutUrgentOpenTitle;
+
+  /// No description provided for @tutUrgentOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A customer with a stopped conveyor must not wait behind a question about opening hours. Open Helpdesk, in the group Service. Press Helpdesk settings, then Automation rules.'**
+  String get tutUrgentOpenBody;
+
+  /// No description provided for @tutUrgentOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule does what you would do by hand for every new ticket, but at once, and also at night.'**
+  String get tutUrgentOpenHint;
+
+  /// No description provided for @tutUrgentRuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When does it apply?'**
+  String get tutUrgentRuleTitle;
+
+  /// No description provided for @tutUrgentRuleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press New rule. Name: Standing still. At When, A ticket is created is already chosen. Scroll down to Subject contains and type: stopped. Leave the window open and press Next here.'**
+  String get tutUrgentRuleBody;
+
+  /// No description provided for @tutUrgentRuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All conditions you fill in must match. Leave the others empty. Capitals do not matter.'**
+  String get tutUrgentRuleHint;
+
+  /// No description provided for @tutUrgentActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What must happen?'**
+  String get tutUrgentActionsTitle;
+
+  /// No description provided for @tutUrgentActionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll down and press Add action. Set priority is already chosen: choose urgent next to it. Press Add action again, choose Add tag and type: breakdown. Leave the window open and press Next here.'**
+  String get tutUrgentActionsBody;
+
+  /// No description provided for @tutUrgentActionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One rule can do several things. They happen from top to bottom.'**
+  String get tutUrgentActionsHint;
+
+  /// No description provided for @tutUrgentMailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the customer'**
+  String get tutUrgentMailTitle;
+
+  /// No description provided for @tutUrgentMailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Add action once more and choose Send e-mail. The customer is already chosen. Subject: We are on it: {code}. Message: We call you within the hour. Then press Save.'**
+  String tutUrgentMailBody(String code);
+
+  /// No description provided for @tutUrgentMailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft replaces {code} by the real number. Did you save, and does this step stay here? Press the pencil next to your rule and check it: one condition and three actions.'**
+  String tutUrgentMailHint(String code);
+
+  /// No description provided for @tutUrgentDryRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it first'**
+  String get tutUrgentDryRunTitle;
+
+  /// No description provided for @tutUrgentDryRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Try on a ticket. At Ticket, type CONV and choose the ticket from chapter 10. Then press Run test. That mail was about a quotation, so you see: no match.'**
+  String get tutUrgentDryRunBody;
+
+  /// No description provided for @tutUrgentDryRunHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A test changes nothing and sends nothing. So you can safely see what a rule would do.'**
+  String get tutUrgentDryRunHint;
+
+  /// No description provided for @tutUrgentMondayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday morning, 8 o\'clock'**
+  String get tutUrgentMondayTitle;
+
+  /// No description provided for @tutUrgentMondayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rule is ready. Close the test window. Press the button: three customers write to you, one after the other. The second one is Maya.'**
+  String get tutUrgentMondayBody;
+
+  /// No description provided for @tutUrgentMondayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button plays the customers. With a real mailbox, mails arrive by themselves.'**
+  String get tutUrgentMondayHint;
+
+  /// No description provided for @tutUrgentMondayAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Let three mails arrive'**
+  String get tutUrgentMondayAction;
+
+  /// No description provided for @tutUrgentListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on top?'**
+  String get tutUrgentListTitle;
+
+  /// No description provided for @tutUrgentListBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Helpdesk and press All. {subject} is above the other two new mails, although it was not the last to arrive. Open it.'**
+  String tutUrgentListBody(String subject);
+
+  /// No description provided for @tutUrgentListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The list shows urgent tickets first. Without your rule, the newest mail would be on top.'**
+  String get tutUrgentListHint;
+
+  /// No description provided for @tutUrgentReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted before you looked'**
+  String get tutUrgentReadTitle;
+
+  /// No description provided for @tutUrgentReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the properties: the priority is urgent, and the tag is there. At First response you have 1 hour, not the usual 8. The answer to Maya is ready too. Look around, then press Next.'**
+  String get tutUrgentReadBody;
+
+  /// No description provided for @tutUrgentReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer is waiting to be sent. In this tutorial no mail really leaves.'**
+  String get tutUrgentReadHint;
+
+  /// No description provided for @tutUrgentDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The helpdesk sorts its own mail'**
+  String get tutUrgentDoneTitle;
+
+  /// No description provided for @tutUrgentDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody had to read three mails to find the one that could not wait. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutUrgentDoneBody;
+
+  /// No description provided for @tutUrgentDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a second rule, for example: when the subject contains invoice, add the tag bookkeeping.'**
+  String get tutUrgentDoneHint;
 
   /// No description provided for @cbAddLine.
   ///
@@ -32117,6 +32315,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'taken out'**
   String get payRemoved;
+
+  /// No description provided for @payRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {supplier} out of the run?'**
+  String payRejectTitle(String supplier);
+
+  /// No description provided for @payRejectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for a transfer that the bank rejected. Its invoices become open again, and the file of this run can no longer be downloaded. If the file was not uploaded yet, cancel the run instead.'**
+  String get payRejectBody;
+
+  /// No description provided for @payBankRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank rejected this transfer'**
+  String get payBankRejected;
+
+  /// No description provided for @payUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the booking'**
+  String get payUndo;
+
+  /// No description provided for @payUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the booking of {number}?'**
+  String payUndoTitle(String number);
+
+  /// No description provided for @payUndoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its entry is reversed, and its invoices are in payment again.'**
+  String get payUndoBody;
 
   /// No description provided for @payCreditNote.
   ///
