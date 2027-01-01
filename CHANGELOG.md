@@ -24,6 +24,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Added
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
   in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.

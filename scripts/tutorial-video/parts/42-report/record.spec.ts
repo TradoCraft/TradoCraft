@@ -108,5 +108,5 @@ test('chapter 42: who buys the most?', async () => {
     await expectStep(page, 'report', 'done');
   }, 1000);
   await r.beat('done', async () => {}, 4000);
-  await r.cut({ last: true });
+  await r.cut();
 });

@@ -10,6 +10,7 @@ import 'sla_notices_card.dart';
 import 'ticket_screen.dart' show teamsProvider, usersProvider;
 import 'tickets_page.dart' show ticketCategories, ticketPriorities;
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 final _policiesProvider = FutureProvider.autoDispose<List<SlaPolicy>>(
   (ref) => ref.watch(apiProvider).helpdesk.getPolicies(),
@@ -67,11 +68,14 @@ class HelpdeskSettingsPage extends ConsumerWidget {
                   label: Text(l.businessHours),
                   onPressed: () => context.push('/helpdesk/calendar'),
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('open-automation'),
-                  icon: const Icon(AppIcons.autoFixHigh),
-                  label: Text(l.automationRules),
-                  onPressed: () => context.push('/helpdesk/automation'),
+                TutorialTarget(
+                  id: 'helpdesk-automation',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('open-automation'),
+                    icon: const Icon(AppIcons.autoFixHigh),
+                    label: Text(l.automationRules),
+                    onPressed: () => context.push('/helpdesk/automation'),
+                  ),
                 ),
               ],
             ),

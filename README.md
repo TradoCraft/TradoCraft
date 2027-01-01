@@ -216,6 +216,10 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part forty-two: who buys the most?](docs/media/tutorial-part-42-report.jpg)](docs/media/tradocraft-tutorial-part-forty-two-who-buys-the-most.mp4)
 
+**Tutorial, part forty-three: first things first** (1:06): let the helpdesk sort its own mail: a rule that puts the urgent mail on top, adds a tag and tells the customer that you are on it.
+
+[![TradoCraft tutorial part forty-three: first things first](docs/media/tutorial-part-43-urgent.jpg)](docs/media/tradocraft-tutorial-part-forty-three-first-things-first.mp4)
+
 ## Repository layout
 
 ```

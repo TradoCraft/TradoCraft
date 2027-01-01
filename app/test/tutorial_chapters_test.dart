@@ -77,7 +77,9 @@ void main() {
           expect(
             tutorialTextOrNull(l, k),
             // What the learner has to type; an ARB text cannot hold these braces itself.
-            (arb[k] as String).replaceAll('{goods}', '{{goods}}'),
+            (arb[k] as String)
+                .replaceAll('{goods}', '{{goods}}')
+                .replaceAll('{code}', '{ticket_number}'),
             reason: '$k is not in strings.dart (or differs) for $code',
           );
         }
