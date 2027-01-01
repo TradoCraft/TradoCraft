@@ -15,7 +15,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use chrono::{DateTime, Utc};
 use futures_core::Stream;
 use serde::{Deserialize, Serialize};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -54,6 +54,7 @@ pub struct RecordEvent {
 #[derive(Clone)]
 pub struct LiveEvents {
     tx: broadcast::Sender<RecordEvent>,
+    stop: watch::Sender<bool>,
 }
 
 impl Default for LiveEvents {
@@ -65,7 +66,20 @@ impl Default for LiveEvents {
 impl LiveEvents {
     pub fn new() -> Self {
         let (tx, _) = broadcast::channel(CHANNEL_CAPACITY);
-        Self { tx }
+        let (stop, _) = watch::channel(false);
+        Self { tx, stop }
+    }
+
+    /// Ends every open stream, and each one opened after it. Called on shutdown, which waits
+    /// for all connections to end.
+    pub fn close(&self) {
+        self.stop.send_replace(true);
+    }
+
+    /// Completes once [`LiveEvents::close`] was called.
+    async fn closed(&self) {
+        let mut stop = self.stop.subscribe();
+        let _ = stop.wait_for(|stopped| *stopped).await;
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<RecordEvent> {
@@ -199,6 +213,7 @@ async fn stream_record_events(
         loop {
             let received = tokio::select! {
                 _ = tx.closed() => break,
+                _ = state.live_events.closed() => break,
                 received = rx.recv() => received,
             };
             let event = match received {

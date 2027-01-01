@@ -14,6 +14,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::auth::{role_grants, Permission, ROLES};
+use crate::companies::valid_email;
 use crate::company::{get_company, Company};
 use crate::logo::{self, MAX_LOGO_BYTES};
 use crate::modules::{self, Module};
@@ -398,12 +399,7 @@ pub(crate) fn check_name(name: &str) -> AppResult<String> {
 
 fn check_email(email: &str) -> AppResult<String> {
     let email = email.trim().to_lowercase();
-    let ok = email.len() <= 254
-        && !email.contains(char::is_whitespace)
-        && email
-            .split_once('@')
-            .is_some_and(|(local, domain)| !local.is_empty() && domain.contains('.'));
-    if ok {
+    if valid_email(&email) {
         Ok(email)
     } else {
         Err(AppError::Validation(
@@ -637,10 +633,11 @@ async fn update_admin_user(
     .bind(input.active)
     .execute(&mut *tx)
     .await?;
-    // Defence in depth: the guards above already keep the acting admin in place.
+    // Two admins can demote each other at once. A service account cannot manage users.
     let admins: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
-         WHERE uc.company_id = $1 AND uc.active AND u.active AND 'admin' = ANY(uc.roles)",
+         WHERE uc.company_id = $1 AND uc.active AND u.active AND NOT u.is_service
+           AND 'admin' = ANY(uc.roles)",
     )
     .bind(user.company_id)
     .fetch_one(&mut *tx)
@@ -737,7 +734,7 @@ mod tests {
     #[test]
     fn emails_are_normalised_and_checked() {
         assert_eq!(check_email("  A@Ex.COM ").unwrap(), "a@ex.com");
-        for bad in ["", "a", "a@b", "@b.com", "a b@c.com"] {
+        for bad in ["", "a", "a@b", "@b.com", "a b@c.com", "jan@@acme.be"] {
             assert!(check_email(bad).is_err(), "{bad}");
         }
     }

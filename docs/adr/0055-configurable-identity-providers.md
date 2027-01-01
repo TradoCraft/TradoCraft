@@ -34,7 +34,8 @@ nor in the database and in the environment.
 redirects, and a 1 MiB body limit. The discovery `issuer` must equal the configured issuer
 (otherwise no key is trusted) and `jwks_uri` obeys the URL rules below. Keys are cached for one
 hour and refreshed early when a token carries an unknown `kid`, at most once per 30 s per provider
-(so a flood of forged `kid`s cannot make the API hammer the provider). The token header's algorithm
+(so a flood of forged `kid`s cannot make the API hammer the provider). When the keys cannot be
+refreshed the answer is 503, not 401, because clients end the session on a 401. The token header's algorithm
 must be in the provider's list, which can only contain RS*, ES* and PS* algorithms (never HS*,
 EdDSA or `none`, also not in the database constraint). `exp` is required; `exp` and `nbf` are
 checked with 60 s leeway; `aud` must contain the audience; `sub` is required. Claims are read as a
@@ -91,7 +92,8 @@ reason) when they cannot be read or the issuer does not match (a disabled provid
 update, so it can be switched off while its provider is down). The test endpoint tries a draft or
 saved configuration, optionally with a sample token, and shows keys, algorithms, `claims_supported`,
 the check results and which user the token would bind to (or why not), without binding or storing
-anything. Disabling, deleting or changing the issuer of the last enabled provider is refused (409)
+anything. Disabling or deleting the last enabled provider, changing its issuer or audience, or
+removing one of its algorithms is refused (409)
 unless the environment fallback exists or `confirm_lockout` is set, and so is doing it to the
 provider the caller's own token came from. Every change is audited (`identity_provider`).
 

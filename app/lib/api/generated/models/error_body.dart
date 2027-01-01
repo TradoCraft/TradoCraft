@@ -22,7 +22,7 @@ class ErrorBody {
   @JsonKey(includeIfNull: false)
   final String? code;
 
-  /// Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, internal.
+  /// Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, unavailable, internal.
   final String error;
   final String message;
 

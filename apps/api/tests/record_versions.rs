@@ -7,7 +7,7 @@ mod common;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
-use common::{call, setup};
+use common::{call, seeded_state, setup};
 use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -371,6 +371,29 @@ async fn sse_record_events_streams_updates_and_validates_entity_type(db: PgPool)
     assert!(text.contains("event: record_changed"), "{text}");
     assert!(text.contains("Admin User"), "{text}");
     assert!(text.contains(ALPHA), "{text}");
+}
+
+/// The server stops only when every connection has ended, so a shutdown ends the open streams.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_shutdown_ends_an_open_event_stream(db: PgPool) {
+    let state = seeded_state(db).await;
+    let live_events = state.live_events.clone();
+    let app = tradocraft_api::app(state);
+    let req = Request::builder()
+        .uri(format!(
+            "/api/v1/events/records?entity_type=customer&record_id={ALPHA}"
+        ))
+        .header("x-dev-user", SALES)
+        .body(Body::empty())
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let mut body = res.into_body();
+    live_events.close();
+    let end = tokio::time::timeout(std::time::Duration::from_secs(3), body.frame())
+        .await
+        .expect("the stream ends in time");
+    assert!(end.is_none());
 }
 
 /// Reads SSE frames until one containing `needle` arrives (keep-alives and other events are skipped).
