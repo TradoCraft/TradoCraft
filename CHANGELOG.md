@@ -22,6 +22,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **recalls** (ADR 0162), so far only in the app. Click **Call back** on the trace of a lot or serial number to get the list of customers who
+  received it, write to them in their own language, note what you agreed with each, and close the recall when everybody was dealt with.
 - Web UI: **trace of a lot or serial number** (ADR 0161), so far only in the app. Click **Trace** on the page of a lot or on a serial number to see where it
   came from, what it was made of and used in, and which customers received it. A warning at the top says when customers may be missing.
   **← Lots** on the page of a lot goes back to the list as you had it.

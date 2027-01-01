@@ -13,6 +13,9 @@ pub mod product_stock;
 pub mod put_away;
 pub mod put_away_rules;
 mod put_away_work;
+pub mod recall;
+pub mod recall_mail;
+pub mod recalls;
 pub mod replenishment;
 pub mod replenishment_levels;
 mod replenishment_work;
@@ -27,6 +30,7 @@ use std::str::FromStr;
 use chrono::NaiveDate;
 use leptos::prelude::*;
 use leptos_router::components::A;
+use leptos_router::location::Url;
 use rust_decimal::Decimal;
 use tradocraft_api_client::inventory::{
     AdjustmentInput, Integrity, IssueInput, ListLotsParams, ListMovesParams,
@@ -47,6 +51,18 @@ use crate::components::tabs::{resolve_active_segment, SegmentTab, SegmentedTabs}
 use crate::pages::desk::Unanswered;
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
+
+/// `path` with `query` behind it.
+fn with_query(path: &str, query: &[(&str, String)]) -> String {
+    let query: Vec<_> = query
+        .iter()
+        .map(|(key, value)| format!("{key}={}", Url::escape(value)))
+        .collect();
+    if query.is_empty() {
+        return path.to_owned();
+    }
+    format!("{path}?{}", query.join("&"))
+}
 
 /// The products that can lie in stock, by what is typed.
 async fn stock_products(client: &Client, q: String) -> Result<Vec<Product>, ApiError> {
@@ -1178,6 +1194,11 @@ pub fn InventoryPage() -> impl IntoView {
                     <A href=app_href("/stock/lots") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-lots">
                         "Lots"
                     </A>
+                    <Show when=recalls::may_read>
+                        <A href=app_href("/stock/recalls") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-recalls">
+                            "Recalls"
+                        </A>
+                    </Show>
                     <A href=app_href("/stock/counts") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-counts">
                         "Cycle Counts"
                     </A>

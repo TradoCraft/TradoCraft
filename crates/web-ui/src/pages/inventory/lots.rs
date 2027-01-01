@@ -4,11 +4,11 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_navigate, use_query_map};
-use leptos_router::location::Url;
 use leptos_router::NavigateOptions;
 use tradocraft_api_client::inventory::{Lot, PageLotsParams};
 
 use super::lot::{status_badge, STATUSES};
+use super::with_query;
 use crate::components::inputs::format_decimal_clean;
 use crate::components::shell::app_href;
 use crate::pages::opt_trimmed;
@@ -51,15 +51,7 @@ impl Filter {
 
     /// `path` with the filter behind it.
     pub(super) fn on(&self, path: &str) -> String {
-        let query: Vec<_> = self
-            .query()
-            .iter()
-            .map(|(key, value)| format!("{key}={}", Url::escape(value)))
-            .collect();
-        if query.is_empty() {
-            return path.to_owned();
-        }
-        format!("{path}?{}", query.join("&"))
+        with_query(path, &self.query())
     }
 
     fn params(&self, offset: i64) -> PageLotsParams {

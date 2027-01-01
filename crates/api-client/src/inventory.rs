@@ -332,6 +332,150 @@ pub struct StockTrace {
     pub hidden: bool,
 }
 
+/// What one customer received (OpenAPI schema `ReceivedGoods`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReceivedGoods {
+    pub product_code: String,
+    pub product_name: String,
+    /// `lot | serial`
+    pub kind: String,
+    /// The lot or serial number.
+    pub number: String,
+    pub quantity: Decimal,
+    pub unit: String,
+    /// `delivery_note | sales_order`
+    #[serde(default)]
+    pub document_type: Option<String>,
+    /// The delivery note or order, when there is one that the user may see.
+    #[serde(default)]
+    pub document_number: Option<String>,
+    #[serde(default)]
+    pub shipped_at: Option<DateTime<Utc>>,
+}
+
+/// Goods that are called back (OpenAPI schema `Recall`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Recall {
+    pub id: Uuid,
+    pub number: String,
+    #[serde(default)]
+    pub lot_id: Option<Uuid>,
+    #[serde(default)]
+    pub serial_unit_id: Option<Uuid>,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    /// The lot or serial number.
+    pub item_number: String,
+    /// The quality of the lot, or the status of the unit.
+    pub item_status: String,
+    pub reason: String,
+    /// `open | closed`
+    pub status: String,
+    pub created_by_name: String,
+    pub created_at: DateTime<Utc>,
+    #[serde(default)]
+    pub closed_by_name: Option<String>,
+    #[serde(default)]
+    pub closed_at: Option<DateTime<Utc>>,
+    pub customer_count: i64,
+    /// Customers who were dealt with.
+    pub handled_count: i64,
+}
+
+/// A page of recalls (OpenAPI schema `RecallPage`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallPage {
+    pub items: Vec<Recall>,
+    pub total: i64,
+}
+
+/// A customer of a recall (OpenAPI schema `RecallCustomer`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallCustomer {
+    pub customer_id: Uuid,
+    pub customer_name: String,
+    /// Found by the trace; otherwise added by hand.
+    pub from_trace: bool,
+    pub goods: Vec<ReceivedGoods>,
+    pub note: String,
+    #[serde(default)]
+    pub handled_by_name: Option<String>,
+    #[serde(default)]
+    pub handled_at: Option<DateTime<Utc>>,
+    /// The last mail about this recall: `queued | sent | failed`. Empty when there was none.
+    #[serde(default)]
+    pub mail: Option<String>,
+    #[serde(default)]
+    pub mail_error: Option<String>,
+    #[serde(default)]
+    pub mailed_at: Option<DateTime<Utc>>,
+}
+
+/// A recall with its customers (OpenAPI schema `RecallDetail`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallDetail {
+    pub recall: Recall,
+    pub customers: Vec<RecallCustomer>,
+    /// Customers the trace finds now who are not on the list yet.
+    pub new_customers: i64,
+    /// Goods went into products without lots or serial numbers, so somebody may be missing.
+    pub open_ends: bool,
+    /// How often the goods went out without a customer being named.
+    pub issues_without_customer: i64,
+    /// There were more lots and units than can be followed.
+    pub truncated: bool,
+}
+
+/// Query parameters of `GET /api/v1/inventory/recalls`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListRecallsParams {
+    /// `open | closed`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Part of the recall, lot or serial number, or of the product code or name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
+}
+
+/// Starts a recall of one lot or one serial unit (OpenAPI schema `RecallInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lot_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serial_unit_id: Option<Uuid>,
+    pub reason: String,
+}
+
+/// A customer the trace could not find (OpenAPI schema `RecallCustomerInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallCustomerInput {
+    pub customer_id: Uuid,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// What was agreed with a customer (OpenAPI schema `RecallCustomerUpdate`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallCustomerUpdate {
+    /// Dealt with: gets no more mail about this recall.
+    pub handled: bool,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// Closes a recall or opens it again (OpenAPI schema `RecallStatusInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecallStatusInput {
+    /// `open | closed`
+    pub status: String,
+}
+
 /// A product or a supplier whose new lots start in quarantine (OpenAPI schema `QuarantineRule`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuarantineRule {
@@ -1572,6 +1716,61 @@ impl Client {
     /// (`GET /api/v1/inventory/serial-units/{id}/trace`).
     pub async fn trace_serial_unit(&self, id: Uuid) -> Result<StockTrace, ApiError> {
         self.get_json(&format!("/api/v1/inventory/serial-units/{id}/trace"), &())
+            .await
+    }
+
+    /// Recalls, the newest first (`GET /api/v1/inventory/recalls`).
+    pub async fn list_recalls(&self, params: &ListRecallsParams) -> Result<RecallPage, ApiError> {
+        self.get_json("/api/v1/inventory/recalls", params).await
+    }
+
+    /// A recall with its customers (`GET /api/v1/inventory/recalls/{id}`).
+    pub async fn get_recall(&self, id: Uuid) -> Result<RecallDetail, ApiError> {
+        self.get_json(&format!("/api/v1/inventory/recalls/{id}"), &())
+            .await
+    }
+
+    /// Starts a recall with the customers its trace finds (`POST /api/v1/inventory/recalls`).
+    pub async fn create_recall(&self, req: &RecallInput) -> Result<RecallDetail, ApiError> {
+        self.post_json("/api/v1/inventory/recalls", req).await
+    }
+
+    /// Adds the customers who received some since (`POST /api/v1/inventory/recalls/{id}/refresh`).
+    pub async fn refresh_recall(&self, id: Uuid) -> Result<RecallDetail, ApiError> {
+        self.post_empty_json(&format!("/api/v1/inventory/recalls/{id}/refresh"))
+            .await
+    }
+
+    /// Adds a customer the trace could not find
+    /// (`POST /api/v1/inventory/recalls/{id}/customers`).
+    pub async fn add_recall_customer(
+        &self,
+        id: Uuid,
+        req: &RecallCustomerInput,
+    ) -> Result<RecallDetail, ApiError> {
+        self.post_json(&format!("/api/v1/inventory/recalls/{id}/customers"), req)
+            .await
+    }
+
+    /// Notes what was agreed with a customer
+    /// (`PUT /api/v1/inventory/recalls/{id}/customers/{customer_id}`).
+    pub async fn update_recall_customer(
+        &self,
+        id: Uuid,
+        customer: Uuid,
+        req: &RecallCustomerUpdate,
+    ) -> Result<RecallDetail, ApiError> {
+        let path = format!("/api/v1/inventory/recalls/{id}/customers/{customer}");
+        self.put_json(&path, req).await
+    }
+
+    /// Closes a recall or opens it again (`PUT /api/v1/inventory/recalls/{id}/status`).
+    pub async fn set_recall_status(
+        &self,
+        id: Uuid,
+        req: &RecallStatusInput,
+    ) -> Result<RecallDetail, ApiError> {
+        self.put_json(&format!("/api/v1/inventory/recalls/{id}/status"), req)
             .await
     }
 

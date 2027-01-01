@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::lot::{list_filter, status_badge};
 use super::lots::Filter;
+use super::recalls::StartRecall;
 use crate::components::chatter::format_timestamp;
 use crate::components::inputs::format_decimal_clean;
 use crate::pages::phase2 as ui;
@@ -50,21 +51,21 @@ pub fn TracePage(
 }
 
 /// Why the list of customers can be too short. Whoever reads it may call goods back.
-fn warnings(trace: &StockTrace) -> Vec<String> {
+pub(super) fn gaps(truncated: bool, open_ends: bool, without_customer: i64) -> Vec<String> {
     let mut warnings = Vec::new();
-    if trace.truncated {
+    if truncated {
         warnings.push(
             "This is not everything: there are too many lots and units to follow.".to_owned(),
         );
     }
-    if trace.uses.iter().any(|item| item.kind == "untracked") {
+    if open_ends {
         warnings.push(
             "Some of it went into products without lots or serial numbers. Who received those is not known."
                 .to_owned(),
         );
     }
-    if trace.issues_without_customer > 0 {
-        let times = match trace.issues_without_customer {
+    if without_customer > 0 {
+        let times = match without_customer {
             1 => "once".to_owned(),
             n => format!("{n} times"),
         };
@@ -72,6 +73,12 @@ fn warnings(trace: &StockTrace) -> Vec<String> {
             "It went out {times} without a customer being named, for example for a repair."
         ));
     }
+    warnings
+}
+
+fn warnings(trace: &StockTrace) -> Vec<String> {
+    let open_ends = trace.uses.iter().any(|item| item.kind == "untracked");
+    let mut warnings = gaps(trace.truncated, open_ends, trace.issues_without_customer);
     if trace.hidden {
         warnings
             .push("Some numbers or names are left out, because you may not see them.".to_owned());
@@ -172,6 +179,7 @@ fn page(trace: &StockTrace) -> AnyView {
         {warnings.into_iter().map(|text| view! {
             <p class="tc-alert-error tc-m-0" data-target="trace-warning">{text}</p>
         }).collect_view()}
+        <StartRecall serial={item.kind == "serial"} id=item.id />
         <section data-target="trace-customers">
             <h2>"Customers who received it"</h2>
             {nobody.then(|| view! { <p>"No customer received it."</p> })}
