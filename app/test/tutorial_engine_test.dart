@@ -633,6 +633,41 @@ void main() {
       },
     );
 
+    testWidgets('"Take me there" opens what was saved already', (tester) async {
+      final fix = Mission(
+        id: 'fix',
+        steps: [
+          MissionStep(
+            id: 'one',
+            route: '/nowhere',
+            reopenRoute: '/{page}',
+            capture: (json) => {'page': '${(json! as Map)['id']}'},
+            captureOn: const [OnApi('POST', '/pages')],
+          ),
+        ],
+      );
+      final c = boot(
+        missions: [fix],
+        http: FakeHttp({
+          'POST /api/v1/pages': (_) => {'id': 'far'},
+        }),
+      );
+      await tester.pumpWidget(_host(c, targets: false));
+      final t = c.read(tutorialProvider.notifier);
+      await tester.runAsync(() => t.ready);
+      await tester.runAsync(() => t.start('fix'));
+      await tester.runAsync(
+        () => c.read(dioProvider).post<Object?>('/api/v1/pages'),
+      );
+      expect(c.read(tutorialProvider).stepIndex, 0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('tutorial-take-me')));
+      await tester.pumpAndSettle();
+      expect(find.text('far page'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('a target under a dialog counts as missing', (tester) async {
       final c = boot(missions: [spot]);
       await tester.pumpWidget(_host(c, targets: true));

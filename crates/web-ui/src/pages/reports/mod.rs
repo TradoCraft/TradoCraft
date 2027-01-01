@@ -16,6 +16,14 @@ use crate::i18n::I18n;
 use crate::state::AppContext;
 
 const PAGE_SIZE: i64 = 100;
+const SUMMARIES: [(&str, &str); 5] = [
+    ("count", "Count"),
+    ("sum", "Sum"),
+    ("avg", "Average"),
+    ("min", "Minimum"),
+    ("max", "Maximum"),
+];
+const BUCKETS: [(&str, &str); 3] = [("day", "Day"), ("month", "Month"), ("year", "Year")];
 
 fn report_path(id: Uuid) -> String {
     format!("/reports/{id}")
@@ -290,7 +298,8 @@ fn ReportEditor(
                 .collect::<Vec<_>>()
         })
     });
-    let output_choices = Memo::new(move |_| draft.with(sort_choices));
+    let output_choices =
+        Memo::new(move |_| choices.with(|fields| draft.with(|draft| sort_choices(draft, fields))));
     let object_choices = Memo::new(move |_| {
         catalog.with(|catalog| {
             catalog
@@ -333,17 +342,7 @@ fn ReportEditor(
             vec![
                 field(),
                 Field::text("label", "Heading"),
-                Field::select(
-                    "summary",
-                    "Summary",
-                    [
-                        ("count", "Count"),
-                        ("sum", "Sum"),
-                        ("avg", "Average"),
-                        ("min", "Minimum"),
-                        ("max", "Maximum"),
-                    ],
-                ),
+                Field::select("summary", "Summary", SUMMARIES),
             ],
         ),
         Field::select(
@@ -380,14 +379,7 @@ fn ReportEditor(
         rows(
             "group_by",
             "Grouping",
-            vec![
-                field(),
-                Field::select(
-                    "bucket",
-                    "Date bucket",
-                    [("day", "Day"), ("month", "Month"), ("year", "Year")],
-                ),
-            ],
+            vec![field(), Field::select("bucket", "Date bucket", BUCKETS)],
         ),
         rows(
             "sort",
@@ -524,7 +516,8 @@ fn report_objects(catalog: &ReportCatalog, root: &str, joins: &Value) -> Vec<Str
     connected
 }
 
-fn sort_choices(draft: &Value) -> Vec<(String, String)> {
+/// The outputs to sort by; `fields` has the names of the fields.
+fn sort_choices(draft: &Value, fields: &[(String, String)]) -> Vec<(String, String)> {
     [("group_by", "bucket"), ("columns", "summary")]
         .into_iter()
         .flat_map(|(key, suffix)| {
@@ -534,10 +527,21 @@ fn sort_choices(draft: &Value) -> Vec<(String, String)> {
                 .flatten()
                 .filter_map(move |row| {
                     let field = row["field"].as_str()?;
-                    let key = row[suffix]
-                        .as_str()
-                        .map_or_else(|| field.to_owned(), |suffix| format!("{field}:{suffix}"));
-                    let label = row["label"].as_str().unwrap_or(&key).to_owned();
+                    let how = row[suffix].as_str().filter(|how| !how.is_empty());
+                    let key = how.map_or_else(|| field.to_owned(), |how| format!("{field}:{how}"));
+                    if let Some(label) = row["label"].as_str().filter(|label| !label.is_empty()) {
+                        return Some((key, label.to_owned()));
+                    }
+                    let name = fields
+                        .iter()
+                        .find(|(name, _)| name == field)
+                        .map_or(field, |(_, label)| label);
+                    let word = SUMMARIES
+                        .iter()
+                        .chain(&BUCKETS)
+                        .find(|(code, _)| Some(*code) == how);
+                    let label = word
+                        .map_or_else(|| name.to_owned(), |(_, word)| format!("{name} ({word})"));
                     Some((key, label))
                 })
         })
@@ -558,7 +562,7 @@ fn report_input(draft: &Value, catalog: &ReportCatalog) -> Result<SavedReportInp
         return Err("Add at least one column.".into());
     }
     if let Some(sort) = draft["sort"].as_array() {
-        let choices = sort_choices(draft);
+        let choices = sort_choices(draft, &[]);
         for row in sort {
             let key = row["column"]
                 .as_str()
@@ -661,6 +665,33 @@ mod tests {
 
         draft["sort"][0]["column"] = json!("customer.name:count");
         assert!(report_input(&draft, &catalog).is_ok());
+    }
+
+    #[test]
+    fn sort_choices_are_named_as_the_fields() {
+        let fields = [
+            ("order.total".to_owned(), "Orders · Totaal".to_owned()),
+            ("order.date".to_owned(), "Orders · Datum".to_owned()),
+        ];
+        let draft = json!({
+            "group_by": [{"field": "order.date", "bucket": "month"}],
+            "columns": [
+                {"field": "order.total", "summary": "sum"},
+                {"field": "order.total", "label": ""},
+                {"field": "order.total", "summary": "max", "label": "Largest"},
+            ],
+        });
+        let choices = sort_choices(&draft, &fields);
+        let choices: Vec<_> = choices.iter().map(|(k, l)| (&**k, &**l)).collect();
+        assert_eq!(
+            choices,
+            [
+                ("order.date:month", "Orders · Datum (Month)"),
+                ("order.total:sum", "Orders · Totaal (Sum)"),
+                ("order.total", "Orders · Totaal"),
+                ("order.total:max", "Largest"),
+            ]
+        );
     }
 
     #[test]

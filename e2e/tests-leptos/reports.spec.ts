@@ -62,12 +62,17 @@ test('the names follow the language of the interface, and the report being built
     await columns.getByRole('button', { name: 'Add row' }).click();
     const column = columns.getByRole('combobox', { name: 'Field', exact: true });
     await column.selectOption('customer.name');
+    const sorting = page.getByRole('group', { name: 'Sorting', exact: true });
+    await sorting.getByRole('button', { name: 'Add row' }).click();
+    const sort = sorting.getByRole('combobox', { name: 'Sort column', exact: true });
+    await sort.selectOption({ label: 'Customers · Name' });
     await page.getByRole('button', { name: 'Run preview' }).click();
     await expect(page.getByRole('columnheader', { name: 'Name', exact: true })).toBeVisible();
 
     await page.locator('[data-target="interface-language"]').selectOption('nl');
     await expect(object.locator('option:checked')).toHaveText('Klanten');
     await expect(column.locator('option:checked')).toHaveText('Klanten · Naam');
+    await expect(sort.locator('option:checked')).toHaveText('Klanten · Naam');
     await expect(name).toHaveValue('Customers');
     await expect(page.getByRole('columnheader', { name: 'Name', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Run preview' }).click();

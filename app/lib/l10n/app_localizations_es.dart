@@ -15205,7 +15205,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutReportMailBody =>
-      'Vuelva a Informes, pulse Envíos programados y después Nuevo calendario. Nombre: Mejores clientes. Informe: ¿Quién compra más? Semanal, lunes, 07:00 y PDF ya están rellenados. Elija quién lo recibe, por ejemplo usted, y pulse Guardar.';
+      'Vuelva a Informes, pulse Envíos programados y después Nuevo calendario. Nombre: Mejores clientes. Informe: ¿Quién compra más? Cada semana, lunes, 07:00 y PDF ya están rellenados. Elija quién lo recibe, por ejemplo usted, y pulse Guardar.';
 
   @override
   String get tutReportMailHint =>

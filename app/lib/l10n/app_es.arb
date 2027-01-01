@@ -5012,7 +5012,7 @@
   "tutReportPdfBody": "Este es su informe. Pulse Exportar PDF para llevarlo a una reunión.",
   "tutReportPdfHint": "Exportar CSV da un archivo para una hoja de cálculo, como Excel.",
   "tutReportMailTitle": "Cada lunes en su buzón",
-  "tutReportMailBody": "Vuelva a Informes, pulse Envíos programados y después Nuevo calendario. Nombre: Mejores clientes. Informe: ¿Quién compra más? Semanal, lunes, 07:00 y PDF ya están rellenados. Elija quién lo recibe, por ejemplo usted, y pulse Guardar.",
+  "tutReportMailBody": "Vuelva a Informes, pulse Envíos programados y después Nuevo calendario. Nombre: Mejores clientes. Informe: ¿Quién compra más? Cada semana, lunes, 07:00 y PDF ya están rellenados. Elija quién lo recibe, por ejemplo usted, y pulse Guardar.",
   "tutReportMailHint": "El archivo se crea el lunes por la mañana, con las cifras de ese momento.",
   "tutReportDoneTitle": "Usted pregunta, TradoCraft responde",
   "tutReportDoneBody": "Ha hecho un informe sin pedir ayuda a nadie. Desde la primera idea hasta el último tornillo, y hasta las cifras: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.",

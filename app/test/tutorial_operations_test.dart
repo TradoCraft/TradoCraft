@@ -8,10 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/environments.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
+import 'package:tradocraft_app/features/reports/report_builder_page.dart'
+    show outputSuffix;
 import 'package:tradocraft_app/features/tutorial/api_events.dart';
 import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
 import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
+import 'package:tradocraft_app/features/tutorial/missions_report.dart';
 import 'package:tradocraft_app/features/tutorial/model.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
@@ -3432,7 +3435,9 @@ void main() {
       'GET /api/v1/custom-reports': (_) => reports,
       'POST /api/v1/custom-reports': (sent) => sent,
       'PUT /api/v1/custom-reports/r9': (sent) => sent,
+      'PUT /api/v1/custom-reports/r12': (sent) => sent,
       'GET /api/v1/custom-reports/r9/export': (_) => null,
+      'GET /api/v1/custom-reports/r10/export': (_) => null,
       'GET /api/v1/report-schedules': (_) => schedules,
       'POST /api/v1/report-schedules': (sent) => sent,
       'PUT /api/v1/report-schedules/s1': (sent) => sent,
@@ -3498,6 +3503,12 @@ void main() {
       reports = [report(shared: false)];
       await send(c, 'POST', '/custom-reports', reports.single);
       expect(step(c), 'save');
+      // So that "Take me there" opens this report, not an empty one.
+      final saving = c.read(tutorialProvider.notifier).step!;
+      expect(
+        c.read(tutorialProvider).context.resolve(saving.reopenRoute!),
+        '/reports/r9/edit',
+      );
       reports = [report()];
       await send(c, 'PUT', '/custom-reports/r9', null);
       expect(step(c), 'pdf');
@@ -3516,6 +3527,59 @@ void main() {
       schedules = [schedule()];
       await send(c, 'PUT', '/report-schedules/s1', null);
       expect(step(c), 'done');
+    });
+
+    test('a new report takes the place of a deleted one', () async {
+      reports = [report()];
+      final c = _boot(http(), active: 'report');
+      await start(c);
+      await send(c, 'GET', '/custom-reports/catalog', null);
+      expect(step(c), 'pdf');
+      String? id() => c.read(tutorialProvider).values['reportId'];
+
+      await send(c, 'POST', '/custom-reports', {...report(), 'id': 'r10'});
+      expect((step(c), id()), ('pdf', 'r10'));
+      await send(c, 'GET', '/custom-reports/r10/export?format=pdf', null);
+      expect(step(c), 'mail');
+      // Another report than that of the chapter changes nothing.
+      await send(c, 'POST', '/custom-reports', {
+        ...report(kind: 'bar'),
+        'id': 'r11',
+      });
+      expect(id(), 'r10');
+      await send(c, 'PUT', '/custom-reports/r12', {...report(), 'id': 'r12'});
+      await send(c, 'POST', '/report-schedules', schedule(of: 'r12'));
+      expect((step(c), id()), ('done', 'r12'));
+    });
+
+    test('the report of an earlier time is not opened again', () async {
+      reports = [report()];
+      final c = _boot(http(), active: 'report');
+      await start(c);
+      await send(c, 'GET', '/custom-reports/catalog', null);
+      expect(c.read(tutorialProvider).values['reportId'], 'r9');
+
+      reports = [];
+      await c.read(tutorialProvider.notifier).start('report');
+      await pumpEventQueue();
+      await send(c, 'GET', '/custom-reports/catalog', null);
+      expect(step(c), 'count');
+      final save = reportMission.steps.firstWhere((s) => s.id == 'save');
+      final now = c.read(tutorialProvider).context;
+      expect(now.resolve(save.reopenRoute!), isNull);
+    });
+
+    test('the texts name the choices as the screens do', () {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(locale);
+        final sum = outputSuffix(l, locale.languageCode, 'order.total:sum');
+        expect(l.tutReportTotalBody, contains('($sum)'));
+        expect(l.tutReportChartBody, contains('($sum)'));
+        expect(l.tutReportMailBody, contains(l.rsWeekly));
+      }
+      final de = lookupAppLocalizations(const Locale('de'));
+      expect(outputSuffix(de, 'de', 'order.date:month'), 'pro Monat');
+      expect(outputSuffix(de, 'de', 'order.date'), isNull);
     });
 
     test('a report that was saved before is not built again', () async {

@@ -47,6 +47,26 @@ String bucketLabel(AppLocalizations l, ReportBucket? b) => switch (b) {
   _ => b.json ?? '',
 };
 
+/// How the output column [key] is summed up or grouped, as the headings of a result say it:
+/// "sum", "by month". Null when it is neither.
+String? outputSuffix(AppLocalizations l, String languageCode, String key) {
+  final code = key.split(':').skip(1).firstOrNull;
+  for (final b in ReportBucket.values) {
+    if (code != null && b.json == code) {
+      final word = bucketLabel(l, b);
+      return word.substring(0, 1).toLowerCase() + word.substring(1);
+    }
+  }
+  for (final s in ReportSummary.values) {
+    if (code != null && s.json == code) {
+      // A German noun keeps its capital.
+      final word = summaryLabel(l, s);
+      return languageCode == 'de' ? word : word.toLowerCase();
+    }
+  }
+  return null;
+}
+
 /// The words for a chart kind.
 String chartKindLabel(AppLocalizations l, ReportChartKind? k) => switch (k) {
   null => l.crChartNone,
@@ -372,20 +392,8 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
 
   /// A column of the result by name, with how it is summed up or grouped.
   String _outputTitle(OutputKey k) {
-    final code = k.key.split(':').skip(1).firstOrNull;
-    final how = switch (code) {
-      'day' => bucketLabel(context.l10n, ReportBucket.day),
-      'month' => bucketLabel(context.l10n, ReportBucket.month),
-      'year' => bucketLabel(context.l10n, ReportBucket.year),
-      _ => switch (ReportSummary.values.where((s) => s.json == code)) {
-        final s when code != null && s.isNotEmpty => summaryLabel(
-          context.l10n,
-          s.first,
-        ),
-        _ => null,
-      },
-    };
-    return how == null ? k.label : '${k.label} (${how.toLowerCase()})';
+    final how = outputSuffix(context.l10n, _language ?? '', k.key);
+    return how == null ? k.label : '${k.label} ($how)';
   }
 
   Widget _fieldDropdown({

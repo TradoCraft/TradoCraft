@@ -52,6 +52,23 @@ bool _isReport(Object? report, [MissionContext? _]) {
       _hasPie(d['chart']);
 }
 
+/// A report of the learner that was just saved, finished or not.
+bool _isMine(Object? report, MissionContext _) =>
+    report is Map && report['definition'] is Map && report['mine'] == true;
+
+Map<String, String> _reportId(Object? report) =>
+    report is Map && report['definition'] is Map
+    ? {'reportId': '${report['id']}'}
+    : const {};
+
+Map<String, String> _noReport(Object? _) => const {'reportId': ''};
+
+/// After the report was deleted, a new one takes its place.
+const _replaced = [
+  OnApi('POST', '/custom-reports', predicate: _isReport),
+  OnApi('PUT', '/custom-reports/[^/]+', predicate: _isReport),
+];
+
 final _saved = Probe(
   '/api/v1/custom-reports',
   done: (json, _) => tutorialRecords(json).any(_isReport),
@@ -102,6 +119,8 @@ final reportMission = Mission(
       route: '/reports',
       targets: ['report-new'],
       completion: OnApi('GET', '/custom-reports/catalog'),
+      // That of an earlier time may be gone.
+      capture: _noReport,
     ),
     MissionStep(
       id: 'count',
@@ -146,9 +165,11 @@ final reportMission = Mission(
       id: 'save',
       hasHint: true,
       route: '/reports/new',
+      reopenRoute: '/reports/{reportId}/edit',
       targets: _newReport,
       completion: const OnApi('POST', '/custom-reports', predicate: _isReport),
-      capture: (json) => json is Map ? {'reportId': '${json['id']}'} : const {},
+      capture: _reportId,
+      captureOn: const [OnApi('POST', '/custom-reports', predicate: _isMine)],
       probe: _saved,
       // Forgot to share it, or the chart: that can still be changed.
       recheckOn: _onSave,
@@ -162,6 +183,8 @@ final reportMission = Mission(
         'GET',
         r'/custom-reports/{reportId}/export\?format=pdf.*',
       ),
+      capture: _reportId,
+      captureOn: _replaced,
     ),
     const MissionStep(
       id: 'mail',
@@ -171,6 +194,8 @@ final reportMission = Mission(
       completion: OnApi('POST', '/report-schedules', predicate: _isScheduled),
       probe: Probe('/api/v1/report-schedules', done: _anyScheduled),
       recheckOn: [OnApi('PUT', '/report-schedules/[^/]+')],
+      capture: _reportId,
+      captureOn: _replaced,
     ),
     const MissionStep(id: 'done', hasHint: true, route: '/reports'),
   ],

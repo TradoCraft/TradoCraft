@@ -361,6 +361,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Changed
 - Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
   the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
+  Scheduled mails follow the language of the company too, so the headings in their CSV files change. In English the heading
+  of the record counter is now "Number of records" instead of "Count of Number of records".
 - **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
   country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest

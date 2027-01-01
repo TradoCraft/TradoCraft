@@ -17,13 +17,14 @@ class MissionContext {
   MissionContext withValues(Map<String, String> more) =>
       MissionContext({...values, ...more});
 
-  /// [template] with every `{name}` replaced by its value; null when one is not captured yet.
+  /// [template] with every `{name}` replaced by its value; null when one is not captured yet
+  /// or was emptied for a new start.
   String? resolve(String template) {
     var missing = false;
     final out = template.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) {
-      final v = values[m[1]];
-      if (v == null) missing = true;
-      return v ?? '';
+      final v = values[m[1]] ?? '';
+      if (v.isEmpty) missing = true;
+      return v;
     });
     return missing ? null : out;
   }
@@ -197,10 +198,12 @@ class MissionStep {
     this.hasHint = false,
     this.targets = const [],
     this.route,
+    this.reopenRoute,
     this.completion = const ManualNext(),
     this.probe,
     this.recheckOn = const [],
     this.capture,
+    this.captureOn = const [],
     this.assist,
   }) : assert(assist == null || probe != null);
 
@@ -218,6 +221,9 @@ class MissionStep {
   /// A location (may contain `{name}` placeholders) the "Take me there" button opens.
   final String? route;
 
+  /// Replaces [route] once the values it names are captured: to correct what was saved already.
+  final String? reopenRoute;
+
   /// How the step finishes.
   final Completion completion;
 
@@ -230,6 +236,9 @@ class MissionStep {
 
   /// Values to capture from the API answer that finished the step.
   final Map<String, String> Function(Object? json)? capture;
+
+  /// API calls whose answer goes to [capture] without finishing the step.
+  final List<OnApi> captureOn;
 
   /// Performs this step using the signed-in learner's API client. Available
   /// only in tutorial environments. The probe verifies success and captures
