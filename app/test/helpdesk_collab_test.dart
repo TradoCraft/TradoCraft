@@ -366,6 +366,69 @@ void main() {
     await _leave(tester);
   });
 
+  testWidgets('the list shows new mail on return, and keeps your place', (
+    tester,
+  ) async {
+    var count = 1;
+    late final FakeHttp http;
+    http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(_perms),
+      'GET /api/v1/helpdesk/teams': (_) => [],
+      'GET /api/v1/helpdesk/tags': (_) => [],
+      'GET /api/v1/tickets': (_) => {
+        'items': [
+          for (
+            var i = http.queries.last['offset'] as int;
+            i < count && i < (http.queries.last['offset'] as int) + 50;
+            i++
+          )
+            _ticket(id: 't$i', number: 'T-$i', subject: 'Mail $i'),
+        ],
+        'total': count,
+      },
+    });
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await _pump(
+      tester,
+      http,
+      ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+        child: const Scaffold(body: TicketsPage()),
+      ),
+    );
+    int asked() =>
+        http.requests.where((r) => r == 'GET /api/v1/tickets').length;
+    Future<void> leaveAndReturn() async {
+      shown.value = false;
+      await tester.pump();
+      shown.value = true;
+      await tester.pumpAndSettle();
+    }
+
+    expect(asked(), 1);
+    count = 2;
+    await leaveAndReturn();
+    expect(asked(), 2);
+    expect(find.text('Mail 1'), findsOneWidget);
+
+    // Once a second page was read, the list stays as it is.
+    count = 60;
+    await leaveAndReturn();
+    expect(asked(), 3);
+    await tester.scrollUntilVisible(
+      find.text('Load more'),
+      400,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(asked(), 4);
+    await leaveAndReturn();
+    expect(asked(), 4);
+  });
+
   testWidgets('the ticket list marks unread, escalated and bundled tickets', (
     tester,
   ) async {

@@ -31,6 +31,18 @@ class KbOpenLanguage extends Notifier<Map<String, KbLanguageRequest>> {
       state = {...state, id: (language: language, seq: ++_seq)};
 }
 
+/// Counts the changes made to articles here. A ticket that stays open in a tab looks for its
+/// suggested articles again when it grows.
+final kbChangesProvider = NotifierProvider<KbChanges, int>(KbChanges.new);
+
+class KbChanges extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// An article was saved, published or taken back.
+  void changed() => state++;
+}
+
 const kbStatuses = ['draft', 'published', 'archived'];
 const kbAudiences = ['internal', 'portal', 'public'];
 

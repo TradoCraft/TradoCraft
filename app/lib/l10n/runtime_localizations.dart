@@ -13714,6 +13714,116 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutUrgentDoneHint => _m('tutUrgentDoneHint', const {}) ?? this.base.tutUrgentDoneHint;
 
   @override
+  String get tutOnceTitle => _m('tutOnceTitle', const {}) ?? this.base.tutOnceTitle;
+
+  @override
+  String get tutOnceSummary => _m('tutOnceSummary', const {}) ?? this.base.tutOnceSummary;
+
+  @override
+  String get tutOnceNoArticle => _m('tutOnceNoArticle', const {}) ?? this.base.tutOnceNoArticle;
+
+  @override
+  String get tutOnceNeedsTitle => _m('tutOnceNeedsTitle', const {}) ?? this.base.tutOnceNeedsTitle;
+
+  @override
+  String get tutOnceNeedsBody => _m('tutOnceNeedsBody', const {}) ?? this.base.tutOnceNeedsBody;
+
+  @override
+  String get tutOnceOpenTitle => _m('tutOnceOpenTitle', const {}) ?? this.base.tutOnceOpenTitle;
+
+  @override
+  String get tutOnceOpenBody => _m('tutOnceOpenBody', const {}) ?? this.base.tutOnceOpenBody;
+
+  @override
+  String get tutOnceOpenHint => _m('tutOnceOpenHint', const {}) ?? this.base.tutOnceOpenHint;
+
+  @override
+  String get tutOnceWriteTitle => _m('tutOnceWriteTitle', const {}) ?? this.base.tutOnceWriteTitle;
+
+  @override
+  String get tutOnceWriteBody => _m('tutOnceWriteBody', const {}) ?? this.base.tutOnceWriteBody;
+
+  @override
+  String get tutOnceWriteHint => _m('tutOnceWriteHint', const {}) ?? this.base.tutOnceWriteHint;
+
+  @override
+  String get tutOnceTranslateTitle => _m('tutOnceTranslateTitle', const {}) ?? this.base.tutOnceTranslateTitle;
+
+  @override
+  String get tutOnceTranslateBody => _m('tutOnceTranslateBody', const {}) ?? this.base.tutOnceTranslateBody;
+
+  @override
+  String get tutOnceTranslateHint => _m('tutOnceTranslateHint', const {}) ?? this.base.tutOnceTranslateHint;
+
+  @override
+  String get tutOncePublishTitle => _m('tutOncePublishTitle', const {}) ?? this.base.tutOncePublishTitle;
+
+  @override
+  String get tutOncePublishBody => _m('tutOncePublishBody', const {}) ?? this.base.tutOncePublishBody;
+
+  @override
+  String get tutOncePublishHint => _m('tutOncePublishHint', const {}) ?? this.base.tutOncePublishHint;
+
+  @override
+  String get tutOnceInsertTitle => _m('tutOnceInsertTitle', const {}) ?? this.base.tutOnceInsertTitle;
+
+  @override
+  String tutOnceInsertBody(String subject) =>
+      _m('tutOnceInsertBody', {'subject': subject}) ?? this.base.tutOnceInsertBody(subject);
+
+  @override
+  String get tutOnceInsertHint => _m('tutOnceInsertHint', const {}) ?? this.base.tutOnceInsertHint;
+
+  @override
+  String get tutOnceSendTitle => _m('tutOnceSendTitle', const {}) ?? this.base.tutOnceSendTitle;
+
+  @override
+  String get tutOnceSendBody => _m('tutOnceSendBody', const {}) ?? this.base.tutOnceSendBody;
+
+  @override
+  String get tutOnceSendHint => _m('tutOnceSendHint', const {}) ?? this.base.tutOnceSendHint;
+
+  @override
+  String get tutOnceNextTitle => _m('tutOnceNextTitle', const {}) ?? this.base.tutOnceNextTitle;
+
+  @override
+  String get tutOnceNextBody => _m('tutOnceNextBody', const {}) ?? this.base.tutOnceNextBody;
+
+  @override
+  String get tutOnceNextHint => _m('tutOnceNextHint', const {}) ?? this.base.tutOnceNextHint;
+
+  @override
+  String get tutOnceNextAction => _m('tutOnceNextAction', const {}) ?? this.base.tutOnceNextAction;
+
+  @override
+  String get tutOnceFindTitle => _m('tutOnceFindTitle', const {}) ?? this.base.tutOnceFindTitle;
+
+  @override
+  String tutOnceFindBody(String subject) =>
+      _m('tutOnceFindBody', {'subject': subject}) ?? this.base.tutOnceFindBody(subject);
+
+  @override
+  String get tutOnceFindHint => _m('tutOnceFindHint', const {}) ?? this.base.tutOnceFindHint;
+
+  @override
+  String get tutOnceAgainTitle => _m('tutOnceAgainTitle', const {}) ?? this.base.tutOnceAgainTitle;
+
+  @override
+  String get tutOnceAgainBody => _m('tutOnceAgainBody', const {}) ?? this.base.tutOnceAgainBody;
+
+  @override
+  String get tutOnceAgainHint => _m('tutOnceAgainHint', const {}) ?? this.base.tutOnceAgainHint;
+
+  @override
+  String get tutOnceDoneTitle => _m('tutOnceDoneTitle', const {}) ?? this.base.tutOnceDoneTitle;
+
+  @override
+  String get tutOnceDoneBody => _m('tutOnceDoneBody', const {}) ?? this.base.tutOnceDoneBody;
+
+  @override
+  String get tutOnceDoneHint => _m('tutOnceDoneHint', const {}) ?? this.base.tutOnceDoneHint;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -23206,6 +23316,42 @@ const runtimeMessageKeys = <String>[
   'tutUrgentDoneTitle',
   'tutUrgentDoneBody',
   'tutUrgentDoneHint',
+  'tutOnceTitle',
+  'tutOnceSummary',
+  'tutOnceNoArticle',
+  'tutOnceNeedsTitle',
+  'tutOnceNeedsBody',
+  'tutOnceOpenTitle',
+  'tutOnceOpenBody',
+  'tutOnceOpenHint',
+  'tutOnceWriteTitle',
+  'tutOnceWriteBody',
+  'tutOnceWriteHint',
+  'tutOnceTranslateTitle',
+  'tutOnceTranslateBody',
+  'tutOnceTranslateHint',
+  'tutOncePublishTitle',
+  'tutOncePublishBody',
+  'tutOncePublishHint',
+  'tutOnceInsertTitle',
+  'tutOnceInsertBody',
+  'tutOnceInsertHint',
+  'tutOnceSendTitle',
+  'tutOnceSendBody',
+  'tutOnceSendHint',
+  'tutOnceNextTitle',
+  'tutOnceNextBody',
+  'tutOnceNextHint',
+  'tutOnceNextAction',
+  'tutOnceFindTitle',
+  'tutOnceFindBody',
+  'tutOnceFindHint',
+  'tutOnceAgainTitle',
+  'tutOnceAgainBody',
+  'tutOnceAgainHint',
+  'tutOnceDoneTitle',
+  'tutOnceDoneBody',
+  'tutOnceDoneHint',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

@@ -97,5 +97,5 @@ test('chapter 43: first things first', async () => {
     await next(page);
     await expectStep(page, 'urgent', 'done');
   }, 4000);
-  await r.cut({ last: true });
+  await r.cut();
 });

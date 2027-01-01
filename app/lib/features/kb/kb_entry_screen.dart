@@ -10,6 +10,7 @@ import '../../shared/attachments.dart';
 import '../../shared/auth_image.dart';
 import '../../shared/markdown_view.dart';
 import '../../shared/photos.dart';
+import '../tutorial/targets.dart';
 import 'kb_common.dart';
 import '../../shared/app_icons.dart';
 
@@ -206,6 +207,7 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
           ? await _api.createKbEntry(body: _input())
           : await _api.updateKbEntry(id: _entry!.id, body: _input());
       if (!mounted) return;
+      ref.read(kbChangesProvider.notifier).changed();
       setState(() => _fill(saved));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.saved)));
@@ -228,7 +230,10 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
     final id = _entry!.id;
     await runAction(context, () async {
       final e = await action(id);
-      if (mounted) setState(() => _fill(e));
+      if (mounted) {
+        ref.read(kbChangesProvider.notifier).changed();
+        setState(() => _fill(e));
+      }
       await _refreshVersions();
     });
   }
@@ -237,7 +242,10 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
     final id = _entry!.id;
     await runAction(context, () async {
       final e = await _api.restoreKbVersion(id: id, version: v.version);
-      if (mounted) setState(() => _fill(e));
+      if (mounted) {
+        ref.read(kbChangesProvider.notifier).changed();
+        setState(() => _fill(e));
+      }
       await _refreshVersions();
     }, success: context.l10n.saved);
   }
@@ -338,10 +346,13 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
             const Spacer(),
             if (e != null && canAdmin) ...[
               if (e.status != 'published')
-                OutlinedButton(
-                  onPressed: () =>
-                      _transition((id) => _api.publishKbEntry(id: id)),
-                  child: Text(l.kbPublish),
+                TutorialTarget(
+                  id: 'kb-publish',
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        _transition((id) => _api.publishKbEntry(id: id)),
+                    child: Text(l.kbPublish),
+                  ),
                 ),
               if (e.status == 'published')
                 OutlinedButton(
@@ -357,9 +368,12 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
                 ),
             ],
             if (canWrite)
-              FilledButton(
-                onPressed: _busy ? null : _save,
-                child: Text(l.save),
+              TutorialTarget(
+                id: 'kb-save',
+                child: FilledButton(
+                  onPressed: _busy ? null : _save,
+                  child: Text(l.save),
+                ),
               ),
           ],
         ),

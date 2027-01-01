@@ -3598,6 +3598,227 @@ void main() {
     });
   });
 
+  group('chapter 44', () {
+    const entriesPath = '/kb/entries';
+    var entry = <String, Object?>{};
+    var tickets = <Map<String, Object?>>[];
+    final sent = <String>[];
+
+    Map<String, Object?> article({
+      Map<String, String> titles = const {'en': 'My conveyor has stopped'},
+      String visibility = 'portal',
+      String status = 'draft',
+      String body = 'Release the red button.',
+    }) => {
+      'id': 'k1',
+      'visibility': visibility,
+      'status': status,
+      'texts': [
+        for (final t in titles.entries)
+          {'language': t.key, 'title': t.value, 'summary': '', 'body': body},
+      ],
+    };
+    const both = {
+      'en': 'My conveyor has stopped',
+      'nl': 'Mijn Transportband staat stil',
+    };
+
+    Map<String, Object?> ticket(
+      String id,
+      TutorialMondayMail mail, {
+      String status = 'new',
+    }) => {
+      'id': id,
+      'subject': mail.subject,
+      'contact_email': mail.address,
+      'priority': mail.kind == 'stopped' ? 'urgent' : 'normal',
+      'status': status,
+    };
+
+    setUp(() {
+      entry = {};
+      sent.clear();
+      tickets = [for (final m in tutorialMondayMails('en')) ticket(m.kind, m)];
+    });
+
+    FakeHttp http() => FakeHttp({
+      'GET /api/v1/tickets': (_) => {'items': tickets},
+      'GET /api/v1$entriesPath': (_) => [
+        {'id': 'k0', 'title': 'Opening hours', 'snippet': ''},
+        if (entry.isNotEmpty)
+          {'id': 'k1', 'title': 'My conveyor has stopped', 'snippet': ''},
+      ],
+      'GET /api/v1$entriesPath/k1': (_) => entry,
+      'POST /api/v1$entriesPath': (body) => body,
+      'PUT /api/v1$entriesPath/k1': (body) => body,
+      'POST /api/v1$entriesPath/k1/publish': (body) => body,
+      for (final t in ['stopped', 'm1']) ...{
+        'GET /api/v1/tickets/$t/kb-entries/k1/render': (_) => {'title': 'x'},
+        'POST /api/v1/tickets/$t/replies': (_) => {'id': 'r1'},
+      },
+      'POST /api/v1/helpdesk/inbound': (body) {
+        sent.add('$body');
+        return {
+          'ticket_id': 'm${sent.length}',
+          'ticket_number': 'T-m${sent.length}',
+          'new_ticket': true,
+        };
+      },
+    });
+
+    Future<ProviderContainer> atWrite() async {
+      final c = _boot(http(), active: 'once');
+      await start(c);
+      expect(step(c), 'open');
+      c.read(tutorialProvider.notifier).routeChanged('/kb/new');
+      await pumpEventQueue(times: 200);
+      return c;
+    }
+
+    Future<void> save(
+      ProviderContainer c,
+      String method,
+      String path,
+      Map<String, Object?> value,
+    ) {
+      entry = value;
+      return send(c, method, path, value);
+    }
+
+    test('an article answers two customers in two languages', () async {
+      final c = await atWrite();
+      expect(step(c), 'write');
+      for (final wrong in [
+        article(visibility: 'internal'),
+        article(titles: {'en': 'Opening hours'}),
+        // The right word in the wrong tab.
+        article(titles: {'nl': 'My conveyor has stopped'}),
+        article(body: ' '),
+      ]) {
+        await save(c, 'POST', entriesPath, wrong);
+        expect(step(c), 'write', reason: '$wrong');
+      }
+      // Repaired with Save, it counts too.
+      await save(c, 'PUT', '$entriesPath/k1', article());
+      expect(step(c), 'translate');
+      await save(c, 'PUT', '$entriesPath/k1', article(titles: both));
+      expect(step(c), 'publish');
+      await save(
+        c,
+        'POST',
+        '$entriesPath/k1/publish',
+        article(titles: both, status: 'published'),
+      );
+      expect(step(c), 'insert');
+      await send(c, 'GET', '/tickets/stopped/kb-entries/k1/render', null);
+      expect(step(c), 'send');
+      await send(c, 'POST', '/tickets/stopped/replies', null);
+      expect(step(c), 'next');
+
+      // Taken back in the meantime: nothing to suggest, so no mail.
+      entry = article(titles: both);
+      await c.read(tutorialProvider.notifier).runAction();
+      expect(step(c), 'next');
+      expect(sent, isEmpty);
+      expect(c.read(tutorialProvider).actionError?.problem, isNotNull);
+
+      entry = article(titles: both, status: 'published');
+      await c.read(tutorialProvider.notifier).runAction();
+      expect(step(c), 'find');
+      expect(sent.single, contains('Subject: Transportband start niet'));
+      expect(
+        tutorialText(
+          lookupAppLocalizations(const Locale('en')),
+          'tutOnceFindBody',
+          c.read(tutorialProvider).values,
+        ),
+        contains('Transportband start niet'),
+      );
+      c.read(tutorialProvider.notifier).routeChanged('/helpdesk/stopped');
+      expect(step(c), 'find');
+      c.read(tutorialProvider.notifier).routeChanged('/helpdesk/m1');
+      expect(step(c), 'again');
+      await send(c, 'GET', '/tickets/stopped/kb-entries/k1/render', null);
+      expect(step(c), 'again');
+      await send(c, 'GET', '/tickets/m1/kb-entries/k1/render', null);
+      expect(step(c), 'done');
+    });
+
+    test('what was made before is used again', () async {
+      for (final (made, expected) in [
+        (article(), 'translate'),
+        (article(titles: both), 'publish'),
+        (article(titles: both, status: 'published'), 'insert'),
+        (article(titles: both, status: 'archived'), 'write'),
+      ]) {
+        entry = made;
+        final c = await atWrite();
+        expect(step(c), expected, reason: '$made');
+      }
+      entry = article(titles: both, status: 'published');
+      for (final (status, expected) in [('open', 'find'), ('closed', 'next')]) {
+        tickets = [
+          ...tickets.take(3),
+          ticket('m1', tutorialNextMail('nl'), status: status),
+        ];
+        final c = await atWrite();
+        await send(c, 'GET', '/tickets/stopped/kb-entries/k1/render', null);
+        await send(c, 'POST', '/tickets/stopped/replies', null);
+        expect(step(c), expected);
+      }
+    });
+
+    test('without the ticket of Maya it starts with chapter 43', () async {
+      tickets = [];
+      final c = _boot(http(), active: 'once');
+      await start(c);
+      expect(step(c), 'needs');
+    });
+
+    test('the texts to type and the mails belong together', () {
+      const word = {
+        'en': 'conveyor',
+        'nl': 'transportband',
+        'fr': 'convoyeur',
+        'de': 'förderband',
+        'es': 'cinta',
+      };
+      for (final lang in tutorialMailLanguages) {
+        final l = lookupAppLocalizations(Locale(lang));
+        final next = tutorialNextMail(lang);
+        final maya = tutorialMondayMails(lang)[1];
+        for (final text in [
+          l.tutOnceWriteBody,
+          l.tutOnceWriteHint,
+          next.subject,
+          maya.subject,
+        ]) {
+          expect(text.toLowerCase(), contains(word[lang]));
+        }
+        expect(
+          l.tutOnceTranslateBody.toLowerCase(),
+          contains(word[lang == 'en' ? 'nl' : 'en']),
+        );
+        // The rule of chapter 43 sorts Maya's mail, not this one.
+        expect(next.subject, isNot(maya.subject));
+        for (final label in [l.kbNewArticle, l.kbTitle]) {
+          expect(l.tutOnceOpenBody, contains(label));
+        }
+        expect(l.tutOnceWriteBody, contains(l.kbAudiencePortal));
+        expect(l.tutOnceWriteBody, contains(l.save));
+        expect(l.tutOncePublishBody, contains(l.kbPublish));
+        expect(l.tutOnceInsertBody('x'), contains(l.kbSuggestedArticles));
+        expect(l.tutOnceInsertBody('x'), contains(l.kbInsertText));
+        expect(l.tutOnceInsertHint, contains(l.kbInsertArticle));
+        expect(l.tutOnceSendBody, contains(l.send));
+        expect(l.tutOnceFindBody('x'), contains(l.helpdesk));
+        expect(l.tutOnceFindBody('x'), contains(l.all));
+        expect(l.tutOnceFindHint, contains(l.tutTakeMe));
+        expect(l.tutOnceAgainBody, contains(l.kbInsertText));
+      }
+    });
+  });
+
   group('chapter 43', () {
     const rulesPath = '/helpdesk/automation/rules';
     var rules = <Map<String, Object?>>[];

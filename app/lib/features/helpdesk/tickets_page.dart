@@ -54,6 +54,21 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
 
   void _reload() => _list.currentState?.reload();
 
+  bool _shown = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The list stays alive behind the open tabs, while new mail comes in: look again on return.
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _list.currentState?.refresh();
+      });
+    }
+    _shown = shown;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;

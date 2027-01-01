@@ -26565,7 +26565,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutUrgentDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Nobody had to read three mails to find the one that could not wait. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Nobody had to read three mails to find the one that could not wait. But Maya still waits for an answer. In the next chapter you write it, once and for all.'**
   String get tutUrgentDoneBody;
 
   /// No description provided for @tutUrgentDoneHint.
@@ -26573,6 +26573,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a second rule, for example: when the subject contains invoice, add the tag bookkeeping.'**
   String get tutUrgentDoneHint;
+
+  /// No description provided for @tutOnceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it once'**
+  String get tutOnceTitle;
+
+  /// No description provided for @tutOnceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: helpdesk agent. Maya still waits for an answer. Write it down once, and the helpdesk offers it again to the next customer, in their own language.'**
+  String get tutOnceSummary;
+
+  /// No description provided for @tutOnceNoArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'No article fits yet, so nothing was sent. Open Knowledge base and check your article: it is about a conveyor, in two languages, the audience is Customer portal, and it is published.'**
+  String get tutOnceNoArticle;
+
+  /// No description provided for @tutOnceNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 43 first'**
+  String get tutOnceNeedsTitle;
+
+  /// No description provided for @tutOnceNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya\'s mail about the stopped conveyor comes from chapter 43, and it is not here. Finish chapter 43 first.'**
+  String get tutOnceNeedsBody;
+
+  /// No description provided for @tutOnceOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya still waits'**
+  String get tutOnceOpenTitle;
+
+  /// No description provided for @tutOnceOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Maya\'s conveyor stands still, and the answer is three simple checks. Others will ask the same, so write it down once. Open Knowledge base, in the group Service, and press New article.'**
+  String get tutOnceOpenBody;
+
+  /// No description provided for @tutOnceOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An article is an answer that the whole helpdesk can find.'**
+  String get tutOnceOpenHint;
+
+  /// No description provided for @tutOnceWriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the answer'**
+  String get tutOnceWriteTitle;
+
+  /// No description provided for @tutOnceWriteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience: Customer portal. Title: My conveyor has stopped. Text: Release the red button. Remove what is stuck. Switch it off and on again. Then press Save.'**
+  String get tutOnceWriteBody;
+
+  /// No description provided for @tutOnceWriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the rest empty. Did you save, and does this step stay here? The word conveyor must be in the title, and the audience must not be Internal.'**
+  String get tutOnceWriteHint;
+
+  /// No description provided for @tutOnceTranslateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a second language'**
+  String get tutOnceTranslateTitle;
+
+  /// No description provided for @tutOnceTranslateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a tab for each language above the title. Press Nederlands. Title: Mijn transportband staat stil. Text: Draai de rode knop los. Haal weg wat klem zit. Zet hem uit en weer aan. Then press Save.'**
+  String get tutOnceTranslateBody;
+
+  /// No description provided for @tutOnceTranslateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is still one article, now in two languages.'**
+  String get tutOnceTranslateHint;
+
+  /// No description provided for @tutOncePublishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish it'**
+  String get tutOncePublishTitle;
+
+  /// No description provided for @tutOncePublishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your article is still a draft, so the helpdesk does not offer it yet. Press Publish.'**
+  String get tutOncePublishBody;
+
+  /// No description provided for @tutOncePublishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still change it later. TradoCraft keeps the earlier versions.'**
+  String get tutOncePublishHint;
+
+  /// No description provided for @tutOnceInsertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Found for you'**
+  String get tutOnceInsertTitle;
+
+  /// No description provided for @tutOnceInsertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Maya\'s ticket: {subject}. Your article is now at Suggested articles, under the messages. Press Insert text.'**
+  String tutOnceInsertBody(String subject);
+
+  /// No description provided for @tutOnceInsertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft compares the words of the mail with your articles. Is yours not there? Press Insert article and choose it yourself.'**
+  String get tutOnceInsertHint;
+
+  /// No description provided for @tutOnceSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the answer'**
+  String get tutOnceSendTitle;
+
+  /// No description provided for @tutOnceSendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The three checks are in your answer, and you did not type them again. The link below them leads to the article in the customer portal. Change what you like and press Send.'**
+  String get tutOnceSendBody;
+
+  /// No description provided for @tutOnceSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In this tutorial the link does not work, and no mail really leaves.'**
+  String get tutOnceSendHint;
+
+  /// No description provided for @tutOnceNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The next customer'**
+  String get tutOnceNextTitle;
+
+  /// No description provided for @tutOnceNextBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A week later, Robin Claes has the same problem, and writes in another language. Press the button.'**
+  String get tutOnceNextBody;
+
+  /// No description provided for @tutOnceNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button plays the customer. With a real mailbox, mails arrive by themselves.'**
+  String get tutOnceNextHint;
+
+  /// No description provided for @tutOnceNextAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the mail arrive'**
+  String get tutOnceNextAction;
+
+  /// No description provided for @tutOnceFindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the helpdesk'**
+  String get tutOnceFindTitle;
+
+  /// No description provided for @tutOnceFindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Helpdesk and press All. There is a new ticket: {subject}. Open it.'**
+  String tutOnceFindBody(String subject);
+
+  /// No description provided for @tutOnceFindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it not in the list? Press Take me there.'**
+  String get tutOnceFindHint;
+
+  /// No description provided for @tutOnceAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Same answer, other language'**
+  String get tutOnceAgainTitle;
+
+  /// No description provided for @tutOnceAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your article is suggested again, now in the language of this customer. Press Insert text and look at the answer.'**
+  String get tutOnceAgainBody;
+
+  /// No description provided for @tutOnceAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one.'**
+  String get tutOnceAgainHint;
+
+  /// No description provided for @tutOnceDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Written once, used every time'**
+  String get tutOnceDoneTitle;
+
+  /// No description provided for @tutOnceDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Two customers, two languages, one article. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutOnceDoneBody;
+
+  /// No description provided for @tutOnceDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a second article, for example about your opening hours. In chapter 43, Tom asked about Saturday.'**
+  String get tutOnceDoneHint;
 
   /// No description provided for @cbAddLine.
   ///

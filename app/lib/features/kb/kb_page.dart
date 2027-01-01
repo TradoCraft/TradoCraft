@@ -8,6 +8,7 @@ import '../../app/api.dart';
 import '../../app/workspace.dart' show OpenInTab;
 import '../../l10n/l10n.dart';
 import '../../shared/markdown_view.dart';
+import '../tutorial/targets.dart';
 import 'kb_common.dart';
 import '../../shared/app_icons.dart';
 
@@ -93,10 +94,13 @@ class _KbPageState extends ConsumerState<KbPage> {
               label: Text(l.kbManageCategories),
             ),
             if (canWrite)
-              FilledButton.icon(
-                onPressed: () => context.go('/kb/new'),
-                icon: const Icon(AppIcons.add),
-                label: Text(l.kbNewArticle),
+              TutorialTarget(
+                id: 'kb-new',
+                child: FilledButton.icon(
+                  onPressed: () => context.go('/kb/new'),
+                  icon: const Icon(AppIcons.add),
+                  label: Text(l.kbNewArticle),
+                ),
               ),
           ],
         ),

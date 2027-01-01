@@ -15339,11 +15339,143 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutUrgentDoneBody =>
-      'Nadie ha tenido que leer tres correos para encontrar el que no podía esperar. Desde la primera idea hasta el último tornillo, y hasta el cliente que necesita ayuda: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Nadie ha tenido que leer tres correos para encontrar el que no podía esperar. Pero Maya todavía espera una respuesta. En el próximo capítulo la escribe, de una vez por todas.';
 
   @override
   String get tutUrgentDoneHint =>
       'Pruebe una segunda regla, por ejemplo: si el asunto contiene factura, añada la etiqueta contabilidad.';
+
+  @override
+  String get tutOnceTitle => 'Escribirlo una vez';
+
+  @override
+  String get tutOnceSummary =>
+      'Sombrero: agente de atención al cliente. Maya todavía espera una respuesta. Escríbala una sola vez, y el helpdesk la ofrece de nuevo para el siguiente cliente, en su idioma.';
+
+  @override
+  String get tutOnceNoArticle =>
+      'Todavía no hay un artículo adecuado, así que no se ha enviado nada. Abra Base de conocimiento y revise su artículo: trata de una cinta, en dos idiomas, el público es Portal de clientes, y está publicado.';
+
+  @override
+  String get tutOnceNeedsTitle => 'Primero el capítulo 43';
+
+  @override
+  String get tutOnceNeedsBody =>
+      'El correo de Maya sobre la cinta parada viene del capítulo 43, y no está. Termine primero el capítulo 43.';
+
+  @override
+  String get tutOnceOpenTitle => 'Maya todavía espera';
+
+  @override
+  String get tutOnceOpenBody =>
+      'La cinta de Maya está parada, y la respuesta son tres comprobaciones sencillas. Otros preguntarán lo mismo, así que escríbala una sola vez. Abra Base de conocimiento, en el grupo Servicio, y pulse Nuevo artículo.';
+
+  @override
+  String get tutOnceOpenHint =>
+      'Un artículo es una respuesta que todo el helpdesk puede encontrar.';
+
+  @override
+  String get tutOnceWriteTitle => 'Escriba la respuesta';
+
+  @override
+  String get tutOnceWriteBody =>
+      'Público: Portal de clientes. Título: Mi cinta está parada. Texto: Suelte el botón rojo. Retire lo que esté atascado. Apáguela y vuelva a encenderla. Después pulse Guardar.';
+
+  @override
+  String get tutOnceWriteHint =>
+      'Deje el resto vacío. ¿Ha guardado y este paso sigue aquí? La palabra cinta debe estar en el título, y el público no debe ser Interno.';
+
+  @override
+  String get tutOnceTranslateTitle => 'Añada un segundo idioma';
+
+  @override
+  String get tutOnceTranslateBody =>
+      'Encima del título hay una pestaña para cada idioma. Pulse English. Title: My conveyor has stopped. Text: Release the red button. Remove what is stuck. Switch it off and on again. Después pulse Guardar.';
+
+  @override
+  String get tutOnceTranslateHint =>
+      'Sigue siendo un solo artículo, ahora en dos idiomas.';
+
+  @override
+  String get tutOncePublishTitle => 'Publíquelo';
+
+  @override
+  String get tutOncePublishBody =>
+      'Su artículo todavía es un borrador, así que el helpdesk aún no lo ofrece. Pulse Publicar.';
+
+  @override
+  String get tutOncePublishHint =>
+      'Más adelante podrá cambiarlo. TradoCraft guarda las versiones anteriores.';
+
+  @override
+  String get tutOnceInsertTitle => 'Encontrado para usted';
+
+  @override
+  String tutOnceInsertBody(String subject) {
+    return 'Abra el ticket de Maya: $subject. Su artículo está ahora en Artículos sugeridos, debajo de los mensajes. Pulse Insertar texto.';
+  }
+
+  @override
+  String get tutOnceInsertHint =>
+      'TradoCraft compara las palabras del correo con sus artículos. ¿No está el suyo? Pulse Insertar artículo y elíjalo usted.';
+
+  @override
+  String get tutOnceSendTitle => 'Envíe la respuesta';
+
+  @override
+  String get tutOnceSendBody =>
+      'Las tres comprobaciones están en su respuesta, sin volver a escribirlas. El enlace de debajo lleva al artículo en el portal de clientes. Cambie lo que quiera y pulse Enviar.';
+
+  @override
+  String get tutOnceSendHint =>
+      'En este tutorial el enlace no funciona, y no sale ningún correo de verdad.';
+
+  @override
+  String get tutOnceNextTitle => 'El siguiente cliente';
+
+  @override
+  String get tutOnceNextBody =>
+      'Una semana después, Robin Claes tiene el mismo problema y escribe en otro idioma. Pulse el botón.';
+
+  @override
+  String get tutOnceNextHint =>
+      'El botón hace de cliente. Con un buzón real, los correos llegan solos.';
+
+  @override
+  String get tutOnceNextAction => 'Hacer llegar el correo';
+
+  @override
+  String get tutOnceFindTitle => 'De vuelta al helpdesk';
+
+  @override
+  String tutOnceFindBody(String subject) {
+    return 'Abra Atención al cliente y pulse Todos. Hay un ticket nuevo: $subject. Ábralo.';
+  }
+
+  @override
+  String get tutOnceFindHint => '¿No está en la lista? Pulse Llévame allí.';
+
+  @override
+  String get tutOnceAgainTitle => 'Misma respuesta, otro idioma';
+
+  @override
+  String get tutOnceAgainBody =>
+      'Su artículo se sugiere de nuevo, ahora en el idioma de este cliente. Pulse Insertar texto y mire la respuesta.';
+
+  @override
+  String get tutOnceAgainHint =>
+      'TradoCraft reconoce el idioma del correo. Si no hay texto en ese idioma, recibe el inglés.';
+
+  @override
+  String get tutOnceDoneTitle => 'Escrito una vez, útil siempre';
+
+  @override
+  String get tutOnceDoneBody =>
+      'Dos clientes, dos idiomas, un artículo. Desde la primera idea hasta el último tornillo, y hasta el cliente que necesita ayuda: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutOnceDoneHint =>
+      'Escriba un segundo artículo, por ejemplo sobre su horario. En el capítulo 43, Tom preguntó por el sábado.';
 
   @override
   String get cbAddLine => 'Añadir línea';

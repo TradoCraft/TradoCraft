@@ -1,0 +1,11 @@
+hook | The conveyor of Maya stands still, and Maya still waits for an answer. In part forty-four, you write that answer once, and use it again and again.
+open | Open the knowledge base, and press New article.
+write | Who may read it? Your customers, in their portal. Then give it a title, and write down three simple checks. Save it.
+translate | Not every customer writes in English. So press the next language, and add the same answer in Dutch.
+publish | It is still a draft. Press Publish, and the whole helpdesk can use it.
+insert | Now open the ticket of Maya. TradoCraft compared the mail with your articles, and suggests the right one. Press Insert text.
+send | There is your answer, with a link to the customer portal. Press Send.
+next | A week later, another customer has the same problem. This one writes in Dutch.
+again | Open the new ticket. Your article is suggested again, and now the answer is in Dutch.
+done | Two customers, two languages, and you wrote it once.
+close | From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Enjoy TradoCraft.

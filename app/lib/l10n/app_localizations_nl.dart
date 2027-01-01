@@ -8604,7 +8604,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutHelpdeskSummary =>
-      'Pet: helpdeskmedewerker. Op het ticket uit hoofdstuk 10: een interne notitie, een label, bestede tijd en een escalatie.';
+      'Hoed: helpdeskmedewerker. Op het ticket uit hoofdstuk 10: een interne notitie, een label, bestede tijd en een escalatie.';
 
   @override
   String get tutHelpdeskNeedsTitle => 'Eerst hoofdstuk 10';
@@ -15338,11 +15338,144 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutUrgentDoneBody =>
-      'Niemand moest drie mails lezen om die ene te vinden die niet kon wachten. Van het eerste idee tot de laatste bout, en tot de klant die hulp nodig heeft: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Niemand moest drie mails lezen om die ene te vinden die niet kon wachten. Maar Maya wacht nog op een antwoord. In het volgende hoofdstuk schrijf je het, eens en voor altijd.';
 
   @override
   String get tutUrgentDoneHint =>
       'Probeer een tweede regel, bijvoorbeeld: als het onderwerp factuur bevat, voeg dan de tag boekhouding toe.';
+
+  @override
+  String get tutOnceTitle => 'Schrijf het één keer';
+
+  @override
+  String get tutOnceSummary =>
+      'Hoed: helpdeskmedewerker. Maya wacht nog op een antwoord. Schrijf het één keer op, en de helpdesk biedt het opnieuw aan voor de volgende klant, in de eigen taal.';
+
+  @override
+  String get tutOnceNoArticle =>
+      'Er past nog geen artikel, dus er is niets verstuurd. Open Kennisbank en controleer je artikel: het gaat over een transportband, in twee talen, de doelgroep is Klantenportaal, en het is gepubliceerd.';
+
+  @override
+  String get tutOnceNeedsTitle => 'Eerst hoofdstuk 43';
+
+  @override
+  String get tutOnceNeedsBody =>
+      'Maya\'s mail over de stilstaande transportband komt uit hoofdstuk 43, en die is er niet. Rond eerst hoofdstuk 43 af.';
+
+  @override
+  String get tutOnceOpenTitle => 'Maya wacht nog';
+
+  @override
+  String get tutOnceOpenBody =>
+      'Maya\'s transportband staat stil, en het antwoord is drie eenvoudige controles. Anderen zullen hetzelfde vragen, dus schrijf het één keer op. Open Kennisbank, in de groep Service, en druk op Nieuw artikel.';
+
+  @override
+  String get tutOnceOpenHint =>
+      'Een artikel is een antwoord dat de hele helpdesk kan vinden.';
+
+  @override
+  String get tutOnceWriteTitle => 'Schrijf het antwoord';
+
+  @override
+  String get tutOnceWriteBody =>
+      'Doelgroep: Klantenportaal. Titel: Mijn transportband staat stil. Tekst: Draai de rode knop los. Haal weg wat klem zit. Zet hem uit en weer aan. Druk dan op Opslaan.';
+
+  @override
+  String get tutOnceWriteHint =>
+      'Laat de rest leeg. Heb je opgeslagen en blijft deze stap staan? Het woord transportband moet in de titel staan, en de doelgroep mag niet Intern zijn.';
+
+  @override
+  String get tutOnceTranslateTitle => 'Voeg een tweede taal toe';
+
+  @override
+  String get tutOnceTranslateBody =>
+      'Boven de titel staat een tabblad voor elke taal. Druk op English. Title: My conveyor has stopped. Text: Release the red button. Remove what is stuck. Switch it off and on again. Druk dan op Opslaan.';
+
+  @override
+  String get tutOnceTranslateHint =>
+      'Het is nog altijd één artikel, nu in twee talen.';
+
+  @override
+  String get tutOncePublishTitle => 'Publiceer het';
+
+  @override
+  String get tutOncePublishBody =>
+      'Je artikel is nog een concept, dus de helpdesk biedt het nog niet aan. Druk op Publiceren.';
+
+  @override
+  String get tutOncePublishHint =>
+      'Je kunt het later nog wijzigen. TradoCraft bewaart de vorige versies.';
+
+  @override
+  String get tutOnceInsertTitle => 'Voor jou gevonden';
+
+  @override
+  String tutOnceInsertBody(String subject) {
+    return 'Open het ticket van Maya: $subject. Je artikel staat nu bij Voorgestelde artikels, onder de berichten. Druk op Tekst invoegen.';
+  }
+
+  @override
+  String get tutOnceInsertHint =>
+      'TradoCraft vergelijkt de woorden van de mail met je artikels. Staat het jouwe er niet? Druk op Artikel invoegen en kies het zelf.';
+
+  @override
+  String get tutOnceSendTitle => 'Verstuur het antwoord';
+
+  @override
+  String get tutOnceSendBody =>
+      'De drie controles staan in je antwoord, en je hoefde ze niet opnieuw te typen. De link eronder leidt naar het artikel in het klantenportaal. Pas aan wat je wilt en druk op Verzenden.';
+
+  @override
+  String get tutOnceSendHint =>
+      'In deze tutorial werkt de link niet, en er vertrekt geen echte mail.';
+
+  @override
+  String get tutOnceNextTitle => 'De volgende klant';
+
+  @override
+  String get tutOnceNextBody =>
+      'Een week later heeft Robin Claes hetzelfde probleem, en schrijft in een andere taal. Druk op de knop.';
+
+  @override
+  String get tutOnceNextHint =>
+      'De knop speelt de klant. Met een echte mailbox komen mails vanzelf binnen.';
+
+  @override
+  String get tutOnceNextAction => 'De mail laten binnenkomen';
+
+  @override
+  String get tutOnceFindTitle => 'Terug naar de helpdesk';
+
+  @override
+  String tutOnceFindBody(String subject) {
+    return 'Open Helpdesk en druk op Alle. Er is een nieuw ticket: $subject. Open het.';
+  }
+
+  @override
+  String get tutOnceFindHint =>
+      'Staat het niet in de lijst? Druk op Breng me erheen.';
+
+  @override
+  String get tutOnceAgainTitle => 'Zelfde antwoord, andere taal';
+
+  @override
+  String get tutOnceAgainBody =>
+      'Je artikel wordt opnieuw voorgesteld, nu in de taal van deze klant. Druk op Tekst invoegen en bekijk het antwoord.';
+
+  @override
+  String get tutOnceAgainHint =>
+      'TradoCraft herkent de taal van de mail. Is er geen tekst in die taal, dan krijg je de Engelse.';
+
+  @override
+  String get tutOnceDoneTitle => 'Eén keer geschreven, altijd gebruikt';
+
+  @override
+  String get tutOnceDoneBody =>
+      'Twee klanten, twee talen, één artikel. Van het eerste idee tot de laatste bout, en tot de klant die hulp nodig heeft: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutOnceDoneHint =>
+      'Schrijf een tweede artikel, bijvoorbeeld over je openingsuren. In hoofdstuk 43 vroeg Tom naar de zaterdag.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';
