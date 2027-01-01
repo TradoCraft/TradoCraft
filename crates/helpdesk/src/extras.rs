@@ -249,7 +249,7 @@ async fn add_time(
         ));
     }
     let mut tx = state.db.begin().await?;
-    load_ticket(&mut tx, user.company_id, id).await?;
+    crate::checklists::lock_ticket(&mut tx, user.company_id, id).await?;
     let entry = new_id();
     sqlx::query(
         "INSERT INTO helpdesk.time_entries (id, ticket_id, user_id, minutes, note, billable)
@@ -422,6 +422,14 @@ async fn merge(
     .bind(source.first_response_at)
     .execute(&mut *tx)
     .await?;
+    // Before it is marked as merged: nothing can be added to it after that.
+    add_note(
+        &mut tx,
+        &user,
+        id,
+        &format!("Merged into ticket {}.", target.number),
+    )
+    .await?;
     sqlx::query(
         "UPDATE helpdesk.tickets SET status = 'closed', closed_at = coalesce(closed_at, now()),
                 merged_into_id = $2, updated_at = now()
@@ -429,6 +437,26 @@ async fn merge(
     )
     .bind(id)
     .bind(target_id)
+    .execute(&mut *tx)
+    .await?;
+    // Tickets merged into this one earlier follow it: a pointer leads straight to the ticket
+    // that stayed, so mail with an old number still finds it.
+    sqlx::query(
+        "UPDATE helpdesk.tickets SET merged_into_id = $2 WHERE merged_into_id = $1 AND company_id = $3",
+    )
+    .bind(id)
+    .bind(target_id)
+    .bind(user.company_id)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO helpdesk.ticket_watchers (ticket_id, user_id, company_id)
+         SELECT $2, user_id, company_id FROM helpdesk.ticket_watchers
+         WHERE ticket_id = $1 AND company_id = $3 ON CONFLICT DO NOTHING",
+    )
+    .bind(id)
+    .bind(target_id)
+    .bind(user.company_id)
     .execute(&mut *tx)
     .await?;
     // The merged ticket is closed and points at the target; its links (A9) would dangle, so they
@@ -439,13 +467,6 @@ async fn merge(
     .bind(id)
     .bind(user.company_id)
     .execute(&mut *tx)
-    .await?;
-    add_note(
-        &mut tx,
-        &user,
-        id,
-        &format!("Merged into ticket {}.", target.number),
-    )
     .await?;
     add_note(
         &mut tx,

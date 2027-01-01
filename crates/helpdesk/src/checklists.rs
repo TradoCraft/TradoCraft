@@ -310,22 +310,30 @@ async fn ensure_ticket(
     }
 }
 
-/// Serialize checklist writes and close checks on the scoped parent row.
+/// Serialize checklist writes and close checks on the scoped parent row. A ticket that was merged
+/// into another one is refused: what is added there is seen by nobody, and the customer's portal
+/// shows only the ticket that stayed.
 /// Call within a transaction and retain the lock through commit.
 pub(crate) async fn lock_ticket(
     conn: &mut PgConnection,
     company_id: Uuid,
     ticket_id: Uuid,
 ) -> AppResult<()> {
-    sqlx::query_scalar::<_, Uuid>(
-        "SELECT id FROM helpdesk.tickets WHERE id = $1 AND company_id = $2 FOR UPDATE",
+    let merged_into: Option<String> = sqlx::query_scalar(
+        "SELECT (SELECT m.number FROM helpdesk.tickets m WHERE m.id = t.merged_into_id)
+         FROM helpdesk.tickets t WHERE t.id = $1 AND t.company_id = $2 FOR UPDATE OF t",
     )
     .bind(ticket_id)
     .bind(company_id)
     .fetch_optional(conn)
     .await?
     .ok_or(AppError::NotFound("ticket"))?;
-    Ok(())
+    match merged_into {
+        Some(number) => Err(AppError::Conflict(format!(
+            "this ticket was merged into {number}: continue there"
+        ))),
+        None => Ok(()),
+    }
 }
 
 async fn load_ticket_checklist(

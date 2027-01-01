@@ -1461,6 +1461,35 @@ async fn satisfaction_survey_is_optional_single_use_and_expires(db: PgPool) {
         Some(json!({ "default_team_id": null, "csat_enabled": true })),
     )
     .await;
+    // A robot is not asked how satisfied it is.
+    let (_, r) = call_raw(
+        &app,
+        SUPPORT,
+        "/api/v1/helpdesk/inbound",
+        "message/rfc822",
+        b"From: noreply@shop.example\r\nSubject: Shipped\r\n\r\nYour parcel is on its way\r\n"
+            .to_vec(),
+    )
+    .await;
+    let robot = r["ticket_id"].as_str().unwrap();
+    update(&app, robot, None, Some("closed")).await;
+    assert!(survey_mails(db.clone()).await.is_empty());
+    // The mail can be read as it arrived.
+    let article = get(&app, robot).await["articles"][0]["id"].clone();
+    let (s, _, body) = raw(
+        &app,
+        Who::Staff(SUPPORT),
+        Method::GET,
+        &format!(
+            "/api/v1/tickets/{robot}/articles/{}/original",
+            article.as_str().unwrap()
+        ),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(body.starts_with(b"From: noreply@shop.example\r\n"));
+
     // Dutch customer: the mail is in Dutch and goes to the contact's address.
     let (_, t) = call(
         &app,
@@ -1476,6 +1505,12 @@ async fn satisfaction_survey_is_optional_single_use_and_expires(db: PgPool) {
     assert_eq!(mails.len(), 1, "{mails:?}");
     assert_eq!(mails[0].0, JAN);
     assert!(mails[0].1.contains("Hoe tevreden"), "{}", mails[0].1);
+    let automatic: bool =
+        sqlx::query_scalar("SELECT bool_and(auto_generated) FROM core.mail_outbox")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(automatic, "an out-of-office reply to a survey is no answer");
     let token = token_of(&mails[0].2, "good");
     assert!(mails[0].2.contains("http://localhost:8081/csat#token="));
     // Only the hash is stored.
@@ -1633,4 +1668,190 @@ async fn a_portal_client_id_cannot_claim_or_probe_an_existing_file(db: PgPool) {
     .await
     .unwrap();
     assert_eq!(linked, vec![other]);
+}
+
+/// Nobody works on a closed ticket: a late "thank you, but" must not make it overdue at once.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reopened_ticket_keeps_the_time_it_had_left(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = new_ticket(&app, "Pump noise").await;
+    let due = |t: &Value| when(&t["ticket"]["sla"]["resolution"]["due_at"]);
+    let before = due(&get(&app, &id).await);
+    // Waiting for the customer first: that pause ends when the ticket is closed.
+    update(&app, &id, None, Some("pending_customer")).await;
+    let closed = update(&app, &id, None, Some("closed")).await;
+    assert_eq!(closed["ticket"]["sla"]["paused"], false);
+    sqlx::query(
+        "UPDATE helpdesk.sla_pauses SET started_at = started_at - interval '21 days'
+         WHERE ticket_id = $1::uuid AND ended_at IS NULL",
+    )
+    .bind(&id)
+    .execute(&db)
+    .await
+    .unwrap();
+    let open = update(&app, &id, None, Some("open")).await;
+    let shift = (due(&open) - before).num_seconds() - 21 * 86_400;
+    assert!((0..20).contains(&shift), "off by {shift}s");
+    // Closing and waiting again starts a new pause; nothing stays open twice.
+    update(&app, &id, None, Some("closed")).await;
+    let waiting = update(&app, &id, None, Some("pending_customer")).await;
+    assert_eq!(waiting["ticket"]["sla"]["paused"], true);
+    let running: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM helpdesk.sla_pauses WHERE ticket_id = $1::uuid AND ended_at IS NULL",
+    )
+    .bind(&id)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(running, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_merged_ticket_leads_to_the_one_that_stayed(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (a, b, c) = (
+        new_ticket(&app, "First").await,
+        new_ticket(&app, "Second").await,
+        new_ticket(&app, "Third").await,
+    );
+    let (s, _) = call(
+        &app,
+        SALES,
+        Method::PUT,
+        &format!("/api/v1/tickets/{a}/watch"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(merge(&app, &a, &b).await.0, StatusCode::OK);
+    let (s, kept) = merge(&app, &b, &c).await;
+    assert_eq!(s, StatusCode::OK);
+    // The first follows the second, and so do the people who watch it.
+    assert_eq!(get(&app, &a).await["ticket"]["merged_into_id"], c.as_str());
+    assert!(
+        kept["watchers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["user_id"] == SALES_ID),
+        "{kept}"
+    );
+    // Nobody would see what is added to a merged ticket.
+    let number = kept["ticket"]["number"].as_str().unwrap();
+    for (method, uri, body) in [
+        (Method::POST, "notes", json!({ "body": "x" })),
+        (Method::POST, "replies", json!({ "body": "x" })),
+        (Method::POST, "status", json!({ "status": "open" })),
+        (Method::PUT, "assignment", json!({})),
+        (
+            Method::POST,
+            "time-entries",
+            json!({ "minutes": 5, "note": "", "billable": false }),
+        ),
+    ] {
+        let (s, e) = call(
+            &app,
+            SUPPORT,
+            method,
+            &format!("/api/v1/tickets/{a}/{uri}"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CONFLICT, "{uri}: {e}");
+        assert!(e["message"].as_str().unwrap().contains(number), "{e}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_assignment_from_an_old_screen_is_refused(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = new_ticket(&app, "Pump").await;
+    let version = get(&app, &id).await["ticket"]["version"].clone();
+    for (owner, expected) in [
+        (SALES_ID, StatusCode::OK),
+        (SUPPORT_ID, StatusCode::CONFLICT),
+    ] {
+        let (s, r) = call(
+            &app,
+            SUPPORT,
+            Method::PUT,
+            &format!("/api/v1/tickets/{id}/assignment"),
+            Some(json!({ "owner_user_id": owner, "expected_version": version })),
+        )
+        .await;
+        assert_eq!(s, expected, "{r}");
+    }
+    assert_eq!(get(&app, &id).await["ticket"]["owner_user_id"], SALES_ID);
+}
+
+/// A former colleague keeps their account when they work for another company of the group.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_breach_is_not_mailed_to_who_left_the_company(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = new_ticket(&app, "Owned").await; // owner: support
+    age(&db, &id, "9 hours").await;
+    sqlx::query("UPDATE core.user_companies SET active = false WHERE user_id = $1::uuid")
+        .bind(SUPPORT_ID)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM core.mail_outbox")
+        .execute(&db)
+        .await
+        .unwrap();
+    assert_eq!(tradocraft_helpdesk::sla::escalate(&db).await.unwrap(), 1);
+    let to: Vec<String> = sqlx::query_scalar("SELECT to_address FROM core.mail_outbox")
+        .fetch_all(&db)
+        .await
+        .unwrap();
+    assert_eq!(to, [ADMIN], "the administrators hear about it instead");
+}
+
+/// A customer cannot fill the disk with files they never send, and those do not stay for ever.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn unsent_portal_uploads_are_limited_and_removed(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (_, t) = call(
+        &app,
+        SUPPORT,
+        Method::POST,
+        "/api/v1/tickets",
+        Some(json!({ "subject": "Files", "contact_id": JAN_ID, "body": "x" })),
+    )
+    .await;
+    let id = t["ticket"]["id"].as_str().unwrap().to_string();
+    let jan = portal_login(&app, &db, JAN).await;
+    let up = |client: u8| {
+        format!("/api/v1/portal/tickets/{id}/attachments?filename=a.pdf&client_id=00000000-0000-7000-8000-0000000000{client:02}")
+    };
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(1), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    sqlx::query(
+        "WITH more AS (
+             INSERT INTO core.files (id, company_id, filename, content_type, size_bytes, uploader_name, storage_key)
+             SELECT gen_random_uuid(), company_id, filename, content_type, size_bytes, uploader_name, storage_key
+             FROM core.files, generate_series(1, 29) WHERE core.files.id = $1::uuid RETURNING id)
+         INSERT INTO helpdesk.ticket_attachments (file_id, ticket_id, contact_id)
+         SELECT id, $2::uuid, $3::uuid FROM more",
+    )
+    .bind(r["id"].as_str().unwrap())
+    .bind(&id)
+    .bind(JAN_ID)
+    .execute(&db)
+    .await
+    .unwrap();
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(2), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(1), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "a retry is not a new file: {r}");
+
+    let clean = tradocraft_helpdesk::portal::remove_unsent_uploads;
+    assert_eq!(clean(&db).await.unwrap(), 0, "still being written");
+    sqlx::query("UPDATE helpdesk.ticket_attachments SET created_at = now() - interval '25 hours'")
+        .execute(&db)
+        .await
+        .unwrap();
+    assert_eq!(clean(&db).await.unwrap(), 30);
+    let (s, r) = upload(&app, Who::Portal(&jan), &up(2), PDF.to_vec()).await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
 }

@@ -1320,3 +1320,39 @@ async fn permissions(db: PgPool) {
     let (s, _) = delegate(&app, PRODUCTION, &id, json!({ "to_user_id": SALES_ID })).await;
     assert_eq!(s, StatusCode::OK);
 }
+
+/// A team's only lead who escalates needs somebody else to hear about it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_escalation_by_the_only_lead_reaches_somebody_else(db: PgPool) {
+    let app = setup(db.clone()).await;
+    for (members, expected) in [
+        (
+            json!([{ "user_id": SUPPORT_ID, "is_lead": true }, { "user_id": SALES_ID }]),
+            SALES,
+        ),
+        (json!([{ "user_id": SUPPORT_ID, "is_lead": true }]), ADMIN),
+    ] {
+        let (s, team) = post(
+            &app,
+            ADMIN,
+            "helpdesk/teams",
+            json!({ "name": format!("Team {expected}"), "members": members }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{team}");
+        let id = new_ticket(&app, "Pump").await;
+        let n = number(&get(&app, SUPPORT, &id).await);
+        let (s, r) = call(
+            &app,
+            SUPPORT,
+            Method::PUT,
+            &format!("/api/v1/tickets/{id}/assignment"),
+            Some(json!({ "team_id": team["id"], "owner_user_id": SUPPORT_ID })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{r}");
+        let (s, r) = escalate(&app, SUPPORT, &id, json!({ "reason": "Stuck" })).await;
+        assert_eq!(s, StatusCode::OK, "{r}");
+        assert_eq!(mails(&db, expected, &n).await.len(), 1, "{expected}");
+    }
+}

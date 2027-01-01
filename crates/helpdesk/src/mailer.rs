@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use anyhow::Context;
 use lettre::message::header::{ContentTransferEncoding, ContentType, HeaderName, HeaderValue};
@@ -84,21 +85,7 @@ impl Mailer {
     async fn send(&self, message: Message, id: Uuid) -> anyhow::Result<Option<String>> {
         match self {
             Mailer::Smtp(t) => {
-                // A failure to reach the server is known not to have sent anything; check that
-                // first, so that a failure during the send itself can be told apart from it.
-                if !t.test_connection().await? {
-                    anyhow::bail!("the SMTP server did not answer");
-                }
-                if let Err(e) = t.send(message).await {
-                    // A reply code (4xx, 5xx) means the server did not take the message, and
-                    // client and TLS errors come before it is sent. Anything else (a lost
-                    // connection, a timeout, an unreadable reply) may come after the server
-                    // accepted it.
-                    if e.is_transient() || e.is_permanent() || e.is_client() || e.is_tls() {
-                        return Err(e.into());
-                    }
-                    return Err(SmtpSendUnknown(e.to_string()).into());
-                }
+                smtp_send(t, message, SMTP_CONNECT_TIMEOUT, SMTP_SEND_TIMEOUT).await?
             }
             Mailer::Files(dir) => {
                 tokio::fs::create_dir_all(dir).await?;
@@ -109,6 +96,39 @@ impl Mailer {
             }
         }
         Ok(None)
+    }
+}
+
+/// lettre only limits the time to connect; a server that goes silent after that would stop the
+/// whole worker.
+const SMTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Long enough for a mail with large attachments over a slow line.
+const SMTP_SEND_TIMEOUT: Duration = Duration::from_secs(180);
+
+async fn smtp_send(
+    t: &AsyncSmtpTransport<Tokio1Executor>,
+    message: Message,
+    connect_timeout: Duration,
+    send_timeout: Duration,
+) -> anyhow::Result<()> {
+    // A failure to reach the server is known not to have sent anything; check that first, so
+    // that a failure during the send itself can be told apart from it.
+    let reached = tokio::time::timeout(connect_timeout, t.test_connection())
+        .await
+        .context("the SMTP server did not answer in time")??;
+    if !reached {
+        anyhow::bail!("the SMTP server did not answer");
+    }
+    match tokio::time::timeout(send_timeout, t.send(message)).await {
+        Ok(Ok(_)) => Ok(()),
+        // A reply code (4xx, 5xx) means the server did not take the message, and client and TLS
+        // errors come before it is sent. Anything else (a lost connection, an unreadable reply)
+        // may come after the server accepted it.
+        Ok(Err(e)) if e.is_transient() || e.is_permanent() || e.is_client() || e.is_tls() => {
+            Err(e.into())
+        }
+        Ok(Err(e)) => Err(SmtpSendUnknown(e.to_string()).into()),
+        Err(_) => Err(SmtpSendUnknown("no answer in time".into()).into()),
     }
 }
 
@@ -592,6 +612,10 @@ mod tests {
         DropAfterData,
         /// Answers `MAIL FROM` with a temporary refusal.
         RefuseMail,
+        /// Accepts the connection and never says anything.
+        Silent,
+        /// Takes the message data and never answers it.
+        SilentAfterData,
     }
 
     /// A minimal SMTP server on a local port, for every connection the given behaviour.
@@ -606,11 +630,17 @@ mod tests {
                 tokio::spawn(async move {
                     let (read, mut write) = stream.into_split();
                     let mut lines = BufReader::new(read).lines();
+                    if matches!(server, Server::Silent) {
+                        std::future::pending::<()>().await;
+                    }
                     write.write_all(b"220 test ESMTP\r\n").await.unwrap();
                     let mut in_data = false;
                     while let Ok(Some(line)) = lines.next_line().await {
                         if in_data {
                             if line == "." {
+                                if matches!(server, Server::SilentAfterData) {
+                                    std::future::pending::<()>().await;
+                                }
                                 // DropAfterData: the reply to the data never comes.
                                 return;
                             }
@@ -662,6 +692,28 @@ mod tests {
     async fn a_connection_lost_after_the_data_is_not_tried_again() {
         let e = send_to(fake_smtp(Server::DropAfterData).await).await;
         assert!(outcome_unknown(&e), "{e:#}");
+    }
+
+    /// Without these limits one silent server stops the worker for good.
+    #[tokio::test]
+    async fn a_silent_server_is_given_up_on() {
+        for (server, unknown) in [(Server::Silent, false), (Server::SilentAfterData, true)] {
+            let port = fake_smtp(server).await;
+            let Mailer::Smtp(t) =
+                Mailer::smtp("127.0.0.1", port, None, None, SmtpSecurity::None).unwrap()
+            else {
+                unreachable!()
+            };
+            let limit = Duration::from_secs(1);
+            let e = tokio::time::timeout(
+                Duration::from_secs(20),
+                smtp_send(&t, message(), limit, limit),
+            )
+            .await
+            .expect("the send gives up")
+            .expect_err("the send fails");
+            assert_eq!(outcome_unknown(&e), unknown, "{e:#}");
+        }
     }
 
     #[tokio::test]

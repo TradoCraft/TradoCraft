@@ -1,7 +1,9 @@
 //! Polling a mailbox over IMAP (TLS) and turning unread messages into tickets.
 
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use anyhow::Context;
@@ -13,7 +15,17 @@ use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_rustls::TlsConnector;
 use uuid::Uuid;
 
+use crate::graph::Polled;
 use crate::ingest;
+
+/// Per mailbox: how often a message (its UID) that is still unread could not be dealt with. Those
+/// are tried after the others, so one bad mail cannot hold up the rest of every pass.
+static FAILURES: LazyLock<Mutex<HashMap<String, HashMap<u32, u32>>>> =
+    LazyLock::new(Mutex::default);
+
+fn failures() -> MutexGuard<'static, HashMap<String, HashMap<u32, u32>>> {
+    FAILURES.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Timeout for TCP connection and TLS handshake to an IMAP server.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -74,13 +86,14 @@ pub struct ImapConfig {
     pub source: Option<ingest::Source>,
 }
 
-/// Fetches unread messages, ingests each one and marks it as read. Returns the number processed.
+/// Fetches unread messages, ingests each one and marks it as read. Returns the number processed
+/// and what had to be skipped.
 /// A message is only marked read after it has been stored, so nothing is lost if this fails.
 pub async fn poll(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
     cfg: &ImapConfig,
-) -> anyhow::Result<usize> {
+) -> anyhow::Result<Polled> {
     poll_with_limits(db, blobs, cfg, ImapLimits::default()).await
 }
 
@@ -89,7 +102,7 @@ async fn poll_with_limits(
     blobs: &tradocraft_core::BlobStore,
     cfg: &ImapConfig,
     limits: ImapLimits,
-) -> anyhow::Result<usize> {
+) -> anyhow::Result<Polled> {
     let tcp = timed(
         limits.connect_timeout,
         "connecting to IMAP server",
@@ -126,7 +139,7 @@ async fn fetch_unseen<T>(
     cfg: &ImapConfig,
     mut client: async_imap::Client<T>,
     limits: ImapLimits,
-) -> anyhow::Result<usize>
+) -> anyhow::Result<Polled>
 where
     T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + std::fmt::Debug + Send,
 {
@@ -162,8 +175,16 @@ where
     .into_iter()
     .collect();
     // Inspect the newest unread UIDs first so old oversized/failing unread
-    // messages cannot starve newly arriving mail when capping per-pass work.
-    uids.sort_unstable_by(|a, b| b.cmp(a));
+    // messages cannot starve newly arriving mail when capping per-pass work. Messages that
+    // failed before go last.
+    let mailbox = format!("{}:{}/{}/{}", cfg.host, cfg.port, cfg.user, cfg.mailbox);
+    {
+        let mut all = failures();
+        let failed = all.entry(mailbox.clone()).or_default();
+        let unread: HashSet<u32> = uids.iter().copied().collect();
+        failed.retain(|uid, _| unread.contains(uid));
+        uids.sort_unstable_by_key(|uid| (failed.get(uid).copied().unwrap_or(0), Reverse(*uid)));
+    }
     if uids.len() > limits.max_listed {
         tracing::info!(
             total = uids.len(),
@@ -173,15 +194,28 @@ where
         uids.truncate(limits.max_listed);
     }
 
-    let mut processed = 0;
+    let mut out = Polled {
+        complete: true,
+        ..Polled::default()
+    };
+    let too_large = format!(
+        "an e-mail is larger than {} MB and was left unread",
+        limits.max_message_bytes / 1024 / 1024
+    );
     for uid in uids {
-        if processed >= limits.max_per_poll {
+        if out.ingested >= limits.max_per_poll {
             tracing::info!(
                 cap = limits.max_per_poll,
                 "reached IMAP per-pass message cap; remaining messages follow next pass"
             );
             break;
         }
+        // Counted before it is tried: an error or a stalled download ends the pass here.
+        *failures()
+            .entry(mailbox.clone())
+            .or_default()
+            .entry(uid)
+            .or_default() += 1;
         let uid_str = uid.to_string();
         // Check RFC822.SIZE before downloading the body so oversized messages cannot OOM the worker.
         let size_fetches: Vec<_> = timed(
@@ -203,6 +237,7 @@ where
                 limit = limits.max_message_bytes,
                 "skipping oversized IMAP e-mail; it stays unread"
             );
+            out.problems.push(too_large.clone());
             continue;
         }
 
@@ -226,6 +261,7 @@ where
                     limit = limits.max_message_bytes,
                     "skipping oversized IMAP e-mail body; it stays unread"
                 );
+                out.problems.push(too_large.clone());
                 continue;
             }
             match ingest::ingest_from(db, blobs, cfg.company_id, raw, cfg.source).await {
@@ -237,6 +273,9 @@ where
                 }
                 Err(e) => {
                     tracing::error!(uid, error = ?e, "could not ingest e-mail; it stays unread");
+                    out.problems.push(
+                        "an e-mail could not be turned into a ticket (see the worker log)".into(),
+                    );
                     continue;
                 }
             }
@@ -245,11 +284,14 @@ where
                 stream.try_collect().await
             })
             .await??;
-            processed += 1;
+            out.ingested += 1;
+            if let Some(failed) = failures().get_mut(&mailbox) {
+                failed.remove(&uid);
+            }
         }
     }
     let _ = tokio::time::timeout(LOGOUT_TIMEOUT, session.logout()).await;
-    Ok(processed)
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -316,68 +358,72 @@ mod tests {
         let uids_log = checked_uids.clone();
 
         let server = tokio::spawn(async move {
-            let (socket, _) = listener.accept().await.unwrap();
-            let (reader, mut writer) = socket.into_split();
-            let mut lines = BufReader::new(reader).lines();
-            writer.write_all(b"* OK mock IMAP ready\r\n").await.unwrap();
-            while let Ok(Some(line)) = lines.next_line().await {
-                let mut parts = line.splitn(2, ' ');
-                let tag = parts.next().unwrap_or("A0");
-                let rest = parts.next().unwrap_or("");
-                let upper = rest.to_ascii_uppercase();
-                if upper.starts_with("LOGIN ") {
-                    writer
-                        .write_all(format!("{tag} OK LOGIN completed\r\n").as_bytes())
-                        .await
-                        .unwrap();
-                } else if upper.starts_with("SELECT ") {
-                    writer
-                        .write_all(
-                            format!("* 5 EXISTS\r\n{tag} OK [READ-WRITE] SELECT completed\r\n")
+            for _pass in 0..2 {
+                let (socket, _) = listener.accept().await.unwrap();
+                let (reader, mut writer) = socket.into_split();
+                let mut lines = BufReader::new(reader).lines();
+                writer.write_all(b"* OK mock IMAP ready\r\n").await.unwrap();
+                while let Ok(Some(line)) = lines.next_line().await {
+                    let mut parts = line.splitn(2, ' ');
+                    let tag = parts.next().unwrap_or("A0");
+                    let rest = parts.next().unwrap_or("");
+                    let upper = rest.to_ascii_uppercase();
+                    if upper.starts_with("LOGIN ") {
+                        writer
+                            .write_all(format!("{tag} OK LOGIN completed\r\n").as_bytes())
+                            .await
+                            .unwrap();
+                    } else if upper.starts_with("SELECT ") {
+                        writer
+                            .write_all(
+                                format!("* 5 EXISTS\r\n{tag} OK [READ-WRITE] SELECT completed\r\n")
+                                    .as_bytes(),
+                            )
+                            .await
+                            .unwrap();
+                    } else if upper.starts_with("UID SEARCH") {
+                        writer
+                            .write_all(
+                                format!("* SEARCH 10 20 30 40 50\r\n{tag} OK SEARCH completed\r\n")
+                                    .as_bytes(),
+                            )
+                            .await
+                            .unwrap();
+                    } else if upper.contains("BODY.PEEK") {
+                        body_flag.store(true, Ordering::SeqCst);
+                        writer
+                            .write_all(format!("{tag} NO should not fetch body\r\n").as_bytes())
+                            .await
+                            .unwrap();
+                    } else if upper.contains("RFC822.SIZE") {
+                        if let Some(uid) = rest
+                            .split_whitespace()
+                            .nth(2)
+                            .and_then(|s| s.parse::<u32>().ok())
+                        {
+                            uids_log.lock().unwrap().push(uid);
+                        }
+                        writer
+                            .write_all(
+                                format!(
+                                    "* 1 FETCH (RFC822.SIZE 9999)\r\n{tag} OK FETCH completed\r\n"
+                                )
                                 .as_bytes(),
-                        )
-                        .await
-                        .unwrap();
-                } else if upper.starts_with("UID SEARCH") {
-                    writer
-                        .write_all(
-                            format!("* SEARCH 10 20 30 40 50\r\n{tag} OK SEARCH completed\r\n")
-                                .as_bytes(),
-                        )
-                        .await
-                        .unwrap();
-                } else if upper.contains("BODY.PEEK") {
-                    body_flag.store(true, Ordering::SeqCst);
-                    writer
-                        .write_all(format!("{tag} NO should not fetch body\r\n").as_bytes())
-                        .await
-                        .unwrap();
-                } else if upper.contains("RFC822.SIZE") {
-                    if let Some(uid) = rest
-                        .split_whitespace()
-                        .nth(2)
-                        .and_then(|s| s.parse::<u32>().ok())
-                    {
-                        uids_log.lock().unwrap().push(uid);
+                            )
+                            .await
+                            .unwrap();
+                    } else if upper.starts_with("LOGOUT") {
+                        writer
+                            .write_all(format!("* BYE\r\n{tag} OK LOGOUT completed\r\n").as_bytes())
+                            .await
+                            .unwrap();
+                        break;
+                    } else {
+                        writer
+                            .write_all(format!("{tag} OK\r\n").as_bytes())
+                            .await
+                            .unwrap();
                     }
-                    writer
-                        .write_all(
-                            format!("* 1 FETCH (RFC822.SIZE 9999)\r\n{tag} OK FETCH completed\r\n")
-                                .as_bytes(),
-                        )
-                        .await
-                        .unwrap();
-                } else if upper.starts_with("LOGOUT") {
-                    writer
-                        .write_all(format!("* BYE\r\n{tag} OK LOGOUT completed\r\n").as_bytes())
-                        .await
-                        .unwrap();
-                    break;
-                } else {
-                    writer
-                        .write_all(format!("{tag} OK\r\n").as_bytes())
-                        .await
-                        .unwrap();
                 }
             }
         });
@@ -390,10 +436,12 @@ mod tests {
             max_message_bytes: 128,
         };
         let blobs = tradocraft_core::BlobStore::temp_for_tests();
-        let processed = poll_with_limits(&dummy_pool(), &blobs, &test_cfg(port), limits)
+        let cfg = test_cfg(port);
+        let polled = poll_with_limits(&dummy_pool(), &blobs, &cfg, limits)
             .await
             .unwrap();
-        assert_eq!(processed, 0);
+        assert_eq!(polled.ingested, 0);
+        assert_eq!(polled.problems.len(), 3, "the mailbox page shows them");
         assert!(
             !body_requested.load(Ordering::SeqCst),
             "BODY.PEEK[] must not be fetched for oversized messages"
@@ -402,6 +450,14 @@ mod tests {
             *checked_uids.lock().unwrap(),
             vec![50, 40, 30],
             "should inspect the newest max_listed (3) UIDs so old oversized mail cannot starve new mail"
+        );
+        poll_with_limits(&dummy_pool(), &blobs, &cfg, limits)
+            .await
+            .unwrap();
+        assert_eq!(
+            checked_uids.lock().unwrap()[3..],
+            [20, 10, 50],
+            "mail that failed before goes last"
         );
         server.await.unwrap();
     }
@@ -495,10 +551,10 @@ mod tests {
             max_message_bytes: 128,
         };
         let blobs = tradocraft_core::BlobStore::temp_for_tests();
-        let processed = poll_with_limits(&dummy_pool(), &blobs, &test_cfg(port), limits)
+        let polled = poll_with_limits(&dummy_pool(), &blobs, &test_cfg(port), limits)
             .await
             .unwrap();
-        assert_eq!(processed, 0);
+        assert_eq!((polled.ingested, polled.problems.len()), (0, 1));
         assert!(
             saw_bounded_fetch.load(Ordering::SeqCst),
             "expected RFC 3501 partial fetch BODY.PEEK[]<0.129>"

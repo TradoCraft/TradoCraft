@@ -148,6 +148,20 @@ struct Token {
     expires: Instant,
 }
 
+/// Which credential a token was obtained with. The hash of the secret is part of it: another
+/// company that enters the same application must not get the token without knowing the secret
+/// (the calendar connection does the same).
+type TokenKey = (String, String, [u8; 32]);
+
+fn token_key(m: &GraphMailbox) -> TokenKey {
+    use sha2::Digest;
+    (
+        m.tenant_id.to_ascii_lowercase(),
+        m.client_id.to_ascii_lowercase(),
+        sha2::Sha256::digest(m.client_secret.as_bytes()).into(),
+    )
+}
+
 /// The HTTP client and the access tokens, shared by all Graph mailboxes of the worker. Cloning is
 /// cheap and shares the token cache.
 #[derive(Clone)]
@@ -155,8 +169,8 @@ pub struct GraphClient {
     http: reqwest::Client,
     graph_url: String,
     login_url: String,
-    /// Per tenant and application; a token is valid for every mailbox the application may use.
-    tokens: Arc<Mutex<HashMap<(String, String), Token>>>,
+    /// Per credential; a token is valid for every mailbox the application may use.
+    tokens: Arc<Mutex<HashMap<TokenKey, Token>>>,
     /// Per mailbox: how often a message that is still unread could not be dealt with. Those are
     /// tried after the others, so a few bad mails cannot occupy every pass.
     failures: Arc<Mutex<HashMap<Uuid, HashMap<String, u32>>>>,
@@ -373,7 +387,7 @@ impl GraphClient {
     }
 
     async fn token(&self, m: &GraphMailbox) -> anyhow::Result<String> {
-        let key = (m.tenant_id.clone(), m.client_id.clone());
+        let key = token_key(m);
         let mut tokens = self.tokens.lock().await;
         if let Some(t) = tokens.get(&key)
             && t.expires > Instant::now()
@@ -410,10 +424,7 @@ impl GraphClient {
 
     /// Forgets the token of this mailbox's application, so the next call signs in again.
     async fn forget_token(&self, m: &GraphMailbox) {
-        self.tokens
-            .lock()
-            .await
-            .remove(&(m.tenant_id.clone(), m.client_id.clone()));
+        self.tokens.lock().await.remove(&token_key(m));
     }
 
     /// A refused token is not asked with again.
@@ -520,31 +531,38 @@ impl GraphClient {
         };
         // Messages that failed before go last (the sort is stable: otherwise in the order Graph
         // listed them); only the ones still unread keep a failure count.
-        let mut failed = self
-            .failures
-            .lock()
-            .await
-            .remove(&m.mailbox_id)
-            .unwrap_or_default();
         {
+            let mut all = self.failures.lock().await;
+            let failed = all.entry(m.mailbox_id).or_default();
             let listed: std::collections::HashSet<&String> = ids.iter().collect();
             failed.retain(|id, _| listed.contains(id));
+            ids.sort_by_key(|id| failed.get(id).copied().unwrap_or(0));
         }
-        ids.sort_by_key(|id| failed.get(id).copied().unwrap_or(0));
         let mut out = Polled {
             ingested: 0,
             problems: notes,
             complete: whole,
         };
         for id in ids.iter().take(MAX_PER_POLL) {
+            // Counted before it is tried: an error, or the time limit of the pass, ends it here.
+            *self
+                .failures
+                .lock()
+                .await
+                .entry(m.mailbox_id)
+                .or_default()
+                .entry(id.clone())
+                .or_default() += 1;
             match self
                 .one(db, blobs, m, &token, company_id, source, id, &mut out)
                 .await
             {
                 Ok(true) => {
-                    failed.remove(id);
+                    if let Some(failed) = self.failures.lock().await.get_mut(&m.mailbox_id) {
+                        failed.remove(id);
+                    }
                 }
-                Ok(false) => *failed.entry(id.clone()).or_insert(0) += 1,
+                Ok(false) => {}
                 Err(e) => {
                     self.forget_if_refused(m, &e).await;
                     out.problems.push(format!("{e:#}"));
@@ -553,8 +571,6 @@ impl GraphClient {
                 }
             }
         }
-        // Also after a stop: what failed so far keeps its place at the back.
-        self.failures.lock().await.insert(m.mailbox_id, failed);
         Ok(out)
     }
 

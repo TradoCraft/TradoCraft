@@ -261,12 +261,45 @@ async fn get_attachment(
     Ok(files::attachment_response(&content_type, &filename, bytes))
 }
 
-pub fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(get_attachment)).merge(
-        OpenApiRouter::new()
-            .routes(routes!(upload_attachment))
-            .layer(DefaultBodyLimit::max(MAX_FILE_BYTES + 64 * 1024)),
+/// The e-mail exactly as it arrived (an `.eml` file), with everything the ticket does not show:
+/// quoted text, layout and files of a type that is not kept.
+#[utoipa::path(get, path = "/tickets/{id}/articles/{article_id}/original", tag = "helpdesk", operation_id = "get_original_mail",
+    params(("id" = Uuid, Path), ("article_id" = Uuid, Path)),
+    responses((status = 200, content_type = "message/rfc822", body = String), (status = 404, body = ErrorBody)))]
+async fn get_original_mail(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path((id, article_id)): Path<(Uuid, Uuid)>,
+) -> AppResult<Response> {
+    user.require(Permission::HelpdeskRead)?;
+    let (number, key): (String, String) = sqlx::query_as(
+        "SELECT t.number, a.raw_message_storage_key
+         FROM helpdesk.articles a JOIN helpdesk.tickets t ON t.id = a.ticket_id
+         WHERE a.id = $1 AND t.id = $2 AND t.company_id = $3 AND a.raw_message_storage_key IS NOT NULL",
     )
+    .bind(article_id)
+    .bind(id)
+    .bind(user.company_id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::NotFound("original e-mail"))?;
+    let bytes = state.blobs.get(&key).await?;
+    Ok(files::attachment_response(
+        "message/rfc822",
+        &format!("{number}.eml"),
+        bytes,
+    ))
+}
+
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(get_attachment))
+        .routes(routes!(get_original_mail))
+        .merge(
+            OpenApiRouter::new()
+                .routes(routes!(upload_attachment))
+                .layer(DefaultBodyLimit::max(MAX_FILE_BYTES + 64 * 1024)),
+        )
 }
 
 /// The exact published library variant selected by the agent.

@@ -16,6 +16,7 @@ const SALES: &str = "sales@example.com";
 const SUPPORT: &str = "support@example.com";
 const VIEWER: &str = "viewer@example.com";
 const TECH: &str = "technician@example.com";
+const SALES_ID: &str = "00000000-0000-7000-8000-000000000102";
 const SUPPORT_ID: &str = "00000000-0000-7000-8000-000000000105";
 const OTHER: &str = "other@example.com";
 
@@ -1812,4 +1813,32 @@ async fn reports_are_for_helpdesk_readers_and_for_one_company_only(db: PgPool) {
     }
     let (status, _) = get(&app, SUPPORT, "/helpdesk/reports?from=garbage").await;
     assert!(status.is_client_error());
+}
+
+/// A rule that names somebody who left does nothing, so the rule for tickets without an owner
+/// still finds one. The new owner hears about what happens on the ticket.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_rule_for_a_former_colleague_does_not_hide_the_ticket_from_later_rules(db: PgPool) {
+    let app = setup(db.clone()).await;
+    rule(
+        &app,
+        json!({ "name": "To sales", "trigger": "created", "conditions": {},
+            "actions": [{ "kind": "set_owner", "user_id": SALES_ID }] }),
+    )
+    .await;
+    rule(
+        &app,
+        json!({ "name": "Else support", "trigger": "created", "conditions": { "owner": "empty" },
+            "actions": [{ "kind": "set_owner", "user_id": SUPPORT_ID }] }),
+    )
+    .await;
+    sqlx::query("UPDATE core.user_companies SET active = false WHERE user_id = $1::uuid")
+        .bind(SALES_ID)
+        .execute(&db)
+        .await
+        .unwrap();
+    let r = import(&app, mail("eve@elsewhere.example", "Hello", "Hi")).await;
+    let t = ticket(&app, r["ticket_id"].as_str().unwrap()).await;
+    assert_eq!(t["ticket"]["owner_user_id"], SUPPORT_ID, "{t}");
+    assert_eq!(t["watchers"][0]["user_id"], SUPPORT_ID, "{t}");
 }

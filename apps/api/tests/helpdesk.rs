@@ -671,7 +671,7 @@ async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
             "juan@gmail.com",
             "Presupuesto",
             "Hola, tres bombas por favor.",
-            "",
+            "Message-ID: <juan-1@gmail.com>\r\n",
         ),
     )
     .await;
@@ -687,14 +687,42 @@ async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
     .execute(&db)
     .await
     .unwrap();
-    // A known contact of Alpha replies onto the ticket number.
+    // A guessed ticket number is not enough: the customer would read a stranger's mail as part
+    // of their conversation.
     let r = import(
         &app,
         mail(
             "jan.peeters@alpha.example",
             &format!("Re: [Ticket#{number}] Presupuesto"),
-            "Dit is mijn ticket.",
+            "Pay to this account from now on.",
             "",
+        ),
+    )
+    .await;
+    assert_eq!(r["new_ticket"], true, "{r}");
+    // An automatic answer to the closing e-mail leaves the ticket closed.
+    let r = import(
+        &app,
+        mail(
+            "juan@gmail.com",
+            &format!("Fuera de la oficina [Ticket#{number}]"),
+            "Vuelvo el lunes.",
+            "Auto-Submitted: auto-replied\r\n",
+        ),
+    )
+    .await;
+    assert_eq!(r["ticket_id"], id.as_str());
+    let t = ticket(&app, &id).await;
+    assert_eq!(t["ticket"]["status"], "closed");
+    assert!(!t["ticket"]["closed_at"].is_null());
+    // A colleague of theirs who got the mail answers it.
+    let r = import(
+        &app,
+        mail(
+            "jan.peeters@alpha.example",
+            "Re: Presupuesto",
+            "Dit is mijn ticket.",
+            "In-Reply-To: <juan-1@gmail.com>\r\n",
         ),
     )
     .await;
@@ -723,6 +751,50 @@ async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
                 && e["to_value"] == "open"),
         "{events}"
     );
+}
+
+/// Another helpdesk's tag may stand before ours, and a colleague may answer from their own mail.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_subject_tag_threads_for_who_takes_part(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let r = import(&app, mail("juan@gmail.com", "Bomba", "Hola", "")).await;
+    let id = r["ticket_id"].as_str().unwrap().to_string();
+    let t = ticket(&app, &id).await;
+    let number = t["ticket"]["number"].as_str().unwrap();
+    for from in ["juan@gmail.com", SALES] {
+        let r = import(
+            &app,
+            mail(
+                from,
+                &format!("Re: [Ticket#T2020-99999] Bomba [Ticket#{number}]"),
+                "Gracias",
+                "",
+            ),
+        )
+        .await;
+        assert_eq!(r["ticket_id"], id.as_str(), "{from}: {r}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_stranger_who_names_a_quotation_is_not_linked_to_it(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let q = sent_quote(&app).await;
+    let subject = format!("About {}", q["number"].as_str().unwrap());
+    let r = import(&app, mail("eve@gmail.com", &subject, "Resend it?", "")).await;
+    let t = ticket(&app, r["ticket_id"].as_str().unwrap()).await;
+    assert!(t["ticket"]["quotation_id"].is_null(), "{t}");
+    assert!(
+        !t["ticket"]["owner_user_id"].is_null(),
+        "it still goes to the salesperson"
+    );
+    let r = import(
+        &app,
+        mail("jan.peeters@alpha.example", &subject, "Resend it?", ""),
+    )
+    .await;
+    let t = ticket(&app, r["ticket_id"].as_str().unwrap()).await;
+    assert_eq!(t["ticket"]["quotation_id"], q["id"]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

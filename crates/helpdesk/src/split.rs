@@ -151,6 +151,9 @@ async fn split(
         .bind(id)
         .execute(&mut *tx)
         .await?;
+    if let Some(owner) = source.owner_user_id {
+        crate::collab::add_watcher(&mut tx, user.company_id, new_id_, owner).await?;
+    }
     crate::sla::sync(&mut tx, new_id_).await?;
     crate::automation::run(&mut tx, user.company_id, new_id_, "created").await?;
     for (ticket, other) in [(id, &number), (new_id_, &source.number)] {

@@ -17,6 +17,7 @@ const JAN_ID: &str = "00000000-0000-7000-8000-000000000601";
 const SOFIE_ID: &str = "00000000-0000-7000-8000-000000000602";
 const ALPHA: &str = "00000000-0000-7000-8000-000000000401";
 const SUPPORT: &str = "support@example.com";
+const UNIT_100: &str = "00000000-0000-7000-8000-000000000301";
 
 async fn request_link(app: &axum::Router, email: &str) -> StatusCode {
     call_portal(
@@ -984,6 +985,165 @@ async fn a_portal_ticket_is_acknowledged_and_runs_mail_rules(db: PgPool) {
     .await
     .unwrap();
     assert_eq!(logged, (1, 1));
+}
+
+/// The acknowledgement and a rule's mail can both use a prepared answer, also one that names the
+/// quotation of the ticket. The portal's database role must be able to read what they need.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn portal_tickets_use_prepared_answers_in_their_mails(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let staff = |method: Method, path: &'static str, body: Value| {
+        call(&app, "admin@example.com", method, path, Some(body))
+    };
+    let mut ids = Vec::new();
+    for (code, kind, subject) in [
+        ("ack", "notice", "Received {{ticket.number}}"),
+        ("rule", "reply", "About {{quotation.number}}"),
+    ] {
+        let (status, a) = staff(
+            Method::POST,
+            "/api/v1/prepared-answers",
+            json!({ "code": code, "name": code, "kind": kind,
+                    "texts": [{ "language": "en", "subject": subject, "body": "Hello" }] }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{a}");
+        ids.push(a["id"].clone());
+    }
+    let (status, r) = staff(
+        Method::PUT,
+        "/api/v1/helpdesk/sla-notices",
+        json!({ "rules": [{ "team_id": null, "priority": null, "ack_enabled": true,
+                            "ack_answer_id": ids[0], "breach_enabled": false }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, r) = staff(
+        Method::POST,
+        "/api/v1/helpdesk/automation/rules",
+        json!({ "name": "Mail ops", "trigger": "customer_replied", "actions": [{
+            "kind": "send_email", "recipient": "address", "address": "ops@example.com",
+            "answer_id": ids[1] }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    let sofie = login(&app, &db, SOFIE).await;
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        "/tickets",
+        Some(json!({ "subject": "Pomp lekt", "category": "service", "body": "Sinds gisteren." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    let id = t["ticket"]["id"].as_str().unwrap();
+    let (status, q) = call(
+        &app,
+        "sales@example.com",
+        Method::POST,
+        "/api/v1/quotations",
+        Some(
+            json!({ "customer_id": ALPHA, "lines": [{ "product_id": UNIT_100, "quantity": "1" }] }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{q}");
+    let quotation = q["number"].as_str().unwrap();
+    sqlx::query("UPDATE helpdesk.tickets SET quotation_id = $2::uuid WHERE id = $1::uuid")
+        .bind(id)
+        .bind(q["id"].as_str().unwrap())
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        &format!("/tickets/{id}/messages"),
+        Some(json!({ "body": "Nog altijd." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+
+    let number = t["ticket"]["number"].as_str().unwrap();
+    let subjects: Vec<String> = sqlx::query_scalar(
+        "SELECT subject FROM core.mail_outbox
+         WHERE subject LIKE 'Received %' OR subject LIKE 'About %' ORDER BY subject",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        subjects,
+        [
+            format!("About {quotation}"),
+            format!("Received {number} [Ticket#{number}]")
+        ]
+    );
+}
+
+/// A rule may make a ticket internal. The customer no longer sees it, but what they wrote is kept.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_rule_that_makes_a_ticket_internal_does_not_lose_what_the_customer_wrote(db: PgPool) {
+    let app = setup(db.clone()).await;
+    for (trigger, subject) in [("created", "secret"), ("customer_replied", "later")] {
+        let (status, r) = call(
+            &app,
+            "admin@example.com",
+            Method::POST,
+            "/api/v1/helpdesk/automation/rules",
+            Some(json!({ "name": trigger, "trigger": trigger,
+                         "conditions": { "subject_contains": subject },
+                         "actions": [{ "kind": "set_internal", "flag": true }] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{r}");
+    }
+    let sofie = login(&app, &db, SOFIE).await;
+    let mut ids = Vec::new();
+    for subject in ["secret", "later"] {
+        let (status, t) = portal(
+            &app,
+            &sofie,
+            Method::POST,
+            "/tickets",
+            Some(json!({ "subject": subject, "category": "complaint", "body": "First." })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{t}");
+        ids.push(t["ticket"]["id"].as_str().unwrap().to_string());
+    }
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        &format!("/tickets/{}/messages", ids[1]),
+        Some(json!({ "body": "Second." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    assert_eq!(t["messages"].as_array().unwrap().len(), 2);
+
+    let kept: Vec<(bool, i64)> = sqlx::query_as(
+        "SELECT t.internal, (SELECT count(*) FROM helpdesk.articles a WHERE a.ticket_id = t.id)
+         FROM helpdesk.tickets t WHERE t.id::text = ANY($1) ORDER BY t.number",
+    )
+    .bind(&ids)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(kept, [(true, 1), (true, 2)]);
+    let (status, _) = portal(
+        &app,
+        &sofie,
+        Method::GET,
+        &format!("/tickets/{}", ids[1]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

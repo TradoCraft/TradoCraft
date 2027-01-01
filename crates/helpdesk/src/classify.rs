@@ -5,13 +5,18 @@ pub fn ticket_tag(number: &str) -> String {
     format!("[Ticket#{number}]")
 }
 
-/// Finds a ticket number tag in a subject.
-pub fn find_ticket_number(subject: &str) -> Option<String> {
-    let start = subject.find("[Ticket#")? + "[Ticket#".len();
-    let rest = &subject[start..];
-    let end = rest.find(']')?;
-    let n = rest[..end].trim();
-    is_document_number(n, 'T').then(|| n.to_string())
+/// The ticket number tags in a subject, in order. There can be more than one: another helpdesk
+/// may have put its own tag before ours.
+pub fn find_ticket_numbers(subject: &str) -> Vec<String> {
+    subject
+        .split("[Ticket#")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(']'))
+        .map(|(n, _)| n.trim())
+        .filter(|n| is_document_number(n, 'T'))
+        .take(5)
+        .map(str::to_string)
+        .collect()
 }
 
 /// `T2026-00012`, `Q2026-00012`, ...: a letter, 4 digits, a dash and 5 digits.
@@ -24,7 +29,11 @@ fn is_document_number(s: &str, prefix: char) -> bool {
         && b[6..].iter().all(u8::is_ascii_digit)
 }
 
-/// Quotation numbers (`Q2026-00012`) mentioned in a text, in order of appearance, without duplicates.
+/// Each number is looked up in the database, and anyone can send us a text full of them.
+const MAX_QUOTATION_NUMBERS: usize = 20;
+
+/// Quotation numbers (`Q2026-00012`) mentioned in a text, in order of appearance, without duplicates:
+/// the first [`MAX_QUOTATION_NUMBERS`].
 /// A number must stand on its own: no letter or digit directly before or after it.
 pub fn find_quotation_numbers(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
@@ -40,6 +49,9 @@ pub fn find_quotation_numbers(text: &str) -> Vec<String> {
             && !found.contains(&candidate)
         {
             found.push(candidate);
+            if found.len() == MAX_QUOTATION_NUMBERS {
+                break;
+            }
         }
     }
     found
@@ -125,6 +137,8 @@ pub fn strip_quoted(body: &str) -> String {
     ];
     let mut out = Vec::new();
     let lines: Vec<&str> = body.lines().collect();
+    // Looked up once: searching again for every line takes minutes on a hostile mail.
+    let last_quoted = lines.iter().rposition(|l| l.starts_with('>'));
     for (i, line) in lines.iter().enumerate() {
         let l = line.trim().to_lowercase();
         if markers.iter().any(|m| l.starts_with(m)) {
@@ -135,7 +149,7 @@ pub fn strip_quoted(body: &str) -> String {
         let verbs = [" wrote", " schreef", " a écrit", " schrieb", " escribió"];
         if l.ends_with(':')
             && verbs.iter().any(|v| l.contains(v))
-            && lines[i + 1..].iter().any(|n| n.starts_with('>'))
+            && last_quoted.is_some_and(|q| q > i)
         {
             break;
         }
@@ -154,9 +168,13 @@ mod tests {
     #[test]
     fn ticket_tags_round_trip() {
         let subject = format!("Re: Your question {}", ticket_tag("T2026-00042"));
-        assert_eq!(find_ticket_number(&subject), Some("T2026-00042".into()));
-        assert_eq!(find_ticket_number("[Ticket#hello]"), None);
-        assert_eq!(find_ticket_number("no tag"), None);
+        assert_eq!(find_ticket_numbers(&subject), ["T2026-00042"]);
+        assert!(find_ticket_numbers("[Ticket#hello] [Ticket#T2026-00001").is_empty());
+        assert!(find_ticket_numbers("no tag").is_empty());
+        assert_eq!(
+            find_ticket_numbers("Re: x [Ticket#T2026-00005] [Ticket#T2026-00099]"),
+            ["T2026-00005", "T2026-00099"]
+        );
     }
 
     #[test]
@@ -214,5 +232,16 @@ mod tests {
         assert_eq!(strip_quoted(german), "Danke.");
         // A sentence ending in "wrote:" without quoted lines below is kept.
         assert_eq!(strip_quoted("As you wrote:\nyes"), "As you wrote:\nyes");
+    }
+
+    /// Anyone can send such a mail; searching all later lines for each line took minutes.
+    #[test]
+    fn a_mail_made_to_be_slow_is_read_quickly() {
+        let started = std::time::Instant::now();
+        let body = "a wrote:\n".repeat(300_000);
+        assert_eq!(strip_quoted(&body).len(), body.len() - 1);
+        let numbers: String = (0..90_000).map(|n| format!("Q2026-{n:05} ")).collect();
+        assert_eq!(find_quotation_numbers(&numbers).len(), 20);
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
     }
 }

@@ -402,6 +402,32 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Customer portal: a customer can have at most 30 files waiting on a ticket, 50 photos on a repair and five open priority requests on an
+  order, with texts of at most 2,000 characters. Files that are never sent are removed after a day.
+- Customer portal: a slow database statement is stopped when its request times out, a knowledge base page has at most 30 entries, and the
+  portal's database role can no longer read waiting e-mails or change who a contact works for.
+- Helpdesk: a merged ticket can no longer be answered or changed; the message names the ticket to continue in. Tickets merged into it earlier
+  and the people who watch it move along.
+- Helpdesk: the time a ticket was closed no longer counts for its deadline, so a ticket reopened after weeks is not overdue at once.
+- Helpdesk: assigning a ticket somebody else changed in the meantime is refused, and other open screens see a new assignment at once.
+- Helpdesk: colleagues who left the company get no more deadline e-mails, a rule that names one no longer hides the ticket from the rules
+  after it, and an escalation by a team's only lead reaches the team or the administrators.
+- Helpdesk: who gets a ticket through a rule, a split or a quotation follows it, and so hears about new messages.
+- Helpdesk: an e-mail with a ticket number in its subject only joins that ticket when the sender has to do with it. Anyone could guess a
+  number and write into the conversation the customer reads in the portal. A stranger who names a quotation is no longer linked to it.
+- Helpdesk: e-mails with text, a picture and text again keep all their text and the picture. The original of an e-mail can be downloaded
+  (`GET /tickets/{id}/articles/{article_id}/original`).
+- Helpdesk: an e-mail that cannot be read no longer holds up the others of an IMAP mailbox, and the mailbox page says what was skipped.
+- Helpdesk: an address gets at most ten automatic e-mails of rules in an hour, robots get no satisfaction survey, and an out-of-office
+  reply no longer reopens a closed ticket.
+- Customer portal: a ticket is saved again when the "ticket received" e-mail uses a prepared answer. The customer got an error and the
+  ticket was lost. E-mails of automation rules that use a prepared answer are sent for portal tickets too.
+- Customer portal: what a customer writes is kept when an automation rule makes the ticket internal. The customer got an error and the
+  message was lost.
+- E-mail: a mail server that accepts the connection and then stays silent no longer stops the worker.
+- Helpdesk: an e-mail made to be slow to read can no longer hold up a mailbox.
+- Microsoft 365 mailboxes: a company that enters the application of another company without its secret can no longer use that company's
+  sign-in.
 - E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
   until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
