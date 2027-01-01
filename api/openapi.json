@@ -24126,7 +24126,7 @@
           "finance"
         ],
         "summary": "The run's file (`pain.001.001.03`), the same bytes at every download.",
-        "description": "Refused once it could pay something twice or to the wrong account: the run is cancelled, a\ntransfer was taken out after the file was made, or a supplier's account changed before the run\nwas executed.\n\nLike making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a\ncopy of live data keeps the files it copied.",
+        "description": "Refused once it could pay something twice or to the wrong account: the run is cancelled, a\ntransfer was taken out after the file was made, or, before the run was executed, an invoice was\npaid otherwise or a supplier's account changed.\n\nLike making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a\ncopy of live data keeps the files it copied.",
         "operationId": "payment_run_file",
         "parameters": [
           {

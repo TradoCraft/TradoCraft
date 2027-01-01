@@ -773,7 +773,8 @@ async fn same_accounts(
 
 /// What is paid to each of the suppliers, or stands in the company's favour otherwise, without
 /// being matched with an invoice: an invoice that looks open may be paid already. Credit notes do
-/// not count, because a run deducts them.
+/// not count, because a run deducts them; nor do other accounts than those of what is owed to
+/// suppliers, such as goods received not invoiced.
 async fn unmatched(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -783,6 +784,7 @@ async fn unmatched(
         "SELECT l.partner_id, sum(r.residual)
            FROM accounting.journal_lines l
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+           JOIN accounting.partner_accounts($1, 'payable') a ON a.account_id = l.account_id
            JOIN accounting.line_residuals r ON r.company_id = l.company_id AND r.line_id = l.id
           WHERE l.company_id = $1 AND l.partner_type = 'supplier' AND l.partner_id = ANY($2)
             AND e.status = 'posted' AND e.source_type IS DISTINCT FROM 'supplier_credit_note'
@@ -1556,8 +1558,8 @@ async fn export_payment_run(
 /// The run's file (`pain.001.001.03`), the same bytes at every download.
 ///
 /// Refused once it could pay something twice or to the wrong account: the run is cancelled, a
-/// transfer was taken out after the file was made, or a supplier's account changed before the run
-/// was executed.
+/// transfer was taken out after the file was made, or, before the run was executed, an invoice was
+/// paid otherwise or a supplier's account changed.
 ///
 /// Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a
 /// copy of live data keeps the files it copied.
@@ -1595,6 +1597,7 @@ async fn payment_run_file(
     }
     if run.summary.status == "exported" {
         same_accounts(&mut conn, user.company_id, &run).await?;
+        still_open(&mut conn, user.company_id, id).await?;
     }
     Response::builder()
         .header(header::CONTENT_TYPE, "application/xml")

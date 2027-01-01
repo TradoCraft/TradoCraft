@@ -1122,6 +1122,52 @@ async fn a_supplier_paid_without_naming_the_invoice_is_not_paid_again(db: PgPool
     assert_eq!(last["skipped"], json!([]), "{last}");
 }
 
+/// Goods sent back leave an open amount of the supplier too, but that is not a payment.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_taken_back_does_not_hold_its_supplier_back(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (supplier, _) = e.payable_supplier("PA", "BE71096123456769").await;
+    let order = e.order(&supplier, "2", "10").await;
+    let receipt: Uuid = sqlx::query_scalar(
+        "SELECT m.id FROM inventory.stock_moves m
+           JOIN purchasing.goods_receipts g ON g.id = m.reference_id
+          WHERE m.reference_type = 'goods_receipt' AND g.purchase_order_id = $1::uuid",
+    )
+    .bind(id(&order))
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let uri = format!("/inventory/moves/{receipt}/reverse");
+    let (s, r) = post(&e.app, ADMIN, &uri, json!({ "id": Uuid::now_v7() })).await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.line_residuals r
+           JOIN accounting.journal_lines l ON l.id = r.line_id
+          WHERE l.partner_id = $1::uuid AND r.residual = 20",
+    )
+    .bind(&supplier)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(open, 1);
+
+    let (s, run) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{run}");
+    assert_eq!(run["run"]["total"], "121.00");
+    assert_eq!(run["skipped"], json!([]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_paid_by_hand_since_the_export_stops_the_download(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (supplier, _) = e.payable_supplier("PA", "BE71096123456769").await;
+    let (run_uri, run) = e.exported_run().await;
+    assert_eq!(e.file(&run_uri).await, StatusCode::OK);
+    let line = run["payments"][0]["items"][0]["line_id"].as_str().unwrap();
+    e.pay(&supplier, &[line]).await;
+    assert_eq!(e.file(&run_uri).await, StatusCode::CONFLICT);
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn an_invoice_paid_by_hand_since_the_approval_stops_the_file(db: PgPool) {
     let e = Env::new(db, true).await;

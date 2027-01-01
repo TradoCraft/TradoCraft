@@ -148,7 +148,8 @@ receivables, payables, payments and bank statements.
     without a confirmed account, with an approved credit note not in the ledger yet, with a payment
     (or another open debit) not matched with an invoice yet, or whose invoices net to nothing or
     less, are left out and named: a payment booked without its invoice would otherwise be made
-    twice. An advance that is to stay open is booked on its own account, not on the supplier. The day the bank pays is today or later, at most a year ahead.
+    twice. Only the accounts of what is owed to suppliers count, so an advance that is to stay open
+    is booked on an account of its own. The day the bank pays is today or later, at most a year ahead.
     A run goes `draft → approved → exported → executed`, or is `cancelled`:
 
     * a **draft** run is approved by a second person (unless one person may pay alone), once every
@@ -165,8 +166,8 @@ receivables, payables, payments and bank statements.
       `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
       file the bank accepts;
     * the file is **not given out** any more once it could pay twice or to the wrong account: the run
-      is cancelled, a transfer was taken out after the file was made, or a supplier's account
-      changed before the run was executed;
+      is cancelled, a transfer was taken out after the file was made, or, before the run was
+      executed, an invoice was paid otherwise or a supplier's account changed;
     * an **exported** run is executed by the statement movement of the batch (ADR 0139): the CAMT
       reader keeps the batch's payment information id, and a payment of the run's total on its
       bank account is proposed with the run (reason `payment_run`), certain when the bank gives

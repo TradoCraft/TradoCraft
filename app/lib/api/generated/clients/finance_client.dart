@@ -93,8 +93,8 @@ abstract class FinanceClient {
   /// The run's file (`pain.001.001.03`), the same bytes at every download.
   ///
   /// Refused once it could pay something twice or to the wrong account: the run is cancelled, a.
-  /// transfer was taken out after the file was made, or a supplier's account changed before the run.
-  /// was executed.
+  /// transfer was taken out after the file was made, or, before the run was executed, an invoice was.
+  /// paid otherwise or a supplier's account changed.
   ///
   /// Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a.
   /// copy of live data keeps the files it copied.

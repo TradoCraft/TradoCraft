@@ -409,8 +409,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Payment runs: a supplier with a payment that is not matched with an invoice yet is left out and named, so an invoice that was already paid is
   not paid again. Match the payment on the open items first; book an advance on its own account.
 - Payment runs: the supplier's bank account is checked again when the file is made and downloaded, not only at the approval.
-- Payment runs: a file is no longer given out when its run is cancelled or a transfer was taken out after the file was made. Taking one out then
-  asks for the confirmation that the bank rejected it (`bank_rejected` in the API).
+- Payment runs: a file is no longer given out when its run is cancelled, a transfer was taken out after the file was made, or one of its invoices
+  was paid otherwise meanwhile. Taking a transfer out then asks for the confirmation that the bank rejected it (`bank_rejected` in the API).
 - Payment runs: **Undo the booking** takes a run that was booked by hand back. Its entry can no longer be reversed in the ledger alone, which
   left the run executed while its invoices could be paid again.
 - Quotations: a line whose favorite was deleted while the quotation was open is saved without that link, instead of refusing the whole save.
