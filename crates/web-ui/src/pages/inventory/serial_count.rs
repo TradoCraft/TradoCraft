@@ -119,16 +119,16 @@ enum Scanned {
     /// The location of the count itself.
     Here,
     /// Serial numbers can repeat across products.
-    Units(Vec<ScanMatch>),
+    Units(Vec<(Uuid, ScanMatch)>),
 }
 
 fn read(result: &ScanResult, count: &SerialCount) -> Result<Scanned, String> {
-    let units: Vec<ScanMatch> = result
+    // A GS1 label, such as our own, is a product with its unit; a bare serial number is a unit.
+    let units: Vec<_> = result
         .matches
         .iter()
-        .filter(|m| m.kind == "serial_unit")
         .filter(|m| count.product_id.is_none() || m.product_id == count.product_id)
-        .cloned()
+        .filter_map(|m| Some((m.serial_unit_id?, m.clone())))
         .collect();
     if !units.is_empty() {
         return Ok(Scanned::Units(units));
@@ -183,7 +183,7 @@ fn posting(
 /// What the page asks before it goes on.
 #[derive(Clone)]
 enum Asking {
-    Which(Vec<ScanMatch>),
+    Which(Vec<(Uuid, ScanMatch)>),
     Post(SerialCountPosting, String),
     Cancel,
 }
@@ -245,7 +245,7 @@ impl Counting {
         };
         match read(&result, &count) {
             Ok(Scanned::Here) => self.desk.ok(format!("Scanning at {}.", count.location)),
-            Ok(Scanned::Units(units)) if units.len() == 1 => self.found(units[0].id).await,
+            Ok(Scanned::Units(units)) if units.len() == 1 => self.found(units[0].0).await,
             Ok(Scanned::Units(units)) => {
                 set(self.desk.message, None);
                 set(self.asking, Some(Asking::Which(units)));
@@ -503,6 +503,8 @@ fn Group(
                     }
                 });
             });
+            // It may have asked where a unit is.
+            counting.desk.message.set(None);
         }
         // Each unit shows what was chosen; this only hands it out.
         event_target::<leptos::web_sys::HtmlSelectElement>(&ev).set_value("");
@@ -567,6 +569,7 @@ fn row(
                 <select class="tc-select" aria-label=what.clone() disabled=move || !ready.get()
                     on:change=move |ev| if let Some(action) = known_action(&event_target_value(&ev)) {
                         counting.decide(id, |d| d.action = action);
+                        counting.desk.message.set(None);
                     }>
                     {ACTIONS.map(|(action, label)| view! {
                         <option value=action prop:selected=move || counting.decision(id).action == action>{label}</option>
@@ -619,8 +622,7 @@ fn dialog(what: Asking, counting: Counting) -> AnyView {
                 <h2>"Which unit is it?"</h2>
                 <p>"Several products have a unit with this serial number."</p>
                 <div class="tc-stack-sm" data-target="serial-which">
-                    {units.into_iter().map(|m| {
-                        let unit = m.id;
+                    {units.into_iter().map(|(unit, m)| {
                         let parts = [m.serial_number, m.product_code, m.product_name];
                         let name = parts.into_iter().flatten().collect::<Vec<_>>().join(" · ");
                         view! {
@@ -707,6 +709,7 @@ mod tests {
         ScanMatch {
             kind: "serial_unit".into(),
             id: id(n),
+            serial_unit_id: Some(id(n)),
             product_id: Some(id(product)),
             ..Default::default()
         }
@@ -749,8 +752,15 @@ mod tests {
         let any = count(None);
         let both = scan(vec![serial(1, 100), serial(2, 200), place(51)]);
         assert!(matches!(read(&both, &any), Ok(Scanned::Units(u)) if u.len() == 2));
+        let label = ScanMatch {
+            kind: "product".into(),
+            id: id(200),
+            ..serial(2, 200)
+        };
+        let gs1 = read(&scan(vec![label.clone()]), &any).unwrap();
+        assert_eq!(gs1, Scanned::Units(vec![(id(2), label)]));
         let one = read(&both, &count(Some(id(200)))).unwrap();
-        assert_eq!(one, Scanned::Units(vec![serial(2, 200)]));
+        assert_eq!(one, Scanned::Units(vec![(id(2), serial(2, 200))]));
         assert_eq!(read(&scan(vec![place(50)]), &any), Ok(Scanned::Here));
         let other = read(&scan(vec![place(51)]), &any).unwrap_err();
         assert_eq!(other, "This is MAIN/B. The count is for MAIN/A.");

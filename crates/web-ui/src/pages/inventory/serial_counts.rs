@@ -14,12 +14,14 @@ use super::with_query;
 use crate::components::chatter::format_timestamp;
 use crate::components::inputs::{api_picker_search, SearchPicker};
 use crate::pages::desk::label_of;
-use crate::pages::opt_trimmed;
 use crate::pages::phase2::{self as ui, DialogPanel, Mutation};
+use crate::pages::{last_page, opt_trimmed};
 use crate::state::AppContext;
 
 const PATH: &str = "/stock/serial-counts";
 const LIMIT: i64 = 50;
+/// The most products the server gives at once.
+const PRODUCTS: i64 = 500;
 const STATUSES: [(&str, &str); 4] = [
     ("all", "All statuses"),
     ("counting", "Counting"),
@@ -63,6 +65,13 @@ pub fn SerialCountsPage() -> impl IntoView {
         });
         async move { client.list_serial_counts(&params).await }
     });
+    Effect::new(move |_| {
+        if let Some(Ok(page)) = counts.get()
+            && let Some(last) = last_page(offset.get_untracked(), LIMIT, page.total)
+        {
+            offset.set(last);
+        }
+    });
     view! {
         <div class="tc-stack-md" data-target="serial-counts-page">
             <div class="tc-page-header">
@@ -85,7 +94,7 @@ pub fn SerialCountsPage() -> impl IntoView {
                 )}
                 {(page.total > LIMIT).then(|| ui::pager(offset, LIMIT, page.total))}
             }.into_any())}
-            {move || creating.get().then(|| view! { <NewCount creating /> })}
+            {move || creating.get().then(|| view! { <NewCount creating filter /> })}
         </div>
     }
 }
@@ -107,7 +116,7 @@ fn row(count: &SerialCount, filter: &Filter) -> Vec<AnyView> {
 }
 
 #[component]
-fn NewCount(creating: RwSignal<bool>) -> impl IntoView {
+fn NewCount(creating: RwSignal<bool>, filter: RwSignal<Filter>) -> impl IntoView {
     let navigate = StoredValue::new_local(use_navigate());
     let mutation = Mutation::new(RwSignal::new(0));
     let warehouses = ui::load(RwSignal::new(0), |client| async move {
@@ -117,10 +126,18 @@ fn NewCount(creating: RwSignal<bool>) -> impl IntoView {
     let product = RwSignal::new(None::<Product>);
     let note = RwSignal::new(String::new());
     let search = api_picker_search(expect_context::<AppContext>(), |client, q| async move {
-        let params = ListProductsParams::new().q(q).active(true).limit(50);
-        let mut found = client.list_products(&params).await?.items;
-        found.retain(|p| p.tracking == "serial");
-        Ok(found)
+        // The server cannot leave out the other products: look further until there are enough.
+        let params = ListProductsParams::new().q(q).active(true).limit(PRODUCTS);
+        let (mut found, mut offset) = (Vec::new(), 0);
+        loop {
+            let page = client.list_products(&params.clone().offset(offset)).await?;
+            offset += PRODUCTS;
+            found.extend(page.items.into_iter().filter(|p| p.tracking == "serial"));
+            if found.len() >= 50 || offset >= page.total {
+                found.truncate(50);
+                return Ok(found);
+            }
+        }
     });
     let start = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
@@ -135,9 +152,9 @@ fn NewCount(creating: RwSignal<bool>) -> impl IntoView {
         mutation.run(
             move |c| async move { c.create_serial_count(&body).await },
             move |made| {
-                navigate.with_value(|navigate| {
-                    navigate(&format!("{PATH}/{}", made.count.id), Default::default());
-                });
+                let path = format!("{PATH}/{}", made.count.id);
+                let address = with_query(&path, &filter.with_untracked(Filter::query));
+                navigate.with_value(|navigate| navigate(&address, Default::default()));
                 Ok(())
             },
         );

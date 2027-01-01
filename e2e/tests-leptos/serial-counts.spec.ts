@@ -87,7 +87,8 @@ test('units are scanned, decided about and posted', async ({ page, request }) =>
   await scan(page, found);
   await scan(page, stray);
   await expect(at(page, 'scan-ok')).toHaveText(`${stray} · ${pump.sku}`);
-  await scan(page, found);
+  // What is on the label that TradoCraft prints.
+  await scan(page, `(240)${pump.sku}(21)${found}`);
   await expect(at(page, 'scan-ok')).toHaveText(`${found} was already scanned.`);
   await expect(group(page, 'here')).toContainText(found);
   await expect(group(page, 'elsewhere')).toContainText(`At ${there.label} according to the system`);
@@ -100,6 +101,11 @@ test('units are scanned, decided about and posted', async ({ page, request }) =>
   await page.getByLabel(`What to do with ${moved}`).selectOption('move');
   await at(page, 'serial-count-post').click();
   await expect(at(page, 'scan-error')).toHaveText(`Choose where ${moved} is.`);
+  await page.getByLabel(`What to do with ${moved}`).selectOption('keep');
+  await expect(at(page, 'scan-error')).toHaveCount(0);
+  await page.getByLabel(`What to do with ${moved}`).selectOption('move');
+  await at(page, 'serial-count-post').click();
+  await expect(at(page, 'scan-error')).toBeVisible();
   await page.getByLabel(`Where ${moved} is`).selectOption({ label: there.label });
   await expect(at(page, 'scan-error')).toHaveCount(0);
   await at(page, 'serial-count-post').click();
@@ -128,6 +134,16 @@ test('units are scanned, decided about and posted', async ({ page, request }) =>
   await page.getByRole('link', { name: '← Serial number counts' }).click();
   await expect(at(page, 'serial-counts-status')).toHaveValue('posted');
   await expect(at(page, 'serial-counts-search')).toHaveValue(here.label);
+
+  // Also from a count that is started there.
+  await at(page, 'serial-count-new').click();
+  await at(page, 'serial-count-location').selectOption({ label: there.label });
+  await at(page, 'serial-count-product-input').fill(pump.sku);
+  await page.getByRole('option', { name: pump.sku }).click();
+  await at(page, 'serial-count-start').click();
+  await expect(at(page, 'serial-count-about')).toContainText(pump.sku);
+  await page.getByRole('link', { name: '← Serial number counts' }).click();
+  await expect(at(page, 'serial-counts-status')).toHaveValue('posted');
   errors.assertClean();
 });
 

@@ -9,8 +9,8 @@ use uuid::Uuid;
 use super::list_filter::{Filter, FilterBar};
 use super::with_query;
 use crate::components::chatter::format_timestamp;
-use crate::pages::opt_trimmed;
 use crate::pages::phase2::{self as ui, DialogPanel, Mutation};
+use crate::pages::{last_page, opt_trimmed};
 
 const PATH: &str = "/stock/recalls";
 const LIMIT: i64 = 50;
@@ -53,6 +53,13 @@ pub fn RecallsPage() -> impl IntoView {
             offset: Some(offset.get()),
         });
         async move { client.list_recalls(&params).await }
+    });
+    Effect::new(move |_| {
+        if let Some(Ok(page)) = recalls.get()
+            && let Some(last) = last_page(offset.get_untracked(), LIMIT, page.total)
+        {
+            offset.set(last);
+        }
     });
     view! {
         <div class="tc-stack-md" data-target="recalls-page">
