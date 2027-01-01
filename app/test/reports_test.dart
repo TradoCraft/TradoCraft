@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -141,6 +142,7 @@ Future<void> _pump(
   Widget home, {
   CsvSaver? saver,
   ValueNotifier<Locale>? locale,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
   tester.view.devicePixelRatio = 1;
@@ -176,7 +178,7 @@ Future<void> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 void main() {
@@ -977,6 +979,67 @@ void main() {
         h.requests.where((r) => r == 'GET /api/v1/custom-reports/r1'),
         hasLength(1),
       );
+    });
+
+    testWidgets('a slow first load does not undo edits in another language', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      final slow = Completer<Object?>();
+      var asked = 0;
+      await _pump(
+        tester,
+        FakeHttp({
+          'GET /api/v1/custom-reports/catalog': (_) => _catalog(),
+          'GET /api/v1/custom-reports/r1': (_) =>
+              asked++ == 0 ? slow.future : _report(),
+        }),
+        const ReportBuilderPage(id: 'r1'),
+        locale: locale,
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      locale.value = const Locale('nl');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('add-column')));
+      await tester.pumpAndSettle();
+      final columns = find.byKey(const ValueKey('column-1'));
+      final before = columns.evaluate().length;
+      locale.value = const Locale('en');
+      await tester.pumpAndSettle();
+      slow.complete(_report());
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+      expect(before, 1);
+      expect(columns, findsOneWidget);
+    });
+
+    testWidgets('a run during a change of language keeps its result', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      final slow = Completer<Object?>();
+      var asked = 0;
+      await _pump(
+        tester,
+        FakeHttp({
+          'GET /api/v1/custom-reports/catalog': (_) =>
+              asked++ == 0 ? _catalog() : slow.future,
+          'GET /api/v1/custom-reports/r1': (_) => _report(),
+          'POST /api/v1/custom-reports/run': (_) => _result(),
+        }),
+        const ReportBuilderPage(id: 'r1'),
+        locale: locale,
+      );
+      locale.value = const Locale('nl');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('run-report')));
+      await tester.pumpAndSettle();
+      slow.complete(_catalog());
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportResultView), findsOneWidget);
     });
 
     testWidgets('a saved report runs again in another language', (

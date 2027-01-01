@@ -113,21 +113,28 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
   /// The language the names of the catalog are in.
   String? _language;
 
+  /// Counts the loads: only the newest one may change the page.
+  int _loads = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final language = Localizations.localeOf(context).languageCode;
     if (language == _language) return;
     _language = language;
+    // The headings of a result are in the language it was run in.
+    _revision++;
+    _preview = null;
+    _previewError = null;
     _load();
   }
 
   Future<void> _load() async {
     final api = ref.read(apiProvider).reports;
-    final language = _language;
+    final load = ++_loads;
     setState(() => _loadError = null);
     try {
-      final catalog = await api.reportsCatalog(language: language);
+      final catalog = await api.reportsCatalog(language: _language);
       ReportDraft draft;
       if (_draft != null) {
         // Another language: new names, the same report.
@@ -139,17 +146,13 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
       } else {
         throw StateError('no objects');
       }
-      if (!mounted || language != _language) return;
+      if (!mounted || load != _loads) return;
       setState(() {
         _catalog = catalog;
         _draft = draft;
-        // The headings of a result are in the language it was run in.
-        _revision++;
-        _preview = null;
-        _previewError = null;
       });
     } catch (e) {
-      if (mounted && language == _language) setState(() => _loadError = e);
+      if (mounted && load == _loads) setState(() => _loadError = e);
     }
   }
 
