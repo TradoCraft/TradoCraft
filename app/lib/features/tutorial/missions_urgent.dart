@@ -60,15 +60,18 @@ final _ruleProbe = Probe(
   done: (json, ctx) => tutorialRecords(json).any((r) => _isRule(r, ctx)),
 );
 
-/// A step in the window of the new rule; a highlight would darken that window. Saving too early, or
-/// repairing a rule later, counts too.
+/// A step in the window of the new rule. Saving too early, or repairing a rule later, counts too.
+/// [targets] are the buttons that the card must not cover on a small screen.
 MissionStep _ruleStep(
   String id, {
+  List<String> targets = const [],
   Completion completion = const ManualNext(),
 }) => MissionStep(
   id: id,
   hasHint: true,
   route: '/helpdesk/automation',
+  targets: targets,
+  dimmed: false,
   completion: completion,
   probe: _ruleProbe,
   recheckOn: const [OnApi('POST', _rules), OnApi('PUT', '$_rules/[^/]+')],
@@ -126,6 +129,7 @@ final urgentMission = Mission(
     _ruleStep('actions'),
     _ruleStep(
       'mail',
+      targets: const ['rule-save'],
       completion: const OnApi('POST', _rules, predicate: _isRule),
     ),
     MissionStep(
@@ -144,6 +148,8 @@ final urgentMission = Mission(
     MissionStep(
       id: 'monday',
       hasHint: true,
+      targets: const ['dry-run-close'],
+      dimmed: false,
       completion: const ActionCompletion(_mondayMorning),
       probe: Probe(
         '/api/v1/tickets',

@@ -321,7 +321,7 @@ class _RunningLayerState extends ConsumerState<_RunningLayer>
         : const Duration(milliseconds: 220);
     return Stack(
       children: [
-        if (target != null)
+        if (target != null && step != null && step.dimmed)
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
