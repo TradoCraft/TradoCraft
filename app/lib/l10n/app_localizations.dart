@@ -26529,8 +26529,8 @@ abstract class AppLocalizations {
   /// No description provided for @tutUrgentListBody.
   ///
   /// In en, this message translates to:
-  /// **'Open Helpdesk and press All. Conveyor stopped is above the other two new mails, although it was not the last to arrive. Open it.'**
-  String get tutUrgentListBody;
+  /// **'Open Helpdesk and press All. {subject} is above the other two new mails, although it was not the last to arrive. Open it.'**
+  String tutUrgentListBody(String subject);
 
   /// No description provided for @tutUrgentListHint.
   ///

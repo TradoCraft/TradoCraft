@@ -15315,8 +15315,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tutUrgentListTitle => '¿Qué hay arriba?';
 
   @override
-  String get tutUrgentListBody =>
-      'Abra Atención al cliente y pulse Todos. Cinta parada está por encima de los otros dos correos nuevos, aunque no fue el último en llegar. Ábralo.';
+  String tutUrgentListBody(String subject) {
+    return 'Abra Atención al cliente y pulse Todos. $subject está por encima de los otros dos correos nuevos, aunque no fue el último en llegar. Ábralo.';
+  }
 
   @override
   String get tutUrgentListHint =>

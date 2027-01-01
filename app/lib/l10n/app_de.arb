@@ -5042,7 +5042,7 @@
   "tutUrgentMondayHint": "Die Schaltfläche spielt die Kunden. Bei einem echten Postfach kommen E-Mails von selbst an.",
   "tutUrgentMondayAction": "Drei E-Mails eintreffen lassen",
   "tutUrgentListTitle": "Was steht oben?",
-  "tutUrgentListBody": "Öffnen Sie Kundendienst und drücken Sie Alle. Förderband gestoppt steht über den beiden anderen neuen E-Mails, obwohl es nicht zuletzt ankam. Öffnen Sie das Ticket.",
+  "tutUrgentListBody": "Öffnen Sie Kundendienst und drücken Sie Alle. {subject} steht über den beiden anderen neuen E-Mails, obwohl es nicht zuletzt ankam. Öffnen Sie das Ticket.",
   "tutUrgentListHint": "Die Liste zeigt dringende Tickets zuerst. Ohne Ihre Regel stünde die neueste E-Mail oben.",
   "tutUrgentReadTitle": "Sortiert, bevor Sie hinsahen",
   "tutUrgentReadBody": "Sehen Sie sich die Eigenschaften an: Die Priorität ist dringend, und der Tag ist da. Bei Erstreaktion haben Sie 1 Stunde, nicht die üblichen 8. Auch die Antwort an Maya ist fertig. Schauen Sie sich um und drücken Sie Weiter.",

@@ -396,7 +396,7 @@ class NarratorCard extends ConsumerWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final title = tutorialText(l, stepKey(m, step, 'Title'));
-    final body = tutorialText(l, stepKey(m, step, 'Body'));
+    final body = tutorialText(l, stepKey(m, step, 'Body'), s.values);
     final hint = step.hasHint
         ? tutorialText(l, stepKey(m, step, 'Hint'))
         : null;

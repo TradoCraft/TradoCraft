@@ -5042,7 +5042,7 @@
   "tutUrgentMondayHint": "De knop speelt de klanten. Met een echte mailbox komen mails vanzelf binnen.",
   "tutUrgentMondayAction": "Drie mails laten binnenkomen",
   "tutUrgentListTitle": "Wat staat bovenaan?",
-  "tutUrgentListBody": "Open Helpdesk en druk op Alle. Transportband gestopt staat boven de twee andere nieuwe mails, hoewel hij niet als laatste binnenkwam. Open dat ticket.",
+  "tutUrgentListBody": "Open Helpdesk en druk op Alle. {subject} staat boven de twee andere nieuwe mails, hoewel hij niet als laatste binnenkwam. Open dat ticket.",
   "tutUrgentListHint": "De lijst toont dringende tickets eerst. Zonder je regel stond de nieuwste mail bovenaan.",
   "tutUrgentReadTitle": "Gesorteerd voor je keek",
   "tutUrgentReadBody": "Kijk naar de eigenschappen: de prioriteit is dringend en de tag staat erbij. Bij Eerste reactie heb je 1 uur, niet de gewone 8. Ook het antwoord aan Maya is klaar. Kijk rond en druk op Volgende.",

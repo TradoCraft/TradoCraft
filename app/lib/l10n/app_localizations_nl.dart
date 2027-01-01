@@ -15314,8 +15314,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tutUrgentListTitle => 'Wat staat bovenaan?';
 
   @override
-  String get tutUrgentListBody =>
-      'Open Helpdesk en druk op Alle. Transportband gestopt staat boven de twee andere nieuwe mails, hoewel hij niet als laatste binnenkwam. Open dat ticket.';
+  String tutUrgentListBody(String subject) {
+    return 'Open Helpdesk en druk op Alle. $subject staat boven de twee andere nieuwe mails, hoewel hij niet als laatste binnenkwam. Open dat ticket.';
+  }
 
   @override
   String get tutUrgentListHint =>

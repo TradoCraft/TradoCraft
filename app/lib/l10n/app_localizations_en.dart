@@ -15250,8 +15250,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutUrgentListTitle => 'What is on top?';
 
   @override
-  String get tutUrgentListBody =>
-      'Open Helpdesk and press All. Conveyor stopped is above the other two new mails, although it was not the last to arrive. Open it.';
+  String tutUrgentListBody(String subject) {
+    return 'Open Helpdesk and press All. $subject is above the other two new mails, although it was not the last to arrive. Open it.';
+  }
 
   @override
   String get tutUrgentListHint =>

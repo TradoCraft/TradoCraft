@@ -15348,8 +15348,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tutUrgentListTitle => 'Was steht oben?';
 
   @override
-  String get tutUrgentListBody =>
-      'Öffnen Sie Kundendienst und drücken Sie Alle. Förderband gestoppt steht über den beiden anderen neuen E-Mails, obwohl es nicht zuletzt ankam. Öffnen Sie das Ticket.';
+  String tutUrgentListBody(String subject) {
+    return 'Öffnen Sie Kundendienst und drücken Sie Alle. $subject steht über den beiden anderen neuen E-Mails, obwohl es nicht zuletzt ankam. Öffnen Sie das Ticket.';
+  }
 
   @override
   String get tutUrgentListHint =>

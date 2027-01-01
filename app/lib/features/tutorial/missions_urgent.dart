@@ -40,7 +40,12 @@ String? _language(Map rule, [String preferred = 'en']) {
           _ => true,
         },
       ) ||
-      !has('set_priority', (a) => a['value'] == 'urgent') ||
+      // They run from top to bottom, so the last one counts.
+      actions.lastWhere(
+            (a) => a['kind'] == 'set_priority',
+            orElse: () => const {},
+          )['value'] !=
+          'urgent' ||
       !has('add_tag', (a) => '${a['value'] ?? ''}'.trim().isNotEmpty) ||
       !has('send_email', (a) => a['recipient'] == 'customer')) {
     return null;
@@ -58,7 +63,25 @@ bool _isRule(Object? json, MissionContext _) =>
 final _ruleProbe = Probe(
   '/api/v1$_rules',
   done: (json, ctx) => tutorialRecords(json).any((r) => _isRule(r, ctx)),
+  capture: (json, ctx) =>
+      _ruleId(tutorialRecords(json).firstWhere((r) => _isRule(r, ctx))),
 );
+
+Map<String, String> _ruleId(Object? json) =>
+    json is Map && _language(json) != null
+    ? {'urgentRuleId': '${json['id']}'}
+    : const {};
+
+const _onRule = [OnApi('POST', _rules), OnApi('PUT', '$_rules/[^/]+')];
+
+/// The learner's own rule leaves the tested ticket alone. Any ticket about something else will do.
+bool _leavesAlone(Object? json, MissionContext ctx) {
+  if (json is! Map || json['trigger'] != 'created') return false;
+  final id = ctx.values['urgentRuleId'];
+  return tutorialRecords(
+    {'items': json['rules']},
+  ).any((r) => r['result'] == 'no_match' && (id == null || r['rule_id'] == id));
+}
 
 /// A step in the window of the new rule. Saving too early, or repairing a rule later, counts too.
 /// [targets] are the buttons that the card must not cover on a small screen.
@@ -74,21 +97,27 @@ MissionStep _ruleStep(
   dimmed: false,
   completion: completion,
   probe: _ruleProbe,
-  recheckOn: const [OnApi('POST', _rules), OnApi('PUT', '$_rules/[^/]+')],
+  recheckOn: _onRule,
+  capture: _ruleId,
 );
 
-/// Maya's ticket about the stopped conveyor, sorted by the rule and still open.
-Map? _stopped(Object? json) => tutorialRecords(json)
-    .where(
-      (t) =>
-          t['contact_email'] == tutorialCustomerMail &&
-          t['priority'] == 'urgent' &&
-          t['status'] != 'closed' &&
-          tutorialMailLanguages.any(
-            (l) => tutorialMondayMails(l)[1].subject == t['subject'],
-          ),
-    )
-    .firstOrNull;
+/// Maya's ticket about the stopped conveyor, sorted by the rule and still open. Null as long as one
+/// of the three mails of that Monday is missing.
+Map? _stopped(Object? json) {
+  final tickets = tutorialRecords(json);
+  Iterable<Map> of(TutorialMondayMail mail) => tickets.where(
+    (t) => t['contact_email'] == mail.address && t['subject'] == mail.subject,
+  );
+  for (final lang in tutorialMailLanguages) {
+    final mails = tutorialMondayMails(lang);
+    if (mails.any((m) => of(m).isEmpty)) continue;
+    final found = of(mails.firstWhere((m) => m.kind == 'stopped'))
+        .where((t) => t['priority'] == 'urgent' && t['status'] != 'closed')
+        .firstOrNull;
+    if (found != null) return found;
+  }
+  return null;
+}
 
 Future<Map<String, String>?> _mondayMorning(ActionHost host) async {
   final rules = tutorialRecords(
@@ -107,7 +136,10 @@ Future<Map<String, String>?> _mondayMorning(ActionHost host) async {
       mail,
       messageId: host.messageId(mail.kind),
     );
-    if (mail.kind == 'stopped') captured['urgentTicketId'] = r.ticketId;
+    if (mail.kind == 'stopped') {
+      captured['urgentTicketId'] = r.ticketId;
+      captured['urgentSubject'] = mail.subject;
+    }
   }
   return captured;
 }
@@ -136,14 +168,14 @@ final urgentMission = Mission(
       id: 'dryRun',
       hasHint: true,
       route: '/helpdesk/automation',
-      completion: OnApi(
+      completion: const OnApi(
         'POST',
         '/helpdesk/automation/dry-run',
-        predicate: (json, _) =>
-            json is Map &&
-            tutorialRecords({'items': json['rules']})
-                .any((r) => r['result'] == 'no_match'),
+        predicate: _leavesAlone,
       ),
+      // The rule may still be changed or replaced here.
+      captureOn: _onRule,
+      capture: _ruleId,
     ),
     MissionStep(
       id: 'monday',
@@ -153,9 +185,12 @@ final urgentMission = Mission(
       completion: const ActionCompletion(_mondayMorning),
       probe: Probe(
         '/api/v1/tickets',
-        query: const {'q': tutorialCustomerMail, 'limit': 50},
+        query: const {'limit': 200},
         done: (json, _) => _stopped(json) != null,
-        capture: (json, _) => {'urgentTicketId': '${_stopped(json)!['id']}'},
+        capture: (json, _) => {
+          'urgentTicketId': '${_stopped(json)!['id']}',
+          'urgentSubject': '${_stopped(json)!['subject']}',
+        },
       ),
     ),
     const MissionStep(

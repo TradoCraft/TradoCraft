@@ -17,6 +17,7 @@ import 'package:tradocraft_app/features/tutorial/missions_operations.dart';
 import 'package:tradocraft_app/features/tutorial/missions_report.dart';
 import 'package:tradocraft_app/features/tutorial/model.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
+import 'package:tradocraft_app/features/tutorial/strings.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
@@ -3608,6 +3609,7 @@ void main() {
       bool active = true,
       String priority = 'urgent',
       String recipient = 'customer',
+      String? last,
       Map<String, Object?> also = const {},
     }) => {
       'id': 'u1',
@@ -3624,6 +3626,7 @@ void main() {
         {'kind': 'set_priority', 'value': priority},
         {'kind': 'add_tag', 'value': 'breakdown'},
         {'kind': 'send_email', 'recipient': recipient, 'subject': 'x'},
+        if (last != null) {'kind': 'set_priority', 'value': last},
       ],
     };
 
@@ -3632,11 +3635,12 @@ void main() {
       String subject, {
       String priority = 'urgent',
       String status = 'new',
+      String from = tutorialCustomerMail,
     }) => {
       'id': id,
       'number': 'T-$id',
       'subject': subject,
-      'contact_email': tutorialCustomerMail,
+      'contact_email': from,
       'priority': priority,
       'status': status,
     };
@@ -3693,6 +3697,7 @@ void main() {
         rule(active: false),
         rule(priority: 'high'),
         rule(recipient: 'team'),
+        rule(last: 'low'),
         rule(also: {'team_id': 'x'}),
         rule(
           also: {
@@ -3709,13 +3714,18 @@ void main() {
       await send(c, 'PUT', '$rulesPath/u1', rules.single);
       expect(step(c), 'dryRun');
 
-      Future<void> dryRun(String result) =>
+      Future<void> dryRun(String result, {String trigger = 'created'}) =>
           send(c, 'POST', '/helpdesk/automation/dry-run', {
+            'ticket_number': 'T-old',
+            'trigger': trigger,
             'rules': [
+              {'rule_id': 'other', 'result': 'no_match'},
               {'rule_id': 'u1', 'result': result},
             ],
           });
       await dryRun('matched');
+      expect(step(c), 'dryRun');
+      await dryRun('no_match', trigger: 'updated');
       expect(step(c), 'dryRun');
       await dryRun('no_match');
       expect(step(c), 'monday');
@@ -3752,6 +3762,7 @@ void main() {
       show(c, '/helpdesk/automation');
       await pumpEventQueue(times: 200);
       await send(c, 'POST', '/helpdesk/automation/dry-run', {
+        'trigger': 'created',
         'rules': [
           {'rule_id': 'u1', 'result': 'no_match'},
         ],
@@ -3777,8 +3788,21 @@ void main() {
         await c.read(tutorialProvider.notifier).runAction();
         expect(step(c), 'monday');
         broken = false;
+        // A pause in between does not make them new mails.
+        c.read(tutorialProvider.notifier).pause();
+        await c.read(tutorialProvider.notifier).resume();
+        await pumpEventQueue(times: 200);
         await c.read(tutorialProvider.notifier).runAction();
         expect(step(c), 'list');
+        // The text names the mail that arrived, not its translation.
+        expect(
+          tutorialText(
+            lookupAppLocalizations(const Locale('en')),
+            'tutUrgentListBody',
+            c.read(tutorialProvider).values,
+          ),
+          contains('Transportband gestopt'),
+        );
         expect(sent[1], contains('Subject: Transportband gestopt'));
         String id(String mail) =>
             RegExp('Message-ID: (.*)').firstMatch(mail)![1]!;
@@ -3788,24 +3812,38 @@ void main() {
     );
 
     test('an open ticket of an earlier Monday is used again', () async {
-      for (final (t, expected) in [
-        (ticket('c', 'Conveyor stopped'), 'list'),
-        (ticket('c', 'Cinta parada'), 'list'),
-        (ticket('c', 'Conveyor stopped', priority: 'normal'), 'monday'),
-        (ticket('c', 'Conveyor stopped', status: 'closed'), 'monday'),
+      for (final (lang, t, missing, expected) in [
+        ('en', ticket('c', 'Conveyor stopped'), '', 'list'),
+        ('es', ticket('c', 'Cinta parada'), '', 'list'),
+        ('en', ticket('c', 'Conveyor stopped'), 'invoice', 'monday'),
+        ('nl', ticket('c', 'Conveyor stopped'), '', 'monday'),
+        (
+          'en',
+          ticket('c', 'Conveyor stopped', priority: 'normal'),
+          '',
+          'monday',
+        ),
+        ('en', ticket('c', 'Conveyor stopped', status: 'closed'), '', 'monday'),
       ]) {
-        tickets = [tickets.first, t];
+        tickets = [
+          tickets.first,
+          t,
+          for (final m in tutorialMondayMails(lang))
+            if (m.kind != 'stopped' && m.kind != missing)
+              ticket(m.kind, m.subject, priority: 'normal', from: m.address),
+        ];
         rules = [rule()];
         final c = _boot(http(), active: 'urgent');
         await start(c);
         show(c, '/helpdesk/automation');
         await pumpEventQueue(times: 200);
         await send(c, 'POST', '/helpdesk/automation/dry-run', {
+          'trigger': 'created',
           'rules': [
             {'rule_id': 'u1', 'result': 'no_match'},
           ],
         });
-        expect(step(c), expected, reason: '$t');
+        expect(step(c), expected, reason: '$lang $t $missing');
       }
     });
 
@@ -3818,7 +3856,7 @@ void main() {
         expect(tutorialMondayLanguage(word, lang), lang, reason: word);
         expect(l.tutUrgentNoRule, contains(word));
         expect(
-          l.tutUrgentListBody,
+          tutorialText(l, 'tutUrgentListBody'),
           contains(tutorialMondayMails(lang)[1].subject),
         );
         expect(l.tutUrgentRuleBody, contains(l.subjectContains));

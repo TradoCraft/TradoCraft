@@ -13689,7 +13689,8 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutUrgentListTitle => _m('tutUrgentListTitle', const {}) ?? this.base.tutUrgentListTitle;
 
   @override
-  String get tutUrgentListBody => _m('tutUrgentListBody', const {}) ?? this.base.tutUrgentListBody;
+  String tutUrgentListBody(String subject) =>
+      _m('tutUrgentListBody', {'subject': subject}) ?? this.base.tutUrgentListBody(subject);
 
   @override
   String get tutUrgentListHint => _m('tutUrgentListHint', const {}) ?? this.base.tutUrgentListHint;

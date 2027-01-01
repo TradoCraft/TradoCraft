@@ -5042,7 +5042,7 @@
   "tutUrgentMondayHint": "El botón hace de clientes. Con un buzón real, los correos llegan solos.",
   "tutUrgentMondayAction": "Hacer llegar tres correos",
   "tutUrgentListTitle": "¿Qué hay arriba?",
-  "tutUrgentListBody": "Abra Atención al cliente y pulse Todos. Cinta parada está por encima de los otros dos correos nuevos, aunque no fue el último en llegar. Ábralo.",
+  "tutUrgentListBody": "Abra Atención al cliente y pulse Todos. {subject} está por encima de los otros dos correos nuevos, aunque no fue el último en llegar. Ábralo.",
   "tutUrgentListHint": "La lista muestra primero los tickets urgentes. Sin su regla, el correo más nuevo estaría arriba.",
   "tutUrgentReadTitle": "Ordenado antes de mirar",
   "tutUrgentReadBody": "Mire las propiedades: la prioridad es urgente y la etiqueta está puesta. En Primera respuesta tiene 1 hora, no las 8 habituales. La respuesta a Maya también está lista. Mire a su alrededor y pulse Siguiente.",
