@@ -18851,6 +18851,30 @@ class AppLocalizationsEs extends AppLocalizations {
   String get payRemoved => 'sacada';
 
   @override
+  String payRejectTitle(String supplier) {
+    return '¿Sacar $supplier de la remesa?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Solo para una transferencia que el banco rechazó. Sus facturas vuelven a estar abiertas y el fichero de esta remesa ya no se puede descargar. Si el fichero aún no se subió, cancele la remesa.';
+
+  @override
+  String get payBankRejected => 'El banco rechazó esta transferencia';
+
+  @override
+  String get payUndo => 'Deshacer la contabilización';
+
+  @override
+  String payUndoTitle(String number) {
+    return '¿Deshacer la contabilización de $number?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Su asiento se revierte y sus facturas vuelven a estar en pago.';
+
+  @override
   String get payCreditNote => 'nota de crédito';
 
   @override

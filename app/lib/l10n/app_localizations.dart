@@ -32532,6 +32532,42 @@ abstract class AppLocalizations {
   /// **'taken out'**
   String get payRemoved;
 
+  /// No description provided for @payRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {supplier} out of the run?'**
+  String payRejectTitle(String supplier);
+
+  /// No description provided for @payRejectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for a transfer that the bank rejected. Its invoices become open again, and the file of this run can no longer be downloaded. If the file was not uploaded yet, cancel the run instead.'**
+  String get payRejectBody;
+
+  /// No description provided for @payBankRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank rejected this transfer'**
+  String get payBankRejected;
+
+  /// No description provided for @payUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the booking'**
+  String get payUndo;
+
+  /// No description provided for @payUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the booking of {number}?'**
+  String payUndoTitle(String number);
+
+  /// No description provided for @payUndoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its entry is reversed, and its invoices are in payment again.'**
+  String get payUndoBody;
+
   /// No description provided for @payCreditNote.
   ///
   /// In en, this message translates to:

@@ -18,6 +18,7 @@ class RunPayment {
     required this.iban,
     required this.id,
     required this.items,
+    required this.rejected,
     required this.remittance,
     required this.removed,
     required this.seq,
@@ -40,6 +41,9 @@ class RunPayment {
   final String iban;
   final String id;
   final List<RunItem> items;
+
+  /// Taken out after the file was made: the file is not given out any more.
+  final bool rejected;
   final String remittance;
 
   /// Taken out of the run: while it was prepared, or because the bank rejected it.

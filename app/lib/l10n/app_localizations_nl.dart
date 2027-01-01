@@ -18842,6 +18842,30 @@ class AppLocalizationsNl extends AppLocalizations {
   String get payRemoved => 'eruit gehaald';
 
   @override
+  String payRejectTitle(String supplier) {
+    return '$supplier uit de ronde halen?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Alleen voor een overschrijving die de bank geweigerd heeft. De facturen worden weer open en het bestand van deze ronde kan niet meer gedownload worden. Is het bestand nog niet opgeladen, annuleer dan de ronde.';
+
+  @override
+  String get payBankRejected => 'De bank heeft deze overschrijving geweigerd';
+
+  @override
+  String get payUndo => 'Boeking ongedaan maken';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Boeking van $number ongedaan maken?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'De boeking wordt tegengeboekt en de facturen zijn weer in betaling.';
+
+  @override
   String get payCreditNote => 'creditnota';
 
   @override

@@ -358,27 +358,34 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
     if (ok) await _download(run);
   }
 
-  Future<void> _cancel(PaymentRun run) async {
+  /// Asks to confirm [action]; with a [check] the user ticks that first.
+  Future<bool> _confirm({
+    required String key,
+    required String title,
+    required String body,
+    required String action,
+    String? check,
+    String checkKey = '',
+  }) async {
     final l = context.l10n;
-    final exported = run.status == 'exported';
-    var notUploaded = false;
+    var ticked = check == null;
     final sure = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: Text(l.payCancelTitle(run.number)),
+          title: Text(title),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.payCancelBody),
-              if (exported)
+              Text(body),
+              if (check != null)
                 CheckboxListTile(
-                  key: const ValueKey('pay-cancel-not-uploaded'),
+                  key: ValueKey(checkKey),
                   contentPadding: EdgeInsets.zero,
-                  value: notUploaded,
-                  title: Text(l.payNotUploaded),
-                  onChanged: (v) => set(() => notUploaded = v ?? false),
+                  value: ticked,
+                  title: Text(check),
+                  onChanged: (v) => set(() => ticked = v ?? false),
                 ),
             ],
           ),
@@ -388,25 +395,79 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
               child: Text(l.cancel),
             ),
             FilledButton(
-              key: const ValueKey('pay-cancel-confirm'),
-              onPressed: exported && !notUploaded
-                  ? null
-                  : () => Navigator.of(c).pop(true),
-              child: Text(l.payCancelRun),
+              key: ValueKey(key),
+              onPressed: ticked ? () => Navigator.of(c).pop(true) : null,
+              child: Text(action),
             ),
           ],
         ),
       ),
     );
-    if (sure != true || !mounted) return;
+    return sure == true && mounted;
+  }
+
+  Future<void> _cancel(PaymentRun run) async {
+    final l = context.l10n;
+    final exported = run.status == 'exported';
+    final sure = await _confirm(
+      key: 'pay-cancel-confirm',
+      title: l.payCancelTitle(run.number),
+      body: l.payCancelBody,
+      action: l.payCancelRun,
+      check: exported ? l.payNotUploaded : null,
+      checkKey: 'pay-cancel-not-uploaded',
+    );
+    if (!sure) return;
     await _act(
       () => ref
           .read(apiProvider)
           .finance
           .cancelPaymentRun(
             id: run.id,
-            body: CancelPaymentRunInput(notUploaded: notUploaded),
+            body: CancelPaymentRunInput(notUploaded: exported),
           ),
+    );
+  }
+
+  /// Takes a transfer out. Once the file was made, only when the bank rejected it: otherwise the
+  /// invoices would be paid by that file and by the next run.
+  Future<void> _remove(PaymentRun run, RunPayment p) async {
+    final l = context.l10n;
+    final exported = run.status == 'exported';
+    if (exported &&
+        !await _confirm(
+          key: 'pay-reject-confirm',
+          title: l.payRejectTitle(p.supplierName),
+          body: l.payRejectBody,
+          action: l.payRemove,
+          check: l.payBankRejected,
+          checkKey: 'pay-bank-rejected',
+        )) {
+      return;
+    }
+    await _act(
+      () => ref
+          .read(apiProvider)
+          .finance
+          .removeRunPayment(
+            id: run.id,
+            paymentId: p.id,
+            body: RemoveRunPaymentInput(bankRejected: exported),
+          ),
+    );
+  }
+
+  Future<void> _undo(PaymentRun run) async {
+    final l = context.l10n;
+    final sure = await _confirm(
+      key: 'pay-undo-confirm',
+      title: l.payUndoTitle(run.number),
+      body: l.payUndoBody,
+      action: l.payUndo,
+    );
+    if (!sure) return;
+    await _act(
+      () => ref.read(apiProvider).finance.undoPaymentRunExecution(id: run.id),
     );
   }
 
@@ -446,12 +507,14 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
           onPressed: write ? () => _export(run) : null,
         ),
       if (run.status == 'exported') ...[
-        OutlinedButton.icon(
-          key: const ValueKey('pay-download'),
-          icon: const Icon(Icons.download),
-          label: Text(l.payDownload),
-          onPressed: write ? () => _download(run) : null,
-        ),
+        // The file still holds a transfer that was taken out of it.
+        if (!run.payments.any((p) => p.rejected))
+          OutlinedButton.icon(
+            key: const ValueKey('pay-download'),
+            icon: const Icon(Icons.download),
+            label: Text(l.payDownload),
+            onPressed: write ? () => _download(run) : null,
+          ),
         FilledButton.icon(
           key: const ValueKey('pay-execute'),
           icon: const Icon(Icons.done_all),
@@ -459,6 +522,13 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
           onPressed: write ? () => _execute(run) : null,
         ),
       ],
+      if (run.status == 'executed')
+        TextButton.icon(
+          key: const ValueKey('pay-undo'),
+          icon: const Icon(Icons.undo),
+          label: Text(l.payUndo),
+          onPressed: write ? () => _undo(run) : null,
+        ),
       if (const ['draft', 'approved', 'exported'].contains(run.status))
         TextButton.icon(
           key: const ValueKey('pay-cancel'),
@@ -497,12 +567,7 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
               key: ValueKey('pay-remove-${p.seq}'),
               icon: const Icon(Icons.remove_circle_outline),
               tooltip: l.payRemove,
-              onPressed: () => _act(
-                () => ref
-                    .read(apiProvider)
-                    .finance
-                    .removeRunPayment(id: run.id, paymentId: p.id),
-              ),
+              onPressed: () => _remove(run, p),
             )
           : null,
       children: [
