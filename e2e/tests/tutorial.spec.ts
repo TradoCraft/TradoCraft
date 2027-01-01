@@ -2016,9 +2016,10 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await button('New report').click();
     await expectStep(page, 'report', 'count');
     // A drop-down is called after what is chosen in it.
-    await choose(page, /^Customers$/, 'Orders');
+    await choose(page, /^Customers$/, /^Orders$/);
     await button('Add grouping').click();
-    await choose(page, /^Number$/, 'Customer');
+    // "Customer reference" is in the list too.
+    await choose(page, /^Number$/, /^Customer$/);
     await button('Add column').click();
     await run();
     await expectStep(page, 'report', 'total');
