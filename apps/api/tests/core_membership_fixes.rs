@@ -106,6 +106,16 @@ async fn two_admins_cannot_demote_each_other_at_once(db: PgPool) {
     .execute(&db)
     .await
     .unwrap();
+    // A service account with the admin role cannot manage users, so it is not the last admin.
+    let (status, service) = call(
+        &app,
+        ADMIN,
+        Method::POST,
+        "/api/v1/admin/service-accounts",
+        Some(json!({ "name": "Robot", "roles": ["admin"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{service}");
     let admin_id: String = sqlx::query_scalar("SELECT id::text FROM core.users WHERE email = $1")
         .bind(ADMIN)
         .fetch_one(&db)
@@ -117,10 +127,12 @@ async fn two_admins_cannot_demote_each_other_at_once(db: PgPool) {
         sqlx::query(
             "UPDATE core.user_companies SET roles = CASE WHEN user_id IN ($1::uuid, $2::uuid)
              THEN '{admin}'::text[] ELSE '{viewer}'::text[] END
-             WHERE company_id = '00000000-0000-7000-8000-000000000001'",
+             WHERE company_id = '00000000-0000-7000-8000-000000000001'
+               AND user_id <> $3::uuid",
         )
         .bind(SALES_ID)
         .bind(&admin_id)
+        .bind(service["id"].as_str().unwrap())
         .execute(&db)
         .await
         .unwrap();
@@ -139,9 +151,22 @@ async fn two_admins_cannot_demote_each_other_at_once(db: PgPool) {
             format!("/api/v1/admin/users/{SALES_ID}"),
             format!("/api/v1/admin/users/{admin_id}"),
         );
-        let (r1, r2) = tokio::join!(
+        // Both pass the permission check before either one commits.
+        let mut hold = db.begin().await.unwrap();
+        sqlx::query(
+            "SELECT 1 FROM core.companies
+             WHERE id = '00000000-0000-7000-8000-000000000001' FOR UPDATE",
+        )
+        .execute(&mut *hold)
+        .await
+        .unwrap();
+        let (r1, r2, _) = tokio::join!(
             call(&app, ADMIN, Method::PUT, &u1, Some(b1)),
             call(&app, SALES, Method::PUT, &u2, Some(b2)),
+            async {
+                common::wait_for_blocked(&db, 2).await;
+                hold.rollback().await.unwrap();
+            },
         );
         assert!(
             !(r1.0 == StatusCode::OK && r2.0 == StatusCode::OK),
@@ -149,8 +174,9 @@ async fn two_admins_cannot_demote_each_other_at_once(db: PgPool) {
         );
         let admins: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM core.user_companies WHERE 'admin' = ANY(roles) AND active
-             AND company_id = '00000000-0000-7000-8000-000000000001'",
+             AND company_id = '00000000-0000-7000-8000-000000000001' AND user_id <> $1::uuid",
         )
+        .bind(service["id"].as_str().unwrap())
         .fetch_one(&db)
         .await
         .unwrap();

@@ -2,7 +2,8 @@
 //! incoming e-mails.
 //!
 //! Blobs are stored under `FILE_STORAGE_DIR` (default `data/files`) in a two-level sharded
-//! directory layout (`<aa>/<bb>/<uuid>`), written atomically via `.tmp/<uuid>.part` and `rename`.
+//! directory layout (`<aa>/<bb>/<uuid>`, where `aabb` are the last four hex digits of the key),
+//! written atomically via `.tmp/<uuid>.part` and `rename`.
 //! Storage keys are always UUIDv7 strings validated on every read/delete, so user-supplied paths
 //! can never escape the root directory.
 //! On Unix, committed writes sync the payload and directory entries. On Windows, the payload
@@ -117,10 +118,11 @@ impl BlobStore {
         let id = Uuid::parse_str(key)
             .map_err(|_| AppError::Internal(anyhow::anyhow!("invalid blob storage key")))?;
         let hex = id.simple().to_string();
+        // A UUIDv7 starts with the time, so only its end spreads the files.
         Ok(self
             .root
-            .join(&hex[0..2])
-            .join(&hex[2..4])
+            .join(&hex[28..30])
+            .join(&hex[30..32])
             .join(id.to_string()))
     }
 
@@ -213,43 +215,8 @@ impl BlobStore {
         }
     }
 
-    /// Removes unreferenced files (and stale `.tmp` files) older than `min_age`. Writers take
-    /// `lock_pending_reference` before they publish a blob, so a blob whose reference is not
-    /// committed yet is never swept.
-    pub async fn sweep_orphans(&self, db: &PgPool, min_age: Duration) -> anyhow::Result<usize> {
-        // Ingest holds the shared transaction lock until its references commit or roll back.
-        let mut tx = db.begin().await?;
-        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock($1)")
-            .bind(PENDING_REFERENCE_LOCK)
-            .fetch_one(&mut *tx)
-            .await?;
-        if !locked {
-            return Ok(0);
-        }
-        let exists = tokio::fs::try_exists(&self.root).await?;
-        if !exists {
-            return Ok(0);
-        }
-
-        let cutoff = SystemTime::now()
-            .checked_sub(min_age)
-            .unwrap_or(SystemTime::UNIX_EPOCH);
-
-        // Clean stale .tmp/*.part files first.
-        let tmp_dir = self.root.join(".tmp");
-        if tokio::fs::try_exists(&tmp_dir).await? {
-            let mut rd = tokio::fs::read_dir(&tmp_dir).await?;
-            while let Some(entry) = rd.next_entry().await? {
-                if let Ok(meta) = entry.metadata().await
-                    && meta.is_file()
-                    && meta.modified().map(|m| m < cutoff).unwrap_or(false)
-                {
-                    let _ = tokio::fs::remove_file(entry.path()).await;
-                }
-            }
-        }
-
-        // Collect candidate keys older than `cutoff`.
+    /// The blobs last written before `cutoff`, as key and path.
+    async fn blobs_before(&self, cutoff: SystemTime) -> anyhow::Result<Vec<(String, PathBuf)>> {
         let mut candidates: Vec<(String, PathBuf)> = Vec::new();
         let mut l1 = tokio::fs::read_dir(&self.root).await?;
         while let Some(e1) = l1.next_entry().await? {
@@ -277,6 +244,46 @@ impl BlobStore {
                     if Uuid::parse_str(&name).is_ok() {
                         candidates.push((name, e3.path()));
                     }
+                }
+            }
+        }
+        Ok(candidates)
+    }
+
+    /// Removes unreferenced files (and stale `.tmp` files) older than `min_age`. Writers take
+    /// `lock_pending_reference` before they publish a blob, so a blob whose reference is not
+    /// committed yet is never swept.
+    pub async fn sweep_orphans(&self, db: &PgPool, min_age: Duration) -> anyhow::Result<usize> {
+        if !tokio::fs::try_exists(&self.root).await? {
+            return Ok(0);
+        }
+        let cutoff = SystemTime::now()
+            .checked_sub(min_age)
+            .unwrap_or(SystemTime::UNIX_EPOCH);
+        // Listed before the lock, so uploads do not wait for it. That is safe: a later file is not
+        // in the list, and the references are read under the lock.
+        let candidates = self.blobs_before(cutoff).await?;
+
+        // Ingest holds the shared transaction lock until its references commit or roll back.
+        let mut tx = db.begin().await?;
+        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock($1)")
+            .bind(PENDING_REFERENCE_LOCK)
+            .fetch_one(&mut *tx)
+            .await?;
+        if !locked {
+            return Ok(0);
+        }
+
+        // Clean stale .tmp/*.part files first.
+        let tmp_dir = self.root.join(".tmp");
+        if tokio::fs::try_exists(&tmp_dir).await? {
+            let mut rd = tokio::fs::read_dir(&tmp_dir).await?;
+            while let Some(entry) = rd.next_entry().await? {
+                if let Ok(meta) = entry.metadata().await
+                    && meta.is_file()
+                    && meta.modified().map(|m| m < cutoff).unwrap_or(false)
+                {
+                    let _ = tokio::fs::remove_file(entry.path()).await;
                 }
             }
         }
@@ -540,6 +547,22 @@ mod tests {
             .unwrap();
         std::fs::remove_dir_all(store.root()).unwrap();
         std::fs::remove_dir_all(other.root()).unwrap();
+    }
+
+    #[test]
+    fn keys_made_at_the_same_moment_get_different_directories() {
+        let dir = |key: &str| {
+            let path = BlobStore::new("files").path_for(key).unwrap();
+            path.parent().unwrap().to_path_buf()
+        };
+        assert_eq!(
+            dir("01a29418-e85f-73ba-b647-1f0af6139bc6"),
+            Path::new("files/9b/c6")
+        );
+        assert_eq!(
+            dir("01a29418-e85f-73ba-b647-1f0af6132f04"),
+            Path::new("files/2f/04")
+        );
     }
 
     #[tokio::test]

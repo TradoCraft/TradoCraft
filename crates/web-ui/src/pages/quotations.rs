@@ -4,7 +4,7 @@ use leptos::task::spawn_local;
 use leptos_router::components::A;
 use rust_decimal::Decimal;
 use tradocraft_api_client::sales::{
-    ConvertQuotationRequest, CreateQuotationRequest, ListQuotationsParams, Quotation,
+    ConvertQuotationRequest, CreateQuotationRequest, ListQuotationsParams, PercentBase, Quotation,
     QuotationLine, QuotationLineInput, QuotationPage, QuotationStatus, QuotationSummary,
     UpdateQuotationRequest,
 };
@@ -37,6 +37,19 @@ struct QuotationLineDraft {
     add_options: bool,
     #[serde(default)]
     delivery_date: Option<chrono::NaiveDate>,
+    // Not shown in the form, but a save replaces all lines, so they are sent back as loaded.
+    #[serde(default)]
+    section: Option<String>,
+    #[serde(default)]
+    comment: Option<String>,
+    #[serde(default)]
+    parent_key: Option<u64>,
+    #[serde(default)]
+    percent_of_parent: Option<Decimal>,
+    #[serde(default)]
+    percent_base: Option<PercentBase>,
+    #[serde(default)]
+    customer_remark_language: Option<String>,
 }
 
 impl QuotationLineDraft {
@@ -53,17 +66,27 @@ impl QuotationLineDraft {
             favorite_item_id: None,
             add_options: false,
             delivery_date: None,
+            section: None,
+            comment: None,
+            parent_key: None,
+            percent_of_parent: None,
+            percent_base: None,
+            customer_remark_language: None,
         }
     }
 
-    fn from_line(key: u64, line: &QuotationLine) -> Self {
+    fn from_line(line: &QuotationLine) -> Self {
         Self {
-            key,
+            key: line.position.unsigned_abs().into(),
             product_id: line.product_id.map(|id| id.to_string()).unwrap_or_default(),
             description: line.description.clone(),
             quantity: line.quantity.to_string(),
             line_discount_percent: line.line_discount_percent.to_string(),
-            unit_price: if line.price_on_request && line.price_confirmed {
+            // The server refuses a price on a line priced as a percentage of its parent.
+            unit_price: if line.price_on_request
+                && line.price_confirmed
+                && line.percent_of_parent.is_none()
+            {
                 line.list_unit_price.to_string()
             } else {
                 String::new()
@@ -73,10 +96,17 @@ impl QuotationLineDraft {
             favorite_item_id: line.favorite_item_id,
             add_options: false,
             delivery_date: line.delivery_date,
+            section: line.section.clone(),
+            comment: line.comment.clone(),
+            parent_key: line.parent_position.map(|p| p.unsigned_abs().into()),
+            percent_of_parent: line.percent_of_parent,
+            percent_base: line.percent_base,
+            customer_remark_language: line.customer_remark_language.clone(),
         }
     }
 
-    fn to_input(&self, idx: usize) -> Result<QuotationLineInput, String> {
+    /// `lines` are all lines of the quotation, to find the current position of the parent.
+    fn to_input(&self, idx: usize, lines: &[Self]) -> Result<QuotationLineInput, String> {
         let row = idx + 1;
         let product_id = parse_uuid(&format!("Line {row} product"), &self.product_id)?;
         let quantity = parse_decimal(
@@ -104,6 +134,15 @@ impl QuotationLineDraft {
             favorite_item_id: self.favorite_item_id,
             add_options: self.add_options,
             delivery_date: self.delivery_date,
+            section: self.section.clone(),
+            comment: self.comment.clone(),
+            parent_position: self
+                .parent_key
+                .and_then(|key| (1..).zip(lines).find(|(_, line)| line.key == key))
+                .map(|(position, _)| position),
+            percent_of_parent: self.percent_of_parent,
+            percent_base: self.percent_base,
+            customer_remark_language: self.customer_remark_language.clone(),
             ..QuotationLineInput::default()
         })
     }
@@ -203,10 +242,16 @@ impl QuotationTab {
         let line_drafts: Vec<QuotationLineDraft> = q
             .lines
             .iter()
-            .enumerate()
-            .map(|(i, line)| QuotationLineDraft::from_line((i + 1) as u64, line))
+            // The server keeps the shipping line, the only one without a product.
+            .filter(|line| line.product_id.is_some())
+            .map(QuotationLineDraft::from_line)
             .collect();
-        let next_key = (line_drafts.len() + 1) as u64;
+        let next_key = line_drafts
+            .iter()
+            .map(|line| line.key)
+            .max()
+            .unwrap_or_default()
+            + 1;
         let valid_days = (q.valid_until - q.quote_date).num_days().clamp(1, 365);
         self.tab_id = format!("edit:{}", q.id);
         self.quotation_id = Some(q.id);
@@ -299,6 +344,18 @@ impl QuotationTab {
             .filter(|_| stored.customer_id.to_string() == self.customer_id)
     }
 
+    /// Removes a line with its options and sub-lines; a parent always comes before its children.
+    fn remove_line(&mut self, key: u64) {
+        let mut removed = vec![key];
+        self.line_drafts.retain(|line| {
+            let gone = line.key == key || line.parent_key.is_some_and(|p| removed.contains(&p));
+            if gone {
+                removed.push(line.key);
+            }
+            !gone
+        });
+    }
+
     fn to_request(&self) -> Result<CreateQuotationRequest, String> {
         let customer_id = parse_uuid("Customer", &self.customer_id)?;
         if self.line_drafts.is_empty() {
@@ -306,7 +363,7 @@ impl QuotationTab {
         }
         let mut lines = Vec::with_capacity(self.line_drafts.len());
         for (idx, draft) in self.line_drafts.iter().enumerate() {
-            lines.push(draft.to_input(idx)?);
+            lines.push(draft.to_input(idx, &self.line_drafts)?);
         }
         let delivery_country_code =
             opt_trimmed(&self.delivery_country_code).map(|code| code.to_ascii_uppercase());
@@ -1632,7 +1689,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                                                         if !t.can_edit() {
                                                                                             return;
                                                                                         }
-                                                                                        t.line_drafts.retain(|l| l.key != line_key);
+                                                                                        t.remove_line(line_key);
                                                                                         t.dirty = true;
                                                                                         t.autosave_remarks(ctx);
                                                                                     });
@@ -1705,7 +1762,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                         .line_drafts
                                                         .iter()
                                                         .enumerate()
-                                                        .map(|(i, l)| l.to_input(i))
+                                                        .map(|(i, l)| l.to_input(i, &t.line_drafts))
                                                         .collect::<Result<Vec<_>, _>>()?;
                                                     let quote_date = (!t.quote_date.trim().is_empty())
                                                         .then(|| {
@@ -2057,14 +2114,15 @@ mod tests {
             "net_unit_price": "100", "line_total": "100", "vat_rate": "0", "price_confirmed": true
         }))
         .unwrap();
-        let input = QuotationLineDraft::from_line(1, &line).to_input(0).unwrap();
+        let input = QuotationLineDraft::from_line(&line)
+            .to_input(0, &[])
+            .unwrap();
         // The stored 0 of a reverse charge would stay after the purpose or regime changes.
         assert_eq!(input.vat_rate, None);
     }
 
-    #[test]
-    fn the_opportunity_is_sent_along_until_the_customer_changes() {
-        let quotation: Quotation = serde_json::from_value(serde_json::json!({
+    fn quotation() -> Quotation {
+        serde_json::from_value(serde_json::json!({
             "id": Uuid::from_u128(1), "company_id": Uuid::from_u128(2), "number": "Q-1", "revision": 1,
             "status": "draft", "customer_id": Uuid::from_u128(3), "customer_name": "Alpha",
             "vat_regime": "domestic", "customer_street": "", "customer_postal_code": "",
@@ -2078,7 +2136,12 @@ mod tests {
             "created_at": "2026-11-20T09:00:00Z", "updated_at": "2026-11-20T09:00:00Z",
             "lines": [], "vat_groups": []
         }))
-        .unwrap();
+        .unwrap()
+    }
+
+    #[test]
+    fn the_opportunity_is_sent_along_until_the_customer_changes() {
+        let quotation = quotation();
         let mut tab = QuotationTab::new_draft(1, "", "");
         assert_eq!(tab.opportunity_id(), None);
         tab.apply_quotation(&quotation, None);
@@ -2090,5 +2153,60 @@ mod tests {
         assert_eq!(sent(&tab), Some(Uuid::from_u128(4)));
         tab.customer_id = Uuid::from_u128(7).to_string();
         assert_eq!(sent(&tab), None);
+    }
+
+    #[test]
+    fn a_save_without_edits_sends_the_structure_of_the_lines_back() {
+        let line = |position: i32, extra: serde_json::Value| -> QuotationLine {
+            let mut line = serde_json::json!({
+                "position": position, "product_id": Uuid::from_u128(6), "product_code": "P",
+                "description": "Product", "unit": "pcs", "quantity": "1", "list_unit_price": "100",
+                "non_discountable": false, "price_on_request": true, "price_is_indicative": false,
+                "rebate_percent": "0", "rebate_source": "general", "line_discount_percent": "0",
+                "net_unit_price": "100", "line_total": "100", "vat_rate": "21",
+                "price_confirmed": true
+            });
+            line.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            serde_json::from_value(line).unwrap()
+        };
+        let mut quotation = quotation();
+        quotation.lines = vec![
+            line(1, serde_json::json!({})),
+            line(
+                2,
+                serde_json::json!({ "section": "Roof", "comment": "Two parts",
+                    "customer_remark": "Groen", "customer_remark_language": "nl" }),
+            ),
+            line(
+                3,
+                serde_json::json!({ "parent_position": 2, "percent_of_parent": "20",
+                    "percent_base": "parent_net_unit_price" }),
+            ),
+            line(
+                4,
+                serde_json::json!({ "product_id": null, "product_code": "SHIPPING" }),
+            ),
+        ];
+        let mut tab = QuotationTab::new_draft(1, "", "");
+        tab.apply_quotation(&quotation, None);
+
+        let sent = tab.to_request().unwrap().lines;
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[1].section.as_deref(), Some("Roof"));
+        assert_eq!(sent[1].comment.as_deref(), Some("Two parts"));
+        assert_eq!(sent[1].customer_remark_language.as_deref(), Some("nl"));
+        assert_eq!(sent[1].unit_price, Some(Decimal::from(100)));
+        assert_eq!(sent[2].parent_position, Some(2));
+        assert_eq!(sent[2].percent_of_parent, Some(Decimal::from(20)));
+        assert_eq!(sent[2].percent_base, Some(PercentBase::ParentNetUnitPrice));
+        assert_eq!(sent[2].unit_price, None);
+
+        // The parent moves up when a line before it goes, and takes its sub-line along when removed.
+        tab.remove_line(1);
+        assert_eq!(tab.to_request().unwrap().lines[1].parent_position, Some(1));
+        tab.remove_line(2);
+        assert!(tab.line_drafts.is_empty());
     }
 }

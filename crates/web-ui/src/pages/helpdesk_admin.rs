@@ -916,6 +916,38 @@ pub fn HelpdeskCalendarPage() -> impl IntoView {
     }
 }
 
+/// The action of a new rule; the kinds are the `ACTION_KINDS` of the API.
+fn rule_action(kind: &str, raw: &str) -> Result<RuleAction, &'static str> {
+    let mut action = RuleAction {
+        kind: kind.to_string(),
+        ..RuleAction::default()
+    };
+    let id = Uuid::parse_str(raw.trim());
+    match kind {
+        "set_team" => {
+            action.team_id = Some(id.map_err(|_| "set_team requires a valid team UUID.")?);
+        }
+        "set_owner" => {
+            action.user_id = Some(id.map_err(|_| "set_owner requires a valid user UUID.")?);
+        }
+        "apply_checklist" => {
+            action.template_id =
+                Some(id.map_err(|_| "apply_checklist requires a valid template UUID.")?);
+        }
+        "set_internal" => {
+            action.flag = Some(
+                raw.trim()
+                    .parse()
+                    .map_err(|_| "set_internal requires true or false.")?,
+            );
+        }
+        _ => {
+            action.value = opt_trimmed(raw);
+        }
+    }
+    Ok(action)
+}
+
 /// `/helpdesk/automation`
 #[component]
 pub fn HelpdeskAutomationPage() -> impl IntoView {
@@ -966,36 +998,13 @@ pub fn HelpdeskAutomationPage() -> impl IntoView {
         }
         let kind = action_kind.get_untracked().trim().to_string();
         let val_raw = action_val.get_untracked();
-        let mut action = RuleAction {
-            kind: kind.clone(),
-            ..RuleAction::default()
+        let action = match rule_action(&kind, &val_raw) {
+            Ok(action) => action,
+            Err(message) => {
+                fb.fail(message);
+                return;
+            }
         };
-        match kind.as_str() {
-            "set_team" => {
-                let Ok(tid) = Uuid::parse_str(val_raw.trim()) else {
-                    fb.fail("set_team requires a valid team UUID.");
-                    return;
-                };
-                action.team_id = Some(tid);
-            }
-            "set_owner" | "assign_user" => {
-                let Ok(uid) = Uuid::parse_str(val_raw.trim()) else {
-                    fb.fail("Action requires a valid user UUID.");
-                    return;
-                };
-                action.user_id = Some(uid);
-            }
-            "apply_template" => {
-                let Ok(tpl_id) = Uuid::parse_str(val_raw.trim()) else {
-                    fb.fail("apply_template requires a valid template UUID.");
-                    return;
-                };
-                action.template_id = Some(tpl_id);
-            }
-            _ => {
-                action.value = opt_trimmed(&val_raw);
-            }
-        }
         let req = AutomationRuleInput {
             name: n,
             trigger: trigger.get_untracked(),
@@ -1298,5 +1307,23 @@ pub fn HelpdeskReportsPage() -> impl IntoView {
                 })}
             </div>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_rule_action_has_the_kind_and_field_the_api_expects() {
+        let id = Uuid::from_u128(1);
+        let checklist = rule_action("apply_checklist", &id.to_string()).unwrap();
+        assert_eq!(checklist.kind, "apply_checklist");
+        assert_eq!(checklist.template_id, Some(id));
+        assert!(rule_action("apply_checklist", "roof").is_err());
+        assert_eq!(
+            rule_action("set_internal", "true").unwrap().flag,
+            Some(true)
+        );
     }
 }

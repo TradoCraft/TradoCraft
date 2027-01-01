@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 use crate::error::{AppError, AppResult};
-use crate::import::{self, Limits};
 
 // One table type serves every format; the CSV names stay for the entity importers.
 pub use crate::import::{bind, Cell, Cells, Row as CsvRow, Table as CsvTable};
@@ -306,24 +305,6 @@ pub(crate) fn limit_error(row: usize, message: impl Into<String>) -> RowError {
     }
 }
 
-/// Parses an import body as CSV and binds it to the entity's columns (ADR 0029). Header problems
-/// (unknown, duplicate or missing columns, an empty file, too many rows or columns, malformed
-/// quoting, bad encoding) are returned as errors on line 1 / the offending line. A data row with a
-/// different number of cells than the header is a row error (extra cells are tolerated when they
-/// are all empty) and is left out of the table; the other rows are kept. Cell values are not
-/// trimmed (see [`Cells`]); header names are.
-///
-/// This is the CSV-only entry point with the limits of one request; the other formats, the column
-/// mapping and the job limits are in [`crate::import`].
-pub fn parse_table(
-    body: &[u8],
-    known: &[&str],
-    required: &[&str],
-) -> Result<CsvTable, Vec<RowError>> {
-    let raw = import::csv::read(body, &Limits::request())?;
-    import::bind(raw, known, required, None)
-}
-
 /// A decimal with `.` or `,` as the decimal separator. Thousands separators are not accepted, so
 /// `1,234` is 1.234 and `1.234,5` is rejected rather than guessed. A value that does not fit a
 /// [`Decimal`] exactly (more than 28 decimals or 28 digits) is rejected, never rounded.
@@ -358,6 +339,15 @@ pub fn format_decimal(d: Decimal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::import::{csv, Limits};
+
+    fn parse_table(
+        body: &[u8],
+        known: &[&str],
+        required: &[&str],
+    ) -> Result<CsvTable, Vec<RowError>> {
+        bind(csv::read(body, &Limits::request())?, known, required, None)
+    }
 
     #[test]
     fn header_labels_are_escaped() {

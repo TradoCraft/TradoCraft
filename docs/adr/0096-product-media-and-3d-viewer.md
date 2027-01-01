@@ -121,9 +121,9 @@ repairs, tickets and chatter.
 - Videos are stored and downloadable but not played in the app; there is no transcoding or poster
   frame, and a product whose default is a video shows a placeholder in lists and nothing on
   documents. WebP defaults are not printed.
-- Removing a media item deletes only the `products.media` row. The `core.files` row and its blob
-  stay, and the worker's `sweep_orphans` removes only blobs that no `core.files` row references, so
-  removed media keep their storage.
+- Removing a media item deletes its `products.media` and `core.files` rows. The blob stays until the
+  worker's hourly `sweep_orphans` removes it, once it is 24 hours old, so a running backup never
+  refers to a file that is gone.
 - Media of a shared product uploaded by one company are visible to users of every company that
   can read products; there is no per-company media list.
 - Captions can be set through the API (`caption` on upload, `PATCH`), and `MediaTab` shows them,

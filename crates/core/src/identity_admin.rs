@@ -378,23 +378,26 @@ async fn load(state: &AppState, id: Uuid) -> AppResult<ProviderRow> {
     .ok_or(AppError::NotFound("identity provider"))
 }
 
-/// Refuses a change that takes an enabled issuer out of use when that could lock everybody out
-/// (the last provider, with no environment fallback) or the caller out (their own provider),
-/// unless `confirm` is set. `new_enabled` is none for a delete. Must run in the transaction that
-/// holds [`lock_providers`] and makes the change, so concurrent changes cannot both pass on stale counts.
+/// Refuses a change that can make an enabled provider's tokens unacceptable (out of use, another
+/// issuer or audience, an algorithm less) when that could lock everybody out (the last provider,
+/// with no environment fallback) or the caller out (their own provider), unless `confirm` is set.
+/// `new` is none for a delete. Must run in the transaction that holds [`lock_providers`] and makes
+/// the change, so concurrent changes cannot both pass on stale counts.
 async fn lockout_guard(
     conn: &mut sqlx::PgConnection,
     state: &AppState,
     caller: &CallerIssuer,
     existing: &ProviderRow,
-    new_enabled: Option<bool>,
-    new_issuer: Option<&str>,
+    new: Option<&ProviderConfig>,
     confirm: bool,
 ) -> AppResult<()> {
-    let still = new_enabled == Some(true);
-    let loses_issuer =
-        existing.enabled && (!still || new_issuer.is_some_and(|i| i != existing.issuer));
-    if !loses_issuer || confirm {
+    let keeps_tokens = new.is_some_and(|n| {
+        n.enabled
+            && n.issuer == existing.issuer
+            && n.audience == existing.audience
+            && existing.algorithms.iter().all(|a| n.algorithms.contains(a))
+    });
+    if !existing.enabled || keeps_tokens || confirm {
         return Ok(());
     }
     let others: i64 = sqlx::query_scalar(
@@ -403,11 +406,10 @@ async fn lockout_guard(
     .bind(existing.id)
     .fetch_one(&mut *conn)
     .await?;
-    let remaining = others + i64::from(still);
-    if remaining == 0 && env_provider(state).is_none() {
+    if others == 0 && env_provider(state).is_none() {
         return Err(AppError::ConflictCode(
             "last_identity_provider",
-            "this is the last enabled identity provider and there is no OIDC_ISSUER fallback: nobody could sign in. Repeat with confirm_lockout to proceed".into(),
+            "this is the last enabled identity provider and there is no OIDC_ISSUER fallback: this change could stop everybody from signing in. Repeat with confirm_lockout to proceed".into(),
         ));
     }
     if caller.0.as_deref() == Some(existing.issuer.as_str()) {
@@ -421,8 +423,8 @@ async fn lockout_guard(
 }
 
 /// Replaces the settings of an identity provider. Enabled providers are probed like on create.
-/// Disabling it or changing its issuer is refused (409) when it is the last provider or the
-/// caller's own, unless `confirm_lockout` is true.
+/// Disabling it, changing its issuer or audience, or removing an algorithm is refused (409) when
+/// it is the last provider or the caller's own, unless `confirm_lockout` is true.
 #[utoipa::path(put, path = "/admin/identity-providers/{id}", tag = "admin",
     params(("id" = Uuid, Path)), request_body = IdentityProviderInput,
     responses((status = 200, body = IdentityProviderInfo), (status = 403, body = ErrorBody),
@@ -462,8 +464,7 @@ async fn update_provider(
         &state,
         &caller,
         &existing,
-        Some(cfg.enabled),
-        Some(&cfg.issuer),
+        Some(&cfg),
         input.confirm_lockout.unwrap_or(false),
     )
     .await?;
@@ -544,7 +545,6 @@ async fn delete_provider(
         &state,
         &caller,
         &existing,
-        None,
         None,
         q.confirm_lockout.unwrap_or(false),
     )

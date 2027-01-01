@@ -805,10 +805,14 @@ async fn line_fields_are_validated(db: PgPool) {
         quote_body(foreign, foreign),
         quote_body(&Uuid::now_v7().to_string(), &Uuid::now_v7().to_string()),
     ] {
-        let (status, e) = send(&app, SALES, Method::POST, "/quotations", Some(body.clone())).await;
-        assert_eq!(status, bad, "{e}");
-        let (status, _) = send(&app, SALES, Method::POST, "/pricing/preview", Some(body)).await;
-        assert_eq!(status, bad);
+        // Another company's item, or one deleted since the client loaded it: saved without the link.
+        let (status, q) = send(&app, SALES, Method::POST, "/quotations", Some(body.clone())).await;
+        assert_eq!(status, StatusCode::CREATED, "{q}");
+        assert!(q["lines"][0]["favorite_item_id"].is_null(), "{q}");
+        assert!(q["lines"][1]["favorite_item_id"].is_null(), "{q}");
+        assert_eq!(q["lines"][0]["customer_remark_language"], "nl", "{q}");
+        let (status, p) = send(&app, SALES, Method::POST, "/pricing/preview", Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{p}");
     }
     let (status, e) = send(&app, SALES, Method::POST, "/quotations", Some(json!({ "customer_id": ALPHA, "lines": [
         { "product_id": UNIT, "quantity": "1", "customer_remark": "x", "customer_remark_language": "xx" }] }))).await;
@@ -855,6 +859,18 @@ async fn deleting_a_favorite_leaves_the_lines_with_a_null_link(db: PgPool) {
     assert_eq!(g["lines"][0]["favorite_item_id"], main.as_str());
     assert!(g["lines"][1]["favorite_item_id"].is_null());
     assert_eq!(g["lines"][1]["customer_remark"], "Pompe incluse");
+    // An editor that was open meanwhile still sends the deleted link; the other one is kept.
+    let (status, g) = send(
+        &app,
+        SALES,
+        Method::PUT,
+        &format!("/quotations/{qid}"),
+        Some(quote_body(&main, &option)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{g}");
+    assert_eq!(g["lines"][0]["favorite_item_id"], main.as_str());
+    assert!(g["lines"][1]["favorite_item_id"].is_null());
 
     let (status, _) = send(
         &app,
@@ -881,8 +897,8 @@ async fn deleting_a_favorite_leaves_the_lines_with_a_null_link(db: PgPool) {
         .await
         .unwrap();
     assert_eq!(left, 0);
-    // The stale id is refused on the next save.
-    let (status, _) = send(
+    // The stale ids of an open editor are dropped on the next save.
+    let (status, g) = send(
         &app,
         SALES,
         Method::PUT,
@@ -890,7 +906,9 @@ async fn deleting_a_favorite_leaves_the_lines_with_a_null_link(db: PgPool) {
         Some(quote_body(&main, &option)),
     )
     .await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(status, StatusCode::OK, "{g}");
+    assert!(g["lines"][0]["favorite_item_id"].is_null());
+    assert_eq!(g["lines"][0]["customer_remark_language"], "nl");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

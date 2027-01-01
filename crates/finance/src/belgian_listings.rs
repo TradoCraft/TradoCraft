@@ -229,13 +229,7 @@ fn eu_number(raw: Option<&str>, country: &str) -> Option<VatNumber> {
     let Parsed::Eu(mut v) = vat::parse(raw?, Some(country)) else {
         return None;
     };
-    if let Some(longer) = v
-        .equivalent_numbers()
-        .into_iter()
-        .find(|n| n.len() > v.number.len())
-    {
-        v.number = longer;
-    }
+    v.number = vat::with_leading_zero(v.prefix, &v.number);
     Some(v)
 }
 
