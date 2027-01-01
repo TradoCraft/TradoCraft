@@ -587,6 +587,17 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     let note = e.invoice(&id(&note)).await;
     assert_eq!(note["payment_state"], "paid", "{note}");
 
+    // It is on a statement, so it is undone there.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("{run_uri}/undo-execution"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(message(&refused).contains("bank statement"), "{refused}");
+
     // Undoing the movement takes the run back to exported, and its invoices into payment.
     let (s, undone) = post(
         &e.app,
@@ -990,4 +1001,309 @@ async fn a_credit_note_approved_again_off_the_ledger_holds_its_supplier_back(db:
             .contains("credit note N-CN is not in the ledger yet"),
         "{refused}"
     );
+}
+
+impl Env {
+    /// One supplier with a confirmed account and an approved invoice of 121.00 due today.
+    async fn payable_supplier(&self, code: &str, iban: &str) -> (String, Value) {
+        let (supplier, po) = self.received_order(code, "4", "25").await;
+        let invoice = self.approved_invoice(&po, &format!("{code}-1"), "").await;
+        self.confirmed_account(&supplier, iban).await;
+        (supplier, invoice)
+    }
+
+    /// Prepares and approves a run, and returns its path and what it holds.
+    async fn approved_run(&self) -> (String, Value) {
+        let (s, created) = self.new_run().await;
+        assert_eq!(s, StatusCode::CREATED, "{created}");
+        let uri = format!("/finance/payment-runs/{}", id(&created["run"]));
+        let (s, run) = post(&self.app, ACCOUNTANT, &format!("{uri}/approve"), json!({})).await;
+        assert_eq!(s, StatusCode::OK, "{run}");
+        (uri, run)
+    }
+
+    async fn exported_run(&self) -> (String, Value) {
+        let (uri, _) = self.approved_run().await;
+        let (s, run) = post(&self.app, ADMIN, &format!("{uri}/export"), json!({})).await;
+        assert_eq!(s, StatusCode::OK, "{run}");
+        (uri, run)
+    }
+
+    async fn file(&self, run_uri: &str) -> StatusCode {
+        let uri = format!("/api/v1{run_uri}/file");
+        raw(&self.app, Who::Staff(ADMIN), Method::GET, &uri, None)
+            .await
+            .0
+    }
+
+    /// Registers a payment of 121.00 to the supplier by hand.
+    async fn pay(&self, supplier: &str, line_ids: &[&str]) -> Value {
+        let journal: Uuid = sqlx::query_scalar(
+            "SELECT id FROM accounting.journals WHERE company_id = $1::uuid AND code = 'BNK'",
+        )
+        .bind(COMPANY)
+        .fetch_one(&self.db)
+        .await
+        .unwrap();
+        let (s, paid) = post(
+            &self.app,
+            ADMIN,
+            "/accounting/payments",
+            json!({ "partner_type": "supplier", "partner_id": supplier, "journal_id": journal,
+                    "date": tradocraft_core::today(), "amount": "121.00", "line_ids": line_ids }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{paid}");
+        paid
+    }
+}
+
+fn message(v: &Value) -> &str {
+    v["message"].as_str().unwrap_or_default()
+}
+
+/// A payment booked on the supplier without its invoice leaves the invoice open: a run would pay
+/// it a second time.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_supplier_paid_without_naming_the_invoice_is_not_paid_again(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (a, _) = e.payable_supplier("PA", "BE71096123456769").await;
+    e.payable_supplier("PB", "FR1420041010050500013M02606")
+        .await;
+    let (run_uri, run) = e.approved_run().await;
+    assert_eq!(run["payment_count"], 2, "{run}");
+    let invoice_line = run["payments"][0]["items"][0]["line_id"].as_str().unwrap();
+
+    // Paid after the approval: no file is made.
+    let paid = e.pay(&a, &[]).await;
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(
+        message(&refused).contains("Supplier PA: a payment of 121.00 EUR is not matched"),
+        "{refused}"
+    );
+    let (s, _) = post(&e.app, ADMIN, &format!("{run_uri}/cancel"), json!({})).await;
+    assert_eq!(s, StatusCode::OK);
+
+    // The next run leaves that supplier out, says why, and pays the other one.
+    let (s, next) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{next}");
+    assert_eq!(next["run"]["payment_count"], 1, "{next}");
+    assert_eq!(next["run"]["payments"][0]["supplier_name"], "Supplier PB");
+    assert!(
+        next["skipped"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("Supplier PA: a payment of 121.00 EUR"),
+        "{next}"
+    );
+
+    // Once the payment is matched with its invoice, the supplier is paid again as before.
+    let payment_line: Uuid = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_lines WHERE entry_id = $1::uuid AND partner_id IS NOT NULL",
+    )
+    .bind(paid["entry_id"].as_str().unwrap())
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, matched) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/reconciliations",
+        json!({ "line_ids": [invoice_line, payment_line] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{matched}");
+    let po = e.order(&a, "2", "25").await;
+    e.approved_invoice(&po, "PA-2", "").await;
+    let (s, last) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{last}");
+    assert_eq!(last["run"]["total"], "60.50", "{last}");
+    assert_eq!(last["skipped"], json!([]), "{last}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_paid_by_hand_since_the_approval_stops_the_file(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (a, _) = e.payable_supplier("PA", "BE71096123456769").await;
+    let (run_uri, run) = e.approved_run().await;
+    let line = run["payments"][0]["items"][0]["line_id"].as_str().unwrap();
+    e.pay(&a, &[line]).await;
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(
+        message(&refused).contains("was paid or matched since"),
+        "{refused}"
+    );
+}
+
+/// An account that turns out to be false after the approval is not paid.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_supplier_account_changed_since_the_approval_stops_the_file(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (a, _) = e.payable_supplier("PA", "BE71096123456769").await;
+    let (run_uri, _) = e.approved_run().await;
+    e.confirmed_account(&a, "BE68539007547034").await;
+    let export = format!("{run_uri}/export");
+    let (s, refused) = post(&e.app, ADMIN, &export, json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(
+        message(&refused).contains("bank account of Supplier PA changed"),
+        "{refused}"
+    );
+
+    e.confirmed_account(&a, "BE71096123456769").await;
+    let (s, exported) = post(&e.app, ADMIN, &export, json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{exported}");
+    assert_eq!(e.file(&run_uri).await, StatusCode::OK);
+    // Nor is the file given out when the account changes before the bank paid.
+    e.confirmed_account(&a, "BE68539007547034").await;
+    assert_eq!(e.file(&run_uri).await, StatusCode::CONFLICT);
+    // Once the bank paid, the file is only a record.
+    let today = json!({ "date": tradocraft_core::today() });
+    let (s, executed) = post(&e.app, ADMIN, &format!("{run_uri}/execute"), today).await;
+    assert_eq!(s, StatusCode::OK, "{executed}");
+    assert_eq!(e.file(&run_uri).await, StatusCode::OK);
+}
+
+/// The file of a run still pays what was taken out of it or what a cancelled run freed.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_file_whose_invoices_are_open_again_is_not_given_out(db: PgPool) {
+    let e = Env::new(db, true).await;
+    e.payable_supplier("PA", "BE71096123456769").await;
+    e.payable_supplier("PB", "FR1420041010050500013M02606")
+        .await;
+    let (run_uri, run) = e.exported_run().await;
+    assert_eq!(e.file(&run_uri).await, StatusCode::OK);
+    let (s, cancelled) = post(
+        &e.app,
+        ADMIN,
+        &format!("{run_uri}/cancel"),
+        json!({ "not_uploaded": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{cancelled}");
+    assert_eq!(run["payment_count"], 2);
+    assert_eq!(e.file(&run_uri).await, StatusCode::CONFLICT);
+
+    let (run_uri, run) = e.exported_run().await;
+    let remove = format!("{run_uri}/payments/{}/remove", id(&run["payments"][0]));
+    let (s, refused) = post(&e.app, ADMIN, &remove, json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(e.file(&run_uri).await, StatusCode::OK);
+    let (s, removed) = post(&e.app, ADMIN, &remove, json!({ "bank_rejected": true })).await;
+    assert_eq!(s, StatusCode::OK, "{removed}");
+    assert_eq!(removed["total"], "121.00");
+    assert_eq!(removed["payments"][0]["rejected"], true);
+    assert_eq!(removed["payments"][1]["rejected"], false);
+    assert_eq!(e.file(&run_uri).await, StatusCode::CONFLICT);
+
+    // The bank paid the other transfer; the rejected one goes in a new run with its own file.
+    let today = json!({ "date": tradocraft_core::today() });
+    let (s, executed) = post(&e.app, ADMIN, &format!("{run_uri}/execute"), today).await;
+    assert_eq!(s, StatusCode::OK, "{executed}");
+    let (next_uri, next) = e.exported_run().await;
+    assert_eq!(next["payment_count"], 1, "{next}");
+    assert_eq!(next["payments"][0]["supplier_name"], "Supplier PA");
+    assert_eq!(e.file(&next_uri).await, StatusCode::OK);
+
+    // A transfer taken out of a draft was never in the file.
+    let (s, _) = post(
+        &e.app,
+        ADMIN,
+        &format!("{next_uri}/cancel"),
+        json!({ "not_uploaded": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let po = e.received_order("PC", "1", "10").await;
+    e.approved_invoice(&po.1, "PC-1", "").await;
+    e.confirmed_account(&po.0, "BE68539007547034").await;
+    let (_, created) = e.new_run().await;
+    let uri = format!("/finance/payment-runs/{}", id(&created["run"]));
+    let out = id(&created["run"]["payments"][0]);
+    let (s, _) = post(
+        &e.app,
+        ADMIN,
+        &format!("{uri}/payments/{out}/remove"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    for (user, step) in [(ACCOUNTANT, "approve"), (ADMIN, "export")] {
+        let (s, v) = post(&e.app, user, &format!("{uri}/{step}"), json!({})).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+    }
+    assert_eq!(e.file(&uri).await, StatusCode::OK);
+}
+
+/// A run booked on a wrong day is undone in the run: a reversal in the ledger alone would leave it
+/// executed while its invoices can be paid again.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_run_booked_by_hand_is_undone_in_the_run_and_not_in_the_ledger(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (_, invoice) = e.payable_supplier("PA", "BE71096123456769").await;
+    let (run_uri, run) = e.exported_run().await;
+    let undo = format!("{run_uri}/undo-execution");
+    let (s, refused) = post(&e.app, ADMIN, &undo, json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let today = json!({ "date": tradocraft_core::today() });
+    let execute = format!("{run_uri}/execute");
+    let (s, executed) = post(&e.app, ADMIN, &execute, today.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{executed}");
+    assert_eq!(e.invoice(&id(&invoice)).await["payment_state"], "paid");
+
+    let entry = executed["entry_id"].as_str().unwrap().to_string();
+    let line = run["payments"][0]["items"][0]["line_id"].as_str().unwrap();
+    let (_, matches) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/reconciliations?line_id={line}"),
+    )
+    .await;
+    let (s, _) = req(
+        &e.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("/accounting/reconciliations/{}", id(&matches[0])),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let reverse = |entry: &str| format!("/accounting/entries/{entry}/reverse");
+    let (s, refused) = post(&e.app, ADMIN, &reverse(&entry), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(
+        message(&refused).contains(run["number"].as_str().unwrap()),
+        "{refused}"
+    );
+    // Its payment is not matched any more, so the invoice is not paid again meanwhile.
+    let (s, refused) = e.new_run().await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(message(&refused).contains("is not matched"), "{refused}");
+
+    let (s, _) = post(&e.app, STORES, &undo, json!({})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, back) = post(&e.app, ADMIN, &undo, json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{back}");
+    assert_eq!(back["status"], "exported");
+    assert_eq!(back["entry_id"], Value::Null);
+    assert_eq!(
+        e.invoice(&id(&invoice)).await["payment_state"],
+        "in_payment"
+    );
+    // The reversal is not reversed by hand either: that would book the payment again.
+    let reversal: Uuid = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries WHERE reversed_of = $1::uuid",
+    )
+    .bind(&entry)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, refused) = post(&e.app, ADMIN, &reverse(&reversal.to_string()), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+
+    let (s, again) = post(&e.app, ADMIN, &execute, today).await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(e.invoice(&id(&invoice)).await["payment_state"], "paid");
 }

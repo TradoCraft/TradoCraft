@@ -18617,6 +18617,30 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payRemoved => 'retiré';
 
   @override
+  String payRejectTitle(String supplier) {
+    return 'Retirer $supplier du lot ?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Uniquement pour un virement que la banque a refusé. Ses factures redeviennent ouvertes et le fichier de ce lot ne peut plus être téléchargé. Si le fichier n\'a pas encore été envoyé, annulez plutôt le lot.';
+
+  @override
+  String get payBankRejected => 'La banque a refusé ce virement';
+
+  @override
+  String get payUndo => 'Annuler la comptabilisation';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Annuler la comptabilisation de $number ?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Son écriture est extournée et ses factures sont de nouveau en cours de paiement.';
+
+  @override
   String get payCreditNote => 'note de crédit';
 
   @override

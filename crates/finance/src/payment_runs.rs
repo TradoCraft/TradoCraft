@@ -55,6 +55,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(payment_run_file))
         .routes(routes!(cancel_payment_run))
         .routes(routes!(execute_payment_run))
+        .routes(routes!(undo_payment_run_execution))
 }
 
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
@@ -126,6 +127,8 @@ pub struct RunPayment {
     pub structured: String,
     /// Taken out of the run: while it was prepared, or because the bank rejected it.
     pub removed: bool,
+    /// Taken out after the file was made: the file is not given out any more.
+    pub rejected: bool,
     #[sqlx(skip)]
     pub items: Vec<RunItem>,
 }
@@ -163,6 +166,13 @@ pub struct CancelPaymentRunInput {
     /// Required once the file was made: the file was not uploaded to the bank.
     #[serde(default)]
     pub not_uploaded: bool,
+}
+
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub struct RemoveRunPaymentInput {
+    /// Required once the file was made: the bank rejected the transfer.
+    #[serde(default)]
+    pub bank_rejected: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -209,7 +219,7 @@ pub(crate) async fn load(
     .ok_or(AppError::NotFound("payment run"))?;
     let mut payments: Vec<RunPayment> = sqlx::query_as(
         "SELECT p.id, p.seq, p.supplier_id, s.name AS supplier_name, p.amount, p.iban, p.bic,
-                p.holder, p.remittance, p.structured, p.removed
+                p.holder, p.remittance, p.structured, p.removed, p.rejected
            FROM finance.payment_run_payments p
            JOIN purchasing.suppliers s ON s.company_id = p.company_id AND s.id = p.supplier_id
           WHERE p.company_id = $1 AND p.run_id = $2
@@ -435,6 +445,8 @@ pub async fn create(
     .await?
     .into_iter()
     .collect();
+    let suppliers: Vec<Uuid> = by_supplier.keys().copied().collect();
+    let unmatched = unmatched(&mut *conn, user.company_id, &suppliers).await?;
     let mut planned = Vec::new();
     let mut skipped = Vec::new();
     for (name, supplier_id) in order {
@@ -446,6 +458,10 @@ pub async fn create(
             skipped.push(format!(
                 "{name}: credit note {number} is not in the ledger yet: post it first"
             ));
+            continue;
+        }
+        if let Some(paid) = unmatched.get(&supplier_id) {
+            skipped.push(not_matched(&name, *paid));
             continue;
         }
         let amount: Decimal = items.iter().map(|i| i.amount).sum();
@@ -600,6 +616,7 @@ pub async fn remove_payment(
     user: &CurrentUser,
     id: Uuid,
     payment_id: Uuid,
+    input: RemoveRunPaymentInput,
 ) -> AppResult<PaymentRun> {
     let run = lock(&mut *conn, user.company_id, id).await?;
     if !matches!(run.status.as_str(), "draft" | "exported") {
@@ -607,6 +624,14 @@ pub async fn remove_payment(
             "payment run {} is {}: a transfer is taken out of a draft, or of an exported run \
              when the bank rejected it",
             run.number, run.status
+        )));
+    }
+    let exported = run.status == "exported";
+    if exported && !input.bank_rejected {
+        return Err(AppError::Conflict(format!(
+            "the file of payment run {} was made: confirm that the bank rejected the transfer, or \
+             cancel the run when the file was not uploaded",
+            run.number
         )));
     }
     let removed: Option<(bool, Uuid)> = sqlx::query_as(
@@ -621,11 +646,12 @@ pub async fn remove_payment(
     let (removed, supplier_id) = removed.ok_or(AppError::NotFound("transfer"))?;
     if !removed {
         sqlx::query(
-            "UPDATE finance.payment_run_payments SET removed = true
+            "UPDATE finance.payment_run_payments SET removed = true, rejected = $3
               WHERE company_id = $1 AND id = $2",
         )
         .bind(user.company_id)
         .bind(payment_id)
+        .bind(exported)
         .execute(&mut *conn)
         .await?;
         sqlx::query(
@@ -641,10 +667,10 @@ pub async fn remove_payment(
             user,
             "payment_run",
             id,
-            if run.status == "draft" {
-                "payment_removed"
-            } else {
+            if exported {
                 "payment_rejected"
+            } else {
+                "payment_removed"
             },
             serde_json::json!({ "payment_id": payment_id, "supplier_id": supplier_id }),
         )
@@ -679,40 +705,7 @@ pub async fn approve(
             run.number
         )));
     }
-    for p in &live {
-        // A change of the account waits until the approval is in; without an account to lock there
-        // is nothing to pay.
-        let locked: Option<i32> = sqlx::query_scalar(
-            "SELECT 1 FROM finance.supplier_bank_accounts
-              WHERE company_id = $1 AND supplier_id = $2 FOR SHARE",
-        )
-        .bind(user.company_id)
-        .bind(p.supplier_id)
-        .fetch_optional(&mut *conn)
-        .await?;
-        let account = match locked {
-            Some(_) => {
-                supplier_bank_accounts::of_supplier(&mut *conn, user.company_id, p.supplier_id)
-                    .await?
-            }
-            None => None,
-        };
-        let same = account.as_ref().is_some_and(|a| {
-            let holder = if a.holder.is_empty() {
-                &a.supplier_name
-            } else {
-                &a.holder
-            };
-            a.confirmed_by.is_some() && a.iban == p.iban && a.bic == p.bic && *holder == p.holder
-        });
-        if !same {
-            return Err(AppError::Conflict(format!(
-                "the bank account of {} changed since the run was prepared or is not confirmed: \
-                 take the transfer out or prepare a new run",
-                p.supplier_name
-            )));
-        }
-    }
+    same_accounts(&mut *conn, user.company_id, &detail).await?;
     still_open(&mut *conn, user.company_id, id).await?;
     sqlx::query(
         "UPDATE finance.payment_runs SET status = 'approved', approved_by = $3, approved_at = now()
@@ -735,7 +728,83 @@ pub async fn approve(
     load(&mut *conn, user.company_id, id).await
 }
 
-/// Refuses when an item of the run's transfers was paid or matched elsewhere since. Locks the items,
+/// Refuses when a transfer of the run no longer goes to the supplier's confirmed account: a changed
+/// or withdrawn account may be a fraud that somebody found.
+async fn same_accounts(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    run: &PaymentRun,
+) -> AppResult<()> {
+    for p in run.payments.iter().filter(|p| !p.removed) {
+        // A change of the account waits until the caller commits; without an account to lock there
+        // is nothing to pay.
+        let locked: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM finance.supplier_bank_accounts
+              WHERE company_id = $1 AND supplier_id = $2 FOR SHARE",
+        )
+        .bind(company_id)
+        .bind(p.supplier_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let account = match locked {
+            Some(_) => {
+                supplier_bank_accounts::of_supplier(&mut *conn, company_id, p.supplier_id).await?
+            }
+            None => None,
+        };
+        let same = account.as_ref().is_some_and(|a| {
+            let holder = if a.holder.is_empty() {
+                &a.supplier_name
+            } else {
+                &a.holder
+            };
+            a.confirmed_by.is_some() && a.iban == p.iban && a.bic == p.bic && *holder == p.holder
+        });
+        if !same {
+            return Err(AppError::Conflict(format!(
+                "the bank account of {} changed since the run was prepared or is not confirmed: \
+                 take the transfer out of a draft, or cancel the run and prepare a new one",
+                p.supplier_name
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// What is paid to each of the suppliers, or stands in the company's favour otherwise, without
+/// being matched with an invoice: an invoice that looks open may be paid already. Credit notes do
+/// not count, because a run deducts them.
+async fn unmatched(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    suppliers: &[Uuid],
+) -> AppResult<HashMap<Uuid, Decimal>> {
+    Ok(sqlx::query_as::<_, (Uuid, Decimal)>(
+        "SELECT l.partner_id, sum(r.residual)
+           FROM accounting.journal_lines l
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+           JOIN accounting.line_residuals r ON r.company_id = l.company_id AND r.line_id = l.id
+          WHERE l.company_id = $1 AND l.partner_type = 'supplier' AND l.partner_id = ANY($2)
+            AND e.status = 'posted' AND e.source_type IS DISTINCT FROM 'supplier_credit_note'
+            AND r.residual > 0
+          GROUP BY l.partner_id",
+    )
+    .bind(company_id)
+    .bind(suppliers)
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .collect())
+}
+
+fn not_matched(name: &str, amount: Decimal) -> String {
+    format!(
+        "{name}: a payment of {amount} EUR is not matched with an invoice yet: match it on the open items first"
+    )
+}
+
+/// Refuses when an item of the run's transfers was paid or matched elsewhere since, or a supplier
+/// was paid without saying which invoice. Locks the items,
 /// so that they stay as they are until the caller commits.
 async fn still_open(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
     sqlx::query(
@@ -764,13 +833,29 @@ async fn still_open(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppR
     )
     .bind(company_id)
     .bind(id)
-    .fetch_optional(conn)
+    .fetch_optional(&mut *conn)
     .await?;
-    match changed {
-        Some(number) => Err(AppError::Conflict(format!(
+    if let Some(number) = changed {
+        return Err(AppError::Conflict(format!(
             "{number} was paid or matched since the run was prepared: take its transfer out or \
              prepare a new run"
-        ))),
+        )));
+    }
+    let suppliers: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT p.supplier_id, s.name
+           FROM finance.payment_run_payments p
+           JOIN purchasing.suppliers s ON s.company_id = p.company_id AND s.id = p.supplier_id
+          WHERE p.company_id = $1 AND p.run_id = $2 AND NOT p.removed",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
+    let ids: Vec<Uuid> = suppliers.keys().copied().collect();
+    match unmatched(conn, company_id, &ids).await?.iter().next() {
+        Some((supplier, paid)) => Err(AppError::Conflict(not_matched(&suppliers[supplier], *paid))),
         None => Ok(()),
     }
 }
@@ -822,6 +907,7 @@ pub async fn export(
             .fetch_one(&mut *conn)
             .await?;
     let detail = load(&mut *conn, user.company_id, id).await?;
+    same_accounts(&mut *conn, user.company_id, &detail).await?;
     let debtor = if legal_name.trim().is_empty() {
         name
     } else {
@@ -1159,6 +1245,53 @@ pub(crate) async fn unexecute(
     Ok(())
 }
 
+/// Undoes the execution of a run that was booked by hand: its entry is reversed after its matches
+/// are undone, and the run is exported again. A run on a bank statement is undone there.
+async fn undo_execution(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<PaymentRun> {
+    let entry = load(&mut *conn, user.company_id, id)
+        .await?
+        .summary
+        .entry_id;
+    // The entry before the run, in the order the undo of a movement locks them.
+    let stands = match entry {
+        Some(e) => accounting::posting::lock_posted_entry(&mut *conn, user.company_id, e).await?,
+        None => false,
+    };
+    let run = lock(&mut *conn, user.company_id, id).await?;
+    let now = load(&mut *conn, user.company_id, id)
+        .await?
+        .summary
+        .entry_id;
+    let Some(entry) = entry.filter(|_| now == entry) else {
+        return Err(wrong_status(&run, "taken back to exported"));
+    };
+    let on_statement: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM finance.bank_statement_lines b
+                          JOIN accounting.journal_lines l
+                            ON l.company_id = b.company_id AND l.id = b.ledger_line_id
+                         WHERE b.company_id = $1 AND l.entry_id = $2)",
+    )
+    .bind(user.company_id)
+    .bind(entry)
+    .fetch_one(&mut *conn)
+    .await?;
+    if on_statement {
+        return Err(AppError::Conflict(format!(
+            "payment run {} is on a bank statement: undo its movement there first",
+            run.number
+        )));
+    }
+    if stands {
+        crate::bank::reverse_booking(&mut *conn, user, entry).await?;
+    }
+    unexecute(&mut *conn, user, entry).await?;
+    load(&mut *conn, user.company_id, id).await
+}
+
 /// The exported runs of a bank account that a statement line of `amount` (negative: money out)
 /// can execute: those with that total.
 pub(crate) async fn for_statement_line(
@@ -1354,21 +1487,23 @@ async fn get_payment_run(
 
 /// Takes a transfer out of a run (audited).
 ///
-/// Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its
-/// invoices are open again.
+/// Allowed in a draft run, or in an exported run when the bank rejected the transfer; the run's
+/// file is not given out after that. Its invoices are open again.
 #[utoipa::path(post, path = "/finance/payment-runs/{id}/payments/{payment_id}/remove",
     tag = "finance",
     params(("id" = Uuid, Path), ("payment_id" = Uuid, Path)),
+    request_body = RemoveRunPaymentInput,
     responses((status = 200, body = PaymentRun), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody), (status = 409, body = ErrorBody)))]
 async fn remove_run_payment(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, payment_id)): Path<(Uuid, Uuid)>,
+    Json(input): Json<RemoveRunPaymentInput>,
 ) -> AppResult<Json<PaymentRun>> {
     user.require(Permission::PaymentsWrite)?;
     let mut tx = state.db.begin().await?;
-    let run = remove_payment(&mut tx, &user, id, payment_id).await?;
+    let run = remove_payment(&mut tx, &user, id, payment_id, input).await?;
     tx.commit().await?;
     Ok(Json(run))
 }
@@ -1415,12 +1550,17 @@ async fn export_payment_run(
 
 /// The run's file (`pain.001.001.03`), the same bytes at every download.
 ///
+/// Refused once it could pay something twice or to the wrong account: the run is cancelled, a
+/// transfer was taken out after the file was made, or a supplier's account changed before the run
+/// was executed.
+///
 /// Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a
 /// copy of live data keeps the files it copied.
 #[utoipa::path(get, path = "/finance/payment-runs/{id}/file", tag = "finance",
     params(("id" = Uuid, Path)),
     responses((status = 200, content_type = "application/xml", body = String),
-              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "The file may not be uploaded any more")))]
 async fn payment_run_file(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -1441,6 +1581,16 @@ async fn payment_run_file(
     .await?;
     let (number, file) = row.ok_or(AppError::NotFound("payment run"))?;
     let file = file.ok_or(AppError::NotFound("payment file"))?;
+    let run = load(&mut conn, user.company_id, id).await?;
+    if run.summary.status == "cancelled" || run.payments.iter().any(|p| p.rejected) {
+        return Err(AppError::Conflict(format!(
+            "the file of payment run {number} still pays invoices that are open again: do not \
+             upload it, prepare a new run"
+        )));
+    }
+    if run.summary.status == "exported" {
+        same_accounts(&mut conn, user.company_id, &run).await?;
+    }
     Response::builder()
         .header(header::CONTENT_TYPE, "application/xml")
         .header(
@@ -1492,6 +1642,27 @@ async fn execute_payment_run(
     let mut tx = state.db.begin().await?;
     execute(&mut tx, &user, id, input.date).await?;
     let run = load(&mut tx, user.company_id, id).await?;
+    tx.commit().await?;
+    Ok(Json(run))
+}
+
+/// Undoes the execution of a run that was booked by hand, for example on a wrong day (audited).
+///
+/// Its entry is reversed and its invoices are in payment again. A run on a bank statement is undone
+/// there.
+#[utoipa::path(post, path = "/finance/payment-runs/{id}/undo-execution", tag = "finance",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = PaymentRun), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "Not executed, on a bank statement, or a closed period")))]
+async fn undo_payment_run_execution(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<PaymentRun>> {
+    user.require(Permission::PaymentsWrite)?;
+    let mut tx = state.db.begin().await?;
+    let run = undo_execution(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(run))
 }

@@ -18498,6 +18498,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payRemoved => 'taken out';
 
   @override
+  String payRejectTitle(String supplier) {
+    return 'Take $supplier out of the run?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Only for a transfer that the bank rejected. Its invoices become open again, and the file of this run can no longer be downloaded. If the file was not uploaded yet, cancel the run instead.';
+
+  @override
+  String get payBankRejected => 'The bank rejected this transfer';
+
+  @override
+  String get payUndo => 'Undo the booking';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Undo the booking of $number?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Its entry is reversed, and its invoices are in payment again.';
+
+  @override
   String get payCreditNote => 'credit note';
 
   @override

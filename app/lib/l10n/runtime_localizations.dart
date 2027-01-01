@@ -16613,6 +16613,26 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get payRemoved => _m('payRemoved', const {}) ?? this.base.payRemoved;
 
   @override
+  String payRejectTitle(String supplier) =>
+      _m('payRejectTitle', {'supplier': supplier}) ?? this.base.payRejectTitle(supplier);
+
+  @override
+  String get payRejectBody => _m('payRejectBody', const {}) ?? this.base.payRejectBody;
+
+  @override
+  String get payBankRejected => _m('payBankRejected', const {}) ?? this.base.payBankRejected;
+
+  @override
+  String get payUndo => _m('payUndo', const {}) ?? this.base.payUndo;
+
+  @override
+  String payUndoTitle(String number) =>
+      _m('payUndoTitle', {'number': number}) ?? this.base.payUndoTitle(number);
+
+  @override
+  String get payUndoBody => _m('payUndoBody', const {}) ?? this.base.payUndoBody;
+
+  @override
   String get payCreditNote => _m('payCreditNote', const {}) ?? this.base.payCreditNote;
 
   @override
@@ -24027,6 +24047,12 @@ const runtimeMessageKeys = <String>[
   'payNotUploaded',
   'payRemove',
   'payRemoved',
+  'payRejectTitle',
+  'payRejectBody',
+  'payBankRejected',
+  'payUndo',
+  'payUndoTitle',
+  'payUndoBody',
   'payCreditNote',
   'payDue',
   'payEntry',

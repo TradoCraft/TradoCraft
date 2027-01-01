@@ -38,6 +38,7 @@ Map<String, Object?> _payment({bool removed = false}) => {
   'structured': '',
   'end_to_end_id': 'PR2027-00001-1',
   'removed': removed,
+  'rejected': removed,
   'items': [_item(), _item(kind: 'credit_note', amount: '-30.25')],
 };
 
@@ -250,21 +251,48 @@ void main() {
       expect(sent['date'], isNotNull);
     });
 
-    testWidgets('a rejected transfer is taken out of an exported run', (
-      tester,
-    ) async {
+    testWidgets('a transfer leaves an exported run only once the bank rejected '
+        'it, and the file goes with it', (tester) async {
+      var removed = false;
       final http = FakeHttp({
         'GET /api/v1/me': (_) => meJson(_write),
-        'GET /api/v1/finance/payment-runs/r1': (_) => _run(status: 'exported'),
-        'POST /api/v1/finance/payment-runs/r1/payments/p1/remove': (_) =>
-            _run(status: 'exported', removed: true),
+        'GET /api/v1/finance/payment-runs/r1': (_) =>
+            _run(status: 'exported', removed: removed),
+        'POST /api/v1/finance/payment-runs/r1/payments/p1/remove': (_) {
+          removed = true;
+          return _run(status: 'exported', removed: true);
+        },
       });
       await _pump(tester, http, PaymentRunView(id: 'r1', onBack: () {}));
+      expect(find.byKey(const ValueKey('pay-download')), findsOneWidget);
       await _tap(tester, 'pay-remove-1');
+      expect(_onPressed(tester, 'pay-reject-confirm'), isNull);
+      await _tap(tester, 'pay-bank-rejected');
+      await _tap(tester, 'pay-reject-confirm');
       expect(
-        http.requests,
-        contains('POST /api/v1/finance/payment-runs/r1/payments/p1/remove'),
+        http.bodies['POST /api/v1/finance/payment-runs/r1/payments/p1/remove'],
+        {'bank_rejected': true},
       );
+      expect(find.byKey(const ValueKey('pay-download')), findsNothing);
+    });
+
+    testWidgets('the booking of an executed run is undone after a question', (
+      tester,
+    ) async {
+      var status = 'executed';
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_write),
+        'GET /api/v1/finance/payment-runs/r1': (_) => _run(status: status),
+        'POST /api/v1/finance/payment-runs/r1/undo-execution': (_) {
+          status = 'exported';
+          return _run(status: status);
+        },
+      });
+      await _pump(tester, http, PaymentRunView(id: 'r1', onBack: () {}));
+      await _tap(tester, 'pay-undo');
+      await _tap(tester, 'pay-undo-confirm');
+      expect(find.byKey(const ValueKey('pay-execute')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pay-undo')), findsNothing);
     });
   });
 

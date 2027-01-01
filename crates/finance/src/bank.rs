@@ -2128,7 +2128,7 @@ async fn undo_bank_line(
 
 /// Reverses the entry of a movement after its matches are undone. When its reversal was reversed in
 /// the ledger, the last entry of that chain is the one in force.
-async fn reverse_booking(
+pub(crate) async fn reverse_booking(
     conn: &mut PgConnection,
     user: &CurrentUser,
     entry: Uuid,

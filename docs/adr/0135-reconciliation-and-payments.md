@@ -145,8 +145,10 @@ receivables, payables, payments and bank statements.
     communication or an RF creditor reference, whose check digits must be right, or free text of
     at most 140 characters) when the transfer pays one invoice, else a text naming the invoices
     and credit notes; only a structured reference that was entered is written as one. Suppliers
-    without a confirmed account, with an approved credit note not in the ledger yet, or whose
-    invoices net to nothing or less, are left out and named. The day the bank pays is today or later, at most a year ahead.
+    without a confirmed account, with an approved credit note not in the ledger yet, with a payment
+    (or another open debit) not matched with an invoice yet, or whose invoices net to nothing or
+    less, are left out and named: a payment booked without its invoice would otherwise be made
+    twice. An advance that is to stay open is booked on its own account, not on the supplier. The day the bank pays is today or later, at most a year ahead.
     A run goes `draft → approved → exported → executed`, or is `cancelled`:
 
     * a **draft** run is approved by a second person (unless one person may pay alone), once every
@@ -162,6 +164,9 @@ receivables, payables, payments and bank statements.
       code writes. Outside a live environment no file is made or downloaded unless
       `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
       file the bank accepts;
+    * the file is **not given out** any more once it could pay twice or to the wrong account: the run
+      is cancelled, a transfer was taken out after the file was made, or a supplier's account
+      changed before the run was executed;
     * an **exported** run is executed by the statement movement of the batch (ADR 0139): the CAMT
       reader keeps the batch's payment information id, and a payment of the run's total on its
       bank account is proposed with the run (reason `payment_run`), certain when the bank gives
@@ -172,17 +177,19 @@ receivables, payables, payments and bank statements.
       credits the bank with the total and settles each supplier's invoices less its credit notes;
       invoices and credit notes that cancel out on a payables account get two opposite lines
       there, so that they are settled with the rest and opened again with it. Undoing the
-      movement reverses it and takes the run back to exported, also when its entry was reversed
-      in the ledger meanwhile. A run executed by hand is linked to its movement as a
+      movement reverses it and takes the run back to exported. A run booked by hand is undone in
+      the run (`.../undo-execution`). Its entry is not reversed in the ledger by hand, which would
+      leave the run executed with its invoices open. A run executed by hand is linked to its movement as a
       payment registered before;
-    * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
+    * a transfer is taken out of a draft run, or of an exported run with the confirmation that the
+      bank rejected it; a
       run that was not executed is cancelled, once its file was made only with the confirmation
       that it was not uploaded. Their invoices are open again.
 
     An invoice in a live run has the payment state `in_payment` and cannot be disputed or credited
     (its file pays it in full); the bank account of a run that is not executed or cancelled keeps
     its IBAN, currency, journal and state. Making the file checks again that every item is still
-    open, as approving does. Matching credit notes with their invoices leaves the items of a live
+    open and every account still the confirmed one, as approving does. Matching credit notes with their invoices leaves the items of a live
     run alone, and matches each supplier credit note on its own. Every step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
     download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
     (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance
