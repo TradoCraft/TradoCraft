@@ -171,7 +171,7 @@ pub struct QuotationLine {
     #[serde(default)]
     pub percent_of_parent: Option<Decimal>,
     #[serde(default)]
-    pub percent_base: Option<String>,
+    pub percent_base: Option<PercentBase>,
     #[serde(default)]
     pub comment: Option<String>,
     #[serde(default)]
