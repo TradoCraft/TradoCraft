@@ -13,6 +13,7 @@ class ReportRunRequest {
   const ReportRunRequest({
     required this.definition,
     this.asOf,
+    this.language,
     this.limit,
     this.offset,
   });
@@ -23,6 +24,10 @@ class ReportRunRequest {
   @JsonKey(includeIfNull: false,name: 'as_of')
   final String? asOf;
   final ReportDefinition definition;
+
+  /// The language of the names and headings; default: that of the company.
+  @JsonKey(includeIfNull: false)
+  final String? language;
   @JsonKey(includeIfNull: false)
   final int? limit;
   @JsonKey(includeIfNull: false)

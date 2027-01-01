@@ -1,0 +1,13 @@
+hook | Who are your best customers? In part forty-two, you ask TradoCraft your own question, and get the answer by mail every Monday.
+open | Open Insight, then Reports, and press New report.
+count | Make a report on orders. Add a grouping by customer, and a column with the number of records. Then press Run.
+result | Every customer is now one line, with their number of orders.
+total | But how much money is that? Add a column with the total, as a sum. Sort on it, the highest amount first, and run it again.
+top | Brightwheel is at the top, with almost everything.
+chart | Now show it as a chart. Choose pie, with the total as values.
+risk | One very big customer is nice, but it is also a risk. What if they leave?
+save | Give the report a name, share it with your colleagues, and save it. TradoCraft keeps the question, not the answer. So it counts again every time.
+pdf | Do you have a meeting? Take it with you as a PDF.
+mail | And now the best part. Under Scheduled mails, add a schedule: every Monday, at seven. Choose the report, and who gets it.
+done | From now on, the answer comes to you.
+close | From the first idea to the last bolt, and the figures behind it, you have now seen the whole company at work. Enjoy TradoCraft.

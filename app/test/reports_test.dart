@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -140,6 +141,8 @@ Future<void> _pump(
   FakeHttp http,
   Widget home, {
   CsvSaver? saver,
+  ValueNotifier<Locale>? locale,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
   tester.view.devicePixelRatio = 1;
@@ -161,15 +164,21 @@ Future<void> _pump(
         dioProvider.overrideWithValue(fakeDio(http)),
         if (saver != null) csvSaverProvider.overrideWithValue(saver),
       ],
-      child: MaterialApp.router(
-        routerConfig: router,
-        locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-        supportedLocales: AppLocalizations.supportedLocales,
+      child: ValueListenableBuilder(
+        valueListenable: locale ?? ValueNotifier(const Locale('en')),
+        builder: (_, value, _) => MaterialApp.router(
+          routerConfig: router,
+          locale: value,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
 }
 
 void main() {
@@ -626,7 +635,7 @@ void main() {
           tester,
           http(
             extra: {
-              'GET /api/v1/custom-reports/r1/export?format=csv&as_of=2027-01-15':
+              'GET /api/v1/custom-reports/r1/export?format=csv&language=en&as_of=2027-01-15':
                   (_) => csv,
             },
           ),
@@ -644,40 +653,39 @@ void main() {
       },
     );
 
-    testWidgets(
-      'exports carry the as_of of the result on screen, CSV and PDF',
-      (tester) async {
-        final h = http(
-          // The table was run on 2027-01-10; the export must not resolve another day.
-          run: (_) => _result(asOf: '2027-01-10'),
-          extra: {
-            'GET /api/v1/custom-reports/r1/export?format=csv&as_of=2027-01-10':
-                (_) => Uint8List.fromList(utf8.encode('a\r\n')),
-            'GET /api/v1/custom-reports/r1/export?format=pdf&as_of=2027-01-10':
-                (_) => Uint8List.fromList(utf8.encode('%PDF')),
-          },
-        );
-        await _pump(tester, h, const SavedReportScreen(id: 'r1'));
-        await tester.tap(find.byKey(const ValueKey('export-csv')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('export-pdf')));
-        await tester.pumpAndSettle();
-        final exports = h.requests.where((r) => r.contains('/export')).toList();
-        expect(exports, [
-          'GET /api/v1/custom-reports/r1/export?format=csv&as_of=2027-01-10',
-          'GET /api/v1/custom-reports/r1/export?format=pdf&as_of=2027-01-10',
-        ]);
-      },
-    );
+    testWidgets('exports carry the as_of of the result on screen, CSV and PDF', (
+      tester,
+    ) async {
+      final h = http(
+        // The table was run on 2027-01-10; the export must not resolve another day.
+        run: (_) => _result(asOf: '2027-01-10'),
+        extra: {
+          'GET /api/v1/custom-reports/r1/export?format=csv&language=en&as_of=2027-01-10':
+              (_) => Uint8List.fromList(utf8.encode('a\r\n')),
+          'GET /api/v1/custom-reports/r1/export?format=pdf&language=en&as_of=2027-01-10':
+              (_) => Uint8List.fromList(utf8.encode('%PDF')),
+        },
+      );
+      await _pump(tester, h, const SavedReportScreen(id: 'r1'));
+      await tester.tap(find.byKey(const ValueKey('export-csv')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('export-pdf')));
+      await tester.pumpAndSettle();
+      final exports = h.requests.where((r) => r.contains('/export')).toList();
+      expect(exports, [
+        'GET /api/v1/custom-reports/r1/export?format=csv&language=en&as_of=2027-01-10',
+        'GET /api/v1/custom-reports/r1/export?format=pdf&language=en&as_of=2027-01-10',
+      ]);
+    });
 
     test('the export path omits as_of without a result', () {
       expect(
-        exportPath('r1', 'csv', null),
-        '/api/v1/custom-reports/r1/export?format=csv',
+        exportPath('r1', 'csv', null, 'en'),
+        '/api/v1/custom-reports/r1/export?format=csv&language=en',
       );
       expect(
-        exportPath('r1', 'pdf', DateTime(2027, 1, 5)),
-        '/api/v1/custom-reports/r1/export?format=pdf&as_of=2027-01-05',
+        exportPath('r1', 'pdf', DateTime(2027, 1, 5), 'en'),
+        '/api/v1/custom-reports/r1/export?format=pdf&language=en&as_of=2027-01-05',
       );
     });
 
@@ -688,7 +696,7 @@ void main() {
         tester,
         http(
           extra: {
-            'GET /api/v1/custom-reports/r1/export?format=pdf&as_of=2027-01-15':
+            'GET /api/v1/custom-reports/r1/export?format=pdf&language=en&as_of=2027-01-15':
                 (_) => const FakeStatus(422, {
                   'error': 'validation',
                   'message': 'the report has more than 2000 rows',
@@ -774,7 +782,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(child: ReportResultView(result: r)),
@@ -830,7 +841,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (c) {
@@ -926,6 +940,127 @@ void main() {
         (c) => '${c['field']}:${c['summary']}',
       );
       expect(cols.toSet().length, 2);
+    });
+
+    testWidgets('names follow the language, and the report stays as it is', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      late final FakeHttp h;
+      h = FakeHttp({
+        'GET /api/v1/custom-reports/catalog': (_) =>
+            h.queries.last['language'] == 'nl'
+            ? jsonDecode(
+                jsonEncode(_catalog()).replaceAll('"Total"', '"Totaal"'),
+              )
+            : _catalog(),
+        'GET /api/v1/custom-reports/r1': (_) => _report(),
+        'POST /api/v1/custom-reports/run': (_) => _result(),
+      });
+      await _pump(tester, h, const ReportBuilderPage(id: 'r1'), locale: locale);
+      // The sort and the values of the chart say how the amount is summed up.
+      expect(find.text('Total (sum)'), findsNWidgets(2));
+      await tester.enterText(find.byKey(const ValueKey('report-name')), 'Mine');
+      await tester.tap(find.byKey(const ValueKey('run-report')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportResultView), findsOneWidget);
+
+      locale.value = const Locale('nl');
+      await tester.pumpAndSettle();
+      expect(find.text('Totaal (som)'), findsNWidgets(2));
+      expect(find.text('Mine'), findsOneWidget);
+      expect(find.byType(ReportResultView), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('run-report')));
+      await tester.pumpAndSettle();
+      final sent = h.bodies['POST /api/v1/custom-reports/run']! as Map;
+      expect(sent['language'], 'nl');
+      expect(
+        h.requests.where((r) => r == 'GET /api/v1/custom-reports/r1'),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('a slow first load does not undo edits in another language', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      final slow = Completer<Object?>();
+      var asked = 0;
+      await _pump(
+        tester,
+        FakeHttp({
+          'GET /api/v1/custom-reports/catalog': (_) => _catalog(),
+          'GET /api/v1/custom-reports/r1': (_) =>
+              asked++ == 0 ? slow.future : _report(),
+        }),
+        const ReportBuilderPage(id: 'r1'),
+        locale: locale,
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      locale.value = const Locale('nl');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('add-column')));
+      await tester.pumpAndSettle();
+      final columns = find.byKey(const ValueKey('column-1'));
+      final before = columns.evaluate().length;
+      locale.value = const Locale('en');
+      await tester.pumpAndSettle();
+      slow.complete(_report());
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+      expect(before, 1);
+      expect(columns, findsOneWidget);
+    });
+
+    testWidgets('a run during a change of language keeps its result', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      final slow = Completer<Object?>();
+      var asked = 0;
+      await _pump(
+        tester,
+        FakeHttp({
+          'GET /api/v1/custom-reports/catalog': (_) =>
+              asked++ == 0 ? _catalog() : slow.future,
+          'GET /api/v1/custom-reports/r1': (_) => _report(),
+          'POST /api/v1/custom-reports/run': (_) => _result(),
+        }),
+        const ReportBuilderPage(id: 'r1'),
+        locale: locale,
+      );
+      locale.value = const Locale('nl');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('run-report')));
+      await tester.pumpAndSettle();
+      slow.complete(_catalog());
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportResultView), findsOneWidget);
+    });
+
+    testWidgets('a saved report runs again in another language', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('en'));
+      addTearDown(locale.dispose);
+      final h = FakeHttp({
+        'GET /api/v1/custom-reports/r1': (_) => _report(),
+        'GET /api/v1/custom-reports/r1/run': (_) => _result(),
+      });
+      await _pump(tester, h, const SavedReportScreen(id: 'r1'), locale: locale);
+      Object? asked() =>
+          h.queries[h.requests.lastIndexOf(
+            'GET /api/v1/custom-reports/r1/run',
+          )]['language'];
+      expect(asked(), 'en');
+      locale.value = const Locale('fr');
+      await tester.pumpAndSettle();
+      expect(asked(), 'fr');
+      expect(find.byType(ReportResultView), findsOneWidget);
     });
 
     testWidgets('a new report needs a name and a column', (tester) async {

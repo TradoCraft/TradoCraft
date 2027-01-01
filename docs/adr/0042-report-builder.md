@@ -100,15 +100,16 @@ tests set to exercise a real midnight and month-end rollover without global stat
 *Export.* CSV uses `csv_io::write_csv` and `download` (ADR 0029): formula protection, CRLF, the
 numbers without trailing zeros, the totals line last, at most `MAX_ROWS` (20 000) rows, a 422 above
 that. PDF is rendered with Typst (`templates/report.typ`, data from `crates/reports/src/pdf.rs`) in
-the company's default language, with Belgian number and date notation, the filters in words, the
+the language asked for (else that of the company), with Belgian number and date notation, the filters in words, the
 chart and the table with a repeating header; wide reports turn landscape. A PDF has at most 2 000
 rows (422 above that, the CSV has no such limit).
 
 **Consequences.**
 
-* Field and object labels in the catalog, and the default column headings, are English; a column
-  can be given its own label. The labels of the interface around them are translated (nl, fr, en,
-  de, es).
+* Field and object labels in the catalog, and the default column headings, are English in the code;
+  `crates/reports/src/labels.rs` has them in nl, fr, de and es, and a test fails when one is missing.
+  The caller names the `language`; without it, and in scheduled mails, it is the language of the
+  company. A column can be given its own label, which is not translated.
 * Numbers travel as JSON numbers, so amounts above about 9 × 10¹⁵ would lose digits. Money in the
   database is `numeric(18,2)`; the totals of a realistic company are far below that.
 * The PDF draws every chart as horizontal bars (a pie also shows each share, a line is drawn as

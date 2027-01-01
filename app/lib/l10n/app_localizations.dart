@@ -26205,7 +26205,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutChancesDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Look at the board: the card is in “won”, again by itself. From the first idea to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Look at the board: the card is in “won”, again by itself. Next: who are your best customers?'**
   String get tutChancesDoneBody;
 
   /// No description provided for @tutChancesDoneHint.
@@ -26213,6 +26213,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Won and lost opportunities stay on the board. The reasons for the lost ones show what you can do better next time.'**
   String get tutChancesDoneHint;
+
+  /// No description provided for @tutReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who buys the most?'**
+  String get tutReportTitle;
+
+  /// No description provided for @tutReportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: manager. You have a question, and no ready-made page answers it. Build your own report, and get it by mail every Monday.'**
+  String get tutReportSummary;
+
+  /// No description provided for @tutReportNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier chapters first'**
+  String get tutReportNeedsTitle;
+
+  /// No description provided for @tutReportNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter compares customers, so it needs orders of at least two of them. Finish chapters 12 and 21 first.'**
+  String get tutReportNeedsBody;
+
+  /// No description provided for @tutReportOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own question'**
+  String get tutReportOpenTitle;
+
+  /// No description provided for @tutReportOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Who are your best customers? Open Reports, in the group Insight, and press New report.'**
+  String get tutReportOpenBody;
+
+  /// No description provided for @tutReportCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How many orders each?'**
+  String get tutReportCountTitle;
+
+  /// No description provided for @tutReportCountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At Report on, choose Orders. Press Add grouping and choose Customer. Then press Add column: Number of records is already chosen. Press Run, at the bottom.'**
+  String get tutReportCountBody;
+
+  /// No description provided for @tutReportCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouping puts all orders of one customer together in one line. Without it, you see every order apart.'**
+  String get tutReportCountHint;
+
+  /// No description provided for @tutReportTotalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much money?'**
+  String get tutReportTotalTitle;
+
+  /// No description provided for @tutReportTotalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The number of orders does not say everything. Press Add column again. Field: Total. Summary: Sum. Then press Add sort, choose Total (sum) and switch on Descending. Press Run.'**
+  String get tutReportTotalBody;
+
+  /// No description provided for @tutReportTotalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending means: the highest amount first. Closed the page before you saved? Then start the report again.'**
+  String get tutReportTotalHint;
+
+  /// No description provided for @tutReportChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See it at a glance'**
+  String get tutReportChartTitle;
+
+  /// No description provided for @tutReportChartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At Chart, choose Pie. Categories stays Customer. At Values, choose Total (sum). Press Run. Brightwheel brings in almost everything.'**
+  String get tutReportChartBody;
+
+  /// No description provided for @tutReportChartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft draws the shares as bars, with the percentage next to them. One very big customer is nice, but also a risk: what if they leave?'**
+  String get tutReportChartHint;
+
+  /// No description provided for @tutReportSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get tutReportSaveTitle;
+
+  /// No description provided for @tutReportSaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the top of the page. Name: Who buys the most? Switch on Share with everyone in the company. Then press Save.'**
+  String get tutReportSaveBody;
+
+  /// No description provided for @tutReportSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft keeps the question, not the answer. Each time you open the report, it counts again. A colleague who may not see orders does not see this report either.'**
+  String get tutReportSaveHint;
+
+  /// No description provided for @tutReportPdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On paper'**
+  String get tutReportPdfTitle;
+
+  /// No description provided for @tutReportPdfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your report. Press Export PDF, to take it to a meeting.'**
+  String get tutReportPdfBody;
+
+  /// No description provided for @tutReportPdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV gives a file for a spreadsheet, such as Excel.'**
+  String get tutReportPdfHint;
+
+  /// No description provided for @tutReportMailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Monday in your mailbox'**
+  String get tutReportMailTitle;
+
+  /// No description provided for @tutReportMailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Reports and press Scheduled mails, then New schedule. Name: Best customers. Report: Who buys the most? Weekly, Monday, 07:00 and PDF are already filled in. Choose who gets it, for example yourself, and press Save.'**
+  String get tutReportMailBody;
+
+  /// No description provided for @tutReportMailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is made on Monday morning, with the figures of that moment.'**
+  String get tutReportMailHint;
+
+  /// No description provided for @tutReportDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked, TradoCraft answered'**
+  String get tutReportDoneTitle;
+
+  /// No description provided for @tutReportDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You made a report without asking anyone for help. From the first idea to the last bolt, and to the figures behind it, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutReportDoneBody;
+
+  /// No description provided for @tutReportDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another question, for example: how many quotations did you make each month? Choose Quotations and group by Quote date, By month.'**
+  String get tutReportDoneHint;
 
   /// No description provided for @cbAddLine.
   ///

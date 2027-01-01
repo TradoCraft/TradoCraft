@@ -10,10 +10,20 @@ use tradocraft_api_client::reports::*;
 use uuid::Uuid;
 
 use super::phase2::{self as ui, Field, FieldType};
+use crate::components::async_ops::{set_alive, spawn_api};
 use crate::components::files::save_file;
+use crate::i18n::I18n;
 use crate::state::AppContext;
 
 const PAGE_SIZE: i64 = 100;
+const SUMMARIES: [(&str, &str); 5] = [
+    ("count", "Count"),
+    ("sum", "Sum"),
+    ("avg", "Average"),
+    ("min", "Minimum"),
+    ("max", "Maximum"),
+];
+const BUCKETS: [(&str, &str); 3] = [("day", "Day"), ("month", "Month"), ("year", "Year")];
 
 fn report_path(id: Uuid) -> String {
     format!("/reports/{id}")
@@ -67,6 +77,14 @@ fn may_edit(report: &SavedReport) -> bool {
             }))
 }
 
+/// The language of the names and headings: that of the interface, also when it is changed here.
+fn interface_language() -> Signal<String> {
+    match use_context::<I18n>() {
+        Some(i18n) => i18n.language.into(),
+        None => Signal::stored("en".into()),
+    }
+}
+
 #[component]
 fn ReportResult(report: SavedReport) -> impl IntoView {
     let id = report.id;
@@ -74,12 +92,14 @@ fn ReportResult(report: SavedReport) -> impl IntoView {
     let offset = RwSignal::new(0);
     let reload = RwSignal::new(0);
     let as_of = StoredValue::new(None::<String>);
+    let language = interface_language();
     let mutation = ui::Mutation::new(RwSignal::new(0));
     let data = ui::load(reload, move |api| {
         let params = RunReportParams {
             limit: Some(PAGE_SIZE),
             offset: Some(offset.get()),
             as_of: as_of.get_value(),
+            language: Some(language.get()),
         };
         async move { api.run_report(id, &params).await }
     });
@@ -109,7 +129,7 @@ fn ReportResult(report: SavedReport) -> impl IntoView {
             ].map(|(format, label, mime)| view! {
                 <button type="button" class="tc-btn" disabled=move || mutation.pending.get() || !data.with(|data| matches!(data, Some(Ok(_))))
                     on:click=move |_| {
-                        let params = ExportReportParams { format: Some(format.into()), as_of: as_of.get_value() };
+                        let params = ExportReportParams { format: Some(format.into()), as_of: as_of.get_value(), language: Some(language.get_untracked()) };
                         mutation.run(move |api| async move { api.export_report(id, &params).await },
                             move |bytes| {
                                 save_file(&format!("report.{format}"), mime, &bytes)?;
@@ -189,23 +209,33 @@ pub fn EditReport() -> impl IntoView {
 
 #[component]
 fn ReportEditorLoader(id: Option<Uuid>) -> impl IntoView {
-    let data = ui::load(RwSignal::new(0), move |api| async move {
-        let catalog = api.report_catalog().await?;
-        let report = match id {
-            Some(id) => Some(api.get_report(id).await?),
-            None => None,
-        };
-        Ok((catalog, report))
+    let language = interface_language();
+    let data = ui::load(RwSignal::new(0), move |api| {
+        // Not tracked: the editor renews the names itself, and keeps what was filled in.
+        let language = language.get_untracked();
+        async move {
+            let catalog = api.report_catalog(&language).await?;
+            let report = match id {
+                Some(id) => Some(api.get_report(id).await?),
+                None => None,
+            };
+            Ok((language, catalog, report))
+        }
     });
     view! {
         {ui::link("Reports", "/reports")}
         <h1 class="tc-page-title">{if id.is_some() { "Edit report" } else { "New report" }}</h1>
-        {ui::loaded(data, |(catalog, report)| view! { <ReportEditor catalog report /> }.into_any())}
+        {ui::loaded(data, |(catalog_language, catalog, report)| view! { <ReportEditor catalog_language catalog report /> }.into_any())}
     }
 }
 
 #[component]
-fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl IntoView {
+fn ReportEditor(
+    /// The language the names in `catalog` are in.
+    catalog_language: String,
+    catalog: ReportCatalog,
+    report: Option<SavedReport>,
+) -> impl IntoView {
     if !ui::can("reports.write") || report.as_ref().is_some_and(|report| !may_edit(report)) {
         return view! { <p role="alert">"You do not have permission to edit this report."</p> }
             .into_any();
@@ -217,15 +247,42 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
         .map(|object| object.name.clone())
         .unwrap_or_default();
     let draft = RwSignal::new(report_draft(report, &fallback_object));
-    let catalog = StoredValue::new(catalog);
+    let catalog = RwSignal::new(catalog);
+    let language = interface_language();
+    let preview = RwSignal::new(None::<ReportRunResult>);
+    let ctx = expect_context::<AppContext>();
+    let names_in = StoredValue::new(catalog_language);
+    Effect::new(move |_| {
+        let wanted = language.get();
+        if names_in.get_value() == wanted {
+            return;
+        }
+        names_in.set_value(wanted.clone());
+        // Its headings are in the language it was run in.
+        preview.set(None);
+        let asked = wanted.clone();
+        spawn_api(
+            ctx,
+            move |api| async move { api.report_catalog(&asked).await },
+            move |names| {
+                // Another language may have been chosen meanwhile.
+                if names_in.try_get_value().as_ref() != Some(&wanted) {
+                    return;
+                }
+                if let Ok(names) = names {
+                    set_alive(catalog, names);
+                }
+            },
+        );
+    });
     let available_objects = Memo::new(move |_| {
         draft.with(|draft| {
             let object = draft["object"].as_str().unwrap_or_default();
-            catalog.with_value(|catalog| report_objects(catalog, object, &draft["join_rows"]))
+            catalog.with(|catalog| report_objects(catalog, object, &draft["join_rows"]))
         })
     });
     let choices = Memo::new(move |_| {
-        catalog.with_value(|catalog| {
+        catalog.with(|catalog| {
             catalog
                 .objects
                 .iter()
@@ -241,14 +298,25 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
                 .collect::<Vec<_>>()
         })
     });
-    let output_choices = Memo::new(move |_| draft.with(sort_choices));
-    let objects = catalog.with_value(|catalog| {
-        catalog
-            .objects
-            .iter()
-            .map(|object| (object.name.clone(), object.label.clone()))
-            .collect::<Vec<_>>()
+    let output_choices =
+        Memo::new(move |_| choices.with(|fields| draft.with(|draft| sort_choices(draft, fields))));
+    let object_choices = Memo::new(move |_| {
+        catalog.with(|catalog| {
+            catalog
+                .objects
+                .iter()
+                .map(|object| (object.name.clone(), object.label.clone()))
+                .collect::<Vec<_>>()
+        })
     });
+    let object = |label| {
+        Field::new(
+            "object",
+            label,
+            FieldType::SelectLive(Signal::derive(move || object_choices.get())),
+        )
+        .required()
+    };
     let field = move || {
         Field::new(
             "field",
@@ -262,11 +330,11 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
         Field::text("name", "Name"),
         Field::new("description", "Description", FieldType::Multiline),
         Field::new("shared", "Share with company", FieldType::Toggle),
-        Field::select("object", "Object", objects.clone()).required(),
+        object("Object"),
         rows(
             "join_rows",
             "Related objects",
-            vec![Field::select("object", "Related object", objects).required()],
+            vec![object("Related object")],
         ),
         rows(
             "columns",
@@ -274,17 +342,7 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
             vec![
                 field(),
                 Field::text("label", "Heading"),
-                Field::select(
-                    "summary",
-                    "Summary",
-                    [
-                        ("count", "Count"),
-                        ("sum", "Sum"),
-                        ("avg", "Average"),
-                        ("min", "Minimum"),
-                        ("max", "Maximum"),
-                    ],
-                ),
+                Field::select("summary", "Summary", SUMMARIES),
             ],
         ),
         Field::select(
@@ -321,14 +379,7 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
         rows(
             "group_by",
             "Grouping",
-            vec![
-                field(),
-                Field::select(
-                    "bucket",
-                    "Date bucket",
-                    [("day", "Day"), ("month", "Month"), ("year", "Year")],
-                ),
-            ],
+            vec![field(), Field::select("bucket", "Date bucket", BUCKETS)],
         ),
         rows(
             "sort",
@@ -350,7 +401,6 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
     ];
     let navigate = StoredValue::new_local(use_navigate());
     let mutation = ui::Mutation::new(RwSignal::new(0));
-    let preview = RwSignal::new(None::<ReportRunResult>);
     let preview_offset = RwSignal::new(0);
     let preview_query = StoredValue::new(None::<ReportDefinition>);
     let preview_run = move |definition: ReportDefinition, offset, as_of| {
@@ -359,11 +409,16 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
             limit: Some(PAGE_SIZE),
             offset: Some(offset),
             as_of,
+            language: Some(language.get_untracked()),
         };
+        let asked = input.language.clone();
         let definition = input.definition.clone();
         mutation.run(
             move |api| async move { api.run_report_definition(&input).await },
             move |result| {
+                if asked != Some(language.get_untracked()) {
+                    return Ok(());
+                }
                 preview_query.set_value(Some(definition));
                 preview_offset.set(offset);
                 preview.set(Some(result));
@@ -372,7 +427,7 @@ fn ReportEditor(catalog: ReportCatalog, report: Option<SavedReport>) -> impl Int
         );
     };
     let read = move || {
-        catalog.with_value(|catalog| draft.with_untracked(|draft| report_input(draft, catalog)))
+        catalog.with_untracked(|catalog| draft.with_untracked(|draft| report_input(draft, catalog)))
     };
     view! {
         <ui::Status mutation=mutation />
@@ -461,7 +516,8 @@ fn report_objects(catalog: &ReportCatalog, root: &str, joins: &Value) -> Vec<Str
     connected
 }
 
-fn sort_choices(draft: &Value) -> Vec<(String, String)> {
+/// The outputs to sort by; `fields` has the names of the fields.
+fn sort_choices(draft: &Value, fields: &[(String, String)]) -> Vec<(String, String)> {
     [("group_by", "bucket"), ("columns", "summary")]
         .into_iter()
         .flat_map(|(key, suffix)| {
@@ -471,10 +527,21 @@ fn sort_choices(draft: &Value) -> Vec<(String, String)> {
                 .flatten()
                 .filter_map(move |row| {
                     let field = row["field"].as_str()?;
-                    let key = row[suffix]
-                        .as_str()
-                        .map_or_else(|| field.to_owned(), |suffix| format!("{field}:{suffix}"));
-                    let label = row["label"].as_str().unwrap_or(&key).to_owned();
+                    let how = row[suffix].as_str().filter(|how| !how.is_empty());
+                    let key = how.map_or_else(|| field.to_owned(), |how| format!("{field}:{how}"));
+                    if let Some(label) = row["label"].as_str().filter(|label| !label.is_empty()) {
+                        return Some((key, label.to_owned()));
+                    }
+                    let name = fields
+                        .iter()
+                        .find(|(name, _)| name == field)
+                        .map_or(field, |(_, label)| label);
+                    let word = SUMMARIES
+                        .iter()
+                        .chain(&BUCKETS)
+                        .find(|(code, _)| Some(*code) == how);
+                    let label = word
+                        .map_or_else(|| name.to_owned(), |(_, word)| format!("{name} ({word})"));
                     Some((key, label))
                 })
         })
@@ -495,7 +562,7 @@ fn report_input(draft: &Value, catalog: &ReportCatalog) -> Result<SavedReportInp
         return Err("Add at least one column.".into());
     }
     if let Some(sort) = draft["sort"].as_array() {
-        let choices = sort_choices(draft);
+        let choices = sort_choices(draft, &[]);
         for row in sort {
             let key = row["column"]
                 .as_str()
@@ -598,6 +665,33 @@ mod tests {
 
         draft["sort"][0]["column"] = json!("customer.name:count");
         assert!(report_input(&draft, &catalog).is_ok());
+    }
+
+    #[test]
+    fn sort_choices_are_named_as_the_fields() {
+        let fields = [
+            ("order.total".to_owned(), "Orders · Totaal".to_owned()),
+            ("order.date".to_owned(), "Orders · Datum".to_owned()),
+        ];
+        let draft = json!({
+            "group_by": [{"field": "order.date", "bucket": "month"}],
+            "columns": [
+                {"field": "order.total", "summary": "sum"},
+                {"field": "order.total", "label": ""},
+                {"field": "order.total", "summary": "max", "label": "Largest"},
+            ],
+        });
+        let choices = sort_choices(&draft, &fields);
+        let choices: Vec<_> = choices.iter().map(|(k, l)| (&**k, &**l)).collect();
+        assert_eq!(
+            choices,
+            [
+                ("order.date:month", "Orders · Datum (Month)"),
+                ("order.total:sum", "Orders · Totaal (Sum)"),
+                ("order.total", "Orders · Totaal"),
+                ("order.total:max", "Largest"),
+            ]
+        );
     }
 
     #[test]

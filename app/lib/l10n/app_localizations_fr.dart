@@ -15142,11 +15142,109 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutChancesDoneBody =>
-      'Regardez le tableau : la carte est dans « gagnée », encore une fois toute seule. De la première idée au dernier boulon : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+      'Regardez le tableau : la carte est dans « gagnée », encore une fois toute seule. Ensuite : qui sont vos meilleurs clients ?';
 
   @override
   String get tutChancesDoneHint =>
       'Les opportunités gagnées et perdues restent sur le tableau. Les motifs des perdues montrent ce que vous pouvez faire mieux la prochaine fois.';
+
+  @override
+  String get tutReportTitle => 'Qui achète le plus ?';
+
+  @override
+  String get tutReportSummary =>
+      'Casquette : direction. Vous avez une question, et aucune page toute faite n\'y répond. Créez votre propre rapport et recevez-le par e-mail chaque lundi.';
+
+  @override
+  String get tutReportNeedsTitle => 'D\'abord les chapitres précédents';
+
+  @override
+  String get tutReportNeedsBody =>
+      'Ce chapitre compare des clients : il lui faut les commandes d\'au moins deux d\'entre eux. Terminez d\'abord les chapitres 12 et 21.';
+
+  @override
+  String get tutReportOpenTitle => 'Votre propre question';
+
+  @override
+  String get tutReportOpenBody =>
+      'Qui sont vos meilleurs clients ? Ouvrez Rapports, dans le groupe Analyse, et appuyez sur Nouveau rapport.';
+
+  @override
+  String get tutReportCountTitle => 'Combien de commandes chacun ?';
+
+  @override
+  String get tutReportCountBody =>
+      'Dans Rapport sur, choisissez Commandes. Appuyez sur Ajouter un regroupement et choisissez Client. Appuyez ensuite sur Ajouter une colonne : Nombre d\'enregistrements est déjà choisi. Appuyez sur Exécuter, tout en bas.';
+
+  @override
+  String get tutReportCountHint =>
+      'Regrouper met toutes les commandes d\'un client sur une seule ligne. Sans cela, vous voyez chaque commande séparément.';
+
+  @override
+  String get tutReportTotalTitle => 'Combien d\'argent ?';
+
+  @override
+  String get tutReportTotalBody =>
+      'Le nombre de commandes ne dit pas tout. Appuyez de nouveau sur Ajouter une colonne. Champ : Total. Synthèse : Somme. Appuyez ensuite sur Ajouter un tri, choisissez Total (somme) et activez Décroissant. Appuyez sur Exécuter.';
+
+  @override
+  String get tutReportTotalHint =>
+      'Décroissant veut dire : le montant le plus élevé d\'abord. Page fermée avant d\'avoir enregistré ? Recommencez alors le rapport.';
+
+  @override
+  String get tutReportChartTitle => 'D\'un seul coup d\'œil';
+
+  @override
+  String get tutReportChartBody =>
+      'Dans Graphique, choisissez Secteurs. Catégories reste sur Client. Dans Valeurs, choisissez Total (somme). Appuyez sur Exécuter. Brightwheel rapporte presque tout.';
+
+  @override
+  String get tutReportChartHint =>
+      'TradoCraft dessine les parts en barres, avec le pourcentage à côté. Un très gros client, c\'est bien, mais c\'est aussi un risque : et s\'il s\'en va ?';
+
+  @override
+  String get tutReportSaveTitle => 'Gardez-le';
+
+  @override
+  String get tutReportSaveBody =>
+      'Allez en haut de la page. Nom : Qui achète le plus ? Activez Partager avec toute l\'entreprise. Appuyez ensuite sur Enregistrer.';
+
+  @override
+  String get tutReportSaveHint =>
+      'TradoCraft garde la question, pas la réponse. Chaque fois que vous ouvrez le rapport, il recompte. Un collègue qui ne peut pas voir les commandes ne voit pas ce rapport non plus.';
+
+  @override
+  String get tutReportPdfTitle => 'Sur papier';
+
+  @override
+  String get tutReportPdfBody =>
+      'Voici votre rapport. Appuyez sur Exporter en PDF pour l\'emporter à une réunion.';
+
+  @override
+  String get tutReportPdfHint =>
+      'Exporter en CSV donne un fichier pour un tableur, comme Excel.';
+
+  @override
+  String get tutReportMailTitle => 'Chaque lundi dans votre boîte mail';
+
+  @override
+  String get tutReportMailBody =>
+      'Retournez à Rapports, appuyez sur Envois planifiés, puis sur Nouveau calendrier. Nom : Meilleurs clients. Rapport : Qui achète le plus ? Chaque semaine, lundi, 07:00 et PDF sont déjà remplis. Choisissez qui le reçoit, par exemple vous-même, et appuyez sur Enregistrer.';
+
+  @override
+  String get tutReportMailHint =>
+      'Le fichier est créé le lundi matin, avec les chiffres de ce moment-là.';
+
+  @override
+  String get tutReportDoneTitle => 'Vous demandez, TradoCraft répond';
+
+  @override
+  String get tutReportDoneBody =>
+      'Vous avez créé un rapport sans demander d\'aide à personne. De la première idée au dernier boulon, et jusqu\'aux chiffres : vous avez maintenant vu toute l\'entreprise au travail. Tout ce que vous avez créé ici reste en place, alors regardez autour de vous autant que vous voulez.';
+
+  @override
+  String get tutReportDoneHint =>
+      'Essayez une autre question, par exemple : combien d\'offres avez-vous faites par mois ? Choisissez Offres et regroupez par Date de l\'offre, Par mois.';
 
   @override
   String get cbAddLine => 'Ajouter une ligne';

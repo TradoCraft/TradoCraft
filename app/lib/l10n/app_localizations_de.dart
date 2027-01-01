@@ -15150,11 +15150,109 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChancesDoneBody =>
-      'Sehen Sie auf das Board: Die Karte steht in „gewonnen“, wieder von selbst. Von der ersten Idee bis zur letzten Schraube: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Sehen Sie auf das Board: Die Karte steht in „gewonnen“, wieder von selbst. Als Nächstes: Wer sind Ihre besten Kunden?';
 
   @override
   String get tutChancesDoneHint =>
       'Gewonnene und verlorene Verkaufschancen bleiben auf dem Board. Die Gründe der verlorenen zeigen, was Sie nächstes Mal besser machen können.';
+
+  @override
+  String get tutReportTitle => 'Wer kauft am meisten?';
+
+  @override
+  String get tutReportSummary =>
+      'Hut: Geschäftsleitung. Sie haben eine Frage, und keine fertige Seite beantwortet sie. Erstellen Sie Ihren eigenen Bericht und erhalten Sie ihn jeden Montag per E-Mail.';
+
+  @override
+  String get tutReportNeedsTitle => 'Zuerst frühere Kapitel';
+
+  @override
+  String get tutReportNeedsBody =>
+      'Dieses Kapitel vergleicht Kunden und braucht daher Aufträge von mindestens zwei Kunden. Schließen Sie zuerst die Kapitel 12 und 21 ab.';
+
+  @override
+  String get tutReportOpenTitle => 'Ihre eigene Frage';
+
+  @override
+  String get tutReportOpenBody =>
+      'Wer sind Ihre besten Kunden? Öffnen Sie Berichte in der Gruppe Auswertung und drücken Sie Neuer Bericht.';
+
+  @override
+  String get tutReportCountTitle => 'Wie viele Aufträge pro Kunde?';
+
+  @override
+  String get tutReportCountBody =>
+      'Wählen Sie bei Bericht über Aufträge. Drücken Sie Gruppierung hinzufügen und wählen Sie Kunde. Drücken Sie dann Spalte hinzufügen: Anzahl Datensätze ist schon gewählt. Drücken Sie unten Ausführen.';
+
+  @override
+  String get tutReportCountHint =>
+      'Gruppieren stellt alle Aufträge eines Kunden in eine Zeile. Ohne Gruppierung sehen Sie jeden Auftrag einzeln.';
+
+  @override
+  String get tutReportTotalTitle => 'Wie viel Geld?';
+
+  @override
+  String get tutReportTotalBody =>
+      'Die Anzahl der Aufträge sagt nicht alles. Drücken Sie noch einmal Spalte hinzufügen. Feld: Gesamtbetrag. Zusammenfassung: Summe. Drücken Sie dann Sortierung hinzufügen, wählen Sie Gesamtbetrag (Summe) und schalten Sie Absteigend ein. Drücken Sie Ausführen.';
+
+  @override
+  String get tutReportTotalHint =>
+      'Absteigend heißt: der höchste Betrag zuerst. Seite vor dem Speichern geschlossen? Dann beginnen Sie den Bericht noch einmal.';
+
+  @override
+  String get tutReportChartTitle => 'Auf einen Blick';
+
+  @override
+  String get tutReportChartBody =>
+      'Wählen Sie bei Diagramm Kreis. Kategorien bleibt Kunde. Wählen Sie bei Werte Gesamtbetrag (Summe). Drücken Sie Ausführen. Brightwheel bringt fast alles ein.';
+
+  @override
+  String get tutReportChartHint =>
+      'TradoCraft zeichnet die Anteile als Balken, mit dem Prozentsatz daneben. Ein sehr großer Kunde ist schön, aber auch ein Risiko: Was, wenn er geht?';
+
+  @override
+  String get tutReportSaveTitle => 'Behalten Sie ihn';
+
+  @override
+  String get tutReportSaveBody =>
+      'Gehen Sie an den Anfang der Seite. Name: Wer kauft am meisten? Schalten Sie Mit allen im Unternehmen teilen ein. Drücken Sie dann Speichern.';
+
+  @override
+  String get tutReportSaveHint =>
+      'TradoCraft behält die Frage, nicht die Antwort. Jedes Mal, wenn Sie den Bericht öffnen, wird neu gezählt. Wer keine Aufträge sehen darf, sieht auch diesen Bericht nicht.';
+
+  @override
+  String get tutReportPdfTitle => 'Auf Papier';
+
+  @override
+  String get tutReportPdfBody =>
+      'Das ist Ihr Bericht. Drücken Sie PDF exportieren, um ihn in eine Besprechung mitzunehmen.';
+
+  @override
+  String get tutReportPdfHint =>
+      'CSV exportieren ergibt eine Datei für eine Tabellenkalkulation wie Excel.';
+
+  @override
+  String get tutReportMailTitle => 'Jeden Montag im Postfach';
+
+  @override
+  String get tutReportMailBody =>
+      'Gehen Sie zurück zu Berichte, drücken Sie Geplante Mails und dann Neuer Zeitplan. Name: Beste Kunden. Bericht: Wer kauft am meisten? Wöchentlich, Montag, 07:00 und PDF sind schon ausgefüllt. Wählen Sie, wer ihn bekommt, zum Beispiel Sie selbst, und drücken Sie Speichern.';
+
+  @override
+  String get tutReportMailHint =>
+      'Die Datei entsteht am Montagmorgen, mit den Zahlen dieses Augenblicks.';
+
+  @override
+  String get tutReportDoneTitle => 'Sie fragen, TradoCraft antwortet';
+
+  @override
+  String get tutReportDoneBody =>
+      'Sie haben einen Bericht erstellt, ohne jemanden um Hilfe zu bitten. Von der ersten Idee bis zur letzten Schraube und bis zu den Zahlen dahinter: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+
+  @override
+  String get tutReportDoneHint =>
+      'Probieren Sie eine andere Frage, zum Beispiel: Wie viele Angebote haben Sie pro Monat erstellt? Wählen Sie Angebote und gruppieren Sie nach Angebotsdatum, Pro Monat.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

@@ -557,6 +557,11 @@ class TutorialController extends Notifier<TutorialState> {
       _complete({...?s.capture?.call(e.json)});
       return;
     }
+    if (s.captureOn.any((t) => t.matches(e, state.context))) {
+      _set(
+        state.copyWith(values: {...state.values, ...?s.capture?.call(e.json)}),
+      );
+    }
     // A call that may have finished the step without matching `completion`: ask the probe. A
     // stale or overlapping probe is dropped by the guards in `_runProbe` (generation, step,
     // running); probe GETs are never mutations, so they cannot trigger this again.

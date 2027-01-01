@@ -15053,11 +15053,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChancesDoneBody =>
-      'Look at the board: the card is in “won”, again by itself. From the first idea to the last bolt, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Look at the board: the card is in “won”, again by itself. Next: who are your best customers?';
 
   @override
   String get tutChancesDoneHint =>
       'Won and lost opportunities stay on the board. The reasons for the lost ones show what you can do better next time.';
+
+  @override
+  String get tutReportTitle => 'Who buys the most?';
+
+  @override
+  String get tutReportSummary =>
+      'Hat: manager. You have a question, and no ready-made page answers it. Build your own report, and get it by mail every Monday.';
+
+  @override
+  String get tutReportNeedsTitle => 'Earlier chapters first';
+
+  @override
+  String get tutReportNeedsBody =>
+      'This chapter compares customers, so it needs orders of at least two of them. Finish chapters 12 and 21 first.';
+
+  @override
+  String get tutReportOpenTitle => 'Your own question';
+
+  @override
+  String get tutReportOpenBody =>
+      'Who are your best customers? Open Reports, in the group Insight, and press New report.';
+
+  @override
+  String get tutReportCountTitle => 'How many orders each?';
+
+  @override
+  String get tutReportCountBody =>
+      'At Report on, choose Orders. Press Add grouping and choose Customer. Then press Add column: Number of records is already chosen. Press Run, at the bottom.';
+
+  @override
+  String get tutReportCountHint =>
+      'Grouping puts all orders of one customer together in one line. Without it, you see every order apart.';
+
+  @override
+  String get tutReportTotalTitle => 'How much money?';
+
+  @override
+  String get tutReportTotalBody =>
+      'The number of orders does not say everything. Press Add column again. Field: Total. Summary: Sum. Then press Add sort, choose Total (sum) and switch on Descending. Press Run.';
+
+  @override
+  String get tutReportTotalHint =>
+      'Descending means: the highest amount first. Closed the page before you saved? Then start the report again.';
+
+  @override
+  String get tutReportChartTitle => 'See it at a glance';
+
+  @override
+  String get tutReportChartBody =>
+      'At Chart, choose Pie. Categories stays Customer. At Values, choose Total (sum). Press Run. Brightwheel brings in almost everything.';
+
+  @override
+  String get tutReportChartHint =>
+      'TradoCraft draws the shares as bars, with the percentage next to them. One very big customer is nice, but also a risk: what if they leave?';
+
+  @override
+  String get tutReportSaveTitle => 'Keep it';
+
+  @override
+  String get tutReportSaveBody =>
+      'Go to the top of the page. Name: Who buys the most? Switch on Share with everyone in the company. Then press Save.';
+
+  @override
+  String get tutReportSaveHint =>
+      'TradoCraft keeps the question, not the answer. Each time you open the report, it counts again. A colleague who may not see orders does not see this report either.';
+
+  @override
+  String get tutReportPdfTitle => 'On paper';
+
+  @override
+  String get tutReportPdfBody =>
+      'This is your report. Press Export PDF, to take it to a meeting.';
+
+  @override
+  String get tutReportPdfHint =>
+      'Export CSV gives a file for a spreadsheet, such as Excel.';
+
+  @override
+  String get tutReportMailTitle => 'Every Monday in your mailbox';
+
+  @override
+  String get tutReportMailBody =>
+      'Go back to Reports and press Scheduled mails, then New schedule. Name: Best customers. Report: Who buys the most? Weekly, Monday, 07:00 and PDF are already filled in. Choose who gets it, for example yourself, and press Save.';
+
+  @override
+  String get tutReportMailHint =>
+      'The file is made on Monday morning, with the figures of that moment.';
+
+  @override
+  String get tutReportDoneTitle => 'You asked, TradoCraft answered';
+
+  @override
+  String get tutReportDoneBody =>
+      'You made a report without asking anyone for help. From the first idea to the last bolt, and to the figures behind it, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+
+  @override
+  String get tutReportDoneHint =>
+      'Try another question, for example: how many quotations did you make each month? Choose Quotations and group by Quote date, By month.';
 
   @override
   String get cbAddLine => 'Add line';

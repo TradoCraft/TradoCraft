@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../helpdesk/ticket_screen.dart' show usersProvider;
+import '../tutorial/targets.dart';
 import 'reports_page.dart' show savedReportsProvider;
 
 const scheduleFrequencies = ['daily', 'weekly', 'monthly'];
@@ -139,14 +140,19 @@ class ReportSchedulesPage extends ConsumerWidget {
                 child: Text(l.rsTitle, style: theme.textTheme.headlineSmall),
               ),
               if (allowed)
-                FilledButton.icon(
-                  key: const ValueKey('new-schedule'),
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.rsNew),
-                  onPressed: () async {
-                    final saved = await showScheduleEditor(context);
-                    if (saved == true) ref.invalidate(reportSchedulesProvider);
-                  },
+                TutorialTarget(
+                  id: 'schedule-new',
+                  child: FilledButton.icon(
+                    key: const ValueKey('new-schedule'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.rsNew),
+                    onPressed: () async {
+                      final saved = await showScheduleEditor(context);
+                      if (saved == true) {
+                        ref.invalidate(reportSchedulesProvider);
+                      }
+                    },
+                  ),
                 ),
             ],
           ),

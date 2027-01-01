@@ -311,7 +311,8 @@ async fn plain_report_filters_sorts_pages_and_stays_in_the_company(db: PgPool) {
     assert_eq!(strings(col(&r, 0)), ["Q2", "Q4", "Q1"]);
     assert_eq!(nums(col(&r, 1)), [300.0, 200.0, 100.0]);
     assert_eq!(r["total"], 3);
-    assert_eq!(r["columns"][0]["label"], "Number");
+    // In the language of the company.
+    assert_eq!(r["columns"][0]["label"], "Nummer");
     assert_eq!(r["columns"][1]["type"], "number");
     assert!(r["totals"].is_null());
 
@@ -540,7 +541,7 @@ async fn joins_combine_objects_and_stay_in_the_company(db: PgPool) {
         ["Alpha Installaties NV", "Bêta Industrie SA"]
     );
     assert_eq!(strings(col(&r, 3)), ["accepted", "accepted"]);
-    assert_eq!(r["columns"][1]["label"], "Customers: Name");
+    assert_eq!(r["columns"][1]["label"], "Klanten: Naam");
 
     // Customers with the quotations of this company only: Alpha has 450, not 450 + 999.
     let (status, r) = run(
@@ -1817,4 +1818,94 @@ async fn a_report_on_every_object_can_be_saved(db: PgPool) {
         let (status, r) = post(&app, ADMIN, "/custom-reports", body).await;
         assert_eq!(status, StatusCode::CREATED, "{}: {r}", o["name"]);
     }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn names_and_headings_come_in_the_language_asked_for(db: PgPool) {
+    let app = setup(db.clone()).await;
+    seed(&db).await;
+    let labels = |cat: &Value| {
+        let order = cat["objects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|o| o["name"] == "order")
+            .unwrap();
+        let date = order["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["name"] == "order.order_date")
+            .unwrap();
+        (strings(vec![order["label"].clone()]), date["label"].clone())
+    };
+    // Without a known language, that of the company.
+    for (query, object, field) in [
+        ("", "Orders", "Orderdatum"),
+        ("?language=xx1", "Orders", "Orderdatum"),
+        ("?language=en", "Orders", "Order date"),
+        ("?language=fr", "Commandes", "Date de commande"),
+    ] {
+        let uri = format!("/custom-reports/catalog{query}");
+        let (status, cat) = get(&app, SALES, &uri).await;
+        assert_eq!(status, StatusCode::OK, "{cat}");
+        assert_eq!(labels(&cat), (vec![object.to_string()], json!(field)));
+    }
+
+    let def = json!({
+        "object": "quotation",
+        "group_by": [{"field": "quotation.customer_name"}],
+        "columns": [{"field": "quotation.records", "summary": "count"},
+                    {"field": "quotation.total", "summary": "sum"},
+                    {"field": "quotation.total", "summary": "max", "label": "Mijn titel"}]
+    });
+    let headings = |r: &Value| -> Vec<String> {
+        r["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["label"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let (status, r) = post(
+        &app,
+        SALES,
+        "/custom-reports/run",
+        json!({ "definition": def, "language": "de" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let german = [
+        "Kunde",
+        "Anzahl Datensätze",
+        "Gesamtbetrag (Summe)",
+        "Mijn titel",
+    ];
+    assert_eq!(headings(&r), german);
+
+    let (status, saved) = post(
+        &app,
+        SALES,
+        "/custom-reports",
+        json!({ "name": "By customer", "definition": def }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{saved}");
+    let id = saved["id"].as_str().unwrap();
+    let uri = format!("/custom-reports/{id}/run?language=de");
+    assert_eq!(headings(&get(&app, SALES, &uri).await.1), german);
+    let (status, _, csv) = raw(
+        &app,
+        Who::Staff(SALES),
+        Method::GET,
+        &format!("/api/v1/custom-reports/{id}/export?format=csv&language=en"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let csv = String::from_utf8(csv).unwrap();
+    assert!(
+        csv.starts_with("Customer,Number of records,Sum of Total,Mijn titel\r\n"),
+        "{csv}"
+    );
 }

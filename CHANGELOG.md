@@ -22,6 +22,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
+  files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
   in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
   **Quarantine on arrival** sets the products and suppliers whose new lots start in quarantine.
@@ -361,6 +364,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
+  the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
+  Scheduled mails follow the language of the company too, so the headings in their CSV files change. In English the heading
+  of the record counter is now "Number of records" instead of "Count of Number of records".
 - **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
   country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest

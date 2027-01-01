@@ -212,6 +212,8 @@ pub struct ReportRunRequest {
     pub as_of: Option<String>,
     pub definition: ReportDefinition,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<i64>,
@@ -254,6 +256,8 @@ pub struct ExportReportParams {
     pub format: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub as_of: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -264,6 +268,8 @@ pub struct RunReportParams {
     pub offset: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub as_of: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -376,8 +382,10 @@ impl Client {
         self.post_json("/api/v1/custom-reports", input).await
     }
 
-    pub async fn report_catalog(&self) -> Result<ReportCatalog, ApiError> {
-        self.get_json("/api/v1/custom-reports/catalog", &()).await
+    /// The objects and fields a report can use, with their names in `language`.
+    pub async fn report_catalog(&self, language: &str) -> Result<ReportCatalog, ApiError> {
+        self.get_json("/api/v1/custom-reports/catalog", &[("language", language)])
+            .await
     }
 
     pub async fn run_report_definition(

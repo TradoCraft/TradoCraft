@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { attachErrorCollector, openModule, signInAsAdmin, unique } from './support';
+import { api, asAdmin, attachErrorCollector, openModule, signInAsAdmin, unique } from './support';
 
 test('preview, save and export a report, then manage its schedule', async ({ page }) => {
   const errors = attachErrorCollector(page);
@@ -43,4 +43,48 @@ test('preview, save and export a report, then manage its schedule', async ({ pag
   await page.getByRole('dialog', { name: 'Delete' }).getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row).toHaveCount(0);
   errors.assertClean();
+});
+
+test('the names follow the language of the interface, and the report being built stays', async ({ page, request }) => {
+  const catalogue = `${api}/admin/translations/web/nl`;
+  // The picker offers the languages with texts of the company.
+  const put = await request.put(catalogue, { headers: asAdmin, data: { entries: { 'shell.interface_language': 'Taal' } } });
+  await expect(put).toBeOK();
+  try {
+    await signInAsAdmin(page);
+    await openModule(page, 'nav-reports', /\/app\/reports$/);
+    await page.getByRole('link', { name: 'New report' }).click();
+    const name = page.getByRole('textbox', { name: 'Name', exact: true });
+    await name.fill('Customers');
+    const object = page.getByRole('combobox', { name: 'Object', exact: true });
+    await object.selectOption({ label: 'Customers' });
+    const columns = page.getByRole('group', { name: 'Columns', exact: true });
+    await columns.getByRole('button', { name: 'Add row' }).click();
+    const column = columns.getByRole('combobox', { name: 'Field', exact: true });
+    await column.selectOption('customer.name');
+    const sorting = page.getByRole('group', { name: 'Sorting', exact: true });
+    await sorting.getByRole('button', { name: 'Add row' }).click();
+    const sort = sorting.getByRole('combobox', { name: 'Sort column', exact: true });
+    await sort.selectOption({ label: 'Customers · Name' });
+    await page.getByRole('button', { name: 'Run preview' }).click();
+    await expect(page.getByRole('columnheader', { name: 'Name', exact: true })).toBeVisible();
+
+    await page.locator('[data-target="interface-language"]').selectOption('nl');
+    await expect(object.locator('option:checked')).toHaveText('Klanten');
+    await expect(column.locator('option:checked')).toHaveText('Klanten · Naam');
+    await expect(sort.locator('option:checked')).toHaveText('Klanten · Naam');
+    await expect(name).toHaveValue('Customers');
+    await expect(page.getByRole('columnheader', { name: 'Name', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Run preview' }).click();
+    await expect(page.getByRole('columnheader', { name: 'Naam', exact: true })).toBeVisible();
+
+    // A saved report is run again in the other language.
+    await page.getByRole('button', { name: 'Save report' }).click();
+    await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Naam', exact: true })).toBeVisible();
+    await page.locator('[data-target="interface-language"]').selectOption('en');
+    await expect(page.getByRole('columnheader', { name: 'Name', exact: true })).toBeVisible();
+  } finally {
+    await request.delete(catalogue, { headers: asAdmin });
+  }
 });

@@ -15975,6 +15975,20 @@
           "reports"
         ],
         "operationId": "reports_catalog",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the names; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -16240,6 +16254,18 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the file; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -16324,6 +16350,18 @@
             "name": "as_of",
             "in": "query",
             "description": "Resolve relative dates as of this day (`YYYY-MM-DD`): send the `as_of` of the first page\nback for later pages. Not older than 366 days, not more than 1 day ahead. Default today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the names and headings; default: that of the company.",
             "required": false,
             "schema": {
               "type": [
@@ -91616,6 +91654,13 @@
           },
           "definition": {
             "$ref": "#/components/schemas/ReportDefinition"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The language of the names and headings; default: that of the company."
           },
           "limit": {
             "type": [
