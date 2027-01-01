@@ -258,10 +258,15 @@ async fn stream_record_events(
             {
                 break;
             }
-            if let Some(event) = event
-                && tx.send(Ok(event)).await.is_err()
-            {
-                break;
+            if let Some(event) = event {
+                // A client that reads slowly can keep this waiting.
+                let sent = tokio::select! {
+                    _ = state.live_events.closed() => break,
+                    sent = tx.send(Ok(event)) => sent,
+                };
+                if sent.is_err() {
+                    break;
+                }
             }
         }
     });

@@ -396,6 +396,46 @@ async fn a_shutdown_ends_an_open_event_stream(db: PgPool) {
     assert!(end.is_none());
 }
 
+/// A client that does not read fills the queue of its stream: the shutdown ends the wait for room.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_shutdown_does_not_wait_for_a_client_that_does_not_read(db: PgPool) {
+    let state = seeded_state(db).await;
+    let live_events = state.live_events.clone();
+    let app = tradocraft_api::app(state);
+    let req = Request::builder()
+        .uri(format!(
+            "/api/v1/events/records?entity_type=customer&record_id={ALPHA}"
+        ))
+        .header("x-dev-user", SALES)
+        .body(Body::empty())
+        .unwrap();
+    let mut body = app.oneshot(req).await.unwrap().into_body();
+    for version in 0..80 {
+        live_events.publish(tradocraft_core::live_events::RecordEvent {
+            company_id: "00000000-0000-7000-8000-000000000001".parse().unwrap(),
+            shared: false,
+            entity_type: "customer".into(),
+            record_id: ALPHA.parse().unwrap(),
+            version,
+            changed_by_id: uuid::Uuid::now_v7(),
+            changed_by_name: "Alice".into(),
+            kind: "updated".into(),
+            summary: None,
+            at: chrono::Utc::now(),
+        });
+    }
+    // Long enough to fill the queue of 64; the next event waits for room.
+    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    live_events.close();
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let mut sent = 0;
+    while let Some(frame) = body.frame().await {
+        frame.unwrap();
+        sent += 1;
+    }
+    assert_eq!(sent, 64, "the waiting event is dropped");
+}
+
 /// Reads SSE frames until one containing `needle` arrives (keep-alives and other events are skipped).
 async fn frame_containing(body: &mut Body, needle: &str) -> String {
     loop {

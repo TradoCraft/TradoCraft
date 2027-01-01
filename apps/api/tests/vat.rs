@@ -1463,6 +1463,29 @@ async fn seeded_rate_boundaries(db: PgPool) {
     }
 }
 
+#[sqlx::test(migrations = false)]
+async fn the_rates_of_2026_keep_the_note_of_an_administrator(db: PgPool) {
+    use tradocraft_api::MIGRATOR;
+    MIGRATOR.run_to(20270518000001, &db).await.unwrap();
+    sqlx::query(
+        "UPDATE core.country_vat_rates SET notes = 'Our own note'
+          WHERE country_code = 'FI' AND category = 'intermediate'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    MIGRATOR.run(&db).await.unwrap();
+    let closed: Vec<String> = sqlx::query_scalar(
+        "SELECT notes FROM core.country_vat_rates
+          WHERE country_code IN ('FI', 'LT') AND category = 'intermediate'
+            AND end_date = DATE '2025-12-31' ORDER BY country_code",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(closed, ["Our own note", "Historical intermediate rate"]);
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn concurrent_country_vat_creates_cannot_overlap(db: PgPool) {
     let app = setup(db).await;

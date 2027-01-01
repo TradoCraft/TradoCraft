@@ -88595,7 +88595,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The favorite item this line was loaded from (of the caller's company, else 422), so that a\ntranslation can be added to the favorite later. Copied by revisions, not by orders."
+            "description": "The favorite item this line was loaded from (of the caller's company, else it is cleared), so that a\ntranslation can be added to the favorite later. Copied by revisions, not by orders."
           },
           "line_discount_percent": {
             "type": "string",

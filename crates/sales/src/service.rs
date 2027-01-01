@@ -199,32 +199,28 @@ pub async fn expand_options(
     Ok(out)
 }
 
-/// Every `favorite_item_id` must be an item of a favorite of the caller's company (422 otherwise;
-/// an id that belongs to another company or no longer exists is not told apart).
-pub async fn check_favorite_items(
+/// Clears each `favorite_item_id` that is no item of a favorite of the caller's company, as
+/// deleting a favorite does with the stored lines: it may be deleted since the client loaded it.
+async fn clear_unknown_favorite_items(
     db: &PgPool,
     company_id: Uuid,
-    inputs: &[QuotationLineInput],
+    lines: &mut [QuotationLineInput],
 ) -> AppResult<()> {
-    let mut ids: Vec<Uuid> = inputs.iter().filter_map(|l| l.favorite_item_id).collect();
-    ids.sort();
-    ids.dedup();
+    let ids: Vec<Uuid> = lines.iter().filter_map(|l| l.favorite_item_id).collect();
     if ids.is_empty() {
         return Ok(());
     }
-    let found: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM sales.favorite_items i
+    let known: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT i.id FROM sales.favorite_items i
          JOIN sales.favorites f ON f.id = i.favorite_id
          WHERE i.id = ANY($1) AND f.company_id = $2",
     )
     .bind(&ids)
     .bind(company_id)
-    .fetch_one(db)
+    .fetch_all(db)
     .await?;
-    if found != ids.len() as i64 {
-        return Err(AppError::Validation(
-            "favorite_item_id does not refer to a favorite of this company".into(),
-        ));
+    for l in lines {
+        l.favorite_item_id = l.favorite_item_id.filter(|id| known.contains(id));
     }
     Ok(())
 }
@@ -251,8 +247,8 @@ pub async fn price_lines(
     inputs: &[QuotationLineInput],
 ) -> AppResult<Priced> {
     validate_structure(inputs)?;
-    check_favorite_items(db, company_id, inputs).await?;
-    let expanded = expand_options(db, inputs).await?;
+    let mut expanded = expand_options(db, inputs).await?;
+    clear_unknown_favorite_items(db, company_id, &mut expanded).await?;
     let inputs = &expanded[..];
     let mut customer = get_customer_for_quoting(db, company_id, customer_id).await?;
     let price_date = ctx.price_date;

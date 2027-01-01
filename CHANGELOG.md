@@ -406,6 +406,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Quotations: a line whose favorite was deleted while the quotation was open is saved without that link, instead of refusing the whole save.
 - Quotations: saving one in the web interface keeps its sections, comments, options and percentage prices, and works when it has a shipping
   line. The web interface and the app keep the language of a remark and the link to a favourite.
 - Web UI: helpdesk rules can apply a checklist and make a ticket internal.
