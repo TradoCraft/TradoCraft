@@ -53,6 +53,17 @@ pub fn CountAccuracyPage() -> impl IntoView {
         );
     };
     let remember_period = remember.clone();
+    // An old link can name a warehouse that is not in the list: its empty report would stand under
+    // "All warehouses".
+    let remember_all = remember.clone();
+    Effect::new(move |_| {
+        if let (Some(Ok(all)), Some(id)) = (warehouses.get(), warehouse.get_untracked())
+            && !all.iter().any(|w| w.id == id)
+        {
+            warehouse.set(None);
+            remember_all();
+        }
+    });
 
     view! {
         <div class="tc-stack-md" data-target="count-accuracy-page">

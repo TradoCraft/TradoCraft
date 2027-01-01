@@ -93,6 +93,18 @@ test('the report shows how often the stock was right, and keeps its choice', asy
   errors.assertClean();
 });
 
+test('a link with an unknown warehouse shows all warehouses', async ({ page, request }) => {
+  const errors = attachErrorCollector(page);
+  await counted(sender(request));
+  await signInAsAdmin(page);
+  await page.goto(`/app/stock/counts/accuracy?months=3&warehouse=${randomUUID()}`);
+  await expect(at(page, 'accuracy-total')).toBeVisible();
+  await expect(at(page, 'accuracy-warehouse')).toHaveValue('');
+  await expect(at(page, 'accuracy-months')).toHaveValue('3');
+  await expect(page).toHaveURL(/accuracy\?months=3$/);
+  errors.assertClean();
+});
+
 test('who may not see costs sees no values', async ({ page, request }) => {
   const errors = attachErrorCollector(page);
   const send = sender(request);
