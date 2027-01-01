@@ -2163,18 +2163,26 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await openTicket('Conveyor stopped');
     await button('Insert text').click();
     await expectStep(page, 'once', 'send');
-    await expect(field(page, 'Message')).toHaveValue(/^My conveyor has stopped\n\nRelease the red button\./);
     await button('Send').click();
     await expectStep(page, 'once', 'next');
+    // What Maya gets is the article.
+    const found = await request.get(`${api}/tickets`, { headers, params: { q: 'Conveyor stopped' } });
+    await expect(found).toBeOK();
+    const maya = (await found.json()).items.find((t: { subject: string }) => t.subject === 'Conveyor stopped');
+    const ticket = await request.get(`${api}/tickets/${maya.id}`, { headers });
+    await expect(ticket).toBeOK();
+    expect(JSON.stringify((await ticket.json()).articles)).toContain('My conveyor has stopped\\n\\nRelease the red button.');
     await button('Let the mail arrive').click();
     await expectStep(page, 'once', 'find');
     await openTicket('Transportband start niet');
     await expectStep(page, 'once', 'again');
     await button('Insert text').click();
+    // The browser only knows the text of a field that has the focus.
+    await field(page, 'Message').click();
     await expect(field(page, 'Message')).toHaveValue(/^Mijn transportband staat stil\n\nDraai de rode knop los\./);
     await expectStep(page, 'once', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Write it once complete', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chapter Write it once complete', exact: true })).toBeVisible();
   });
   await page.context().close();
 });
