@@ -22,6 +22,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
+  in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
+  **Quarantine on arrival** sets the products and suppliers whose new lots start in quarantine.
+- Web UI: **stock accuracy** (ADR 0158), so far only in the app. **Inventory > Cycle Counts > Stock accuracy** shows how often the stock was exactly
+  what was counted, in total, by class and by month, and the products with the largest differences.
 - Web UI: **planned counts** (ADR 0157), so far only in the app. **Inventory > Cycle Counts > Planned counts** shows how far the counting of each
   class is, makes a count at once, and lists the products with their class. The settings, with the difference above which is counted again, and the
   class of a product can be set too. Counts made by the plan are marked **Planned**.

@@ -33,8 +33,12 @@ use crate::pages::finance::supplier_invoice_detail::SupplierInvoiceDetailPage;
 use crate::pages::finance::FinancePage;
 use crate::pages::helpdesk::HelpdeskPage;
 use crate::pages::home::HomePage;
+use crate::pages::inventory::count_accuracy::CountAccuracyPage;
 use crate::pages::inventory::count_plan::CountPlanPage;
 use crate::pages::inventory::counts::{StockCountDetailPage, StockCountsPage};
+use crate::pages::inventory::lot::LotPage;
+use crate::pages::inventory::lot_rules::LotRulesPage;
+use crate::pages::inventory::lots::LotsPage;
 use crate::pages::inventory::product_stock::ProductStockPage;
 use crate::pages::inventory::put_away::PutAwayPage;
 use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
@@ -729,10 +733,42 @@ pub fn App() -> impl IntoView {
                     }
                 />
                 <Route
+                    path=path!("/stock/lots")
+                    view=|| view! {
+                        <AppShell>
+                            <LotsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/lots/:id")
+                    view=|| view! {
+                        <AppShell>
+                            <LotPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/lot-rules")
+                    view=|| view! {
+                        <AppShell>
+                            <LotRulesPage />
+                        </AppShell>
+                    }
+                />
+                <Route
                     path=path!("/stock/counts")
                     view=|| view! {
                         <AppShell>
                             <StockCountsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/counts/accuracy")
+                    view=|| view! {
+                        <AppShell>
+                            <CountAccuracyPage />
                         </AppShell>
                     }
                 />
