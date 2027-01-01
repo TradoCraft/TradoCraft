@@ -1239,6 +1239,83 @@ async fn a_file_whose_invoices_are_open_again_is_not_given_out(db: PgPool) {
 
 /// A run booked on a wrong day is undone in the run: a reversal in the ledger alone would leave it
 /// executed while its invoices can be paid again.
+/// Before the ledger refused it, the entry of a run was reversed there, and its reversal too.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_undo_follows_the_reversals_made_in_the_ledger_before(db: PgPool) {
+    let e = Env::new(db, true).await;
+    e.payable_supplier("PA", "BE71096123456769").await;
+    let (run_uri, _) = e.exported_run().await;
+    for (reversals, entries) in [(1, 2), (2, 4)] {
+        let today = json!({ "date": tradocraft_core::today() });
+        let (s, executed) = post(&e.app, ADMIN, &format!("{run_uri}/execute"), today).await;
+        assert_eq!(s, StatusCode::OK, "{executed}");
+        let first: Uuid = executed["entry_id"].as_str().unwrap().parse().unwrap();
+        // Hides from the ledger that the entry is of a run, as it did not look at that.
+        let source = async |name: &str| {
+            let mut tx = e.db.begin().await.unwrap();
+            for sql in [
+                "ALTER TABLE accounting.journal_entries DISABLE TRIGGER USER",
+                "UPDATE accounting.journal_entries SET source_type = $2 WHERE id = $1",
+                "ALTER TABLE accounting.journal_entries ENABLE TRIGGER USER",
+            ] {
+                let q = sqlx::query(sql);
+                let q = if sql.starts_with("UPDATE") {
+                    q.bind(first).bind(name)
+                } else {
+                    q
+                };
+                q.execute(&mut *tx).await.unwrap();
+            }
+            tx.commit().await.unwrap();
+        };
+        source("before").await;
+        let mut last = first;
+        for _ in 0..reversals {
+            let matches: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+                   JOIN accounting.journal_lines l ON l.id = r.line_id WHERE l.entry_id = $1",
+            )
+            .bind(last)
+            .fetch_all(&e.db)
+            .await
+            .unwrap();
+            for m in matches {
+                let uri = format!("/accounting/reconciliations/{m}");
+                let (s, _) = req(&e.app, ADMIN, Method::DELETE, &uri, None).await;
+                assert_eq!(s, StatusCode::NO_CONTENT);
+            }
+            let uri = format!("/accounting/entries/{last}/reverse");
+            let (s, r) = post(&e.app, ADMIN, &uri, json!({})).await;
+            assert_eq!(s, StatusCode::CREATED, "{r}");
+            last = id(&r).parse().unwrap();
+        }
+        source("payment_run").await;
+
+        let (s, back) = post(
+            &e.app,
+            ADMIN,
+            &format!("{run_uri}/undo-execution"),
+            json!({}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{back}");
+        assert_eq!(back["status"], "exported");
+        // Each entry has its reversal: the payment is not in the books any more.
+        let chain: i64 = sqlx::query_scalar(
+            "WITH RECURSIVE chain (id) AS (
+                 SELECT $1 UNION ALL
+                 SELECT v.id FROM chain c
+                   JOIN accounting.journal_entries v ON v.reversed_of = c.id)
+             SELECT count(*) FROM chain",
+        )
+        .bind(first)
+        .fetch_one(&e.db)
+        .await
+        .unwrap();
+        assert_eq!(chain, entries, "after {reversals} reversals");
+    }
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_run_booked_by_hand_is_undone_in_the_run_and_not_in_the_ledger(db: PgPool) {
     let e = Env::new(db, true).await;

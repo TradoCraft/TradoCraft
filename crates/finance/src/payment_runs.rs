@@ -1257,10 +1257,9 @@ async fn undo_execution(
         .summary
         .entry_id;
     // The entry before the run, in the order the undo of a movement locks them.
-    let stands = match entry {
-        Some(e) => accounting::posting::lock_posted_entry(&mut *conn, user.company_id, e).await?,
-        None => false,
-    };
+    if let Some(e) = entry {
+        accounting::posting::lock_posted_entry(&mut *conn, user.company_id, e).await?;
+    }
     let run = lock(&mut *conn, user.company_id, id).await?;
     let now = load(&mut *conn, user.company_id, id)
         .await?
@@ -1285,7 +1284,13 @@ async fn undo_execution(
             run.number
         )));
     }
-    if stands {
+    // Its reversal can be reversed as well: the payment is booked again then.
+    let reversed: bool = sqlx::query_scalar("SELECT accounting.is_reversed($1, $2)")
+        .bind(user.company_id)
+        .bind(entry)
+        .fetch_one(&mut *conn)
+        .await?;
+    if !reversed {
         crate::bank::reverse_booking(&mut *conn, user, entry).await?;
     }
     unexecute(&mut *conn, user, entry).await?;
