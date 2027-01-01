@@ -705,6 +705,7 @@ pub fn SuppliersPage() -> impl IntoView {
         let params = ListSuppliersParams {
             active_only,
             q: (!q.trim().is_empty()).then_some(q),
+            limit: None,
         };
         fetch_suppliers(session.connection, params, only_inactive);
     });

@@ -58,11 +58,10 @@ fn NewRule(mutation: Mutation) -> impl IntoView {
             .collect())
     });
     let suppliers = api_picker_search(ctx, |client, q| async move {
-        let params = ListSuppliersParams::new().active_only(true).q(q);
+        let params = ListSuppliersParams::new().active_only(true).q(q).limit(20);
         let found = client.list_suppliers(&params).await?;
         Ok(found
             .into_iter()
-            .take(20)
             .map(|s| (s.id, format!("{} · {}", s.code, s.name)))
             .collect())
     });

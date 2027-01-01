@@ -110,6 +110,12 @@ impl Client {
         self.get_json("/api/v1/kb/documents", &params).await
     }
 
+    /// Documents with a published PDF that may go to customers.
+    pub async fn list_customer_kb_documents(&self) -> Result<Vec<KbDocument>, ApiError> {
+        self.get_json("/api/v1/kb/documents", &[("customer_shareable", true)])
+            .await
+    }
+
     pub async fn create_kb_document(&self, req: &KbDocumentInput) -> Result<KbDocument, ApiError> {
         self.post_json("/api/v1/kb/documents", req).await
     }

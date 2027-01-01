@@ -33,4 +33,4 @@ and never to who unsubscribed ([ADR 0099](0099-mail-merge-opt-out-and-unsubscrib
 * A recall is of one lot or unit. Several bad lots are several recalls, and a customer with goods of two of them gets two mails.
 * A sent mail does not mean the customer is dealt with: somebody has to say so.
 * Goods that come back are booked as a return; the recall does not count them.
-* The recall is in the app only. The Leptos web UI does not have it.
+* The recall is in the app and in the Leptos web UI, with the mail to its customers.

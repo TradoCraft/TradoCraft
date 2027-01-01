@@ -2,16 +2,19 @@
 //! about it.
 
 use leptos::prelude::*;
-use leptos_router::hooks::use_params_map;
+use leptos_router::components::A;
+use leptos_router::hooks::{use_params_map, use_query_map};
 use rust_decimal::Decimal;
 use tradocraft_api_client::inventory::{ListStockParams, Lot, LotDetail, LotStatusInput, StockRow};
 use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
+use super::lots::Filter;
 use super::{lot_note, EditLotModal};
 use crate::components::chatter::format_timestamp;
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::inputs::format_decimal_clean;
+use crate::components::shell::app_href;
 use crate::pages::phase2::{self as ui, DialogPanel, Mutation, Status};
 
 pub(super) const STATUSES: [(&str, &str); 3] = [
@@ -113,6 +116,11 @@ async fn places(
     }
 }
 
+/// The filter of the list that the lot was opened from. Tracks the address.
+pub(super) fn list_filter() -> Filter {
+    use_query_map().with(|query| Filter::new(|key| query.get(key)))
+}
+
 #[component]
 pub fn LotPage() -> impl IntoView {
     let id = use_params_map();
@@ -146,7 +154,7 @@ pub fn LotPage() -> impl IntoView {
     });
     view! {
         <div class="tc-stack-md" data-target="lot-page">
-            {ui::link("← Lots", "/stock/lots")}
+            {move || ui::link("← Lots", &list_filter().on("/stock/lots"))}
             <FeedbackView fb=fb prefix="lot" />
             <Status mutation />
             {ui::loaded(detail, move |detail| match detail {
@@ -221,6 +229,10 @@ fn head(
             </div>
             <div class="tc-header-actions tc-wrap">
                 {buttons}
+                {move || view! {
+                    <A href=app_href(&list_filter().on(&format!("/stock/lots/{id}/trace")))
+                        attr:class="tc-btn" attr:data-target="lot-trace">"Trace"</A>
+                }}
                 {can_write.then(|| view! {
                     <button type="button" class="tc-btn" data-target="lot-edit"
                         on:click=move |_| edit.set(Some(own.clone()))>"Expiry date and notes"</button>

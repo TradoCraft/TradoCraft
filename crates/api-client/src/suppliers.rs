@@ -316,6 +316,9 @@ pub struct ListSuppliersParams {
     /// Searches name, code, e-mail address and contact person, ignoring case and accents.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub q: Option<String>,
+    /// At most this many suppliers (1 to 500); all of them when omitted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
 }
 
 impl ListSuppliersParams {
@@ -330,6 +333,11 @@ impl ListSuppliersParams {
 
     pub fn q(mut self, q: impl Into<String>) -> Self {
         self.q = Some(q.into());
+        self
+    }
+
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.limit = Some(limit);
         self
     }
 }

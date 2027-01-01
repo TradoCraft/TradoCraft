@@ -22,6 +22,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **recalls** (ADR 0162), so far only in the app. Click **Call back** on the trace of a lot or serial number to get the list of customers who
+  received it, write to them in their own language, note what you agreed with each, and close the recall when everybody was dealt with.
+- Web UI: **trace of a lot or serial number** (ADR 0161), so far only in the app. Click **Trace** on the page of a lot or on a serial number to see where it
+  came from, what it was made of and used in, and which customers received it. A warning at the top says when customers may be missing.
+  **← Lots** on the page of a lot goes back to the list as you had it.
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
