@@ -908,6 +908,44 @@ fn dates_and_times_in_xlsx() {
 }
 
 #[test]
+fn a_date_formula_on_an_empty_cell_is_a_row_error() {
+    let file = |is_1904: bool| {
+        let bytes = xlsx_with(|s| {
+            let day = rust_xlsxwriter::Format::new().set_num_format("dd/mm/yyyy");
+            let time = rust_xlsxwriter::Format::new().set_num_format("hh:mm");
+            s.write_string(0, 0, "d").unwrap();
+            s.write_number_with_format(1, 0, 0.0, &day).unwrap();
+            s.write_number_with_format(2, 0, 1.0, &day).unwrap();
+            s.write_number_with_format(3, 0, 0.4375, &time).unwrap();
+        });
+        rewrite_entry(&bytes, "xl/workbook.xml", |xml| {
+            if is_1904 {
+                xml.replace("<workbookPr ", r#"<workbookPr date1904="1" "#)
+            } else {
+                xml
+            }
+        })
+    };
+    for (is_1904, first, time) in [
+        (false, date(1900, 1, 1), date(1899, 12, 31)),
+        (true, date(1904, 1, 2), date(1904, 1, 1)),
+    ] {
+        let table = raw(&file(is_1904));
+        assert_eq!(table.errors.len(), 1, "{:?}", table.errors);
+        assert_eq!(table.errors[0].row, 2);
+        assert_eq!(table.rows[0].cells, [CellValue::Date(first)]);
+        // A time alone is still read as before.
+        let time = time.and_hms_opt(10, 30, 0).unwrap();
+        assert_eq!(table.rows[1].cells, [CellValue::DateTime(time)]);
+    }
+    let ods = ods_of(&format!(
+        r#"<table:table table:name="S">{}<table:table-row><table:table-cell office:value-type="date" office:date-value="1899-12-30"><text:p>30/12/1899</text:p></table:table-cell></table:table-row></table:table>"#,
+        row(&[s_cell("d")])
+    ));
+    assert_eq!(raw(&ods).errors.len(), 1);
+}
+
+#[test]
 fn an_ods_time_value_is_a_row_error() {
     let ods = ods_of(&format!(
         r#"<table:table table:name="S">{}<table:table-row><table:table-cell office:value-type="time" office:time-value="PT10H30M00S"><text:p>10:30</text:p></table:table-cell></table:table-row></table:table>"#,

@@ -364,6 +364,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- **Breaking** Uploaded files are spread over folders by the end of their id, not by its start, which put weeks of uploads in one folder. Files
+  stored before have to move once. Stop TradoCraft, make a backup and run this in the storage folder:
+  `find . -path './.*' -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done`
+- The file of a deleted picture is removed by the hourly cleanup instead of at once, so a backup that is running never misses it.
 - Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
   the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
   Scheduled mails follow the language of the company too, so the headings in their CSV files change. In English the heading
@@ -402,6 +406,18 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Quotations: saving one in the web interface keeps its sections, comments, options and percentage prices, and works when it has a shipping
+  line. The web interface and the app keep the language of a remark and the link to a favourite.
+- Web UI: helpdesk rules can apply a checklist and make a ticket internal.
+- Stopping the API no longer waits for users who have a record open.
+- Sign-in: when the identity provider does not answer for a moment, users get "try again" (503) and are no longer signed out.
+- Sign-in: changing the audience or removing an algorithm of the last identity provider, or of your own, asks for a confirmation. The runbook
+  tells how to repair a wrong setting.
+- Users: a service account no longer counts as the last administrator, and an invitation to an address like `jan@@acme.be` is refused.
+- VAT: Finland has 13.5 % and Lithuania 12 % since 1 January 2026, and a rate with more than 2 decimals is refused.
+- VAT numbers: VIES no longer calls a Belgian number without its leading 0 invalid.
+- Import: a date formula that points at an empty cell is an error and no longer a date in 1899, and rows without any value are skipped.
+- Products: an iPhone photo (HEIC) or AVIF picture is refused and no longer stored as a video.
 - Customer portal: a customer can have at most 30 files waiting on a ticket, 50 photos on a repair and five open priority requests on an
   order, with texts of at most 2,000 characters. Files that are never sent are removed after a day.
 - Customer portal: a slow database statement is stopped when its request times out, a knowledge base page has at most 30 entries, and the

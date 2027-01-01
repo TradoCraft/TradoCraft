@@ -45,18 +45,23 @@ impl VatNumber {
     /// [`validate`], so a duplicate search has to look for both.
     pub fn equivalent_numbers(&self) -> Vec<String> {
         let n = self.number.as_str();
-        let (long, short) = match self.prefix {
-            "BE" => (10, 9),
-            "EL" => (9, 8),
-            _ => return Vec::new(),
-        };
-        if n.len() == short {
-            vec![format!("0{n}")]
-        } else if n.len() == long && n.starts_with('0') {
-            vec![n[1..].to_string()]
-        } else {
-            Vec::new()
+        let long = with_leading_zero(self.prefix, n);
+        if long != n {
+            return vec![long];
         }
+        match n.strip_prefix('0') {
+            Some(short) if with_leading_zero(self.prefix, short) == n => vec![short.to_string()],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// The national part with the leading 0 that older spellings of Belgian and Greek numbers leave
+/// out. Any other number comes back as it is.
+pub fn with_leading_zero(prefix: &str, number: &str) -> String {
+    match (prefix, number.len()) {
+        ("BE", 9) | ("EL", 8) => format!("0{number}"),
+        _ => number.to_string(),
     }
 }
 
@@ -274,11 +279,7 @@ fn checksum(prefix: &str, n: &str) -> Option<bool> {
             Some((10 - (sum + 4) % 10) % 10 == x[7])
         }
         "BE" => {
-            let padded = if n.len() == 9 {
-                format!("0{n}")
-            } else {
-                n.to_string()
-            };
+            let padded = with_leading_zero(prefix, n);
             let head: u64 = padded[..8].parse().ok()?;
             let check: u64 = padded[8..].parse().ok()?;
             // The check digits complete the first eight to a multiple of 97. Written as a sum so
@@ -301,7 +302,7 @@ fn checksum(prefix: &str, n: &str) -> Option<bool> {
             Some((10 - sum % 10) % 10 == x[8])
         }
         "EL" => {
-            let padded = format!("{n:0>9}");
+            let padded = with_leading_zero(prefix, n);
             let x = d(&padded);
             let sum: u32 = x[..8]
                 .iter()

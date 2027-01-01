@@ -606,10 +606,10 @@ pub fn validate_input(input: &QuotationInput) -> AppResult<()> {
     validate_structure(&input.lines)?;
     for (i, l) in input.lines.iter().enumerate() {
         if let Some(rate) = l.vat_rate
-            && (rate < Decimal::ZERO || rate >= Decimal::from(100))
+            && (rate < Decimal::ZERO || rate >= Decimal::from(100) || rate.round_dp(2) != rate)
         {
             return Err(AppError::Validation(format!(
-                "line {}: vat_rate must be between 0 (inclusive) and 100 (exclusive)",
+                "line {}: vat_rate must be between 0 (inclusive) and 100 (exclusive) with at most 2 decimals",
                 i + 1
             )));
         }

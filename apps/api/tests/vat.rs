@@ -560,6 +560,9 @@ async fn the_lookup_prefills_and_falls_back_when_vies_cannot_answer(db: PgPool) 
         json!({"countryCode": "BE", "vatNumber": "0428759497"})
     );
 
+    // VIES only knows a Belgian number with its leading 0.
+    assert_eq!(look("BE428759497").await["vies"]["state"], "valid");
+
     // Valid without a name: still valid, nothing to prefill.
     let v = look("DE136695976").await["vies"].clone();
     assert_eq!(v["state"], "valid");
@@ -1056,6 +1059,36 @@ async fn product_vat_resolves_by_company_country_category_and_override(db: PgPoo
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_vat_rate_with_more_than_two_decimals_is_refused(db: PgPool) {
+    let app = setup(db).await;
+    for (path, body) in [
+        (
+            "/admin/vat-rates",
+            json!({ "country_code": "ZZ", "category": "standard", "rate": "21.005" }),
+        ),
+        (
+            "/products",
+            json!({ "code": "VAT-3A", "name": "Three", "vat_rate": "21.005" }),
+        ),
+        (
+            "/products",
+            json!({ "code": "VAT-3B", "name": "Three", "vat_rate_override": "21.005" }),
+        ),
+        (
+            "/quotations",
+            json!({
+                "customer_id": ALPHA,
+                "lines": [{ "product_id": "00000000-0000-7000-8000-000000000301", "quantity": "1", "vat_rate": "21.005" }]
+            }),
+        ),
+    ] {
+        let (status, error) = send(&app, ADMIN, Method::POST, path, body).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path} {error}");
+        assert!(error.to_string().contains("2 decimals"), "{path} {error}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn customer_default_vat_regime_derives_from_company_country_and_vat_number(db: PgPool) {
     let app = setup(db).await;
 
@@ -1391,7 +1424,7 @@ async fn purchasing_and_invoice_default_vat_by_supplier_country(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn seeded_ee_ro_rate_boundaries(db: PgPool) {
+async fn seeded_rate_boundaries(db: PgPool) {
     use tradocraft_core::vat_rates::{
         load_country_rules, resolve_rate_from_rules, VatResolutionContext,
     };
@@ -1400,6 +1433,15 @@ async fn seeded_ee_ro_rate_boundaries(db: PgPool) {
         ("RO", "standard", "2025-07-31", "2025-08-01", "19", "21"),
         ("RO", "reduced", "2025-07-31", "2025-08-01", "5", "11"),
         ("RO", "intermediate", "2025-07-31", "2025-08-01", "9", "11"),
+        (
+            "FI",
+            "intermediate",
+            "2025-12-31",
+            "2026-01-01",
+            "14",
+            "13.5",
+        ),
+        ("LT", "intermediate", "2025-12-31", "2026-01-01", "9", "12"),
     ] {
         let mut conn = db.acquire().await.unwrap();
         let rules = load_country_rules(&mut *conn, country).await.unwrap();

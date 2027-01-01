@@ -102,13 +102,20 @@ fn convert(data: Data) -> Result<CellValue, String> {
     }
 }
 
+const NO_DATE: &str = "the date is empty (a formula that points at an empty cell gives 0)";
+
 /// A date cell is a [`CellValue::Date`] when it has no time part, else a date-time.
 fn convert_excel_date(d: ExcelDateTime) -> Result<CellValue, String> {
     if d.is_duration() {
         return Err("a duration is not supported".into());
     }
     let dt = d.as_datetime().ok_or("the date is out of range")?;
-    Ok(if dt.time() == chrono::NaiveTime::MIN {
+    let midnight = dt.time() == chrono::NaiveTime::MIN;
+    // The serial as stored, so that this also holds for a workbook that counts from 1904.
+    if midnight && d.as_f64() < 1.0 {
+        return Err(NO_DATE.into());
+    }
+    Ok(if midnight {
         CellValue::Date(dt.date())
     } else {
         CellValue::DateTime(dt)
@@ -116,6 +123,10 @@ fn convert_excel_date(d: ExcelDateTime) -> Result<CellValue, String> {
 }
 
 fn convert_iso_date(s: &str) -> Result<CellValue, String> {
+    // LibreOffice writes the value 0 as this date.
+    if s == "1899-12-30" {
+        return Err(NO_DATE.into());
+    }
     if let Ok(d) = NaiveDate::parse_from_str(s, "%Y-%m-%d") {
         return Ok(CellValue::Date(d));
     }
@@ -472,10 +483,9 @@ fn open_ods(bytes: &[u8]) -> Result<(OdsBook<'_>, Vec<String>), Vec<RowError>> {
 }
 
 fn read_ods(bytes: &[u8], sheet: Option<&str>, limits: &Limits) -> Result<RawTable, Vec<RowError>> {
-    let mut error_cells = scan_ods(bytes, limits)?;
+    scan_ods(bytes, limits)?;
     let (mut wb, names) = open_ods(bytes)?;
     let name = pick_sheet(&names, sheet)?;
-    let error_cells = error_cells.remove(&name).unwrap_or_default();
     let range: Range<Data> = wb
         .worksheet_range(&name)
         .map_err(|e| damaged("an ODS workbook", e))?;
@@ -491,76 +501,12 @@ fn read_ods(bytes: &[u8], sheet: Option<&str>, limits: &Limits) -> Result<RawTab
                 .iter()
                 .enumerate()
                 .filter(|(_, d)| !matches!(d, Data::Empty))
-                .map(|(j, d)| {
-                    let col = start_col as usize + j;
-                    (
-                        col,
-                        convert_ods(d, &error_cells, start_row as u64 + i as u64, col as u64),
-                    )
-                })
+                .map(|(j, d)| (start_col as usize + j, convert(d.clone())))
                 .collect(),
         };
         builder.push(row)?;
     }
     builder.finish(names)
-}
-
-/// Where the cells that ODS marks as errors are (`calcext:value-type="error"`): `calamine` turns
-/// such a cell into a text cell holding the error text, so the position is the only way to tell
-/// it from a text that happens to read `#N/A`.
-#[derive(Debug, Clone, Copy)]
-struct ErrorCells {
-    row: u64,
-    rows: u64,
-    col: u64,
-    cols: u64,
-}
-
-/// The [`ErrorCells`] of one sheet indexed by row, so that finding out whether a cell is marked
-/// costs a lookup and not a scan of every marked cell. The spans of a sheet do not overlap: a row
-/// element has its own rows, and the cells in it follow each other.
-#[derive(Debug, Default)]
-struct ErrorIndex {
-    /// First row of a span of rows -> (how many rows, the column spans in column order).
-    rows: std::collections::BTreeMap<u64, (u64, Vec<(u64, u64)>)>,
-}
-
-impl ErrorIndex {
-    fn push(&mut self, e: ErrorCells) {
-        self.rows
-            .entry(e.row)
-            .or_insert_with(|| (e.rows, Vec::new()))
-            .1
-            .push((e.col, e.cols));
-    }
-
-    fn contains(&self, row: u64, col: u64) -> bool {
-        let Some((first, (rows, cols))) = self.rows.range(..=row).next_back() else {
-            return false;
-        };
-        if row - first >= *rows {
-            return false;
-        }
-        let at = cols.partition_point(|(c, _)| *c <= col);
-        at > 0 && {
-            let (c, n) = cols[at - 1];
-            col < c.saturating_add(n)
-        }
-    }
-}
-
-fn convert_ods(
-    data: &Data,
-    error_cells: &ErrorIndex,
-    row: u64,
-    col: u64,
-) -> Result<CellValue, String> {
-    if let Data::String(text) = data
-        && error_cells.contains(row, col)
-    {
-        return Err(format!("the cell holds the spreadsheet error {text}"));
-    }
-    convert(data.clone())
 }
 
 fn attr_u64(e: &BytesStart<'_>, name: &str) -> Result<u64, Vec<RowError>> {
@@ -580,10 +526,7 @@ fn attr_u64(e: &BytesStart<'_>, name: &str) -> Result<u64, Vec<RowError>> {
 /// of a sheet is the rectangle up to its last non-empty row and widest non-empty row: trailing
 /// empty rows and columns (LibreOffice writes a million of them) cost nothing, but a row or cell
 /// that is repeated a million times and holds a value does.
-fn scan_ods(
-    bytes: &[u8],
-    limits: &Limits,
-) -> Result<std::collections::HashMap<String, ErrorIndex>, Vec<RowError>> {
+fn scan_ods(bytes: &[u8], limits: &Limits) -> Result<(), Vec<RowError>> {
     let mut zip = ZipArchive::new(Cursor::new(bytes)).map_err(|e| damaged("an ODS workbook", e))?;
     let entry = zip
         .by_name("content.xml")
@@ -597,7 +540,6 @@ struct CellAttrs {
     repeat: u64,
     /// `calamine` keeps the cell: it has a value, a formula or a value type.
     stored: bool,
-    error: bool,
     /// Bytes of an `office:string-value` and of a `table:formula`.
     text: u64,
 }
@@ -624,14 +566,11 @@ fn cell_attrs(e: &BytesStart<'_>) -> Result<CellAttrs, Vec<RowError>> {
             | "office:date-value"
             | "office:time-value"
             | "office:boolean-value"
-            | "office:value-type" => out.stored = true,
+            | "office:value-type"
+            | "calcext:value-type" => out.stored = true,
             "office:string-value" | "table:formula" => {
                 out.stored = true;
                 out.text = out.text.saturating_add(a.value.len() as u64);
-            }
-            "calcext:value-type" => {
-                out.stored = true;
-                out.error = a.value == "error";
             }
             _ => {}
         }
@@ -642,10 +581,7 @@ fn cell_attrs(e: &BytesStart<'_>) -> Result<CellAttrs, Vec<RowError>> {
 /// `calamine` stores at most this many cells of one row.
 const ODS_MAX_COLUMNS: u64 = 16_384;
 
-fn scan_ods_content(
-    input: impl Read,
-    limits: &Limits,
-) -> Result<std::collections::HashMap<String, ErrorIndex>, Vec<RowError>> {
+fn scan_ods_content(input: impl Read, limits: &Limits) -> Result<(), Vec<RowError>> {
     let mut reader = quick_xml::Reader::from_reader(BufReader::new(input));
     let mut buf = Vec::new();
     let mut depth = 0u32; // nesting of table:table
@@ -661,9 +597,6 @@ fn scan_ods_content(
     // once) and the dense rectangle of every sheet, each over all sheets together.
     let (mut stored, mut dense) = (0u128, 0u128);
     let mut text = 0u128;
-    let mut table_name = String::new();
-    let mut error_cells: std::collections::HashMap<String, ErrorIndex> = Default::default();
-    let mut errors_seen = 0usize;
     // The limit counts the data rows; the header row is allowed on top.
     let allowed_cells = (limits.total_cells + limits.cells_per_row) as u128;
     let too_many_cells = || {
@@ -691,12 +624,6 @@ fn scan_ods_content(
                     depth = 1;
                     (cursor, first_row, end_row) = (0, None, 0);
                     (first_col, end_col) = (u64::MAX, 0);
-                    table_name = match e.try_get_attribute("table:name") {
-                        Ok(Some(a)) => quick_xml::escape::unescape(&a.value)
-                            .map(|n| n.into_owned())
-                            .unwrap_or_else(|_| a.value.to_string()),
-                        _ => String::new(),
-                    };
                 }
                 "table:table-row" if depth == 1 => {
                     row_repeat = attr_u64(e, "table:number-rows-repeated")?;
@@ -717,21 +644,6 @@ fn scan_ods_content(
                         return Err(fatal("cells inside cells are not supported"));
                     }
                     let attrs = cell_attrs(e)?;
-                    if attrs.error {
-                        errors_seen += 1;
-                        if errors_seen > 100_000 {
-                            return Err(fatal("the file has too many cells with errors"));
-                        }
-                        error_cells
-                            .entry(table_name.clone())
-                            .or_default()
-                            .push(ErrorCells {
-                                row: cursor,
-                                rows: row_repeat,
-                                col,
-                                cols: attrs.repeat,
-                            });
-                    }
                     if attrs.stored {
                         row_first.get_or_insert(col);
                     }
@@ -817,7 +729,7 @@ fn scan_ods_content(
                 _ => {}
             }
         } else if matches!(event, Event::Eof) {
-            return Ok(error_cells);
+            return Ok(());
         }
     }
 }
@@ -835,7 +747,6 @@ mod scan_tests {
 
     fn scan(tables: &str) -> Result<(), String> {
         scan_ods_content(content(tables).as_slice(), &Limits::request())
-            .map(|_| ())
             .map_err(|e| e[0].message.clone())
     }
 
@@ -977,33 +888,6 @@ mod scan_tests {
             format!(r#"<table:table-row table:number-rows-repeated="10">{cell}</table:table-row>"#);
         let e = scan(&sheet(&rows)).unwrap_err();
         assert!(e.contains("too much text"), "{e}");
-    }
-
-    #[test]
-    fn error_cells_are_found_by_row_and_column() {
-        let mut index = ErrorIndex::default();
-        index.push(ErrorCells {
-            row: 2,
-            rows: 3,
-            col: 1,
-            cols: 2,
-        });
-        index.push(ErrorCells {
-            row: 2,
-            rows: 3,
-            col: 5,
-            cols: 1,
-        });
-        index.push(ErrorCells {
-            row: 10,
-            rows: 1,
-            col: 0,
-            cols: 1,
-        });
-        let hit = |r, c| index.contains(r, c);
-        assert!(hit(2, 1) && hit(2, 2) && hit(4, 2) && hit(3, 5) && hit(10, 0));
-        assert!(!hit(1, 1) && !hit(5, 1) && !hit(2, 0) && !hit(2, 3) && !hit(2, 4));
-        assert!(!hit(2, 6) && !hit(9, 0) && !hit(10, 1) && !hit(11, 0) && !hit(0, 0));
     }
 
     #[test]
