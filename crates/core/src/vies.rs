@@ -18,7 +18,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::environment::EnvironmentConfig;
-use crate::vat::VatNumber;
+use crate::vat::{with_leading_zero, VatNumber};
 
 /// The Commission's public VIES REST API.
 pub const DEFAULT_URL: &str = "https://ec.europa.eu/taxation_customs/vies/rest-api";
@@ -169,7 +169,11 @@ pub async fn lookup(config: &ViesConfig, v: &VatNumber) -> ViesLookup {
     };
     let response = client
         .post(format!("{base}/check-vat-number"))
-        .json(&serde_json::json!({ "countryCode": v.prefix, "vatNumber": v.number }))
+        // VIES calls a Belgian number without its leading 0 invalid.
+        .json(&serde_json::json!({
+            "countryCode": v.prefix,
+            "vatNumber": with_leading_zero(v.prefix, &v.number),
+        }))
         .send()
         .await;
     let response = match response {

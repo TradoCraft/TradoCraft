@@ -13,7 +13,8 @@ struct Records {
     cells: usize,
 }
 
-/// Ends the current record: pushes the last field and keeps the record unless the line is blank.
+/// Ends the current record: pushes the last field and keeps the record unless all its fields
+/// are empty (a spreadsheet can end a file with lines like `;;;`).
 /// Fails when this would be more records than the header plus `limits.rows` data rows, or more
 /// cells than `limits.total_cells`. With [`Limits::keep_rows`] data rows beyond that many are
 /// counted and dropped.
@@ -25,7 +26,7 @@ fn finish_record(
     limits: &Limits,
 ) -> Result<(), RowError> {
     fields.push(std::mem::take(field));
-    let blank = fields.len() == 1 && fields[0].is_empty();
+    let blank = fields.iter().all(String::is_empty);
     let record = std::mem::take(fields);
     if blank {
         return Ok(());
@@ -202,6 +203,17 @@ mod limit_tests {
         let t = read(b"\n\r\na;b;c\n1;2;3\n", &Limits::request()).unwrap();
         assert_eq!(t.header, vec!["a", "b", "c"]);
         assert_eq!(t.header_row, 3);
+    }
+
+    #[test]
+    fn rows_without_any_value_are_skipped_and_the_others_keep_their_line() {
+        let t = read(
+            b"code;name;qty\n;;\na;;\n;;\nb;x;1\n;;\n;;\n",
+            &Limits::request(),
+        )
+        .unwrap();
+        let lines: Vec<_> = t.rows.iter().map(|r| r.row).collect();
+        assert_eq!(lines, [3, 5]);
     }
 
     #[test]

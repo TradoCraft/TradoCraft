@@ -58,6 +58,8 @@ Map<String, Object?> _optionLine() => {
   'description': 'Corrosion protection',
   'section': 'Hall 1',
   'comment': 'segments 1-2',
+  'customer_remark_language': 'nl',
+  'favorite_item_id': 'fav1',
   'parent_position': 1,
   'percent_of_parent': '20',
   'percent_base': 'parent_list_unit_price',
@@ -1412,6 +1414,8 @@ void main() {
         (fake.bodies['PUT /api/v1/quotations/$_quotationId'] as Map)['lines']
             as List;
     expect(saved, hasLength(2));
+    expect(saved[1]['customer_remark_language'], 'nl');
+    expect(saved[1]['favorite_item_id'], 'fav1');
     expect(saved[1]['parent_position'], 1);
     expect(saved[1]['percent_of_parent'], '20');
     expect(saved[1]['percent_base'], 'parent_list_unit_price');

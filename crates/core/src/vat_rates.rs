@@ -291,9 +291,12 @@ fn validate_input(
             RULE_VAT_CATEGORIES.join(", ")
         )));
     }
-    if input.rate < Decimal::ZERO || input.rate >= Decimal::from(100) {
+    if input.rate < Decimal::ZERO
+        || input.rate >= Decimal::from(100)
+        || input.rate.round_dp(2) != input.rate
+    {
         return Err(AppError::Validation(
-            "rate must be between 0 (inclusive) and 100 (exclusive)".into(),
+            "rate must be between 0 (inclusive) and 100 (exclusive) with at most 2 decimals".into(),
         ));
     }
     if category == "construction" {

@@ -101,8 +101,8 @@ q smoke_src "
   INSERT INTO core.mail_outbox (id, company_id, to_address, subject, body, delivery, sent_at)
   SELECT gen_random_uuid(), id, 'real.person@customer.com', 'login', 'open https://x.test/login#token=SECRETTOKEN123 now', 'sent', now()
     FROM core.companies LIMIT 1"
-mkdir -p "$ENVCTL_DIR/envs/smoke_src/files/01/23"
-printf 'clone payload' >"$ENVCTL_DIR/envs/smoke_src/files/01/23/01234567-89ab-7000-8000-000000000001"
+mkdir -p "$ENVCTL_DIR/envs/smoke_src/files/00/01"
+printf 'clone payload' >"$ENVCTL_DIR/envs/smoke_src/files/00/01/01234567-89ab-7000-8000-000000000001"
 q smoke_src "INSERT INTO core.files (id, company_id, filename, content_type, size_bytes, storage_key)
   SELECT gen_random_uuid(), id, 'fixture.jpg', 'image/jpeg', 13, '01234567-89ab-7000-8000-000000000001'
   FROM core.companies LIMIT 1"
@@ -160,7 +160,7 @@ DOC="$(curl -fsS "$URL/api/v1/meta/environment")"
 [[ "$(jq -r .name <<<"$DOC")" == smoke_clone ]] && pass "meta/environment name is the clone" || fail "name: $DOC"
 [[ "$(jq -r .db_name <<<"$DOC")" == smoke_clone ]] && pass "clone runs on its own database" || fail "db: $DOC"
 
-check "clone copies filesystem payload" cmp "$ENVCTL_DIR/envs/smoke_src/files/01/23/01234567-89ab-7000-8000-000000000001" "$ENVCTL_DIR/envs/smoke_clone/files/01/23/01234567-89ab-7000-8000-000000000001"
+check "clone copies filesystem payload" cmp "$ENVCTL_DIR/envs/smoke_src/files/00/01/01234567-89ab-7000-8000-000000000001" "$ENVCTL_DIR/envs/smoke_clone/files/00/01/01234567-89ab-7000-8000-000000000001"
 mv "$ENVCTL_DIR/envs/smoke_src/files" "$WORK/saved-files"
 check "missing source payload directory rejects clone" bash -c "! '$ENVCTL' clone smoke_src smoke_missing --no-start"
 check "failed payload clone removes database" test "$(q postgres "SELECT count(*) FROM pg_database WHERE datname = 'smoke_missing'")" = 0
@@ -223,7 +223,8 @@ check "refuses to drop without confirmation" bash -c "! '$ENVCTL' drop smoke_clo
 
 # Mail-only payloads must disappear; a surviving core.files reference must remain.
 for suffix in 2 3; do
-  printf 'private mail' >"$ENVCTL_DIR/envs/smoke_src/files/01/23/01234567-89ab-7000-8000-00000000000$suffix"
+  mkdir -p "$ENVCTL_DIR/envs/smoke_src/files/00/0$suffix"
+  printf 'private mail' >"$ENVCTL_DIR/envs/smoke_src/files/00/0$suffix/01234567-89ab-7000-8000-00000000000$suffix"
 done
 q smoke_src "INSERT INTO core.mail_outbox (id, company_id, to_address, subject, body, delivery,
   attachment_name, attachment_type, attachment_storage_key)
@@ -232,9 +233,9 @@ q smoke_src "INSERT INTO core.mail_outbox (id, company_id, to_address, subject, 
 # An orphan models a removed raw-message reference as well as stale .tmp data.
 echo "== anonymize =="
 "$ENVCTL" clone smoke_src smoke_anon --kind tutorial --anonymize --no-start
-check "anonymized clone retains surviving payload" cmp "$ENVCTL_DIR/envs/smoke_src/files/01/23/01234567-89ab-7000-8000-000000000001" "$ENVCTL_DIR/envs/smoke_anon/files/01/23/01234567-89ab-7000-8000-000000000001"
-check "anonymized clone excludes removed mail payload" test ! -e "$ENVCTL_DIR/envs/smoke_anon/files/01/23/01234567-89ab-7000-8000-000000000002"
-check "anonymized clone excludes unreferenced payload" test ! -e "$ENVCTL_DIR/envs/smoke_anon/files/01/23/01234567-89ab-7000-8000-000000000003"
+check "anonymized clone retains surviving payload" cmp "$ENVCTL_DIR/envs/smoke_src/files/00/01/01234567-89ab-7000-8000-000000000001" "$ENVCTL_DIR/envs/smoke_anon/files/00/01/01234567-89ab-7000-8000-000000000001"
+check "anonymized clone excludes removed mail payload" test ! -e "$ENVCTL_DIR/envs/smoke_anon/files/00/02/01234567-89ab-7000-8000-000000000002"
+check "anonymized clone excludes unreferenced payload" test ! -e "$ENVCTL_DIR/envs/smoke_anon/files/00/03/01234567-89ab-7000-8000-000000000003"
 [[ "$(q smoke_anon "SELECT count(*) FROM crm.customers WHERE email LIKE '%@customer.com'")" == 0 ]] && pass "customer e-mail anonymized" || fail "anon customers"
 [[ "$(q smoke_anon "SELECT count(*) FROM crm.contact_emails WHERE email NOT LIKE '%@example.test'")" == 0 ]] && pass "contact e-mail anonymized" || fail "anon contacts"
 [[ "$(q smoke_anon "SELECT count(*) FROM crm.contact_phones WHERE normalized = '32475112233' OR number NOT LIKE '+32 470 %' OR normalized <> regexp_replace(number, '[^0-9]', '', 'g')")" == 0 ]] && pass "contact phones anonymized" || fail "anon phones"

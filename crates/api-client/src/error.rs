@@ -7,7 +7,7 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ErrorBody {
     /// Machine-readable code: `unauthorized`, `forbidden`, `not_found`, `validation`,
-    /// `conflict`, `internal`.
+    /// `conflict`, `unavailable`, `internal`.
     pub error: String,
     /// Stable identifier for errors a client must tell apart (for example
     /// `repair_status_changed` or `record_changed`); absent for the rest.

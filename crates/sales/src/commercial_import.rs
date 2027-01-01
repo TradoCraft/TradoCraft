@@ -1,7 +1,7 @@
 //! Shared cell validation and totals for cutover sales imports.
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use tradocraft_core::import::{CellValue, Cells, Row};
 use tradocraft_pricing::PricedLine;
@@ -63,7 +63,8 @@ pub(crate) fn amount(cells: &mut Cells<'_>, name: &str, scale: u32, limit: Decim
 pub(crate) fn date_cell(row: &Row, cells: &mut Cells<'_>, column: &str) -> NaiveDate {
     match row.value(column) {
         Some(CellValue::Date(date)) => Some(*date),
-        Some(CellValue::DateTime(date)) => Some(date.date()),
+        // A time without a date is read as one in 1899.
+        Some(CellValue::DateTime(date)) if date.year() >= 1900 => Some(date.date()),
         _ => cells
             .trimmed(column)
             .value()

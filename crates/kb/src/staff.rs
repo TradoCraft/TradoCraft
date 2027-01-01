@@ -1048,17 +1048,13 @@ async fn delete_image(
     if r.rows_affected() == 0 {
         return Err(AppError::NotFound("image"));
     }
-    let storage_key: Option<String> = sqlx::query_scalar(
-        "DELETE FROM core.files WHERE id = $1 AND company_id = $2 RETURNING storage_key",
-    )
-    .bind(file_id)
-    .bind(user.company_id)
-    .fetch_optional(&mut *tx)
-    .await?;
+    // The worker's orphan sweep removes the blob: a running backup may still need it.
+    sqlx::query("DELETE FROM core.files WHERE id = $1 AND company_id = $2")
+        .bind(file_id)
+        .bind(user.company_id)
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
-    if let Some(key) = storage_key {
-        let _ = state.blobs.delete(&key).await;
-    }
     Ok(StatusCode::NO_CONTENT)
 }
 

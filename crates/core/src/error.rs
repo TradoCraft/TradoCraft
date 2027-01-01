@@ -24,6 +24,9 @@ pub enum AppError {
     /// A conflict a client has to tell apart from other conflicts: `code` is a stable identifier.
     #[error("{1}")]
     ConflictCode(&'static str, String),
+    /// A service this request depends on does not answer; the same request can succeed later.
+    #[error("{0}")]
+    Unavailable(&'static str),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }
@@ -43,7 +46,7 @@ fn repairable(e: &anyhow::Error) -> Option<&Repairable> {
 /// Error body returned by every endpoint.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ErrorBody {
-    /// Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, internal.
+    /// Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, unavailable, internal.
     pub error: &'static str,
     /// Stable identifier for errors a client must tell apart; absent for the rest.
     /// For example `repair_status_changed`, or `retry` for a passing conflict worth sending again.
@@ -62,6 +65,7 @@ impl AppError {
             AppError::Conflict(_) | AppError::ConflictCode(..) => {
                 (StatusCode::CONFLICT, "conflict")
             }
+            AppError::Unavailable(_) => (StatusCode::SERVICE_UNAVAILABLE, "unavailable"),
             AppError::Internal(e) if repairable(e).is_some() => {
                 (StatusCode::UNPROCESSABLE_ENTITY, "validation")
             }

@@ -59,7 +59,7 @@ class QuotationLineInput {
   @JsonKey(includeIfNull: false)
   final String? description;
 
-  /// The favorite item this line was loaded from (of the caller's company, else 422), so that a.
+  /// The favorite item this line was loaded from (of the caller's company, else it is cleared), so that a.
   /// translation can be added to the favorite later. Copied by revisions, not by orders.
   @JsonKey(includeIfNull: false,name: 'favorite_item_id')
   final String? favoriteItemId;

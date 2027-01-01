@@ -96,16 +96,13 @@ impl Texts {
 
 /// A Belgian VAT number as the ten digits Intervat takes; `None` when it cannot be right.
 pub fn belgian_digits(raw: &str) -> Option<String> {
-    let Parsed::Eu(mut v) = vat::parse(raw, Some("BE")) else {
+    let Parsed::Eu(v) = vat::parse(raw, Some("BE")) else {
         return None;
     };
     if v.prefix != "BE" || !matches!(vat::validate(&v), Verdict::Valid | Verdict::FormatOk) {
         return None;
     }
-    if v.number.len() == 9 {
-        v.number.insert(0, '0');
-    }
-    Some(v.number)
+    Some(vat::with_leading_zero(v.prefix, &v.number))
 }
 
 /// The company, when it can file: in Belgium, with books in euro and a VAT number that is right.
