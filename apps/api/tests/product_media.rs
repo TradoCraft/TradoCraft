@@ -240,6 +240,17 @@ async fn deleting_an_item_frees_its_file_and_blob(db: PgPool) {
         .unwrap();
     assert!(!left, "the file record outlives the media item");
     assert!(
+        blobs.get(&key).await.is_ok(),
+        "a running backup may still need the blob"
+    );
+    assert_eq!(
+        blobs
+            .sweep_orphans(&db, std::time::Duration::ZERO)
+            .await
+            .unwrap(),
+        1
+    );
+    assert!(
         blobs.get(&key).await.is_err(),
         "the blob outlives the media item"
     );

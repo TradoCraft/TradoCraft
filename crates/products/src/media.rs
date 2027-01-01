@@ -473,15 +473,12 @@ async fn delete_media(
     .bind(media_id)
     .fetch_one(&mut *tx)
     .await?;
-    // The file record belongs to this item only; without it the blob is freed below (or, if
-    // that fails, by the worker's orphan sweep).
-    let storage_key: Option<String> = sqlx::query_scalar(
-        "DELETE FROM core.files WHERE id = $1 AND company_id = $2 RETURNING storage_key",
-    )
-    .bind(media_id)
-    .bind(owner)
-    .fetch_optional(&mut *tx)
-    .await?;
+    // The worker's orphan sweep removes the blob: a running backup may still need it.
+    sqlx::query("DELETE FROM core.files WHERE id = $1 AND company_id = $2")
+        .bind(media_id)
+        .bind(owner)
+        .execute(&mut *tx)
+        .await?;
     if current.is_default {
         sqlx::query(
             "UPDATE products.media SET is_default = true WHERE file_id = (
@@ -502,9 +499,6 @@ async fn delete_media(
     )
     .await?;
     tx.commit().await?;
-    if let Some(key) = storage_key {
-        let _ = state.blobs.delete(&key).await;
-    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -542,6 +536,9 @@ mod tests {
             sniff_media(b"glTF\x02\x00\x00\x00\x20\x00\x00\x00"),
             Some("model/gltf-binary")
         );
+        // An iPhone photo has the box of an MP4 but is a picture.
+        assert_eq!(sniff_media(b"\0\0\0\x18ftypheic\0\0\0\0"), None);
+        assert_eq!(sniff_media(b"\0\0\0\x18ftypavif\0\0\0\0"), None);
         assert_eq!(sniff_media(b"%PDF-1.7 not media"), None);
         assert_eq!(sniff_media(b"<svg></svg>"), None);
     }

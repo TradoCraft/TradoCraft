@@ -237,7 +237,7 @@ async fn main() -> anyhow::Result<()> {
         db,
         auth,
         documents: Arc::new(documents),
-        live_events,
+        live_events: live_events.clone(),
         blobs: Arc::new(tradocraft_core::BlobStore::from_env()),
     };
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -291,7 +291,11 @@ async fn main() -> anyhow::Result<()> {
         )
         .into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(tradocraft_core::environment::shutdown_signal())
+    .with_graceful_shutdown(async move {
+        tradocraft_core::environment::shutdown_signal().await;
+        // The server waits for open connections, and a live-update stream never ends by itself.
+        live_events.close();
+    })
     .await?;
     Ok(())
 }

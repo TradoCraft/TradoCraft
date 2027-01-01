@@ -322,13 +322,13 @@ A lot in quarantine or blocked still counts as stock, but it cannot be reserved,
 
 ### Where did a lot or serial number come from, and who has it?
 
-1. In the TradoCraft app, open the lot (**Operations > Stock > Lots**), or the serial number on the **Serial numbers** tab of the product.
+1. In the TradoCraft app, open the lot (**Operations > Stock > Lots**), or the serial number on the **Serial numbers** tab of the product. In the web UI it is **Inventory > Lots**, or the **Serials & Genealogy** tab of the product.
 2. Click **Trace**.
 
 You see:
 
 - **Customers who received it**: also those who received something it was used in. A unit that came back is no longer counted.
-- **In and out of stock**: the receipt and supplier or the production order, and the deliveries. Click a line to open the document.
+- **In and out of stock**: the receipt and supplier or the production order, and the deliveries. Click a line, or in the web UI its document number, to open the document.
 - **What it was made of** and **What it was used in**: lots and serial numbers, step by step. Click one to see its own trace.
 
 Red text at the top means the list of customers may be too short, for example because goods went into a product without lots or serial
@@ -339,17 +339,17 @@ the lot went into which unit is not known.
 
 You need the right to change stock and to see customers. To mail them, you also need the rights to edit customers, to read the knowledge base and to send mailings (`mail_merge.send`).
 
-1. In the TradoCraft app, open the lot or serial number, click **Trace** and then **Call back**. Give a **Reason**.
+1. Open the lot or serial number, click **Trace** and then **Call back**. Give a **Reason**.
 2. The recall lists the **Customers** who received it, and what each received. Red text means somebody may be missing: look them up, and add them with **Add customer**.
 3. Is the lot still available? The recall says so. Click the lot and **Block** it, so that no more of it leaves.
-4. Click **Write to the customers** to mail those who were not dealt with yet. Fill in a **Subject** and **Message** per language. Write `{{goods}}` where the list of what the customer received has to come. A PDF is not needed. Click **Save and preview**, check the list, then **Confirm mailing**.
-5. Click the pencil next to a customer to note what you agreed, and switch on **Dealt with** when it is settled. They get no more mail about this recall, also not one that was still waiting to be sent.
+4. Click **Write to the customers** to mail those who were not dealt with yet. Fill in a **Subject** and **Message** per language. Write `{{goods}}` where the list of what the customer received has to come. A PDF is not needed. Click **Save and preview**, check the list, then **Confirm mailing** (in the web UI: **Send**).
+5. Click the pencil next to a customer (in the web UI: the **Edit** button) to note what you agreed, and switch on **Dealt with** when it is settled. They get no more mail about this recall, also not one that was still waiting to be sent.
 6. When everybody was dealt with, click **Close the recall**.
 
 - The mail also goes to customers who unsubscribed from mailings, so only write about the recall. See also [[Customers-and-Contacts]] for how a mailing works and which rights it needs.
 - The recall shows per customer whether the mail was sent. **Failed** means it was not sent, or that this is not certain. Call them before you write again.
 - Did more of the lot leave since? Click **Look for customers again**.
-- You find all recalls under **Operations > Stock**, button **Recalls**.
+- You find all recalls under **Operations > Stock**, button **Recalls** (in the web UI: **Inventory > Recalls**).
 
 ### Stock counts
 

@@ -399,6 +399,13 @@ impl ProductInput {
         {
             out.push("vat_rate must be below 100".to_string());
         }
+        if [self.vat_rate, self.vat_rate_override]
+            .into_iter()
+            .flatten()
+            .any(|r| r.round_dp(2) != r)
+        {
+            out.push("vat_rate has at most 2 decimals".to_string());
+        }
         if let Some(ref cat) = self.vat_category {
             let trimmed = cat.trim();
             if !trimmed.is_empty()

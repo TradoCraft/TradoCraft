@@ -87,7 +87,7 @@ pub struct QuotationLineInput {
     /// the quotation language, or unknown. Ignored (stored empty) when the remark is empty.
     #[serde(default)]
     pub customer_remark_language: Option<String>,
-    /// The favorite item this line was loaded from (of the caller's company, else 422), so that a
+    /// The favorite item this line was loaded from (of the caller's company, else it is cleared), so that a
     /// translation can be added to the favorite later. Copied by revisions, not by orders.
     #[serde(default)]
     pub favorite_item_id: Option<Uuid>,

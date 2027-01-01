@@ -60,9 +60,9 @@ line tree by the app (it builds the payload); no server shortcut exists.
   customer remark is written in. NULL means it matches the quotation language, or is unknown. An invalid
   code is 422; the field is stored empty when the remark is empty.
 - `favorite_item_id` (nullable, foreign key to `sales.favorite_items`, `ON DELETE SET NULL`): the favorite
-  item the line was loaded from, so a typed translation can update the favorite later. It must belong to a
-  favorite of the caller's company (422 otherwise; a foreign id and an id whose favorite was deleted are not
-  told apart). Deleting a favorite, or an item through `PUT`, sets it to NULL; the lines stay as they are.
+  item the line was loaded from, so a typed translation can update the favorite later. An id that is not
+  an item of a favorite of the caller's company is stored as NULL (a foreign id and an id whose favorite was
+  deleted are not told apart). Deleting a favorite, or an item through `PUT`, sets it to NULL; the lines stay as they are.
 - Carried through: `update_draft` (lines are rebuilt from the client's input, which must send both fields
   again), revise Keep (the stored lines are copied by `insert_lines`), revise Current (`line_inputs`
   rebuilds the inputs, then pricing), the pricing preview (validated, no storage). A configured import
@@ -83,7 +83,9 @@ content (comments, production remarks, customer remarks) is never recorded, only
 - Everybody in the company can edit and delete every favorite; there is no owner. A private or per-team
   favorite would be a later rule next to `company_id`.
 - A client that saves a quotation with a stale `favorite_item_id` (the favorite was deleted meanwhile in
-  another session) gets 422 and must reload the favorites and drop the field.
+  another session) saves the line without the link, as deleting the favorite does with the stored
+  lines. (It was refused with 422 until 2027-01; the web interface and the app send the link back with every
+  save, so that kept a user from saving.)
 - "Exactly one main item" is enforced by the API plus a partial unique index; a row-level check that a
   favorite is never empty would need a deferred constraint trigger and was left out.
 - The `favorites` tag is new and the portal does not serve it (the portal surface test covers it).

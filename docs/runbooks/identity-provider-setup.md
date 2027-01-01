@@ -170,6 +170,34 @@ restore `OIDC_ISSUER`/`OIDC_AUDIENCE` (the fallback accepts the unqualified subj
 clear the subjects in SQL: `UPDATE core.users SET oidc_subject = NULL WHERE id = '<user id>'`, and
 let the next sign-in bind by e-mail.
 
+## Nobody can sign in after a change of a provider
+
+A wrong audience, issuer or algorithm list makes the API refuse every token of that provider. The
+app asks for a confirmation first, but a confirmed mistake can only be repaired in the database.
+`OIDC_ISSUER` does not help users already linked to the database provider: their subject belongs
+to that provider.
+
+1. Look at the settings, and at the values before the last change:
+
+   ```sql
+   SELECT id, name, issuer, audience, algorithms, enabled FROM core.identity_providers;
+   SELECT occurred_at, data->'before' FROM audit.events
+    WHERE entity = 'identity_provider' ORDER BY id DESC LIMIT 5;
+   ```
+
+2. Put the right values back. This example accepts all supported algorithms:
+
+   ```sql
+   UPDATE core.identity_providers
+      SET issuer = '<issuer, without a slash at the end>',
+          audience = '<audience>',
+          algorithms = ARRAY['RS256','RS384','RS512','ES256','ES384','PS256','PS384','PS512'],
+          enabled = true,
+          updated_at = now()
+    WHERE id = '<provider id>';
+   ```
+
+3. Wait one minute: the API reads the providers again every 60 seconds. Then sign in.
 
 ## Staff multi-factor authentication
 

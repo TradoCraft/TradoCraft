@@ -714,6 +714,7 @@ fn NewPurchaseOrderModal(open: RwSignal<bool>, on_created: Callback<Uuid>) -> im
         let params = ListSuppliersParams {
             active_only: Some(true),
             q: (!q.trim().is_empty()).then_some(q),
+            limit: None,
         };
         client.list_suppliers(&params).await
     });

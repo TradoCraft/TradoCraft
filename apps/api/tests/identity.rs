@@ -1486,8 +1486,62 @@ async fn an_expired_key_is_not_served_while_the_refresh_is_throttled(db: PgPool)
     let t = a.token("k1", 0, &user_claims(&a, "aud-a", "s", "admin@example.com"));
     assert_eq!(me(&app, &t).await.0, StatusCode::OK);
     tokio::time::sleep(Duration::from_millis(2300)).await;
-    assert_eq!(me(&app, &t).await.0, StatusCode::UNAUTHORIZED);
+    // Not a 401: nothing shows that the token is invalid, and clients end the session on that.
+    let (status, error) = me(&app, &t).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{error}");
+    assert_eq!(error["error"], "unavailable");
     assert_eq!(a.jwks_hits(), 1, "the throttle held");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn audience_and_algorithm_changes_of_the_last_or_own_provider_need_confirmation(db: PgPool) {
+    let a = MockIdp::start("a", "ka", 0).await;
+    let (app, state) = oidc_app(db.clone(), settings(), None).await;
+    let a_id = insert_provider(&db, &a, "A", "aud-a").await;
+    reload(&state).await;
+    let admin = a.token(
+        "ka",
+        0,
+        &user_claims(&a, "aud-a", "root", "admin@example.com"),
+    );
+    let put = format!("{BASE}/{a_id}");
+    let body = json!({"name": "A", "issuer": a.issuer, "audience": "aud-a"});
+    let with = |k: &str, v: Value| {
+        let mut b = body.clone();
+        b[k] = v;
+        b
+    };
+    let refused = [
+        with("audience", json!("aud-typo")),
+        with("algorithms", json!(["ES256"])),
+    ];
+    for change in &refused {
+        let (st, r) = bcall(&app, Some(&admin), Method::PUT, &put, Some(change.clone())).await;
+        assert_eq!(
+            (st, &r["code"]),
+            (StatusCode::CONFLICT, &json!("last_identity_provider")),
+            "{change}"
+        );
+    }
+    // With a second provider it is still the caller's own.
+    let b = MockIdp::start("b", "kb", 1).await;
+    insert_provider(&db, &b, "B", "aud-b").await;
+    for change in &refused {
+        let (st, r) = bcall(&app, Some(&admin), Method::PUT, &put, Some(change.clone())).await;
+        assert_eq!(
+            (st, &r["code"]),
+            (StatusCode::CONFLICT, &json!("own_identity_provider")),
+            "{change}"
+        );
+    }
+    // A change that no token depends on needs no confirmation.
+    let renamed = with("name", json!("Renamed"));
+    let (st, r) = bcall(&app, Some(&admin), Method::PUT, &put, Some(renamed)).await;
+    assert_eq!(st, StatusCode::OK, "{r}");
+    let mut confirmed = refused[0].clone();
+    confirmed["confirm_lockout"] = json!(true);
+    let (st, r) = bcall(&app, Some(&admin), Method::PUT, &put, Some(confirmed)).await;
+    assert_eq!(st, StatusCode::OK, "{r}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

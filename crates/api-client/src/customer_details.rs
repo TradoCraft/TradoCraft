@@ -535,6 +535,46 @@ impl Client {
         .await
     }
 
+    /// The mail to the customers of a recall: the draft of the user and who would get it
+    /// (`GET /api/v1/customers/mail-merge`).
+    pub async fn get_recall_mail(&self, recall: Uuid) -> Result<MailMergePreview, ApiError> {
+        self.get_json("/api/v1/customers/mail-merge", &[("recall_id", recall)])
+            .await
+    }
+
+    /// Saves the mail to the customers of a recall (`PUT /api/v1/customers/mail-merge`).
+    pub async fn put_recall_mail(
+        &self,
+        recall: Uuid,
+        req: &MailMergeDraft,
+    ) -> Result<MailMergePreview, ApiError> {
+        let path = format!("/api/v1/customers/mail-merge?recall_id={recall}");
+        self.put_json(&path, req).await
+    }
+
+    /// Mail about a recall, also that of colleagues (`GET /api/v1/customers/mail-merge/history`).
+    pub async fn list_recall_mail_history(
+        &self,
+        recall: Uuid,
+    ) -> Result<Vec<MailingDelivery>, ApiError> {
+        let query = [("recall_id", recall)];
+        self.get_json("/api/v1/customers/mail-merge/history", &query)
+            .await
+    }
+
+    /// Sends the saved mail to the customers of a recall
+    /// (`POST /api/v1/customers/mail-merge/{approval_id}/confirm`).
+    pub async fn confirm_recall_mail(
+        &self,
+        recall: Uuid,
+        approval_id: Uuid,
+    ) -> Result<(), ApiError> {
+        self.post_empty(&format!(
+            "/api/v1/customers/mail-merge/{approval_id}/confirm?recall_id={recall}"
+        ))
+        .await
+    }
+
     /// Lists mailing opt-outs (`GET /api/v1/customers/mail-merge/opt-outs`).
     pub async fn list_mail_opt_outs(&self) -> Result<Vec<MailingOptOut>, ApiError> {
         self.get_json("/api/v1/customers/mail-merge/opt-outs", &())

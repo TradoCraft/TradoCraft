@@ -843,6 +843,9 @@ pub struct IdentityProviders {
     reload_lock: tokio::sync::Mutex<()>,
 }
 
+/// The signing keys could not be refreshed. Not a 401: clients end the session on that.
+const PROVIDER_UNREACHABLE: AppError = AppError::Unavailable("identity provider unreachable");
+
 impl IdentityProviders {
     /// A registry with the optional environment provider; call [`IdentityProviders::reload`] to
     /// add the database providers.
@@ -934,7 +937,8 @@ impl IdentityProviders {
                 let may_refresh = c
                     .last_attempt
                     .is_none_or(|t| now.duration_since(t) >= self.settings.refresh_throttle);
-                if !may_refresh {
+                // After a failed refresh (or during one) an unknown key id proves nothing yet.
+                if !may_refresh && c.last_attempt <= c.fetched_at {
                     return Ok(None);
                 }
             }
@@ -954,9 +958,9 @@ impl IdentityProviders {
             if (expired || unknown) && may {
                 c.last_attempt = Some(now);
                 true
-            } else if expired {
-                // Past the TTL and refresh is throttled: never serve a stale key.
-                return Ok(None);
+            } else if expired || (unknown && c.last_attempt > c.fetched_at) {
+                // Refresh is throttled: never serve a stale key, and do not call the token invalid.
+                return Err(PROVIDER_UNREACHABLE);
             } else {
                 return Ok(c
                     .keys
@@ -981,14 +985,12 @@ impl IdentityProviders {
                     tracing::warn!(issuer = %rt.cfg.issuer, "discovery issuer mismatch");
                     c.keys.clear();
                     c.fetched_at = None;
-                    return Ok(None);
+                    return Err(PROVIDER_UNREACHABLE);
                 }
                 Err(e) => {
                     tracing::warn!(issuer = %rt.cfg.issuer, error = %e, "fetching signing keys failed");
                     if expired || !c.keys.contains_key(kid) {
-                        return Err(AppError::Internal(anyhow::anyhow!(
-                            "identity provider unreachable"
-                        )));
+                        return Err(PROVIDER_UNREACHABLE);
                     }
                 }
             }
@@ -1003,7 +1005,8 @@ impl IdentityProviders {
 
     /// Verifies an access token: picks the provider by the unverified `iss`, requires an
     /// accepted algorithm and a known `kid`, verifies the signature with that provider's keys and
-    /// checks issuer, audience, `exp` and `nbf`. Unknown or disabled issuer is 401.
+    /// checks issuer, audience, `exp` and `nbf`. Unknown or disabled issuer is 401; 503 when the
+    /// keys cannot be refreshed.
     pub async fn verify(&self, token: &str) -> Result<Verified, AppError> {
         let iss = normalize_issuer(&peek_issuer(token).ok_or(AppError::Unauthorized)?);
         let rt = self
@@ -1203,7 +1206,7 @@ mod tests {
         let started = Instant::now();
         assert!(matches!(
             reg.verify(&token_for(&issuer, "k0")).await,
-            Err(AppError::Internal(_))
+            Err(AppError::Unavailable(_))
         ));
         assert!(started.elapsed() < Duration::from_secs(3));
         // Many more unknown kids, at once and in a row: no fetch until the window has passed.
@@ -1212,7 +1215,9 @@ mod tests {
         for i in 0..20 {
             let reg = reg.clone();
             let t = token_for(&issuer, &format!("k{i}"));
-            tasks.push(tokio::spawn(async move { reg.verify(&t).await.is_err() }));
+            tasks.push(tokio::spawn(async move {
+                matches!(reg.verify(&t).await, Err(AppError::Unavailable(_)))
+            }));
         }
         for t in tasks {
             assert!(t.await.unwrap());

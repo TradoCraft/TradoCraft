@@ -42,8 +42,12 @@ use crate::pages::inventory::lots::LotsPage;
 use crate::pages::inventory::product_stock::ProductStockPage;
 use crate::pages::inventory::put_away::PutAwayPage;
 use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
+use crate::pages::inventory::recall::RecallPage;
+use crate::pages::inventory::recall_mail::RecallMailPage;
+use crate::pages::inventory::recalls::RecallsPage;
 use crate::pages::inventory::replenishment::ReplenishmentPage;
 use crate::pages::inventory::replenishment_levels::ReplenishmentLevelsPage;
+use crate::pages::inventory::trace::TracePage;
 use crate::pages::inventory::transfer::TransferPage;
 use crate::pages::inventory::transfers::TransfersPage;
 use crate::pages::inventory::warehouses::WarehousesPage;
@@ -745,6 +749,46 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <LotPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/lots/:id/trace")
+                    view=|| view! {
+                        <AppShell>
+                            <TracePage serial=false />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/serials/:id/trace")
+                    view=|| view! {
+                        <AppShell>
+                            <TracePage serial=true />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/recalls")
+                    view=|| view! {
+                        <AppShell>
+                            <RecallsPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/recalls/:id")
+                    view=|| view! {
+                        <AppShell>
+                            <RecallPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/recalls/:id/mail")
+                    view=|| view! {
+                        <AppShell>
+                            <RecallMailPage />
                         </AppShell>
                     }
                 />
