@@ -27,5 +27,5 @@ and the genealogy says which unit is built into which ([ADR 0011](0011-bom-revis
 * Parts without a lot or serial number are not in the trace.
 * Goods used in a repair or a job through a stock issue do not say whose repair it was, unless the unit was built in with its serial number.
   The trace counts them, so that somebody looks them up.
-* The screen is in the app only, from the page of a lot and of a serial number. The Leptos web UI does not have it.
+* The Leptos web UI has the screen too, from the page of a lot and of a serial number.
 * Calling the customers back is [ADR 0162](0162-recall.md).

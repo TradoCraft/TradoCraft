@@ -16,6 +16,7 @@ mod put_away_work;
 pub mod replenishment;
 pub mod replenishment_levels;
 mod replenishment_work;
+pub mod trace;
 pub mod transfer;
 mod transfer_work;
 pub mod transfers;

@@ -17,9 +17,10 @@ use crate::pages::phase2 as ui;
 const PATH: &str = "/stock/lots";
 const LIMIT: i64 = 50;
 
-/// What the list shows; kept in the address, so that coming back from a lot shows the same.
+/// What the list shows; kept in the address, also in that of a lot opened from it, so that coming
+/// back shows the same.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct Filter {
+pub(super) struct Filter {
     q: String,
     status: String,
     /// Also the lots that are used up.
@@ -27,7 +28,7 @@ struct Filter {
 }
 
 impl Filter {
-    fn new(get: impl Fn(&str) -> Option<String>) -> Self {
+    pub(super) fn new(get: impl Fn(&str) -> Option<String>) -> Self {
         Self {
             q: get("q").unwrap_or_default(),
             status: get("status")
@@ -48,13 +49,17 @@ impl Filter {
         .collect()
     }
 
-    fn address(&self) -> String {
+    /// `path` with the filter behind it.
+    pub(super) fn on(&self, path: &str) -> String {
         let query: Vec<_> = self
             .query()
             .iter()
             .map(|(key, value)| format!("{key}={}", Url::escape(value)))
             .collect();
-        format!("{PATH}?{}", query.join("&"))
+        if query.is_empty() {
+            return path.to_owned();
+        }
+        format!("{path}?{}", query.join("&"))
     }
 
     fn params(&self, offset: i64) -> PageLotsParams {
@@ -86,7 +91,7 @@ pub fn LotsPage() -> impl IntoView {
     let remember = move || {
         navigate.with_value(|navigate| {
             navigate(
-                &filter.with_untracked(Filter::address),
+                &filter.with_untracked(|f| f.on(PATH)),
                 NavigateOptions {
                     replace: true,
                     scroll: false,
@@ -132,7 +137,7 @@ pub fn LotsPage() -> impl IntoView {
             {ui::loaded(lots, move |page| view! {
                 {ui::table(
                     &["Lot", "Product", "Expiry date", "On hand", "Status", "Reason"],
-                    page.items.iter().map(row).collect(),
+                    filter.with_untracked(|f| page.items.iter().map(|lot| row(lot, f)).collect()),
                     "No lots match.",
                 )}
                 {(page.total > LIMIT).then(|| ui::pager(offset, LIMIT, page.total))}
@@ -141,9 +146,9 @@ pub fn LotsPage() -> impl IntoView {
     }
 }
 
-fn row(lot: &Lot) -> Vec<AnyView> {
+fn row(lot: &Lot, filter: &Filter) -> Vec<AnyView> {
     vec![
-        ui::link(&lot.lot_number, &format!("{PATH}/{}", lot.id)),
+        ui::link(&lot.lot_number, &filter.on(&format!("{PATH}/{}", lot.id))),
         ui::link(
             format!("{} · {}", lot.product_code, lot.product_name),
             &format!("/stock/products/{}", lot.product_id),

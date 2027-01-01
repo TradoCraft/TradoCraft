@@ -44,6 +44,7 @@ use crate::pages::inventory::put_away::PutAwayPage;
 use crate::pages::inventory::put_away_rules::PutAwayRulesPage;
 use crate::pages::inventory::replenishment::ReplenishmentPage;
 use crate::pages::inventory::replenishment_levels::ReplenishmentLevelsPage;
+use crate::pages::inventory::trace::TracePage;
 use crate::pages::inventory::transfer::TransferPage;
 use crate::pages::inventory::transfers::TransfersPage;
 use crate::pages::inventory::warehouses::WarehousesPage;
@@ -745,6 +746,22 @@ pub fn App() -> impl IntoView {
                     view=|| view! {
                         <AppShell>
                             <LotPage />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/lots/:id/trace")
+                    view=|| view! {
+                        <AppShell>
+                            <TracePage serial=false />
+                        </AppShell>
+                    }
+                />
+                <Route
+                    path=path!("/stock/serials/:id/trace")
+                    view=|| view! {
+                        <AppShell>
+                            <TracePage serial=true />
                         </AppShell>
                     }
                 />

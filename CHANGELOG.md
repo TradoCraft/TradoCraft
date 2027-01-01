@@ -22,6 +22,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Web UI: **trace of a lot or serial number** (ADR 0161), so far only in the app. Click **Trace** on the page of a lot or on a serial number to see where it
+  came from, what it was made of and used in, and which customers received it. A warning at the top says when customers may be missing.
+  **← Lots** on the page of a lot goes back to the list as you had it.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
   in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
   **Quarantine on arrival** sets the products and suppliers whose new lots start in quarantine.

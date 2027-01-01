@@ -227,6 +227,111 @@ pub struct LotStatusInput {
     pub reason: String,
 }
 
+/// How an item of a trace is connected to one that is a step closer to the start (OpenAPI schema
+/// `StockTraceLink`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StockTraceLink {
+    /// The item a step closer to the start.
+    pub item_id: Uuid,
+    /// The production order that used the one to make the other. Empty for a unit that was built
+    /// in with its serial number, and when the user may not see production orders.
+    #[serde(default)]
+    pub production_order_id: Option<Uuid>,
+    #[serde(default)]
+    pub production_order_number: Option<String>,
+    /// How much of the component the production order used in all.
+    pub quantity: Decimal,
+    pub at: DateTime<Utc>,
+    /// The component was taken out again: the trace does not go on from here.
+    #[serde(default)]
+    pub removed_at: Option<DateTime<Utc>>,
+}
+
+/// How goods came into stock or left it (OpenAPI schema `StockTraceEvent`). Moves of one document
+/// are added up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StockTraceEvent {
+    /// Out of stock; otherwise into stock.
+    pub outgoing: bool,
+    /// The reason of the stock move, such as `purchase_receipt`, `shipment` or `scrap`.
+    pub reason: String,
+    pub quantity: Decimal,
+    /// The first move.
+    pub at: DateTime<Utc>,
+    /// `goods_receipt | production_order | delivery_note | sales_order | stock_count | …`
+    #[serde(default)]
+    pub document_type: Option<String>,
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    #[serde(default)]
+    pub document_number: Option<String>,
+    #[serde(default)]
+    pub supplier_id: Option<Uuid>,
+    #[serde(default)]
+    pub supplier_name: Option<String>,
+    #[serde(default)]
+    pub customer_id: Option<Uuid>,
+    #[serde(default)]
+    pub customer_name: Option<String>,
+    pub note: String,
+}
+
+/// A lot, a unit, or what a production order made of a product without lots or serial numbers
+/// (OpenAPI schema `StockTraceItem`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StockTraceItem {
+    /// The lot or serial unit; for `untracked` the production order.
+    pub id: Uuid,
+    /// `lot | serial | untracked` (cannot be followed any further)
+    pub kind: String,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub unit: String,
+    /// The lot or serial number.
+    pub number: String,
+    /// The quality of a lot, or the status of a unit.
+    pub status: String,
+    /// Still in our warehouses, or on its way between them. Empty for `untracked`.
+    #[serde(default)]
+    pub on_hand: Option<Decimal>,
+    /// The customer who has the unit.
+    #[serde(default)]
+    pub customer_id: Option<Uuid>,
+    #[serde(default)]
+    pub customer_name: Option<String>,
+    /// Steps from the start of the trace.
+    pub level: i32,
+    pub links: Vec<StockTraceLink>,
+    pub events: Vec<StockTraceEvent>,
+}
+
+/// A customer who received goods of a trace (OpenAPI schema `StockTraceCustomer`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StockTraceCustomer {
+    pub id: Uuid,
+    pub name: String,
+}
+
+/// Where a lot or serial unit came from and where it went (OpenAPI schema `StockTrace`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StockTrace {
+    /// The lot or unit the trace is of, with everything that came in and went out.
+    pub item: StockTraceItem,
+    /// What it was made of, step by step.
+    pub sources: Vec<StockTraceItem>,
+    /// What it was used in, step by step.
+    pub uses: Vec<StockTraceItem>,
+    /// Who received it, or something it was used in. Units that came back are left out.
+    pub customers: Vec<StockTraceCustomer>,
+    /// How often these goods went out without a customer being named.
+    pub issues_without_customer: i64,
+    /// Not everything is shown: there are more items than can be followed.
+    pub truncated: bool,
+    /// Numbers or names are left out that the user may not see.
+    pub hidden: bool,
+}
+
 /// A product or a supplier whose new lots start in quarantine (OpenAPI schema `QuarantineRule`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuarantineRule {
@@ -1453,6 +1558,20 @@ impl Client {
     /// A lot, and what was decided about it (`GET /api/v1/inventory/lots/{id}`).
     pub async fn get_lot(&self, id: Uuid) -> Result<LotDetail, ApiError> {
         self.get_json(&format!("/api/v1/inventory/lots/{id}"), &())
+            .await
+    }
+
+    /// Where a lot came from, what it was used in and who received it
+    /// (`GET /api/v1/inventory/lots/{id}/trace`).
+    pub async fn trace_lot(&self, id: Uuid) -> Result<StockTrace, ApiError> {
+        self.get_json(&format!("/api/v1/inventory/lots/{id}/trace"), &())
+            .await
+    }
+
+    /// Where a serial unit came from, what it was built into and who received it
+    /// (`GET /api/v1/inventory/serial-units/{id}/trace`).
+    pub async fn trace_serial_unit(&self, id: Uuid) -> Result<StockTrace, ApiError> {
+        self.get_json(&format!("/api/v1/inventory/serial-units/{id}/trace"), &())
             .await
     }
 

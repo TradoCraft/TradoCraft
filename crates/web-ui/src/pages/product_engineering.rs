@@ -284,7 +284,10 @@ fn SerialDetail(
                             {format!("Parent · {}", unit.parent_serial_number.unwrap_or_default())}
                         </button>
                     })}
-                    <div class="tc-phase-actions">{change}{warranty}</div>
+                    <div class="tc-phase-actions">
+                        {change}{warranty}
+                        {ui::can("inventory.read").then(|| ui::link("Trace", &format!("/stock/serials/{id}/trace")))}
+                    </div>
                     <h4>"Components"</h4>
                     {ui::table(&["Serial","Product","Status","Actions"], rows, "No components.")}
                     <h4>"Link history"</h4>
