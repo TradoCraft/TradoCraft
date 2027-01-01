@@ -82,6 +82,19 @@ impl Bank {
     async fn new(db: PgPool) -> Self {
         let e = Env::new(db).await;
         e.ok(Method::POST, "/accounting/setup", json!({})).await;
+        // The setup makes the fiscal year of today; the statements with fixed dates are of 2026.
+        let today = tradocraft_core::today().to_string();
+        if !today.starts_with("2026") {
+            let (s, v) = e
+                .call(
+                    ADMIN,
+                    Method::POST,
+                    "/accounting/fiscal-years",
+                    json!({ "start_date": "2026-01-01" }),
+                )
+                .await;
+            assert_eq!(s, StatusCode::CREATED, "{v}");
+        }
         let mut codes = Vec::new();
         for list in ["accounts", "journals"] {
             let all = e
@@ -100,7 +113,7 @@ impl Bank {
             e,
             accounts: codes.pop().unwrap(),
             journals,
-            today: tradocraft_core::today().to_string(),
+            today,
         };
         b.e.ok(
             Method::POST,
