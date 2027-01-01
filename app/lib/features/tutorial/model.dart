@@ -197,6 +197,7 @@ class MissionStep {
     required this.id,
     this.hasHint = false,
     this.targets = const [],
+    this.dimmed = true,
     this.route,
     this.reopenRoute,
     this.completion = const ManualNext(),
@@ -217,6 +218,10 @@ class MissionStep {
   /// screen and not covered is highlighted (so a step can point at the create button, and at the
   /// save button once its dialog is open).
   final List<String> targets;
+
+  /// Whether the rest of the screen goes dark around the target. Without it the card only moves out
+  /// of the way, for a form that the learner still has to fill in.
+  final bool dimmed;
 
   /// A location (may contain `{name}` placeholders) the "Take me there" button opens.
   final String? route;

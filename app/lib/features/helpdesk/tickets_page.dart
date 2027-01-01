@@ -12,6 +12,7 @@ import 'ticket_extras.dart';
 import 'ticket_queue_filters.dart';
 import 'tickets_board.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 const ticketStatuses = [
   'new',
@@ -160,10 +161,13 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
       ),
       actions: [
         if (perms.contains('helpdesk.admin'))
-          OutlinedButton.icon(
-            icon: const Icon(AppIcons.settings),
-            label: Text(l.helpdeskSettings),
-            onPressed: () => context.push('/helpdesk/settings'),
+          TutorialTarget(
+            id: 'helpdesk-settings',
+            child: OutlinedButton.icon(
+              icon: const Icon(AppIcons.settings),
+              label: Text(l.helpdeskSettings),
+              onPressed: () => context.push('/helpdesk/settings'),
+            ),
           ),
         if (perms.contains('helpdesk.write'))
           FilledButton.tonalIcon(

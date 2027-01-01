@@ -13612,6 +13612,108 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutReportDoneHint => _m('tutReportDoneHint', const {}) ?? this.base.tutReportDoneHint;
 
   @override
+  String get tutUrgentTitle => _m('tutUrgentTitle', const {}) ?? this.base.tutUrgentTitle;
+
+  @override
+  String get tutUrgentSummary => _m('tutUrgentSummary', const {}) ?? this.base.tutUrgentSummary;
+
+  @override
+  String get tutUrgentNoRule => _m('tutUrgentNoRule', const {}) ?? this.base.tutUrgentNoRule;
+
+  @override
+  String get tutUrgentNeedsTitle => _m('tutUrgentNeedsTitle', const {}) ?? this.base.tutUrgentNeedsTitle;
+
+  @override
+  String get tutUrgentNeedsBody => _m('tutUrgentNeedsBody', const {}) ?? this.base.tutUrgentNeedsBody;
+
+  @override
+  String get tutUrgentOpenTitle => _m('tutUrgentOpenTitle', const {}) ?? this.base.tutUrgentOpenTitle;
+
+  @override
+  String get tutUrgentOpenBody => _m('tutUrgentOpenBody', const {}) ?? this.base.tutUrgentOpenBody;
+
+  @override
+  String get tutUrgentOpenHint => _m('tutUrgentOpenHint', const {}) ?? this.base.tutUrgentOpenHint;
+
+  @override
+  String get tutUrgentRuleTitle => _m('tutUrgentRuleTitle', const {}) ?? this.base.tutUrgentRuleTitle;
+
+  @override
+  String get tutUrgentRuleBody => _m('tutUrgentRuleBody', const {}) ?? this.base.tutUrgentRuleBody;
+
+  @override
+  String get tutUrgentRuleHint => _m('tutUrgentRuleHint', const {}) ?? this.base.tutUrgentRuleHint;
+
+  @override
+  String get tutUrgentActionsTitle => _m('tutUrgentActionsTitle', const {}) ?? this.base.tutUrgentActionsTitle;
+
+  @override
+  String get tutUrgentActionsBody => _m('tutUrgentActionsBody', const {}) ?? this.base.tutUrgentActionsBody;
+
+  @override
+  String get tutUrgentActionsHint => _m('tutUrgentActionsHint', const {}) ?? this.base.tutUrgentActionsHint;
+
+  @override
+  String get tutUrgentMailTitle => _m('tutUrgentMailTitle', const {}) ?? this.base.tutUrgentMailTitle;
+
+  @override
+  String tutUrgentMailBody(String code) =>
+      _m('tutUrgentMailBody', {'code': code}) ?? this.base.tutUrgentMailBody(code);
+
+  @override
+  String tutUrgentMailHint(String code) =>
+      _m('tutUrgentMailHint', {'code': code}) ?? this.base.tutUrgentMailHint(code);
+
+  @override
+  String get tutUrgentDryRunTitle => _m('tutUrgentDryRunTitle', const {}) ?? this.base.tutUrgentDryRunTitle;
+
+  @override
+  String get tutUrgentDryRunBody => _m('tutUrgentDryRunBody', const {}) ?? this.base.tutUrgentDryRunBody;
+
+  @override
+  String get tutUrgentDryRunHint => _m('tutUrgentDryRunHint', const {}) ?? this.base.tutUrgentDryRunHint;
+
+  @override
+  String get tutUrgentMondayTitle => _m('tutUrgentMondayTitle', const {}) ?? this.base.tutUrgentMondayTitle;
+
+  @override
+  String get tutUrgentMondayBody => _m('tutUrgentMondayBody', const {}) ?? this.base.tutUrgentMondayBody;
+
+  @override
+  String get tutUrgentMondayHint => _m('tutUrgentMondayHint', const {}) ?? this.base.tutUrgentMondayHint;
+
+  @override
+  String get tutUrgentMondayAction => _m('tutUrgentMondayAction', const {}) ?? this.base.tutUrgentMondayAction;
+
+  @override
+  String get tutUrgentListTitle => _m('tutUrgentListTitle', const {}) ?? this.base.tutUrgentListTitle;
+
+  @override
+  String tutUrgentListBody(String subject) =>
+      _m('tutUrgentListBody', {'subject': subject}) ?? this.base.tutUrgentListBody(subject);
+
+  @override
+  String get tutUrgentListHint => _m('tutUrgentListHint', const {}) ?? this.base.tutUrgentListHint;
+
+  @override
+  String get tutUrgentReadTitle => _m('tutUrgentReadTitle', const {}) ?? this.base.tutUrgentReadTitle;
+
+  @override
+  String get tutUrgentReadBody => _m('tutUrgentReadBody', const {}) ?? this.base.tutUrgentReadBody;
+
+  @override
+  String get tutUrgentReadHint => _m('tutUrgentReadHint', const {}) ?? this.base.tutUrgentReadHint;
+
+  @override
+  String get tutUrgentDoneTitle => _m('tutUrgentDoneTitle', const {}) ?? this.base.tutUrgentDoneTitle;
+
+  @override
+  String get tutUrgentDoneBody => _m('tutUrgentDoneBody', const {}) ?? this.base.tutUrgentDoneBody;
+
+  @override
+  String get tutUrgentDoneHint => _m('tutUrgentDoneHint', const {}) ?? this.base.tutUrgentDoneHint;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -23071,6 +23173,39 @@ const runtimeMessageKeys = <String>[
   'tutReportDoneTitle',
   'tutReportDoneBody',
   'tutReportDoneHint',
+  'tutUrgentTitle',
+  'tutUrgentSummary',
+  'tutUrgentNoRule',
+  'tutUrgentNeedsTitle',
+  'tutUrgentNeedsBody',
+  'tutUrgentOpenTitle',
+  'tutUrgentOpenBody',
+  'tutUrgentOpenHint',
+  'tutUrgentRuleTitle',
+  'tutUrgentRuleBody',
+  'tutUrgentRuleHint',
+  'tutUrgentActionsTitle',
+  'tutUrgentActionsBody',
+  'tutUrgentActionsHint',
+  'tutUrgentMailTitle',
+  'tutUrgentMailBody',
+  'tutUrgentMailHint',
+  'tutUrgentDryRunTitle',
+  'tutUrgentDryRunBody',
+  'tutUrgentDryRunHint',
+  'tutUrgentMondayTitle',
+  'tutUrgentMondayBody',
+  'tutUrgentMondayHint',
+  'tutUrgentMondayAction',
+  'tutUrgentListTitle',
+  'tutUrgentListBody',
+  'tutUrgentListHint',
+  'tutUrgentReadTitle',
+  'tutUrgentReadBody',
+  'tutUrgentReadHint',
+  'tutUrgentDoneTitle',
+  'tutUrgentDoneBody',
+  'tutUrgentDoneHint',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',

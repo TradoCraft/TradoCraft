@@ -15216,11 +15216,134 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutReportDoneBody =>
-      'Ha hecho un informe sin pedir ayuda a nadie. Desde la primera idea hasta el último tornillo, y hasta las cifras: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Ha hecho un informe sin pedir ayuda a nadie, y le llega cada lunes. Ese mismo lunes se llena el buzón de atención al cliente. A continuación: ¿qué va primero?';
 
   @override
   String get tutReportDoneHint =>
       'Pruebe otra pregunta, por ejemplo: ¿cuántos presupuestos hizo cada mes? Elija Presupuestos y agrupe por Fecha del presupuesto, Por mes.';
+
+  @override
+  String get tutUrgentTitle => 'Lo más urgente primero';
+
+  @override
+  String get tutUrgentSummary =>
+      'Sombrero: responsable de atención al cliente. El lunes por la mañana se llena el buzón. Cree una regla que ponga sola el correo urgente arriba.';
+
+  @override
+  String get tutUrgentNoRule =>
+      'Todavía ninguna regla ordena estos correos, así que no se ha enviado nada. Vaya a Reglas de automatización y compruebe su regla: está activada, en El asunto contiene pone parada, las demás condiciones están vacías y hay tres acciones: prioridad urgente, una etiqueta y un correo al cliente.';
+
+  @override
+  String get tutUrgentNeedsTitle => 'Primero el capítulo 10';
+
+  @override
+  String get tutUrgentNeedsBody =>
+      'Probará su regla en el ticket del capítulo 10, y ese ticket no está. Termine primero el capítulo 10.';
+
+  @override
+  String get tutUrgentOpenTitle => 'Que el correo se ordene solo';
+
+  @override
+  String get tutUrgentOpenBody =>
+      'Un cliente con una cinta parada no debe esperar detrás de una pregunta sobre el horario. Abra Atención al cliente, en el grupo Servicio. Pulse Ajustes del helpdesk y luego Reglas de automatización.';
+
+  @override
+  String get tutUrgentOpenHint =>
+      'Una regla hace lo que usted haría a mano con cada ticket nuevo, pero al momento, y también de noche.';
+
+  @override
+  String get tutUrgentRuleTitle => '¿Cuándo se aplica?';
+
+  @override
+  String get tutUrgentRuleBody =>
+      'Pulse Nueva regla. Nombre: Máquina parada. En Cuándo ya está elegido Se crea un ticket. Baje hasta El asunto contiene y escriba: parada. Deje la ventana abierta y pulse aquí Siguiente.';
+
+  @override
+  String get tutUrgentRuleHint =>
+      'Deben cumplirse todas las condiciones que rellene. Deje vacías las demás. Las mayúsculas no importan.';
+
+  @override
+  String get tutUrgentActionsTitle => '¿Qué debe pasar?';
+
+  @override
+  String get tutUrgentActionsBody =>
+      'Baje y pulse Añadir acción. Asignar prioridad ya está elegido: elija urgente al lado. Pulse otra vez Añadir acción, elija Añadir etiqueta y escriba: avería. Deje la ventana abierta y pulse aquí Siguiente.';
+
+  @override
+  String get tutUrgentActionsHint =>
+      'Una regla puede hacer varias cosas. Se hacen de arriba abajo.';
+
+  @override
+  String get tutUrgentMailTitle => 'Avise al cliente';
+
+  @override
+  String tutUrgentMailBody(String code) {
+    return 'Pulse una vez más Añadir acción y elija Enviar correo. El cliente ya está elegido. Asunto: Estamos en ello: $code. Mensaje: Le llamamos en menos de una hora. Luego pulse Guardar.';
+  }
+
+  @override
+  String tutUrgentMailHint(String code) {
+    return 'TradoCraft cambia $code por el número real. ¿Ha guardado y este paso sigue aquí? Pulse el lápiz junto a su regla y compruébela: una condición y tres acciones.';
+  }
+
+  @override
+  String get tutUrgentDryRunTitle => 'Pruébela primero';
+
+  @override
+  String get tutUrgentDryRunBody =>
+      'Pulse Probar en un ticket. En Ticket, escriba CONV y elija el ticket del capítulo 10. Luego pulse Ejecutar prueba. Ese correo pedía un presupuesto, así que verá: no coincide.';
+
+  @override
+  String get tutUrgentDryRunHint =>
+      'Una prueba no cambia nada ni envía nada. Así ve sin riesgo lo que haría una regla.';
+
+  @override
+  String get tutUrgentMondayTitle => 'Lunes por la mañana, las 8';
+
+  @override
+  String get tutUrgentMondayBody =>
+      'Su regla está lista. Cierre la ventana de prueba. Pulse el botón: tres clientes le escriben, uno tras otro. El segundo mensaje es de Maya.';
+
+  @override
+  String get tutUrgentMondayHint =>
+      'El botón hace de clientes. Con un buzón real, los correos llegan solos.';
+
+  @override
+  String get tutUrgentMondayAction => 'Hacer llegar tres correos';
+
+  @override
+  String get tutUrgentListTitle => '¿Qué hay arriba?';
+
+  @override
+  String tutUrgentListBody(String subject) {
+    return 'Abra Atención al cliente y pulse Todos. $subject está por encima de los otros dos correos nuevos, aunque no fue el último en llegar. Ábralo.';
+  }
+
+  @override
+  String get tutUrgentListHint =>
+      'La lista muestra primero los tickets urgentes. Sin su regla, el correo más nuevo estaría arriba.';
+
+  @override
+  String get tutUrgentReadTitle => 'Ordenado antes de mirar';
+
+  @override
+  String get tutUrgentReadBody =>
+      'Mire las propiedades: la prioridad es urgente y la etiqueta está puesta. En Primera respuesta tiene 1 hora, no las 8 habituales. La respuesta a Maya también está lista. Mire a su alrededor y pulse Siguiente.';
+
+  @override
+  String get tutUrgentReadHint =>
+      'La respuesta espera a ser enviada. En este tutorial no sale ningún correo de verdad.';
+
+  @override
+  String get tutUrgentDoneTitle => 'El correo se ordena solo';
+
+  @override
+  String get tutUrgentDoneBody =>
+      'Nadie ha tenido que leer tres correos para encontrar el que no podía esperar. Desde la primera idea hasta el último tornillo, y hasta el cliente que necesita ayuda: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutUrgentDoneHint =>
+      'Pruebe una segunda regla, por ejemplo: si el asunto contiene factura, añada la etiqueta contabilidad.';
 
   @override
   String get cbAddLine => 'Añadir línea';

@@ -15248,11 +15248,135 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutReportDoneBody =>
-      'Sie haben einen Bericht erstellt, ohne jemanden um Hilfe zu bitten. Von der ersten Idee bis zur letzten Schraube und bis zu den Zahlen dahinter: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Sie haben einen Bericht erstellt, ohne jemanden um Hilfe zu bitten, und er kommt jeden Montag zu Ihnen. Am selben Montag füllt sich das Postfach des Kundendienstes. Als Nächstes: Was kommt zuerst?';
 
   @override
   String get tutReportDoneHint =>
       'Probieren Sie eine andere Frage, zum Beispiel: Wie viele Angebote haben Sie pro Monat erstellt? Wählen Sie Angebote und gruppieren Sie nach Angebotsdatum, Pro Monat.';
+
+  @override
+  String get tutUrgentTitle => 'Das Dringendste zuerst';
+
+  @override
+  String get tutUrgentSummary =>
+      'Hut: Leitung des Kundendienstes. Am Montagmorgen füllt sich das Postfach. Erstellen Sie eine Regel, die die dringende E-Mail von selbst nach oben stellt.';
+
+  @override
+  String get tutUrgentNoRule =>
+      'Noch sortiert keine Regel diese E-Mails, deshalb wurde nichts gesendet. Gehen Sie zu Automatisierungsregeln und prüfen Sie Ihre Regel: Sie ist eingeschaltet, bei Betreff enthält steht gestoppt, die anderen Bedingungen sind leer, und es gibt drei Aktionen: Priorität dringend, ein Tag und eine E-Mail an den Kunden.';
+
+  @override
+  String get tutUrgentNeedsTitle => 'Zuerst Kapitel 10';
+
+  @override
+  String get tutUrgentNeedsBody =>
+      'Sie testen Ihre Regel am Ticket aus Kapitel 10, und dieses Ticket ist nicht da. Schließen Sie zuerst Kapitel 10 ab.';
+
+  @override
+  String get tutUrgentOpenTitle =>
+      'Der Kundendienst sortiert seine Post selbst';
+
+  @override
+  String get tutUrgentOpenBody =>
+      'Ein Kunde mit einem stehenden Förderband darf nicht hinter einer Frage zu den Öffnungszeiten warten. Öffnen Sie Kundendienst in der Gruppe Service. Drücken Sie Helpdesk-Einstellungen, dann Automatisierungsregeln.';
+
+  @override
+  String get tutUrgentOpenHint =>
+      'Eine Regel tut, was Sie bei jedem neuen Ticket von Hand tun würden, aber sofort, und auch nachts.';
+
+  @override
+  String get tutUrgentRuleTitle => 'Wann gilt die Regel?';
+
+  @override
+  String get tutUrgentRuleBody =>
+      'Drücken Sie Neue Regel. Name: Steht still. Bei Wann ist Ein Ticket wird erstellt schon gewählt. Scrollen Sie zu Betreff enthält und tippen Sie: gestoppt. Lassen Sie das Fenster offen und drücken Sie hier Weiter.';
+
+  @override
+  String get tutUrgentRuleHint =>
+      'Alle ausgefüllten Bedingungen müssen zutreffen. Lassen Sie die anderen leer. Groß- und Kleinschreibung ist egal.';
+
+  @override
+  String get tutUrgentActionsTitle => 'Was soll passieren?';
+
+  @override
+  String get tutUrgentActionsBody =>
+      'Scrollen Sie nach unten und drücken Sie Aktion hinzufügen. Priorität setzen ist schon gewählt: Wählen Sie daneben dringend. Drücken Sie noch einmal Aktion hinzufügen, wählen Sie Tag hinzufügen und tippen Sie: Störung. Lassen Sie das Fenster offen und drücken Sie hier Weiter.';
+
+  @override
+  String get tutUrgentActionsHint =>
+      'Eine Regel kann mehrere Dinge tun. Sie geschehen von oben nach unten.';
+
+  @override
+  String get tutUrgentMailTitle => 'Sagen Sie es dem Kunden';
+
+  @override
+  String tutUrgentMailBody(String code) {
+    return 'Drücken Sie noch einmal Aktion hinzufügen und wählen Sie E-Mail senden. Der Kunde ist schon gewählt. Betreff: Wir kümmern uns darum: $code. Nachricht: Wir rufen Sie innerhalb einer Stunde an. Drücken Sie dann Speichern.';
+  }
+
+  @override
+  String tutUrgentMailHint(String code) {
+    return 'TradoCraft ersetzt $code durch die echte Nummer. Sie haben gespeichert, und dieser Schritt bleibt stehen? Drücken Sie den Stift neben Ihrer Regel und prüfen Sie sie: eine Bedingung und drei Aktionen.';
+  }
+
+  @override
+  String get tutUrgentDryRunTitle => 'Erst ausprobieren';
+
+  @override
+  String get tutUrgentDryRunBody =>
+      'Drücken Sie An einem Ticket testen. Tippen Sie bei Ticket CONV und wählen Sie das Ticket aus Kapitel 10. Drücken Sie dann Test ausführen. In dieser E-Mail ging es um ein Angebot, also sehen Sie: trifft nicht zu.';
+
+  @override
+  String get tutUrgentDryRunHint =>
+      'Ein Test ändert nichts und sendet nichts. So sehen Sie ohne Risiko, was eine Regel tun würde.';
+
+  @override
+  String get tutUrgentMondayTitle => 'Montagmorgen, 8 Uhr';
+
+  @override
+  String get tutUrgentMondayBody =>
+      'Ihre Regel ist fertig. Schließen Sie das Testfenster. Drücken Sie die Schaltfläche: Drei Kunden schreiben Ihnen, einer nach dem anderen. Die zweite Nachricht kommt von Maya.';
+
+  @override
+  String get tutUrgentMondayHint =>
+      'Die Schaltfläche spielt die Kunden. Bei einem echten Postfach kommen E-Mails von selbst an.';
+
+  @override
+  String get tutUrgentMondayAction => 'Drei E-Mails eintreffen lassen';
+
+  @override
+  String get tutUrgentListTitle => 'Was steht oben?';
+
+  @override
+  String tutUrgentListBody(String subject) {
+    return 'Öffnen Sie Kundendienst und drücken Sie Alle. $subject steht über den beiden anderen neuen E-Mails, obwohl es nicht zuletzt ankam. Öffnen Sie das Ticket.';
+  }
+
+  @override
+  String get tutUrgentListHint =>
+      'Die Liste zeigt dringende Tickets zuerst. Ohne Ihre Regel stünde die neueste E-Mail oben.';
+
+  @override
+  String get tutUrgentReadTitle => 'Sortiert, bevor Sie hinsahen';
+
+  @override
+  String get tutUrgentReadBody =>
+      'Sehen Sie sich die Eigenschaften an: Die Priorität ist dringend, und der Tag ist da. Bei Erstreaktion haben Sie 1 Stunde, nicht die üblichen 8. Auch die Antwort an Maya ist fertig. Schauen Sie sich um und drücken Sie Weiter.';
+
+  @override
+  String get tutUrgentReadHint =>
+      'Die Antwort wartet auf den Versand. In diesem Tutorial geht keine E-Mail wirklich hinaus.';
+
+  @override
+  String get tutUrgentDoneTitle => 'Der Kundendienst sortiert seine Post';
+
+  @override
+  String get tutUrgentDoneBody =>
+      'Niemand musste drei E-Mails lesen, um die eine zu finden, die nicht warten konnte. Von der ersten Idee bis zur letzten Schraube und bis zum Kunden, der Hilfe braucht: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+
+  @override
+  String get tutUrgentDoneHint =>
+      'Probieren Sie eine zweite Regel, zum Beispiel: Wenn der Betreff Rechnung enthält, fügen Sie den Tag Buchhaltung hinzu.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

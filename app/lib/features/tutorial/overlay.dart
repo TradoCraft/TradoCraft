@@ -321,7 +321,7 @@ class _RunningLayerState extends ConsumerState<_RunningLayer>
         : const Duration(milliseconds: 220);
     return Stack(
       children: [
-        if (target != null)
+        if (target != null && step != null && step.dimmed)
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
@@ -396,7 +396,7 @@ class NarratorCard extends ConsumerWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final title = tutorialText(l, stepKey(m, step, 'Title'));
-    final body = tutorialText(l, stepKey(m, step, 'Body'));
+    final body = tutorialText(l, stepKey(m, step, 'Body'), s.values);
     final hint = step.hasHint
         ? tutorialText(l, stepKey(m, step, 'Hint'))
         : null;

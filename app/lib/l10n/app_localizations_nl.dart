@@ -15215,11 +15215,134 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutReportDoneBody =>
-      'Je hebt een rapport gemaakt zonder iemand om hulp te vragen. Van het eerste idee tot de laatste bout, en tot de cijfers erachter: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Je hebt een rapport gemaakt zonder iemand om hulp te vragen, en het komt elke maandag naar je toe. Diezelfde maandag loopt de mailbox van de helpdesk vol. Hierna: wat komt eerst?';
 
   @override
   String get tutReportDoneHint =>
       'Probeer een andere vraag, bijvoorbeeld: hoeveel offertes maakte je per maand? Kies Offertes en groepeer op Offertedatum, Per maand.';
+
+  @override
+  String get tutUrgentTitle => 'Het dringendste eerst';
+
+  @override
+  String get tutUrgentSummary =>
+      'Hoed: hoofd van de helpdesk. Op maandagochtend loopt de mailbox vol. Maak een regel die de dringende mail vanzelf bovenaan zet.';
+
+  @override
+  String get tutUrgentNoRule =>
+      'Er is nog geen regel die deze mails sorteert, dus er is niets verstuurd. Ga naar Automatiseringsregels en controleer je regel: hij staat aan, bij Onderwerp bevat staat gestopt, de andere voorwaarden zijn leeg, en er zijn drie acties: prioriteit dringend, een tag en een mail naar de klant.';
+
+  @override
+  String get tutUrgentNeedsTitle => 'Eerst hoofdstuk 10';
+
+  @override
+  String get tutUrgentNeedsBody =>
+      'Je test je regel op het ticket uit hoofdstuk 10, en dat ticket is er niet. Rond eerst hoofdstuk 10 af.';
+
+  @override
+  String get tutUrgentOpenTitle => 'Laat de helpdesk zijn eigen mail sorteren';
+
+  @override
+  String get tutUrgentOpenBody =>
+      'Een klant met een stilstaande transportband mag niet wachten achter een vraag over openingsuren. Open Helpdesk, in de groep Service. Druk op Helpdesk-instellingen, dan op Automatiseringsregels.';
+
+  @override
+  String get tutUrgentOpenHint =>
+      'Een regel doet wat jij bij elk nieuw ticket met de hand zou doen, maar dan meteen, en ook \'s nachts.';
+
+  @override
+  String get tutUrgentRuleTitle => 'Wanneer geldt de regel?';
+
+  @override
+  String get tutUrgentRuleBody =>
+      'Druk op Nieuwe regel. Naam: Staat stil. Bij Wanneer is Een ticket wordt aangemaakt al gekozen. Scrol naar Onderwerp bevat en typ: gestopt. Laat het venster open en druk hier op Volgende.';
+
+  @override
+  String get tutUrgentRuleHint =>
+      'Alle voorwaarden die je invult moeten kloppen. Laat de andere leeg. Hoofdletters maken niet uit.';
+
+  @override
+  String get tutUrgentActionsTitle => 'Wat moet er gebeuren?';
+
+  @override
+  String get tutUrgentActionsBody =>
+      'Scrol naar beneden en druk op Actie toevoegen. Prioriteit instellen is al gekozen: kies ernaast dringend. Druk opnieuw op Actie toevoegen, kies Tag toevoegen en typ: storing. Laat het venster open en druk hier op Volgende.';
+
+  @override
+  String get tutUrgentActionsHint =>
+      'Eén regel kan meer dingen doen. Ze gebeuren van boven naar beneden.';
+
+  @override
+  String get tutUrgentMailTitle => 'Laat het de klant weten';
+
+  @override
+  String tutUrgentMailBody(String code) {
+    return 'Druk nog eens op Actie toevoegen en kies E-mail versturen. De klant is al gekozen. Onderwerp: We zijn ermee bezig: $code. Bericht: We bellen u binnen het uur. Druk dan op Opslaan.';
+  }
+
+  @override
+  String tutUrgentMailHint(String code) {
+    return 'TradoCraft vervangt $code door het echte nummer. Heb je opgeslagen en blijft deze stap staan? Druk op het potlood naast je regel en kijk hem na: één voorwaarde en drie acties.';
+  }
+
+  @override
+  String get tutUrgentDryRunTitle => 'Probeer het eerst uit';
+
+  @override
+  String get tutUrgentDryRunBody =>
+      'Druk op Testen op een ticket. Typ CONV bij Ticket en kies het ticket uit hoofdstuk 10. Druk dan op Test uitvoeren. Die mail ging over een offerte, dus je ziet: past niet.';
+
+  @override
+  String get tutUrgentDryRunHint =>
+      'Een test wijzigt niets en verstuurt niets. Zo zie je veilig wat een regel zou doen.';
+
+  @override
+  String get tutUrgentMondayTitle => 'Maandagochtend, 8 uur';
+
+  @override
+  String get tutUrgentMondayBody =>
+      'Je regel is klaar. Sluit het testvenster. Druk op de knop: drie klanten schrijven je, de een na de ander. De tweede is Maya.';
+
+  @override
+  String get tutUrgentMondayHint =>
+      'De knop speelt de klanten. Met een echte mailbox komen mails vanzelf binnen.';
+
+  @override
+  String get tutUrgentMondayAction => 'Drie mails laten binnenkomen';
+
+  @override
+  String get tutUrgentListTitle => 'Wat staat bovenaan?';
+
+  @override
+  String tutUrgentListBody(String subject) {
+    return 'Open Helpdesk en druk op Alle. $subject staat boven de twee andere nieuwe mails, hoewel hij niet als laatste binnenkwam. Open dat ticket.';
+  }
+
+  @override
+  String get tutUrgentListHint =>
+      'De lijst toont dringende tickets eerst. Zonder je regel stond de nieuwste mail bovenaan.';
+
+  @override
+  String get tutUrgentReadTitle => 'Gesorteerd voor je keek';
+
+  @override
+  String get tutUrgentReadBody =>
+      'Kijk naar de eigenschappen: de prioriteit is dringend en de tag staat erbij. Bij Eerste reactie heb je 1 uur, niet de gewone 8. Ook het antwoord aan Maya is klaar. Kijk rond en druk op Volgende.';
+
+  @override
+  String get tutUrgentReadHint =>
+      'Het antwoord wacht om verstuurd te worden. In deze tutorial vertrekt er geen echte mail.';
+
+  @override
+  String get tutUrgentDoneTitle => 'De helpdesk sorteert zijn eigen mail';
+
+  @override
+  String get tutUrgentDoneBody =>
+      'Niemand moest drie mails lezen om die ene te vinden die niet kon wachten. Van het eerste idee tot de laatste bout, en tot de klant die hulp nodig heeft: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutUrgentDoneHint =>
+      'Probeer een tweede regel, bijvoorbeeld: als het onderwerp factuur bevat, voeg dan de tag boekhouding toe.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

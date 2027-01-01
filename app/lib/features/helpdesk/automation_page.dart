@@ -8,6 +8,7 @@ import '../../shared/actions.dart';
 import '../../shared/search_picker.dart';
 import 'ticket_screen.dart' show teamsProvider, usersProvider;
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 import 'tickets_page.dart'
     show ticketCategories, ticketPriorities, ticketStatuses;
 
@@ -1140,10 +1141,13 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('save-rule'),
-          onPressed: _busy ? null : _save,
-          child: Text(l.save),
+        TutorialTarget(
+          id: 'rule-save',
+          child: FilledButton(
+            key: const ValueKey('save-rule'),
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
         ),
       ],
     );
@@ -1275,9 +1279,12 @@ class _DryRunDialogState extends ConsumerState<_DryRunDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.close),
+        TutorialTarget(
+          id: 'dry-run-close',
+          child: TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.close),
+          ),
         ),
       ],
     );

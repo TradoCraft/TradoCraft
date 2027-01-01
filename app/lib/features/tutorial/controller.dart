@@ -402,7 +402,7 @@ class TutorialController extends Notifier<TutorialState> {
     if (index < 0 || _scope.who.isEmpty) return StartResult.unavailable;
     if (!_scope.canRun) return StartResult.refusedLive;
     if (!isUnlocked(index) && !state.isDone(id)) return StartResult.locked;
-    _begin(id, 0);
+    _begin(id, 0, fresh: true);
     return StartResult.started;
   }
 
@@ -422,13 +422,15 @@ class TutorialController extends Notifier<TutorialState> {
     return StartResult.started;
   }
 
-  void _begin(String id, int at, {bool probe = true}) {
+  /// [fresh]: a new start, not the same step carried on.
+  void _begin(String id, int at, {bool probe = true, bool fresh = false}) {
     _gen++;
     final samePending = _actionKey == '$id/$at';
     if (!samePending) {
       _actionKey = null;
       _actionOwner = null;
-      _retained.clear();
+      // After a failure the same step sends what it did not finish, also after a pause.
+      if (fresh || _retainedFor != _retentionKey(id, at)) _retained.clear();
     }
     _set(
       state.copyWith(
@@ -714,6 +716,11 @@ class TutorialController extends Notifier<TutorialState> {
   /// uncertain answer sends the same Message-ID (the server then drops the duplicate).
   final _retained = <String, String>{};
 
+  /// The environment and step that [_retained] belongs to.
+  String? _retainedFor;
+
+  String _retentionKey(String? id, int at) => '${_scope.storageKey}/$id/$at';
+
   /// The step (`chapter/index`) whose action request is in flight, or null. It survives pause and
   /// resume of that step, so the pending request keeps its busy flag and its Message-ID; any other
   /// step change forgets it.
@@ -753,6 +760,7 @@ class TutorialController extends Notifier<TutorialState> {
     final missionId = state.activeId!;
     _actionOwner = owner;
     _actionKey = _stepKey;
+    _retainedFor = _retentionKey(state.activeId, state.stepIndex);
     _probeFloor = ++_probeSeq;
     _probeAnswer = null;
     _set(state.copyWith(actionBusy: true, actionError: null));

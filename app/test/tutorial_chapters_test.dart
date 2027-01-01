@@ -14,6 +14,7 @@ import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/conveyor_svg.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
 import 'package:tradocraft_app/features/tutorial/model.dart';
+import 'package:tradocraft_app/features/tutorial/simulated_mail.dart';
 import 'package:tradocraft_app/features/tutorial/strings.dart';
 import 'package:tradocraft_app/features/tutorial/targets.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -77,7 +78,10 @@ void main() {
           expect(
             tutorialTextOrNull(l, k),
             // What the learner has to type; an ARB text cannot hold these braces itself.
-            (arb[k] as String).replaceAll('{goods}', '{{goods}}'),
+            (arb[k] as String)
+                .replaceAll('{goods}', '{{goods}}')
+                .replaceAll('{code}', '{ticket_number}')
+                .replaceAll('{subject}', tutorialMondayMails(code)[1].subject),
             reason: '$k is not in strings.dart (or differs) for $code',
           );
         }
