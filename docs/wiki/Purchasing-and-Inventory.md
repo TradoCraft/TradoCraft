@@ -309,7 +309,7 @@ On the product's **Movements**, click the **Reverse** button of the movement. Re
 
 ### How do I stop a bad lot?
 
-1. In the TradoCraft app, open **Operations > Stock** and click **Lots** (the web pages show the status, but cannot change it). Open the lot. You can also click it on the stock page of the product.
+1. Open **Operations > Stock** (on the web pages **Inventory**) and click **Lots**. Open the lot. You can also click it on the stock page of the product.
 2. Click **Put in quarantine** when it has to be checked, or **Block** when it is rejected. Give a **Reason**.
 3. An inventory administrator clicks **Release** when the lot is good.
 

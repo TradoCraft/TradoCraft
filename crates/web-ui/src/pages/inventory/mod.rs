@@ -5,6 +5,9 @@ pub mod count_accuracy;
 pub mod count_plan;
 pub mod counts;
 mod guided;
+pub mod lot;
+pub mod lot_rules;
+pub mod lots;
 pub mod order_stock_panel;
 pub mod product_stock;
 pub mod put_away;
@@ -56,7 +59,6 @@ pub fn stock_segments() -> Vec<SegmentTab> {
     vec![
         SegmentTab::new("balances", "Product Balances"),
         SegmentTab::new("locations", "Location Breakdown"),
-        SegmentTab::new("lots", "Lots"),
         SegmentTab::new("moves", "Moves Ledger"),
     ]
 }
@@ -959,7 +961,6 @@ pub fn InventoryPage() -> impl IntoView {
     let product_total = RwSignal::new(0_i64);
     let stock_rows = RwSignal::new(Vec::<StockRow>::new());
     let stock_total = RwSignal::new(0_i64);
-    let lots = RwSignal::new(Vec::<Lot>::new());
     let moves = RwSignal::new(Vec::<StockMove>::new());
     let moves_total = RwSignal::new(0_i64);
     let loading = RwSignal::new(false);
@@ -970,7 +971,6 @@ pub fn InventoryPage() -> impl IntoView {
     // Modals & admin diagnostics
     let move_modal_open = RwSignal::new(false);
     let move_kind = RwSignal::new(MoveKind::Receive);
-    let edit_lot = RwSignal::new(Option::<Lot>::None);
     let reverse_target = RwSignal::new(Option::<StockMove>::None);
     let inspect_move = RwSignal::new(Option::<StockMove>::None);
     let integrity_result = RwSignal::new(Option::<Integrity>::None);
@@ -1036,22 +1036,7 @@ pub fn InventoryPage() -> impl IntoView {
                                 ..Default::default()
                             })
                             .await?;
-                        Ok::<_, tradocraft_api_client::ApiError>((
-                            whs,
-                            None,
-                            Some(page),
-                            None,
-                            None,
-                        ))
-                    }
-                    "lots" => {
-                        let ls = client
-                            .list_lots(&ListLotsParams {
-                                in_stock: only_in_stock.then_some(true),
-                                ..Default::default()
-                            })
-                            .await?;
-                        Ok((whs, None, None, Some(ls), None))
+                        Ok::<_, tradocraft_api_client::ApiError>((whs, None, Some(page), None))
                     }
                     "moves" => {
                         let mv = client
@@ -1063,7 +1048,7 @@ pub fn InventoryPage() -> impl IntoView {
                                 ..Default::default()
                             })
                             .await?;
-                        Ok((whs, None, None, None, Some(mv)))
+                        Ok((whs, None, None, Some(mv)))
                     }
                     _ => {
                         let ps = client
@@ -1077,7 +1062,7 @@ pub fn InventoryPage() -> impl IntoView {
                                 ..Default::default()
                             })
                             .await?;
-                        Ok((whs, Some(ps), None, None, None))
+                        Ok((whs, Some(ps), None, None))
                     }
                 }
             },
@@ -1087,7 +1072,7 @@ pub fn InventoryPage() -> impl IntoView {
                 }
                 set_alive(loading, false);
                 match res {
-                    Ok((whs, ps_opt, sr_opt, lot_opt, mv_opt)) => {
+                    Ok((whs, ps_opt, sr_opt, mv_opt)) => {
                         warehouses.set(whs);
                         if let Some(ps) = ps_opt {
                             product_rows.set(ps.items);
@@ -1096,9 +1081,6 @@ pub fn InventoryPage() -> impl IntoView {
                         if let Some(sr) = sr_opt {
                             stock_rows.set(sr.items);
                             stock_total.set(sr.total);
-                        }
-                        if let Some(ls) = lot_opt {
-                            lots.set(ls);
                         }
                         if let Some(mv) = mv_opt {
                             moves.set(mv.items);
@@ -1191,6 +1173,9 @@ pub fn InventoryPage() -> impl IntoView {
                     </A>
                     <A href=app_href("/stock/transfers") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-transfers">
                         "Transfers between warehouses"
+                    </A>
+                    <A href=app_href("/stock/lots") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-lots">
+                        "Lots"
                     </A>
                     <A href=app_href("/stock/counts") attr:class="tc-btn tc-btn-sm" attr:data-target="stock-nav-counts">
                         "Cycle Counts"
@@ -1349,7 +1334,7 @@ pub fn InventoryPage() -> impl IntoView {
                                                             </td>
                                                             <td>{r.location}</td>
                                                             <td><span class="tc-badge">{r.warehouse_kind}</span></td>
-                                                            <td class="tc-mono">{format!("{}{}", r.lot_number.as_deref().unwrap_or("—"), lot_note(r.lot_status.as_deref()))}</td>
+                                                            <td class="tc-mono">{lot::lot_link(r.lot_id, r.lot_number.as_deref().unwrap_or("—"), r.lot_status.as_deref())}</td>
                                                             <td class="tc-num">{format!("{} {}", r.on_hand, r.unit)}</td>
                                                             <td class="tc-num">{r.reserved.to_string()}</td>
                                                             <td class="tc-num">{r.available.to_string()}</td>
@@ -1363,75 +1348,6 @@ pub fn InventoryPage() -> impl IntoView {
                                 <p style="margin: var(--space-xs) 0 0; font-size: 12px; color: var(--on-surface-variant);">
                                     {move || format!("{} rows total", stock_total.get())}
                                 </p>
-                            </div>
-                        </>
-                    }.into_any(),
-                    "lots" => view! {
-                        <>
-                            <div class="tc-toolbar">
-                                <label class="tc-checkbox-row tc-m-0">
-                                    <input
-                                        type="checkbox"
-                                        data-target="lots-in-stock"
-                                        prop:checked=move || in_stock_only.get()
-                                        on:change=move |ev| in_stock_only.set(event_target_checked(&ev))
-                                    />
-                                    <span>"In stock only"</span>
-                                </label>
-                            </div>
-                            <div class="tc-card">
-                                <div class="tc-table-wrap">
-                                    <table class="tc-table">
-                                        <thead>
-                                            <tr>
-                                                <th>"Lot"</th>
-                                                <th>"Product"</th>
-                                                <th>"Expiry"</th>
-                                                <th class="tc-num">"On hand"</th>
-                                                <th>"Notes"</th>
-                                                <Show when=move || can_admin.get()><th>"Actions"</th></Show>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {move || {
-                                                let list = lots.get();
-                                                if list.is_empty() {
-                                                    return view! {
-                                                        <tr><td colspan="6" class="tc-muted">"No lots match."</td></tr>
-                                                    }.into_any();
-                                                }
-                                                list.into_iter().map(|l| {
-                                                    let pid = l.product_id;
-                                                    let l_edit = StoredValue::new(l.clone());
-                                                    view! {
-                                                        <tr>
-                                                            <td class="tc-mono">{format!("{}{}", l.lot_number, lot_note(Some(&l.status)))}</td>
-                                                            <td>
-                                                                <A href=app_href(&format!("/stock/products/{pid}")) attr:class="tc-mono">
-                                                                    {l.product_code}
-                                                                </A>
-                                                            </td>
-                                                            <td class="tc-mono">{l.expiry_date.map(|d| d.to_string()).unwrap_or_else(|| "—".to_string())}</td>
-                                                            <td class="tc-num">{l.on_hand.to_string()}</td>
-                                                            <td>{l.notes}</td>
-                                                            <Show when=move || can_admin.get()>
-                                                                <td>
-                                                                    <button
-                                                                        type="button"
-                                                                        class="tc-btn tc-btn-sm"
-                                                                        on:click=move |_| edit_lot.set(Some(l_edit.get_value()))
-                                                                    >
-                                                                        "Edit"
-                                                                    </button>
-                                                                </td>
-                                                            </Show>
-                                                        </tr>
-                                                    }
-                                                }).collect_view().into_any()
-                                            }}
-                                        </tbody>
-                                    </table>
-                                </div>
                             </div>
                         </>
                     }.into_any(),
@@ -1641,12 +1557,6 @@ pub fn InventoryPage() -> impl IntoView {
                 open=move_modal_open
                 kind=move_kind
                 warehouses=warehouses
-                fb=fb
-                on_done=Callback::new(move |()| reload.update(|n| *n += 1))
-            />
-
-            <EditLotModal
-                target_lot=edit_lot
                 fb=fb
                 on_done=Callback::new(move |()| reload.update(|n| *n += 1))
             />
