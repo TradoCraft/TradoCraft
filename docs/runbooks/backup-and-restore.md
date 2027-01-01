@@ -184,6 +184,10 @@ time of the backup, and the last worker heartbeat that `verify` prints).
 6. **Start the API and the portal server, not the worker yet.** The API applies newer migrations at
    boot if the code is newer than the backup. Check recent records and attachments in the app.
 
+   A backup made with 0.8.0 or earlier keeps the uploaded files in other folders than 0.9.0 expects. Before you start the API
+   of 0.9.0 or later, move them as described in
+   [Upgrading to 0.9.0](../wiki/Upgrading-and-Verifying-Releases.md#upgrading-to-090), step 3.
+
    If a pre-v0.2.0 backup contains data affected by the file-storage cutover, the API reports
    migration `20270220000001` and stops before applying it. Keep the original backup and use a
    separate restored copy to plan and verify a data-preserving cutover. The migration can remove
