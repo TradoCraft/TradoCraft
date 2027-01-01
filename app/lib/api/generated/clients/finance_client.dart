@@ -24,6 +24,7 @@ import '../models/payment_run.dart';
 import '../models/payment_run_created.dart';
 import '../models/payment_run_summary.dart';
 import '../models/receipt_line_option.dart';
+import '../models/remove_run_payment_input.dart';
 import '../models/run_bank_account.dart';
 import '../models/supplier_bank_account.dart';
 import '../models/supplier_bank_account_input.dart';
@@ -91,6 +92,10 @@ abstract class FinanceClient {
 
   /// The run's file (`pain.001.001.03`), the same bytes at every download.
   ///
+  /// Refused once it could pay something twice or to the wrong account: the run is cancelled, a.
+  /// transfer was taken out after the file was made, or, before the run was executed, an invoice was.
+  /// paid otherwise or a supplier's account changed.
+  ///
   /// Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a.
   /// copy of live data keeps the files it copied.
   @GET('/api/v1/finance/payment-runs/{id}/file')
@@ -100,12 +105,22 @@ abstract class FinanceClient {
 
   /// Takes a transfer out of a run (audited).
   ///
-  /// Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its.
-  /// invoices are open again.
+  /// Allowed in a draft run, or in an exported run when the bank rejected the transfer; the run's.
+  /// file is not given out after that. Its invoices are open again.
   @POST('/api/v1/finance/payment-runs/{id}/payments/{payment_id}/remove')
   Future<PaymentRun> removeRunPayment({
     @Path('id') required String id,
     @Path('payment_id') required String paymentId,
+    @Body() required RemoveRunPaymentInput body,
+  });
+
+  /// Undoes the execution of a run that was booked by hand, for example on a wrong day (audited).
+  ///
+  /// Its entry is reversed and its invoices are in payment again. A run on a bank statement is undone.
+  /// there.
+  @POST('/api/v1/finance/payment-runs/{id}/undo-execution')
+  Future<PaymentRun> undoPaymentRunExecution({
+    @Path('id') required String id,
   });
 
   /// Returns the match tolerances of the company.

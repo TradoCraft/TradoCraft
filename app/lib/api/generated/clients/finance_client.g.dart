@@ -288,7 +288,36 @@ class _FinanceClient implements FinanceClient {
   Future<PaymentRun> removeRunPayment({
     required String id,
     required String paymentId,
+    required RemoveRunPaymentInput body,
   }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<PaymentRun>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/finance/payment-runs/${id}/payments/${paymentId}/remove',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late PaymentRun _value;
+    try {
+      _value = PaymentRun.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<PaymentRun> undoPaymentRunExecution({required String id}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -297,7 +326,7 @@ class _FinanceClient implements FinanceClient {
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/finance/payment-runs/${id}/payments/${paymentId}/remove',
+            '/api/v1/finance/payment-runs/${id}/undo-execution',
             queryParameters: queryParameters,
             data: _data,
           )

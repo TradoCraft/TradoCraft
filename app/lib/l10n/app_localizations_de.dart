@@ -18746,6 +18746,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get payRemoved => 'herausgenommen';
 
   @override
+  String payRejectTitle(String supplier) {
+    return '$supplier aus dem Lauf nehmen?';
+  }
+
+  @override
+  String get payRejectBody =>
+      'Nur für eine Überweisung, die die Bank abgelehnt hat. Ihre Rechnungen sind wieder offen, und die Datei dieses Laufs kann nicht mehr heruntergeladen werden. Wurde die Datei noch nicht hochgeladen, stornieren Sie stattdessen den Lauf.';
+
+  @override
+  String get payBankRejected => 'Die Bank hat diese Überweisung abgelehnt';
+
+  @override
+  String get payUndo => 'Buchung rückgängig machen';
+
+  @override
+  String payUndoTitle(String number) {
+    return 'Buchung von $number rückgängig machen?';
+  }
+
+  @override
+  String get payUndoBody =>
+      'Die Buchung wird storniert, und die Rechnungen sind wieder in Zahlung.';
+
+  @override
   String get payCreditNote => 'Gutschrift';
 
   @override
