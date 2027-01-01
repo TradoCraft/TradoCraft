@@ -82,6 +82,9 @@ impl Bank {
     async fn new(db: PgPool) -> Self {
         let e = Env::new(db).await;
         e.ok(Method::POST, "/accounting/setup", json!({})).await;
+        // The setup makes the year of today; the statements with fixed dates are of 2026.
+        let year = json!({ "start_date": "2026-01-01" });
+        e.ok(Method::POST, "/accounting/fiscal-years", year).await;
         let mut codes = Vec::new();
         for list in ["accounts", "journals"] {
             let all = e

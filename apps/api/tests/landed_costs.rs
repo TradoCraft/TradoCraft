@@ -4,6 +4,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
+use chrono::Datelike;
 use common::{call, dec, setup_test_environment};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
@@ -806,6 +807,9 @@ async fn a_credit_note_at_another_rate_leaves_nothing_on_the_expense_account(db:
     let e = Env::new(db, true).await;
     let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
     let today = tradocraft_core::today();
+    // On the first of January yesterday is in the year before.
+    let year = json!({ "start_date": format!("{}-01-01", today.year() - 1) });
+    e.ok("/accounting/fiscal-years", year).await;
     for (day, rate) in [(today - chrono::Days::new(1), "0.7"), (today, "0.5")] {
         e.ok(
             "/exchange-rates",

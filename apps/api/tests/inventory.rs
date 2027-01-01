@@ -1365,9 +1365,10 @@ async fn reservations_take_lots_with_the_earliest_expiry_first_and_skip_vans(db:
     let e = env(db).await;
     make_lot_tracked(&e.db, BOLT).await;
     let shelf = e.location("A-01").await;
+    let in_days = |days| tradocraft_core::today() + chrono::Days::new(days);
     for (lot, loc, qty, exp) in [
-        ("LATE", &e.main, "10", "2027-06-01"),
-        ("EARLY", &shelf, "4", "2026-12-31"),
+        ("LATE", &e.main, "10", in_days(200)),
+        ("EARLY", &shelf, "4", in_days(30)),
     ] {
         let (s, r) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": BOLT, "location_id": loc, "quantity": qty, "lot_number": lot, "expiry_date": exp })).await;
         assert_eq!(s, StatusCode::CREATED, "{r}");
