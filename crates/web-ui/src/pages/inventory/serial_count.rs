@@ -581,6 +581,8 @@ fn row(
                         on:change=move |ev| {
                             let location = event_target_value(&ev).parse().ok();
                             counting.decisions.update_untracked(|all| all.entry(id).or_default().location = location);
+                            // It may have asked for this.
+                            counting.desk.message.set(None);
                         }>
                         <option value="">"Choose the location…"</option>
                         {counting.places.get().into_iter().filter(|(place, _)| Some(*place) != here).map(|(place, name)| view! {

@@ -101,6 +101,7 @@ test('units are scanned, decided about and posted', async ({ page, request }) =>
   await at(page, 'serial-count-post').click();
   await expect(at(page, 'scan-error')).toHaveText(`Choose where ${moved} is.`);
   await page.getByLabel(`Where ${moved} is`).selectOption({ label: there.label });
+  await expect(at(page, 'scan-error')).toHaveCount(0);
   await at(page, 'serial-count-post').click();
   await expect(page.getByRole('dialog')).toContainText(
     'Found and booked at this location: 1. Missing: 1 written off, 1 moved, 1 left as they are.',
