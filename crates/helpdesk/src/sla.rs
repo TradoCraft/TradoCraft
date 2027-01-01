@@ -476,12 +476,13 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
         internal: bool,
         created_at: DateTime<Utc>,
         first_response_at: Option<DateTime<Utc>>,
+        closed_at: Option<DateTime<Utc>>,
         sla_paused_at: Option<DateTime<Utc>>,
         sla_paused_seconds: i64,
     }
     let Some(t): Option<Row> = sqlx::query_as(
         "SELECT company_id, team_id, status, priority, internal, created_at, first_response_at,
-                sla_paused_at, sla_paused_seconds
+                closed_at, sla_paused_at, sla_paused_seconds
          FROM helpdesk.tickets WHERE id = $1 FOR UPDATE",
     )
     .bind(ticket_id)
@@ -513,12 +514,28 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
         .find(|p| p.priority == t.priority)
         .ok_or_else(|| AppError::Validation("unknown priority".into()))?;
     let now = Utc::now();
+    // Nobody works on a closed ticket, so the time until it is reopened is a pause too. It is
+    // only kept in the list: `sla_paused_at` means waiting for the customer.
+    let closed_since: Option<DateTime<Utc>> = if t.status != "closed" && t.sla_paused_at.is_none() {
+        sqlx::query_scalar(
+            "UPDATE helpdesk.sla_pauses SET ended_at = greatest($2, started_at)
+             WHERE ticket_id = $1 AND company_id = $3 AND ended_at IS NULL RETURNING started_at",
+        )
+        .bind(ticket_id)
+        .bind(now)
+        .bind(t.company_id)
+        .fetch_optional(&mut *conn)
+        .await?
+    } else {
+        None
+    };
+    let closed_seconds = closed_since.map_or(0, |since| (now - since).num_seconds().max(0));
     let pause = advance_pause(
         &t.status,
         now,
         PauseState {
             paused_at: t.sla_paused_at,
-            paused_seconds: t.sla_paused_seconds,
+            paused_seconds: t.sla_paused_seconds + closed_seconds,
         },
     );
     // Keep the list of pauses in step with the clock.
@@ -546,6 +563,19 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
             .await?;
         }
         _ => {}
+    }
+    if let ("closed", Some(since)) = (t.status.as_str(), t.closed_at) {
+        // One open pause per ticket: saving a closed ticket again changes nothing.
+        sqlx::query(
+            "INSERT INTO helpdesk.sla_pauses (id, company_id, ticket_id, started_at) VALUES ($1, $2, $3, $4)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(tradocraft_core::new_id())
+        .bind(t.company_id)
+        .bind(ticket_id)
+        .bind(since)
+        .execute(&mut *conn)
+        .await?;
     }
     let cal = crate::calendar::load_calendar(conn, t.company_id, t.team_id).await?;
     let pauses: Vec<(DateTime<Utc>, DateTime<Utc>)> = sqlx::query_as(
@@ -740,9 +770,11 @@ async fn recipients(conn: &mut PgConnection, b: &Breach) -> Result<Vec<String>, 
     if let Some(owner) = b.owner_user_id {
         out.extend(
             sqlx::query_scalar::<_, String>(
-                "SELECT email FROM core.users WHERE id = $1 AND active",
+                "SELECT u.email FROM core.users u JOIN core.user_companies uc ON uc.user_id = u.id
+                 WHERE u.id = $1 AND u.active AND uc.company_id = $2 AND uc.active",
             )
             .bind(owner)
+            .bind(b.company_id)
             .fetch_optional(&mut *conn)
             .await?,
         );
@@ -750,9 +782,11 @@ async fn recipients(conn: &mut PgConnection, b: &Breach) -> Result<Vec<String>, 
             out.extend(
                 sqlx::query_scalar::<_, String>(
                     "SELECT u.email FROM helpdesk.team_members m JOIN core.users u ON u.id = m.user_id
-                     WHERE m.team_id = $1 AND m.is_lead AND u.active",
+                     JOIN core.user_companies uc ON uc.user_id = u.id
+                     WHERE m.team_id = $1 AND m.is_lead AND u.active AND uc.company_id = $2 AND uc.active",
                 )
                 .bind(team)
+                .bind(b.company_id)
                 .fetch_all(&mut *conn)
                 .await?,
             );
@@ -761,9 +795,11 @@ async fn recipients(conn: &mut PgConnection, b: &Breach) -> Result<Vec<String>, 
         out.extend(
             sqlx::query_scalar::<_, String>(
                 "SELECT u.email FROM helpdesk.team_members m JOIN core.users u ON u.id = m.user_id
-                 WHERE m.team_id = $1 AND u.active",
+                 JOIN core.user_companies uc ON uc.user_id = u.id
+                 WHERE m.team_id = $1 AND u.active AND uc.company_id = $2 AND uc.active",
             )
             .bind(team)
+            .bind(b.company_id)
             .fetch_all(&mut *conn)
             .await?,
         );
@@ -773,7 +809,7 @@ async fn recipients(conn: &mut PgConnection, b: &Breach) -> Result<Vec<String>, 
         out.extend(
             sqlx::query_scalar::<_, String>(
                 "SELECT u.email FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
-                 WHERE uc.company_id = $1 AND 'admin' = ANY(uc.roles) AND u.active",
+                 WHERE uc.company_id = $1 AND 'admin' = ANY(uc.roles) AND uc.active AND u.active",
             )
             .bind(b.company_id)
             .fetch_all(&mut *conn)

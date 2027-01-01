@@ -1996,7 +1996,71 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await button('Accepted').click();
     await expectStep(page, 'chances', 'done');
     await next(page);
-    await expect(page.getByText('Chapter Will they buy? complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 42: who buys the most?', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
+    const question = 'Who buys the most?';
+    // The page is longer than the screen.
+    const scroll = async (by: number) => {
+      await page.mouse.move(640, 700);
+      await page.mouse.wheel(0, by);
+    };
+    const run = async () => {
+      await scroll(5000);
+      await button('Run').click();
+    };
+    await expectStep(page, 'report', 'open');
+    await railTo(page, 'Reports');
+    await button('New report').click();
+    await expectStep(page, 'report', 'count');
+    // A drop-down is called after what is chosen in it.
+    await choose(page, /^Customers$/, /^Orders$/);
+    await button('Add grouping').click();
+    // "Customer reference" is in the list too.
+    await choose(page, /^Number$/, /^Customer$/);
+    await button('Add column').click();
+    await run();
+    await expectStep(page, 'report', 'total');
+    await button('Add column').click();
+    await choose(page, /^Number$/, /^Total$/);
+    // The last of the two: the first one belongs to the number of records.
+    await expect(page.getByRole('button', { name: 'Count', exact: true })).toHaveCount(2);
+    await button('Count').click();
+    await page.getByRole('menuitem', { name: 'Sum', exact: true }).click();
+    await button('Add sort').click();
+    // The grouping above is on the customer too: wait for the new row.
+    await expect(page.getByRole('checkbox', { name: 'Descending' })).toBeVisible();
+    await button('Customer').click();
+    await page.getByRole('menuitem', { name: 'Total (sum)', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Descending' }).click();
+    await run();
+    await expectStep(page, 'report', 'chart');
+    await choose(page, /^No chart$/, 'Pie');
+    await scroll(5000);
+    await button('Number of records (count)').click();
+    await page.getByRole('menuitem', { name: 'Total (sum)', exact: true }).click();
+    await run();
+    await expectStep(page, 'report', 'save');
+    await scroll(-9000);
+    await typeInto(field(page, 'Name'), question);
+    await page.getByRole('switch', { name: 'Share with everyone in the company' }).click();
+    await scroll(5000);
+    await button('Save').click();
+    await expectStep(page, 'report', 'pdf');
+    await button('Export PDF').click();
+    await expectStep(page, 'report', 'mail');
+    await takeMeThere(page);
+    await button('New schedule').click();
+    const form = page.getByRole('alertdialog');
+    await typeInto(field(form, 'Name'), 'Best customers');
+    await choose(page, /^Report$/, question);
+    await form.getByRole('checkbox', { name: 'Admin User' }).click();
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expectStep(page, 'report', 'done');
+    await next(page);
+    await expect(page.getByText('Chapter Who buys the most? complete', { exact: true })).toBeVisible();
   });
   await page.context().close();
 });

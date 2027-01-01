@@ -431,6 +431,14 @@ abstract class HelpdeskClient {
     @Body() required TicketInput body,
   });
 
+  /// The e-mail exactly as it arrived (an `.eml` file), with everything the ticket does not show:.
+  /// quoted text, layout and files of a type that is not kept.
+  @GET('/api/v1/tickets/{id}/articles/{article_id}/original')
+  Future<String> getOriginalMail({
+    @Path('id') required String id,
+    @Path('article_id') required String articleId,
+  });
+
   /// Assigns a ticket to a team and/or an owner.
   @PUT('/api/v1/tickets/{id}/assignment')
   Future<TicketDetail> assign({

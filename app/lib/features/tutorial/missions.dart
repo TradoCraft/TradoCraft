@@ -20,6 +20,7 @@ import 'missions_put_away.dart';
 import 'missions_transfer.dart';
 import 'missions_recall.dart';
 import 'missions_repairs.dart';
+import 'missions_report.dart';
 import 'missions_sales.dart';
 import 'missions_service.dart';
 import 'missions_vat.dart';
@@ -72,6 +73,7 @@ final List<Mission> allMissions = [
   benchesMission,
   fullBenchMission,
   chancesMission,
+  reportMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

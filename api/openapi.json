@@ -15975,6 +15975,20 @@
           "reports"
         ],
         "operationId": "reports_catalog",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the names; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -16240,6 +16254,18 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the file; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -16324,6 +16350,18 @@
             "name": "as_of",
             "in": "query",
             "description": "Resolve relative dates as of this day (`YYYY-MM-DD`): send the `as_of` of the first page\nback for later pages. Not older than 366 days, not more than 1 day ahead. Default today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the names and headings; default: that of the company.",
             "required": false,
             "schema": {
               "type": [
@@ -54844,6 +54882,57 @@
         }
       }
     },
+    "/api/v1/tickets/{id}/articles/{article_id}/original": {
+      "get": {
+        "tags": [
+          "helpdesk"
+        ],
+        "summary": "The e-mail exactly as it arrived (an `.eml` file), with everything the ticket does not show:\nquoted text, layout and files of a type that is not kept.",
+        "operationId": "get_original_mail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "article_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "message/rfc822": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets/{id}/assignment": {
       "put": {
         "tags": [
@@ -54885,6 +54974,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -60162,6 +60261,14 @@
         "type": "object",
         "description": "Where a ticket goes: both fields replace the current values (empty clears).",
         "properties": {
+          "expected_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The `version` the caller last saw. A ticket that has changed since is refused (409\n`record_changed`); left out, the assignment always goes through."
+          },
           "owner_user_id": {
             "type": [
               "string",
@@ -91616,6 +91723,13 @@
           },
           "definition": {
             "$ref": "#/components/schemas/ReportDefinition"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The language of the names and headings; default: that of the company."
           },
           "limit": {
             "type": [

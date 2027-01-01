@@ -13,6 +13,11 @@ pub const RECIPIENTS: [&str; 4] = ["customer", "assignee", "team", "address"];
 pub const PLACEHOLDERS: [&str; 4] = ["ticket_number", "subject", "customer", "agent"];
 pub const DEFAULT_PERIOD_HOURS: i32 = 24;
 pub const MAX_PERIOD_HOURS: i32 = 24 * 90;
+/// Automatic e-mails one address gets in an hour before rules stop writing to it. The loop guard
+/// counts per ticket, but a system that answers each of our mails with a new one makes a new
+/// ticket every time. Our own people and fixed addresses can rightly get many.
+const CUSTOMER_PER_HOUR: i64 = 10;
+const OTHERS_PER_HOUR: i64 = 100;
 
 /// A plausible e-mail address: one `@`, no whitespace, a dotted domain.
 pub fn valid_address(e: &str) -> bool {
@@ -248,7 +253,7 @@ pub async fn send(
     .await?
     .ok_or(AppError::NotFound("ticket"))?;
     let recipient = a.recipient.as_deref().unwrap_or_default();
-    let to: Vec<String> = match recipient {
+    let mut to: Vec<String> = match recipient {
         // An internal ticket has no customer contact (ADR 0021).
         "customer" if !t.internal && valid_address(t.contact_email.trim()) => {
             vec![t.contact_email.trim().to_string()]
@@ -270,6 +275,26 @@ pub async fn send(
         "address" => a.address.clone().into_iter().collect(),
         _ => Vec::new(),
     };
+    let limit = if recipient == "customer" {
+        CUSTOMER_PER_HOUR
+    } else {
+        OTHERS_PER_HOUR
+    };
+    let full: Vec<String> = sqlx::query_scalar(
+        "SELECT a FROM unnest($2::text[]) a
+         WHERE (SELECT count(*) FROM core.mail_outbox m
+                WHERE m.company_id = $1 AND lower(m.to_address) = lower(a) AND m.auto_generated
+                  AND m.created_at > now() - interval '1 hour') >= $3",
+    )
+    .bind(company_id)
+    .bind(&to)
+    .bind(limit)
+    .fetch_all(&mut *conn)
+    .await?;
+    if !full.is_empty() {
+        tracing::warn!(ticket = %t.number, rule = %rule.name, limit, "rule mail held back: the address had too many automatic e-mails in the last hour");
+        to.retain(|a| !full.contains(a));
+    }
     if to.is_empty() {
         return Ok(0);
     }

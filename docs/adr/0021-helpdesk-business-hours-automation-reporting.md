@@ -34,6 +34,9 @@ columns, the ticket create/update/reply paths and e-mail ingest.
   (`sla_paused_at`, `sla_paused_seconds`) stay and keep driving elapsed mode and the worker. Pauses
   recorded before this migration only have their total in `sla_paused_seconds`; that part is taken
   as it is (as business seconds with a calendar). An open pause is migrated into a row.
+* **The time a ticket was closed is a pause too** (since 2026-12-31): a ticket reopened after three
+  weeks continues with the time it had left, instead of being overdue at once. It is only a row in
+  `sla_pauses`; `sla_paused_at` still means waiting for the customer.
 * **Risk instants** `first_response_risk_at` and `resolution_risk_at` are stored next to the due times
   (the moment 75 % of the window is used) so that the SQL filter `sla=at_risk` needs no calendar. The
   Rust evaluation and the SQL filter agree by construction (both derive from the same `sync`).

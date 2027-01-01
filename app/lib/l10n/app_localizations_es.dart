@@ -15118,11 +15118,109 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutChancesDoneBody =>
-      'Mire el tablero: la tarjeta está en «ganada», otra vez sola. Desde la primera idea hasta el último tornillo: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Mire el tablero: la tarjeta está en «ganada», otra vez sola. A continuación: ¿quiénes son sus mejores clientes?';
 
   @override
   String get tutChancesDoneHint =>
       'Las oportunidades ganadas y perdidas se quedan en el tablero. Los motivos de las perdidas muestran qué puede hacer mejor la próxima vez.';
+
+  @override
+  String get tutReportTitle => '¿Quién compra más?';
+
+  @override
+  String get tutReportSummary =>
+      'Sombrero: dirección. Tiene una pregunta, y ninguna página ya hecha la responde. Cree su propio informe y recíbalo por correo cada lunes.';
+
+  @override
+  String get tutReportNeedsTitle => 'Primero los capítulos anteriores';
+
+  @override
+  String get tutReportNeedsBody =>
+      'Este capítulo compara clientes, así que necesita pedidos de al menos dos de ellos. Termine primero los capítulos 12 y 21.';
+
+  @override
+  String get tutReportOpenTitle => 'Su propia pregunta';
+
+  @override
+  String get tutReportOpenBody =>
+      '¿Quiénes son sus mejores clientes? Abra Informes, en el grupo Análisis, y pulse Nuevo informe.';
+
+  @override
+  String get tutReportCountTitle => '¿Cuántos pedidos cada uno?';
+
+  @override
+  String get tutReportCountBody =>
+      'En Informe sobre, elija Pedidos. Pulse Añadir agrupación y elija Cliente. Después pulse Añadir columna: Número de registros ya está elegido. Pulse Ejecutar, abajo del todo.';
+
+  @override
+  String get tutReportCountHint =>
+      'Agrupar reúne todos los pedidos de un cliente en una sola línea. Sin agrupar, ve cada pedido por separado.';
+
+  @override
+  String get tutReportTotalTitle => '¿Cuánto dinero?';
+
+  @override
+  String get tutReportTotalBody =>
+      'El número de pedidos no lo dice todo. Pulse otra vez Añadir columna. Campo: Total. Resumen: Suma. Después pulse Añadir orden, elija Total (suma) y active Descendente. Pulse Ejecutar.';
+
+  @override
+  String get tutReportTotalHint =>
+      'Descendente quiere decir: primero el importe más alto. ¿Cerró la página antes de guardar? Entonces empiece el informe de nuevo.';
+
+  @override
+  String get tutReportChartTitle => 'De un vistazo';
+
+  @override
+  String get tutReportChartBody =>
+      'En Gráfico, elija Circular. Categorías sigue en Cliente. En Valores, elija Total (suma). Pulse Ejecutar. Brightwheel aporta casi todo.';
+
+  @override
+  String get tutReportChartHint =>
+      'TradoCraft dibuja las partes como barras, con el porcentaje al lado. Un cliente muy grande está bien, pero también es un riesgo: ¿y si se va?';
+
+  @override
+  String get tutReportSaveTitle => 'Guárdelo';
+
+  @override
+  String get tutReportSaveBody =>
+      'Vaya al principio de la página. Nombre: ¿Quién compra más? Active Compartir con toda la empresa. Después pulse Guardar.';
+
+  @override
+  String get tutReportSaveHint =>
+      'TradoCraft guarda la pregunta, no la respuesta. Cada vez que abre el informe, vuelve a contar. Quien no puede ver los pedidos tampoco ve este informe.';
+
+  @override
+  String get tutReportPdfTitle => 'En papel';
+
+  @override
+  String get tutReportPdfBody =>
+      'Este es su informe. Pulse Exportar PDF para llevarlo a una reunión.';
+
+  @override
+  String get tutReportPdfHint =>
+      'Exportar CSV da un archivo para una hoja de cálculo, como Excel.';
+
+  @override
+  String get tutReportMailTitle => 'Cada lunes en su buzón';
+
+  @override
+  String get tutReportMailBody =>
+      'Vuelva a Informes, pulse Envíos programados y después Nuevo calendario. Nombre: Mejores clientes. Informe: ¿Quién compra más? Cada semana, lunes, 07:00 y PDF ya están rellenados. Elija quién lo recibe, por ejemplo usted, y pulse Guardar.';
+
+  @override
+  String get tutReportMailHint =>
+      'El archivo se crea el lunes por la mañana, con las cifras de ese momento.';
+
+  @override
+  String get tutReportDoneTitle => 'Usted pregunta, TradoCraft responde';
+
+  @override
+  String get tutReportDoneBody =>
+      'Ha hecho un informe sin pedir ayuda a nadie. Desde la primera idea hasta el último tornillo, y hasta las cifras: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutReportDoneHint =>
+      'Pruebe otra pregunta, por ejemplo: ¿cuántos presupuestos hizo cada mes? Elija Presupuestos y agrupe por Fecha del presupuesto, Por mes.';
 
   @override
   String get cbAddLine => 'Añadir línea';

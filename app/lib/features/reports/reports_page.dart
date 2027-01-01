@@ -5,15 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../tutorial/targets.dart';
 
 /// The reports the person may open: their own and the ones shared in the company.
 final savedReportsProvider = FutureProvider.autoDispose<List<SavedReport>>(
   (ref) => ref.watch(apiProvider).reports.reportsList(),
-);
-
-/// The objects, fields and relations the person can build reports from.
-final reportCatalogProvider = FutureProvider.autoDispose<ReportCatalog>(
-  (ref) => ref.watch(apiProvider).reports.reportsCatalog(),
 );
 
 /// Saved reports: open one to run it, or build a new one.
@@ -35,18 +31,24 @@ class SavedReportsPage extends ConsumerWidget {
             children: [
               Text(l.crTitle, style: Theme.of(context).textTheme.headlineSmall),
               if (canWrite)
-                FilledButton.icon(
-                  key: const ValueKey('new-report'),
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.crNew),
-                  onPressed: () => context.go('/reports/new'),
+                TutorialTarget(
+                  id: 'report-new',
+                  child: FilledButton.icon(
+                    key: const ValueKey('new-report'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.crNew),
+                    onPressed: () => context.go('/reports/new'),
+                  ),
                 ),
               if (can(ref, 'reports.schedule'))
-                OutlinedButton.icon(
-                  key: const ValueKey('open-schedules'),
-                  icon: const Icon(AppIcons.schedule),
-                  label: Text(l.rsOpen),
-                  onPressed: () => context.go('/reports/schedules'),
+                TutorialTarget(
+                  id: 'report-schedules',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('open-schedules'),
+                    icon: const Icon(AppIcons.schedule),
+                    label: Text(l.rsOpen),
+                    onPressed: () => context.go('/reports/schedules'),
+                  ),
                 ),
             ],
           ),

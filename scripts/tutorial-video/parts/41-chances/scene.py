@@ -1,5 +1,5 @@
 PART='forty-one'; TITLE='Will they buy?'; SUB='Chapter 41: a possible sale, before the quotation'; HAT='Your hat: sales'
-ENDLINE='Tutorial, part forty-one: will they buy?'; NEXT='That is the whole story. Now it is your turn'
+ENDLINE='Tutorial, part forty-one: will they buy?'; NEXT='Next: who buys the most?'
 ITEMS=[
  P('o_open','Open the board','Sales > Opportunities > Board','S.open.start+0.5','S.add.start-0.1',center=True),
  P('o_add','A new opportunity','Conveyors for the second hall, 29,000 euros','S.add.start+0.5','S.weight.start-0.1',center=True),
@@ -12,5 +12,5 @@ ITEMS=[
  P('o_lost','Lost, and why','Chose a cheaper supplier','S.lost.start+0.5','S.accept.start-0.1',center=True),
  P('o_accept','They say yes','Mark as sent, then Accepted','S.accept.start+0.5','S.won.start-0.1',center=True),
  P('o_won','Won!','100% of 29,000 euros','S.won.start+0.5','S.close.start-0.1',center=True),
- P('o_close','The whole company at work','from the first idea to the last bolt','S.close.start','endIn+0.4',center=True),
+ P('o_close','Next: who buys the most?','your own report, every Monday','S.close.start','endIn+0.4',center=True),
 ]

@@ -153,7 +153,11 @@ class AttachmentChips extends ConsumerWidget {
                     : AppIcons.image,
                 size: 18,
               ),
-              label: Text('${f.filename} · ${fileSize(f.sizeBytes)}'),
+              label: Text(
+                f.sizeBytes == 0
+                    ? f.filename
+                    : '${f.filename} · ${fileSize(f.sizeBytes)}',
+              ),
               onPressed: () => openAttachment(context, ref, dio, pathFor(f.id), f),
             ),
         ],

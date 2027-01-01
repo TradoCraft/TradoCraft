@@ -9,6 +9,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use std::sync::Arc;
+use tradocraft_accounting::statements::report_language;
 use tradocraft_core::company::get_company;
 use tradocraft_core::csv_io;
 use tradocraft_core::import::{self, CellValue, Format};
@@ -19,8 +20,9 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::catalog::{self, ReportFieldType};
-use crate::definition::{plan, Plan, ReportDefinition};
+use crate::definition::{plan_in, Plan, ReportDefinition};
 use crate::engine::{self, ReportRunResult, MAX_PAGE};
+use crate::labels::label;
 use crate::pdf;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -99,6 +101,8 @@ pub struct ReportRunRequest {
     pub offset: Option<i64>,
     /// Resolve relative dates as of this day (`YYYY-MM-DD`), see [`resolve_as_of`]. Default today.
     pub as_of: Option<String>,
+    /// The language of the names and headings; default: that of the company.
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -109,6 +113,8 @@ pub struct PageParams {
     /// Resolve relative dates as of this day (`YYYY-MM-DD`): send the `as_of` of the first page
     /// back for later pages. Not older than 366 days, not more than 1 day ahead. Default today.
     pub as_of: Option<String>,
+    /// The language of the names and headings; default: that of the company.
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -118,6 +124,14 @@ pub struct ExportParams {
     /// Resolve relative dates as of this day (`YYYY-MM-DD`), same bounds as for running.
     /// Default today.
     pub as_of: Option<String>,
+    /// The language of the file; default: that of the company.
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct CatalogParams {
+    /// The language of the names; default: that of the company.
+    pub language: Option<String>,
 }
 
 #[derive(FromRow)]
@@ -190,7 +204,7 @@ async fn load(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResul
 /// otherwise show its saved filters, so it is left out of the list and is "not found".
 fn may_see_definition(user: &CurrentUser, report: &SavedReport) -> bool {
     report.mine
-        || make_plan(&report.definition, None, &None)
+        || make_plan(&report.definition, None, &None, "en")
             .is_ok_and(|plan| plan.permissions().into_iter().all(|p| user.can(p)))
 }
 
@@ -251,12 +265,13 @@ fn make_plan(
     def: &ReportDefinition,
     as_of: Option<&str>,
     clock: &Option<Extension<ReportClock>>,
+    lang: &str,
 ) -> AppResult<Plan> {
     let today = clock
         .as_ref()
         .map_or_else(tradocraft_core::today, |c| c.0.today());
     let day = resolve_as_of(as_of, today)?;
-    plan(def, day).map_err(AppError::Validation)
+    plan_in(def, day, lang).map_err(AppError::Validation)
 }
 
 fn check_input(input: &SavedReportInput) -> AppResult<String> {
@@ -286,23 +301,30 @@ fn page(limit: Option<i64>, offset: Option<i64>) -> (i64, i64) {
 // ---------------------------------------------------------------------------------------------
 
 #[utoipa::path(get, path = "/custom-reports/catalog", tag = "reports", operation_id = "reports_catalog",
+    params(CatalogParams),
     responses((status = 200, body = ReportCatalog), (status = 403, body = ErrorBody)))]
-async fn get_catalog(user: CurrentUser) -> AppResult<Json<ReportCatalog>> {
+async fn get_catalog(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(p): Query<CatalogParams>,
+) -> AppResult<Json<ReportCatalog>> {
     user.require(Permission::ReportsRead)?;
+    let mut conn = state.db.acquire().await?;
+    let lang = report_language(&mut conn, user.company_id, p.language.as_deref()).await?;
     let readable = |name: &str| catalog::object(name).is_some_and(|o| user.can(o.permission));
     let objects = catalog::OBJECTS
         .iter()
         .filter(|o| user.can(o.permission))
         .map(|o| ReportCatalogObject {
             name: o.name.to_string(),
-            label: o.label.to_string(),
+            label: label(&lang, o.label).to_string(),
             fields: o
                 .fields
                 .iter()
                 .filter(|f| f.permission.is_none_or(|permission| user.can(permission)))
                 .map(|f| ReportCatalogField {
                     name: format!("{}.{}", o.name, f.name),
-                    label: f.label.to_string(),
+                    label: label(&lang, f.label).to_string(),
                     ty: f.ty,
                     count_only: f.count_only,
                 })
@@ -353,7 +375,7 @@ async fn create_report(
 ) -> AppResult<(StatusCode, Json<SavedReport>)> {
     user.require(Permission::ReportsWrite)?;
     let name = check_input(&input)?;
-    let plan = make_plan(&input.definition, None, &None)?;
+    let plan = make_plan(&input.definition, None, &None, "en")?;
     require_plan(&user, &plan)?;
     let mut tx = state.db.begin().await?;
     let id = new_id();
@@ -414,7 +436,7 @@ async fn update_report(
 ) -> AppResult<Json<SavedReport>> {
     user.require(Permission::ReportsWrite)?;
     let name = check_input(&input)?;
-    let plan = make_plan(&input.definition, None, &None)?;
+    let plan = make_plan(&input.definition, None, &None, "en")?;
     require_plan(&user, &plan)?;
     let mut tx = state.db.begin().await?;
     let existing = load(&mut tx, &user, id).await?;
@@ -497,10 +519,11 @@ async fn run_definition(
     Json(req): Json<ReportRunRequest>,
 ) -> AppResult<Json<ReportRunResult>> {
     user.require(Permission::ReportsRead)?;
-    let plan = make_plan(&req.definition, req.as_of.as_deref(), &clock)?;
+    let mut conn = engine::snapshot(&state.db).await?;
+    let lang = report_language(&mut conn, user.company_id, req.language.as_deref()).await?;
+    let plan = make_plan(&req.definition, req.as_of.as_deref(), &clock, &lang)?;
     require_plan(&user, &plan)?;
     let (limit, offset) = page(req.limit, req.offset);
-    let mut conn = engine::snapshot(&state.db).await?;
     Ok(Json(
         engine::run(&mut conn, user.company_id, &plan, limit, offset).await?,
     ))
@@ -519,7 +542,8 @@ async fn run_report(
     user.require(Permission::ReportsRead)?;
     let mut conn = engine::snapshot(&state.db).await?;
     let report = load(&mut conn, &user, id).await?;
-    let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock)?;
+    let lang = report_language(&mut conn, user.company_id, p.language.as_deref()).await?;
+    let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock, &lang)?;
     require_plan(&user, &plan)?;
     let (limit, offset) = page(p.limit, p.offset);
     Ok(Json(
@@ -625,7 +649,8 @@ async fn export_report(
     let mut conn = engine::snapshot(&state.db).await?;
     let report = load(&mut conn, &user, id).await?;
     // One day for the filters and the page, even across midnight.
-    let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock)?;
+    let lang = report_language(&mut conn, user.company_id, p.language.as_deref()).await?;
+    let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock, &lang)?;
     let today = plan.as_of;
     require_plan(&user, &plan)?;
     match p.format.as_deref().unwrap_or("csv") {
@@ -655,15 +680,12 @@ async fn export_report(
                 &report.definition,
                 &result,
                 &company.name,
-                &company.default_language,
+                &lang,
                 today,
             );
-            let labels = tradocraft_core::translations::document_labels(
-                &mut *conn,
-                user.company_id,
-                &company.default_language,
-            )
-            .await?;
+            let labels =
+                tradocraft_core::translations::document_labels(&mut *conn, user.company_id, &lang)
+                    .await?;
             let templates = tradocraft_documents::Templates::for_company(
                 &mut *conn,
                 &state.documents,

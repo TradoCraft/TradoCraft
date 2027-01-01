@@ -78,9 +78,10 @@ class _ReportsClient implements ReportsClient {
   }
 
   @override
-  Future<ReportCatalog> reportsCatalog() async {
+  Future<ReportCatalog> reportsCatalog({String? language}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'language': language};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<ReportCatalog>(
@@ -216,11 +217,13 @@ class _ReportsClient implements ReportsClient {
     required String id,
     String? format,
     String? asOf,
+    String? language,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'format': format,
       r'as_of': asOf,
+      r'language': language,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
@@ -244,12 +247,14 @@ class _ReportsClient implements ReportsClient {
     int? limit,
     int? offset,
     String? asOf,
+    String? language,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'limit': limit,
       r'offset': offset,
       r'as_of': asOf,
+      r'language': language,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

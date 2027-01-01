@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/shell.dart';
 import '../../l10n/l10n.dart';
 import 'controller.dart';
 
@@ -399,9 +400,15 @@ class NarratorCard extends ConsumerWidget {
     final hint = step.hasHint
         ? tutorialText(l, stepKey(m, step, 'Hint'))
         : null;
-    final route = step.route == null ? null : s.context.resolve(step.route!);
+    final reopen = step.reopenRoute == null
+        ? null
+        : s.context.resolve(step.reopenRoute!);
+    final route =
+        reopen ?? (step.route == null ? null : s.context.resolve(step.route!));
     final here = route != null && s.location == route;
-    final menuPath = tutorialMenuPath(l, m, step);
+    final menuPath = reopen == null
+        ? tutorialMenuPath(l, m, step)
+        : moduleMenuPath(l, reopen).join(' › ');
 
     void takeMe() {
       final navigatorContext =

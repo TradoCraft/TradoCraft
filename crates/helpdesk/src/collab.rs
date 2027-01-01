@@ -626,6 +626,8 @@ async fn escalate(
         ensure_active_member(&mut tx, user.company_id, u).await?;
         recipients.push(u);
     }
+    // Each step counts only people who can act on it: active, and not the caller. Else the
+    // escalation of a team's only lead would reach nobody.
     let team = input.to_team_id.or(match input.to_user_id {
         Some(_) => None,
         None => ticket.team_id,
@@ -643,27 +645,34 @@ async fn escalate(
                 "the team does not exist or is not active".into(),
             ));
         }
-        let mut people: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT user_id FROM helpdesk.team_members WHERE team_id = $1 AND is_lead",
+        let people: Vec<(Uuid, bool)> = sqlx::query_as(
+            "SELECT m.user_id, m.is_lead FROM helpdesk.team_members m
+             JOIN core.users u ON u.id = m.user_id AND u.active
+             JOIN core.user_companies uc ON uc.user_id = m.user_id AND uc.company_id = $2 AND uc.active
+             WHERE m.team_id = $1 AND m.user_id <> $3",
         )
         .bind(team)
+        .bind(user.company_id)
+        .bind(user.user_id)
         .fetch_all(&mut *tx)
         .await?;
-        if people.is_empty() {
-            people =
-                sqlx::query_scalar("SELECT user_id FROM helpdesk.team_members WHERE team_id = $1")
-                    .bind(team)
-                    .fetch_all(&mut *tx)
-                    .await?;
-        }
-        recipients.extend(people);
+        let has_lead = people.iter().any(|(_, lead)| *lead);
+        recipients.extend(
+            people
+                .iter()
+                .filter(|(_, lead)| *lead || !has_lead)
+                .map(|(id, _)| *id),
+        );
     }
     if recipients.is_empty() {
-        // No target and no team: the company's administrators hear about it.
+        // Nobody else in the team, or no team: the company's administrators hear about it.
         recipients = sqlx::query_scalar(
-            "SELECT user_id FROM core.user_companies WHERE company_id = $1 AND 'admin' = ANY(roles)",
+            "SELECT uc.user_id FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
+             WHERE uc.company_id = $1 AND 'admin' = ANY(uc.roles) AND uc.active AND u.active
+               AND u.id <> $2",
         )
         .bind(user.company_id)
+        .bind(user.user_id)
         .fetch_all(&mut *tx)
         .await?;
     }

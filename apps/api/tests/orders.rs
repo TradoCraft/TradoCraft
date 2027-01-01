@@ -762,6 +762,28 @@ async fn customers_request_a_priority_change_and_staff_apply_or_dismiss_it(db: P
     assert_eq!(statuses, ["dismissed", "applied"]);
     let (_, d) = portal(&app, &jan, Method::GET, &format!("/orders/{oid}"), None).await;
     assert_eq!(d["order"]["open_priority_requests"], 0);
+
+    // A customer cannot fill the list, nor the database with one long text.
+    let long = "x".repeat(2_001);
+    for (message, expected) in [
+        (long.as_str(), StatusCode::UNPROCESSABLE_ENTITY),
+        ("1", StatusCode::CREATED),
+        ("2", StatusCode::CREATED),
+        ("3", StatusCode::CREATED),
+        ("4", StatusCode::CREATED),
+        ("5", StatusCode::CREATED),
+        ("6", StatusCode::CONFLICT),
+    ] {
+        let (status, r) = portal(
+            &app,
+            &jan,
+            Method::POST,
+            &format!("/orders/{oid}/priority-requests"),
+            Some(json!({ "priority": "low", "message": message })),
+        )
+        .await;
+        assert_eq!(status, expected, "{r}");
+    }
 }
 
 const SOFIE_ID: &str = "00000000-0000-7000-8000-000000000602";

@@ -81,6 +81,10 @@ async fn load_request(
     .ok_or(AppError::NotFound("priority request"))
 }
 
+/// Requests that can wait for an answer on one order: a customer may change their mind, but not
+/// fill the list.
+const MAX_OPEN_REQUESTS: i64 = 5;
+
 /// Records a customer's request (portal). The caller has checked that the contact may see the order.
 pub async fn create_request(
     conn: &mut PgConnection,
@@ -98,6 +102,7 @@ pub async fn create_request(
     if message.trim().is_empty() {
         return Err(AppError::Validation("a message is required".into()));
     }
+    crate::orders::check_note(message)?;
     let status: String =
         sqlx::query_scalar("SELECT status FROM sales.orders WHERE id = $1 FOR UPDATE")
             .bind(order_id)
@@ -110,6 +115,19 @@ pub async fn create_request(
         return Err(AppError::Conflict(format!(
             "the order is {status}; its priority can no longer change"
         )));
+    }
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales.order_priority_requests
+         WHERE order_id = $1 AND company_id = $2 AND status = 'open'",
+    )
+    .bind(order_id)
+    .bind(company_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if waiting >= MAX_OPEN_REQUESTS {
+        return Err(AppError::Conflict(
+            "your earlier requests for this order are still waiting for an answer".into(),
+        ));
     }
     let id = new_id();
     sqlx::query(

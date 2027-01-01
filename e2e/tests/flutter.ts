@@ -191,6 +191,7 @@ const GROUP_OF: Record<string, string> = {
   Accounting: 'appGroupBackOffice',
   Administration: 'appGroupInsight',
   Calendar: 'appGroupInsight',
+  Reports: 'appGroupInsight',
 };
 
 /**

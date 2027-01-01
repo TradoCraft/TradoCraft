@@ -210,6 +210,8 @@ pub async fn open(
     crate::collab::record_event(conn, v.company_id, id, "created", None, Default::default())
         .await?;
     crate::sla::sync(conn, id).await?;
+    // Read before the rules run: a rule may make the ticket internal, which hides it from the customer.
+    let detail = get(conn, v, id).await?;
     crate::automation::run(conn, v.company_id, id, "created").await?;
     audit::record_system(
         conn,
@@ -220,7 +222,7 @@ pub async fn open(
         serde_json::json!({ "number": number, "contact_id": contact.id }),
     )
     .await?;
-    get(conn, v, id).await
+    Ok(detail)
 }
 
 async fn insert_message(
@@ -285,6 +287,8 @@ pub async fn add_message(
     .await?;
     crate::collab::record_status_change(conn, v.company_id, ticket_id, None, &before).await?;
     crate::sla::sync(conn, ticket_id).await?;
+    // Read before the rules run, as in `open`.
+    let detail = get(conn, v, ticket_id).await?;
     crate::automation::run(conn, v.company_id, ticket_id, "customer_replied").await?;
     crate::collab::notify_watchers(
         conn,
@@ -304,7 +308,27 @@ pub async fn add_message(
         serde_json::json!({ "number": visible.ticket.number, "contact_id": contact.id }),
     )
     .await?;
-    get(conn, v, ticket_id).await
+    Ok(detail)
+}
+
+/// Files a contact may have uploaded to one ticket without sending them in a message yet. More
+/// than fit in one message, so that a changed mind does not block the next one.
+const MAX_WAITING_UPLOADS: i64 = 30;
+
+/// Removes portal uploads that were never sent in a message, a day after the upload. The blob
+/// sweep removes the bytes. Returns how many.
+pub async fn remove_unsent_uploads(db: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "WITH gone AS (
+             DELETE FROM helpdesk.ticket_attachments
+             WHERE article_id IS NULL AND contact_id IS NOT NULL
+               AND created_at < now() - interval '1 day'
+             RETURNING file_id)
+         DELETE FROM core.files WHERE id IN (SELECT file_id FROM gone)",
+    )
+    .execute(db)
+    .await?
+    .rows_affected())
 }
 
 /// A customer uploads a file to a ticket they can see (JPEG, PNG, WebP or PDF). It becomes part
@@ -323,6 +347,24 @@ pub async fn upload_attachment(
         filename: params.filename.clone(),
         client_id: portal_file_id(v, ticket_id, params.client_id),
     };
+    // Counted under the ticket's lock, so uploads sent at the same moment count too. A retry of
+    // an upload that is already there is not a new one.
+    crate::checklists::lock_ticket(conn, v.company_id, ticket_id).await?;
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM helpdesk.ticket_attachments
+         WHERE ticket_id = $1 AND contact_id = $2 AND article_id IS NULL
+           AND file_id IS DISTINCT FROM $3",
+    )
+    .bind(ticket_id)
+    .bind(contact.id)
+    .bind(params.client_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if waiting >= MAX_WAITING_UPLOADS {
+        return Err(AppError::Conflict(format!(
+            "{MAX_WAITING_UPLOADS} files are waiting already: send your message first"
+        )));
+    }
     crate::attachments::upload(
         conn,
         blobs,

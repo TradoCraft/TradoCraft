@@ -171,6 +171,28 @@ async fn the_loop_guard_allows_one_mail_per_ticket_and_rule_in_the_period(db: Pg
     assert_eq!(outbox(&db).await.len(), 3);
 }
 
+/// A system that answers each of our mails with a new one opens a new ticket every time, so the
+/// guard per ticket does not stop it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn one_address_gets_at_most_ten_rule_mails_an_hour(db: PgPool) {
+    let app = setup(db.clone()).await;
+    rule(
+        &app,
+        json!({ "name": "Received", "trigger": "created", "conditions": {}, "actions": [mail_action("customer")] }),
+    )
+    .await;
+    for n in 0..12 {
+        new_ticket(&app, &format!("Loop {n}")).await;
+    }
+    assert_eq!(outbox(&db).await.len(), 10);
+    sqlx::query("UPDATE core.mail_outbox SET created_at = now() - interval '61 minutes'")
+        .execute(&db)
+        .await
+        .unwrap();
+    new_ticket(&app, "Later").await;
+    assert_eq!(outbox(&db).await.len(), 11);
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn failed_mail_does_not_abort_ticket_or_consume_the_guard(db: PgPool) {
     let app = setup(db.clone()).await;

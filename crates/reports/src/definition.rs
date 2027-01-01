@@ -14,6 +14,7 @@ use tradocraft_core::Permission;
 use utoipa::ToSchema;
 
 use crate::catalog::{self, Object, ReportFieldType};
+use crate::labels;
 use crate::relative::RelativeDate;
 
 /// Most columns in a report.
@@ -50,15 +51,6 @@ impl ReportSummary {
             ReportSummary::Avg => "avg",
             ReportSummary::Min => "min",
             ReportSummary::Max => "max",
-        }
-    }
-    fn title(self) -> &'static str {
-        match self {
-            ReportSummary::Count => "Count of",
-            ReportSummary::Sum => "Sum of",
-            ReportSummary::Avg => "Average of",
-            ReportSummary::Min => "Minimum of",
-            ReportSummary::Max => "Maximum of",
         }
     }
 }
@@ -493,6 +485,11 @@ fn bucket_expr(ty: ReportFieldType, sql: &str, b: ReportBucket) -> String {
 /// Checks a definition against the catalog. The error is the first problem found. `today`
 /// resolves relative dates; the stored definition is not changed.
 pub fn plan(def: &ReportDefinition, today: NaiveDate) -> Result<Plan, String> {
+    plan_in(def, today, "en")
+}
+
+/// [`plan`], with the headings of the columns in a language.
+pub fn plan_in(def: &ReportDefinition, today: NaiveDate, lang: &str) -> Result<Plan, String> {
     let base =
         catalog::object(&def.object).ok_or_else(|| format!("unknown object '{}'", def.object))?;
 
@@ -529,13 +526,7 @@ pub fn plan(def: &ReportDefinition, today: NaiveDate) -> Result<Plan, String> {
         Ok((o, f))
     };
     let multi = !joins.is_empty();
-    let field_label = |o: &Object, f: &catalog::Field| {
-        if multi {
-            format!("{}: {}", o.label, f.label)
-        } else {
-            f.label.to_string()
-        }
-    };
+    let field_label = |o: &Object, f: &catalog::Field| labels::field_name(lang, o, f, multi);
 
     if def.columns.is_empty() || def.columns.len() > MAX_COLUMNS {
         return err(format!("a report needs 1 to {MAX_COLUMNS} columns"));
@@ -585,7 +576,7 @@ pub fn plan(def: &ReportDefinition, today: NaiveDate) -> Result<Plan, String> {
                     bucket_expr(f.ty, f.sql, b),
                     ReportFieldType::Date,
                     format!("{}:{code}", g.field),
-                    format!("{} ({code})", field_label(o, f)),
+                    labels::bucket_heading(lang, &field_label(o, f), b),
                 )
             }
         };
@@ -646,7 +637,9 @@ pub fn plan(def: &ReportDefinition, today: NaiveDate) -> Result<Plan, String> {
                 };
                 columns.push(OutColumn {
                     key: format!("{}:{}", c.field, s.code()),
-                    label: custom.unwrap_or_else(|| format!("{} {}", s.title(), field_label(o, f))),
+                    label: custom.unwrap_or_else(|| {
+                        labels::summary_heading(lang, &field_label(o, f), f.count_only, s)
+                    }),
                     ty,
                     kind: ReportColumnKind::Summary,
                     raw,

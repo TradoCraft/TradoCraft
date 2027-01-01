@@ -28,7 +28,7 @@ export class Recorder {
       args: ['--hide-scrollbars', '--disable-infobars'],
       ignoreDefaultArgs: ['--enable-automation'],
     });
-    const context = await browser.newContext({ viewport: null, storageState: path.join(work, 'state.json') });
+    const context = await browser.newContext({ viewport: null, timezoneId: 'Europe/Brussels', storageState: path.join(work, 'state.json') });
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${process.env.E2E_WEB_PORT}/`);
     await page.waitForSelector('flt-glass-pane', { state: 'attached', timeout: 60_000 });

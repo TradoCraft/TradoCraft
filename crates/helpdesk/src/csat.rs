@@ -126,6 +126,10 @@ pub async fn queue_survey(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult
     ) else {
         return Ok(());
     };
+    // A robot does not answer a survey, or answers it with a new ticket.
+    if crate::sla_notice::is_robot(conn, t.company_id, ticket_id, &to).await? {
+        return Ok(());
+    }
     let (token, hash) = new_token();
     sqlx::query(
         "INSERT INTO helpdesk.csat_surveys (id, company_id, ticket_id, token_hash, expires_at)
@@ -146,7 +150,7 @@ pub async fn queue_survey(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult
         &format!("{base}&rating=good"),
         &format!("{base}&rating=bad"),
     );
-    tradocraft_core::mail::enqueue(conn, t.company_id, &to, &subject, &body).await?;
+    tradocraft_core::mail::enqueue_automatic(conn, t.company_id, &to, &subject, &body).await?;
     Ok(())
 }
 

@@ -25,6 +25,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Web UI: **trace of a lot or serial number** (ADR 0161), so far only in the app. Click **Trace** on the page of a lot or on a serial number to see where it
   came from, what it was made of and used in, and which customers received it. A warning at the top says when customers may be missing.
   **← Lots** on the page of a lot goes back to the list as you had it.
+- Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
+  files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
   in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
   **Quarantine on arrival** sets the products and suppliers whose new lots start in quarantine.
@@ -364,6 +367,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Pack** on a delivery note.
 
 ### Changed
+- Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
+  the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
+  Scheduled mails follow the language of the company too, so the headings in their CSV files change. In English the heading
+  of the record counter is now "Number of records" instead of "Count of Number of records".
 - **Breaking:** quotations, purchase orders and supplier invoices are refused (422) when they need a VAT rate that nobody has set for the
   country and date; they silently took 0 %. An administrator adds the rate, or the line gives one.
 - **Breaking:** reversing a shipment or scrapping of a serial unit is refused (409) once the unit moved again; only its latest
@@ -398,6 +405,32 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Customer portal: a customer can have at most 30 files waiting on a ticket, 50 photos on a repair and five open priority requests on an
+  order, with texts of at most 2,000 characters. Files that are never sent are removed after a day.
+- Customer portal: a slow database statement is stopped when its request times out, a knowledge base page has at most 30 entries, and the
+  portal's database role can no longer read waiting e-mails or change who a contact works for.
+- Helpdesk: a merged ticket can no longer be answered or changed; the message names the ticket to continue in. Tickets merged into it earlier
+  and the people who watch it move along.
+- Helpdesk: the time a ticket was closed no longer counts for its deadline, so a ticket reopened after weeks is not overdue at once.
+- Helpdesk: assigning a ticket somebody else changed in the meantime is refused, and other open screens see a new assignment at once.
+- Helpdesk: colleagues who left the company get no more deadline e-mails, a rule that names one no longer hides the ticket from the rules
+  after it, and an escalation by a team's only lead reaches the team or the administrators.
+- Helpdesk: who gets a ticket through a rule, a split or a quotation follows it, and so hears about new messages.
+- Helpdesk: an e-mail with a ticket number in its subject only joins that ticket when the sender has to do with it. Anyone could guess a
+  number and write into the conversation the customer reads in the portal. A stranger who names a quotation is no longer linked to it.
+- Helpdesk: e-mails with text, a picture and text again keep all their text and the picture. The original of an e-mail can be downloaded
+  (`GET /tickets/{id}/articles/{article_id}/original`).
+- Helpdesk: an e-mail that cannot be read no longer holds up the others of an IMAP mailbox, and the mailbox page says what was skipped.
+- Helpdesk: an address gets at most ten automatic e-mails of rules in an hour, robots get no satisfaction survey, and an out-of-office
+  reply no longer reopens a closed ticket.
+- Customer portal: a ticket is saved again when the "ticket received" e-mail uses a prepared answer. The customer got an error and the
+  ticket was lost. E-mails of automation rules that use a prepared answer are sent for portal tickets too.
+- Customer portal: what a customer writes is kept when an automation rule makes the ticket internal. The customer got an error and the
+  message was lost.
+- E-mail: a mail server that accepts the connection and then stays silent no longer stops the worker.
+- Helpdesk: an e-mail made to be slow to read can no longer hold up a mailbox.
+- Microsoft 365 mailboxes: a company that enters the application of another company without its secret can no longer use that company's
+  sign-in.
 - E-mail: a mailbox that cannot send no longer holds up the e-mail of the other mailboxes and companies. Each failure stopped all sending
   until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for

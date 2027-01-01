@@ -1036,7 +1036,11 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   Future<void> _assign(String? teamId) => _run(
     () => _api.helpdesk.assign(
       id: widget.id,
-      body: AssignmentInput(teamId: teamId, ownerUserId: _ownerId),
+      body: AssignmentInput(
+        teamId: teamId,
+        ownerUserId: _ownerId,
+        expectedVersion: _d?.ticket.version,
+      ),
     ),
     success: context.l10n.saved,
   );
@@ -2228,6 +2232,23 @@ class _ArticleCard extends StatelessWidget {
                   dio: dio,
                   pathFor: (id) => '/api/v1/tickets/$ticketId/attachments/$id',
                 ),
+                // The e-mail as it arrived, with what is not shown here (quoted text, layout).
+                if (a.kind == 'email_in')
+                  AttachmentChips(
+                    files: [
+                      FileInfo(
+                        id: 'original-${a.id}',
+                        filename: 'mail.eml',
+                        contentType: 'message/rfc822',
+                        createdAt: a.createdAt,
+                        sizeBytes: 0,
+                        uploaderName: '',
+                      ),
+                    ],
+                    dio: dio,
+                    pathFor: (_) =>
+                        '/api/v1/tickets/$ticketId/articles/${a.id}/original',
+                  ),
                 if (a.deliveryError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),

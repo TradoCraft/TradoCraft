@@ -14,6 +14,7 @@ import '../../shared/csv_transfer.dart';
 import 'report_result_view.dart';
 import 'reports_page.dart';
 import '../../shared/file_export.dart';
+import '../tutorial/targets.dart';
 
 /// Rows fetched per request.
 const reportPageSize = 100;
@@ -49,8 +50,9 @@ String asOfParam(DateTime d) =>
 
 /// The export URL of a saved report. `asOf` is the day of the result on screen: the file then
 /// resolves relative dates like the table did, even after midnight. Omitted without a result.
-String exportPath(String id, String format, DateTime? asOf) =>
-    '/api/v1/custom-reports/$id/export?format=$format'
+/// The headings are in [language].
+String exportPath(String id, String format, DateTime? asOf, String language) =>
+    '/api/v1/custom-reports/$id/export?format=$format&language=$language'
     '${asOf == null ? '' : '&as_of=${asOfParam(asOf)}'}';
 
 /// Runs a saved report and shows it, with CSV and PDF export.
@@ -69,14 +71,21 @@ class _SavedReportScreenState extends ConsumerState<SavedReportScreen> {
   Object? _error;
   bool _loadingMore = false;
 
+  /// The language the headings are in.
+  String _language = '';
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
     _load();
   }
 
   Future<void> _load() async {
     final api = ref.read(apiProvider).reports;
+    final language = _language;
     setState(() {
       _error = null;
       _result = null;
@@ -89,11 +98,12 @@ class _SavedReportScreenState extends ConsumerState<SavedReportScreen> {
         id: widget.id,
         limit: reportPageSize,
         offset: 0,
+        language: language,
       );
-      if (!mounted) return;
+      if (!mounted || language != _language) return;
       setState(() => _result = result);
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && language == _language) setState(() => _error = e);
     }
   }
 
@@ -111,8 +121,10 @@ class _SavedReportScreenState extends ConsumerState<SavedReportScreen> {
             offset: current.rows.length,
             // The day the first page resolved relative dates against: one run, one range.
             asOf: asOfParam(current.asOf),
+            language: _language,
           );
-      if (!mounted) return;
+      // Started again meanwhile (another language): these rows belong to the old result.
+      if (!mounted || !identical(_result, current)) return;
       setState(() {
         _result = ReportRunResult(
           asOf: current.asOf,
@@ -142,7 +154,10 @@ class _SavedReportScreenState extends ConsumerState<SavedReportScreen> {
     final dio = ref.read(dioProvider);
     try {
       final bytes = Uint8List.fromList(
-        await downloadBytes(dio, exportPath(widget.id, format, _result?.asOf)),
+        await downloadBytes(
+          dio,
+          exportPath(widget.id, format, _result?.asOf, _language),
+        ),
       );
       final base = reportFileBase(report.name);
       if (format == 'pdf') {
@@ -235,11 +250,14 @@ class _SavedReportScreenState extends ConsumerState<SavedReportScreen> {
                   onPressed: () => _export('csv'),
                 ),
               if (report != null)
-                OutlinedButton.icon(
-                  key: const ValueKey('export-pdf'),
-                  icon: const Icon(AppIcons.pictureAsPdf),
-                  label: Text(l.crExportPdf),
-                  onPressed: () => _export('pdf'),
+                TutorialTarget(
+                  id: 'report-pdf',
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('export-pdf'),
+                    icon: const Icon(AppIcons.pictureAsPdf),
+                    label: Text(l.crExportPdf),
+                    onPressed: () => _export('pdf'),
+                  ),
                 ),
               if (canChange)
                 OutlinedButton.icon(

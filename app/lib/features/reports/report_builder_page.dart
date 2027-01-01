@@ -47,6 +47,26 @@ String bucketLabel(AppLocalizations l, ReportBucket? b) => switch (b) {
   _ => b.json ?? '',
 };
 
+/// How the output column [key] is summed up or grouped, as the headings of a result say it:
+/// "sum", "by month". Null when it is neither.
+String? outputSuffix(AppLocalizations l, String languageCode, String key) {
+  final code = key.split(':').skip(1).firstOrNull;
+  for (final b in ReportBucket.values) {
+    if (code != null && b.json == code) {
+      final word = bucketLabel(l, b);
+      return word.substring(0, 1).toLowerCase() + word.substring(1);
+    }
+  }
+  for (final s in ReportSummary.values) {
+    if (code != null && s.json == code) {
+      // A German noun keeps its capital.
+      final word = summaryLabel(l, s);
+      return languageCode == 'de' ? word : word.toLowerCase();
+    }
+  }
+  return null;
+}
+
 /// The words for a chart kind.
 String chartKindLabel(AppLocalizations l, ReportChartKind? k) => switch (k) {
   null => l.crChartNone,
@@ -110,32 +130,49 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
   /// Counts draft changes; a preview that was requested at an older revision is dropped.
   int _revision = 0;
 
+  /// The language the names of the catalog are in.
+  String? _language;
+
+  /// Counts the loads: only the newest one may change the page.
+  int _loads = 0;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
+    // The headings of a result are in the language it was run in.
+    _revision++;
+    _preview = null;
+    _previewError = null;
     _load();
   }
 
   Future<void> _load() async {
     final api = ref.read(apiProvider).reports;
+    final load = ++_loads;
     setState(() => _loadError = null);
     try {
-      final catalog = await api.reportsCatalog();
+      final catalog = await api.reportsCatalog(language: _language);
       ReportDraft draft;
-      if (widget.id != null) {
+      if (_draft != null) {
+        // Another language: new names, the same report.
+        draft = _draft!;
+      } else if (widget.id != null) {
         draft = ReportDraft.from(await api.reportsGet(id: widget.id!));
       } else if (catalog.objects.isNotEmpty) {
         draft = ReportDraft(object: catalog.objects.first.name);
       } else {
         throw StateError('no objects');
       }
-      if (!mounted) return;
+      if (!mounted || load != _loads) return;
       setState(() {
         _catalog = catalog;
         _draft = draft;
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = e);
+      if (mounted && load == _loads) setState(() => _loadError = e);
     }
   }
 
@@ -245,6 +282,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
             body: ReportRunRequest(
               definition: d.toDefinition(_catalog!),
               limit: 50,
+              language: _language,
             ),
           );
       if (mounted && revision == _revision) setState(() => _preview = r);
@@ -350,6 +388,12 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
     if (!multi) return f.label;
     final object = _catalog!.objectNamed(f.name.split('.').first)?.label ?? '';
     return '$object: ${f.label}';
+  }
+
+  /// A column of the result by name, with how it is summed up or grouped.
+  String _outputTitle(OutputKey k) {
+    final how = outputSuffix(context.l10n, _language ?? '', k.key);
+    return how == null ? k.label : '${k.label} ($how)';
   }
 
   Widget _fieldDropdown({
@@ -801,15 +845,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
               _dropdown<String>(
                 label: l.crSort,
                 value: d.sorts[i].column,
-                items: [
-                  for (final k in outputs)
-                    (
-                      k.key,
-                      k.key.contains(':')
-                          ? '${k.label} (${k.key.split(':').last})'
-                          : k.label,
-                    ),
-                ],
+                items: [for (final k in outputs) (k.key, _outputTitle(k))],
                 onChanged: (v) => _edit(() => d.sorts[i].column = v),
               ),
               CheckboxListTile(
@@ -871,7 +907,7 @@ class _ReportBuilderPageState extends ConsumerState<ReportBuilderPage> {
                 value: d.chartY,
                 items: [
                   for (final k in _uniqueKeys(d.summaryKeys(catalog)))
-                    (k.key, '${k.label} (${k.key.split(':').last})'),
+                    (k.key, _outputTitle(k)),
                 ],
                 onChanged: (v) => _edit(() => d.chartY = v),
               ),

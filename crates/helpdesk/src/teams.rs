@@ -75,6 +75,10 @@ pub struct SettingsInput {
 pub struct AssignmentInput {
     pub team_id: Option<Uuid>,
     pub owner_user_id: Option<Uuid>,
+    /// The `version` the caller last saw. A ticket that has changed since is refused (409
+    /// `record_changed`); left out, the assignment always goes through.
+    #[serde(default)]
+    pub expected_version: Option<i64>,
 }
 
 #[derive(FromRow)]
@@ -372,7 +376,7 @@ pub async fn assign_default_team(
 
 /// Assigns a ticket to a team and/or an owner.
 #[utoipa::path(put, path = "/tickets/{id}/assignment", tag = "helpdesk", params(("id" = Uuid, Path)), request_body = AssignmentInput,
-    responses((status = 200, body = TicketDetail), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+    responses((status = 200, body = TicketDetail), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn assign(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -381,7 +385,13 @@ async fn assign(
 ) -> AppResult<Json<TicketDetail>> {
     user.require(Permission::HelpdeskWrite)?;
     let mut tx = state.db.begin().await?;
+    crate::checklists::lock_ticket(&mut tx, user.company_id, id).await?;
     let old = crate::tickets::load_ticket(&mut tx, user.company_id, id).await?;
+    tradocraft_core::concurrency::check_version(
+        input.expected_version,
+        old.version,
+        &format!("ticket {}", old.number),
+    )?;
     if let Some(team) = input.team_id {
         let ok: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM helpdesk.teams WHERE id = $1 AND company_id = $2 AND active)",
@@ -442,6 +452,7 @@ async fn assign(
     crate::automation::run(&mut tx, user.company_id, id, "updated").await?;
     let d = load_detail(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
+    crate::tickets::notify_change(&state, &user, id, "updated", None).await;
     Ok(Json(d))
 }
 

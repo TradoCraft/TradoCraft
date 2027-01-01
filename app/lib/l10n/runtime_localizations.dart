@@ -13531,6 +13531,87 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutChancesDoneHint => _m('tutChancesDoneHint', const {}) ?? this.base.tutChancesDoneHint;
 
   @override
+  String get tutReportTitle => _m('tutReportTitle', const {}) ?? this.base.tutReportTitle;
+
+  @override
+  String get tutReportSummary => _m('tutReportSummary', const {}) ?? this.base.tutReportSummary;
+
+  @override
+  String get tutReportNeedsTitle => _m('tutReportNeedsTitle', const {}) ?? this.base.tutReportNeedsTitle;
+
+  @override
+  String get tutReportNeedsBody => _m('tutReportNeedsBody', const {}) ?? this.base.tutReportNeedsBody;
+
+  @override
+  String get tutReportOpenTitle => _m('tutReportOpenTitle', const {}) ?? this.base.tutReportOpenTitle;
+
+  @override
+  String get tutReportOpenBody => _m('tutReportOpenBody', const {}) ?? this.base.tutReportOpenBody;
+
+  @override
+  String get tutReportCountTitle => _m('tutReportCountTitle', const {}) ?? this.base.tutReportCountTitle;
+
+  @override
+  String get tutReportCountBody => _m('tutReportCountBody', const {}) ?? this.base.tutReportCountBody;
+
+  @override
+  String get tutReportCountHint => _m('tutReportCountHint', const {}) ?? this.base.tutReportCountHint;
+
+  @override
+  String get tutReportTotalTitle => _m('tutReportTotalTitle', const {}) ?? this.base.tutReportTotalTitle;
+
+  @override
+  String get tutReportTotalBody => _m('tutReportTotalBody', const {}) ?? this.base.tutReportTotalBody;
+
+  @override
+  String get tutReportTotalHint => _m('tutReportTotalHint', const {}) ?? this.base.tutReportTotalHint;
+
+  @override
+  String get tutReportChartTitle => _m('tutReportChartTitle', const {}) ?? this.base.tutReportChartTitle;
+
+  @override
+  String get tutReportChartBody => _m('tutReportChartBody', const {}) ?? this.base.tutReportChartBody;
+
+  @override
+  String get tutReportChartHint => _m('tutReportChartHint', const {}) ?? this.base.tutReportChartHint;
+
+  @override
+  String get tutReportSaveTitle => _m('tutReportSaveTitle', const {}) ?? this.base.tutReportSaveTitle;
+
+  @override
+  String get tutReportSaveBody => _m('tutReportSaveBody', const {}) ?? this.base.tutReportSaveBody;
+
+  @override
+  String get tutReportSaveHint => _m('tutReportSaveHint', const {}) ?? this.base.tutReportSaveHint;
+
+  @override
+  String get tutReportPdfTitle => _m('tutReportPdfTitle', const {}) ?? this.base.tutReportPdfTitle;
+
+  @override
+  String get tutReportPdfBody => _m('tutReportPdfBody', const {}) ?? this.base.tutReportPdfBody;
+
+  @override
+  String get tutReportPdfHint => _m('tutReportPdfHint', const {}) ?? this.base.tutReportPdfHint;
+
+  @override
+  String get tutReportMailTitle => _m('tutReportMailTitle', const {}) ?? this.base.tutReportMailTitle;
+
+  @override
+  String get tutReportMailBody => _m('tutReportMailBody', const {}) ?? this.base.tutReportMailBody;
+
+  @override
+  String get tutReportMailHint => _m('tutReportMailHint', const {}) ?? this.base.tutReportMailHint;
+
+  @override
+  String get tutReportDoneTitle => _m('tutReportDoneTitle', const {}) ?? this.base.tutReportDoneTitle;
+
+  @override
+  String get tutReportDoneBody => _m('tutReportDoneBody', const {}) ?? this.base.tutReportDoneBody;
+
+  @override
+  String get tutReportDoneHint => _m('tutReportDoneHint', const {}) ?? this.base.tutReportDoneHint;
+
+  @override
   String get cbAddLine => _m('cbAddLine', const {}) ?? this.base.cbAddLine;
 
   @override
@@ -22963,6 +23044,33 @@ const runtimeMessageKeys = <String>[
   'tutChancesDoneTitle',
   'tutChancesDoneBody',
   'tutChancesDoneHint',
+  'tutReportTitle',
+  'tutReportSummary',
+  'tutReportNeedsTitle',
+  'tutReportNeedsBody',
+  'tutReportOpenTitle',
+  'tutReportOpenBody',
+  'tutReportCountTitle',
+  'tutReportCountBody',
+  'tutReportCountHint',
+  'tutReportTotalTitle',
+  'tutReportTotalBody',
+  'tutReportTotalHint',
+  'tutReportChartTitle',
+  'tutReportChartBody',
+  'tutReportChartHint',
+  'tutReportSaveTitle',
+  'tutReportSaveBody',
+  'tutReportSaveHint',
+  'tutReportPdfTitle',
+  'tutReportPdfBody',
+  'tutReportPdfHint',
+  'tutReportMailTitle',
+  'tutReportMailBody',
+  'tutReportMailHint',
+  'tutReportDoneTitle',
+  'tutReportDoneBody',
+  'tutReportDoneHint',
   'cbAddLine',
   'cbAddSchedule',
   'cbAddTier',
