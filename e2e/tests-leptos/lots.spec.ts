@@ -154,7 +154,7 @@ test('new lots of a product and from a supplier start in quarantine', async ({ p
   await expect(at(page, 'lot-rule-product-input')).toHaveValue('');
   await at(page, 'lot-rule-supplier-input').fill(supplier);
   await page.getByRole('option', { name: supplier }).click();
-  const bought = page.getByRole('row', { name: `Supplier ${supplier}`, country: 'BE' });
+  const bought = page.getByRole('row', { name: `Supplier ${supplier}` });
   await expect(bought).toBeVisible();
 
   const lot = await receive(code('LOTD'));
