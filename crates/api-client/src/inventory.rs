@@ -170,6 +170,89 @@ pub struct Lot {
     pub status_reason: String,
 }
 
+/// Query parameters for `GET /api/v1/inventory/lots/page`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PageLotsParams {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub product_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub in_stock: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
+}
+
+/// Lots page by page, the newest first (OpenAPI schema `LotPage`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotPage {
+    pub items: Vec<Lot>,
+    pub total: i64,
+}
+
+/// One decision about a lot (OpenAPI schema `LotStatusChange`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotStatusChange {
+    pub id: Uuid,
+    /// `None` when the lot arrived in quarantine.
+    #[serde(default)]
+    pub from_status: Option<String>,
+    pub to_status: String,
+    pub reason: String,
+    pub changed_by_name: String,
+    pub changed_at: DateTime<Utc>,
+}
+
+/// A lot, and what was decided about it (OpenAPI schema `LotDetail`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotDetail {
+    pub lot: Lot,
+    /// Newest first.
+    pub history: Vec<LotStatusChange>,
+}
+
+/// Request payload for `PUT /api/v1/inventory/lots/{id}/status` (OpenAPI schema `LotStatusInput`).
+/// The statuses are `available`, `quarantine` and `blocked`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotStatusInput {
+    /// The status that was shown. When the lot has another one by now, nothing changes (409).
+    pub from: String,
+    pub to: String,
+    /// Needed for quarantine and blocked.
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// A product or a supplier whose new lots start in quarantine (OpenAPI schema `QuarantineRule`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuarantineRule {
+    pub id: Uuid,
+    #[serde(default)]
+    pub product_id: Option<Uuid>,
+    #[serde(default)]
+    pub product_code: Option<String>,
+    #[serde(default)]
+    pub product_name: Option<String>,
+    #[serde(default)]
+    pub supplier_id: Option<Uuid>,
+    #[serde(default)]
+    pub supplier_name: Option<String>,
+}
+
+/// Request payload for `POST /api/v1/inventory/quarantine-rules` (OpenAPI schema
+/// `QuarantineRuleInput`): either a product with lots or a supplier.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuarantineRuleInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supplier_id: Option<Uuid>,
+}
+
 /// Request payload for `PUT /api/v1/inventory/lots/{id}` (OpenAPI schema `LotInput`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LotInput {
@@ -695,6 +778,67 @@ pub struct ListCountClassesParams {
 pub struct CountClassInput {
     /// `A | B | C`; `None` goes back to the computed class.
     pub class: Option<String>,
+}
+
+/// Query parameters for `GET /api/v1/inventory/count-accuracy`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct CountAccuracyParams {
+    /// One warehouse; `None`: all of them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warehouse_id: Option<Uuid>,
+    /// First day the counts were posted; `None`: twelve months back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<NaiveDate>,
+    /// Last day; `None`: today.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<NaiveDate>,
+}
+
+/// Counted lines and how many of them were right (OpenAPI schema `AccuracyFigures`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyFigures {
+    pub counted: i64,
+    /// Exactly what the system had.
+    pub correct: i64,
+    /// Counted a second time because the difference was too large.
+    pub recounted: i64,
+    /// Value of what was found more than the system had. Only with `inventory.cost`.
+    #[serde(default)]
+    pub surplus: Option<Decimal>,
+    /// Value of what was missing. Only with `inventory.cost`.
+    #[serde(default)]
+    pub shortage: Option<Decimal>,
+}
+
+/// The figures of a class or a month (OpenAPI schema `AccuracyGroup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyGroup {
+    /// A class (`A`, `B` or `C`) or a month (`2027-03`).
+    pub name: String,
+    pub figures: AccuracyFigures,
+}
+
+/// The figures of a product (OpenAPI schema `AccuracyProduct`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccuracyProduct {
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub figures: AccuracyFigures,
+}
+
+/// How accurate the stock was, by the counts posted in a period (OpenAPI schema `CountAccuracy`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountAccuracy {
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub total: AccuracyFigures,
+    /// By the class the products have now. Without a count plan products have none.
+    pub classes: Vec<AccuracyGroup>,
+    /// Oldest first.
+    pub months: Vec<AccuracyGroup>,
+    /// With the most value of differences, or without `inventory.cost` the most wrong lines.
+    pub products: Vec<AccuracyProduct>,
 }
 
 /// Request payload for `POST /api/v1/inventory/counts` (OpenAPI schema `CountInput`).
@@ -1301,6 +1445,49 @@ impl Client {
         self.get_json("/api/v1/inventory/lots", params).await
     }
 
+    /// Lists lots page by page, the newest first (`GET /api/v1/inventory/lots/page`).
+    pub async fn page_lots(&self, params: &PageLotsParams) -> Result<LotPage, ApiError> {
+        self.get_json("/api/v1/inventory/lots/page", params).await
+    }
+
+    /// A lot, and what was decided about it (`GET /api/v1/inventory/lots/{id}`).
+    pub async fn get_lot(&self, id: Uuid) -> Result<LotDetail, ApiError> {
+        self.get_json(&format!("/api/v1/inventory/lots/{id}"), &())
+            .await
+    }
+
+    /// Puts a lot in quarantine, blocks it or releases it
+    /// (`PUT /api/v1/inventory/lots/{id}/status`).
+    pub async fn set_lot_status(
+        &self,
+        id: Uuid,
+        req: &LotStatusInput,
+    ) -> Result<LotDetail, ApiError> {
+        self.put_json(&format!("/api/v1/inventory/lots/{id}/status"), req)
+            .await
+    }
+
+    /// Which new lots start in quarantine (`GET /api/v1/inventory/quarantine-rules`).
+    pub async fn list_quarantine_rules(&self) -> Result<Vec<QuarantineRule>, ApiError> {
+        self.get_json("/api/v1/inventory/quarantine-rules", &())
+            .await
+    }
+
+    /// Adds a rule for a product or a supplier (`POST /api/v1/inventory/quarantine-rules`).
+    pub async fn create_quarantine_rule(
+        &self,
+        req: &QuarantineRuleInput,
+    ) -> Result<QuarantineRule, ApiError> {
+        self.post_json("/api/v1/inventory/quarantine-rules", req)
+            .await
+    }
+
+    /// Deletes a rule (`DELETE /api/v1/inventory/quarantine-rules/{id}`).
+    pub async fn delete_quarantine_rule(&self, id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/inventory/quarantine-rules/{id}"))
+            .await
+    }
+
     /// Updates lot expiry date and notes (`PUT /api/v1/inventory/lots/{id}`).
     pub async fn update_lot(&self, id: Uuid, req: &LotInput) -> Result<Lot, ApiError> {
         self.put_json(&format!("/api/v1/inventory/lots/{id}"), req)
@@ -1404,6 +1591,16 @@ impl Client {
             req,
         )
         .await
+    }
+
+    /// How accurate the stock was, by the counts posted in a period
+    /// (`GET /api/v1/inventory/count-accuracy`).
+    pub async fn count_accuracy(
+        &self,
+        params: &CountAccuracyParams,
+    ) -> Result<CountAccuracy, ApiError> {
+        self.get_json("/api/v1/inventory/count-accuracy", params)
+            .await
     }
 
     /// Lists cycle counts (`GET /api/v1/inventory/counts`).

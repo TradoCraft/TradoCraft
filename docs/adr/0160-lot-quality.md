@@ -35,5 +35,5 @@ already left out of reservations and shipments ([ADR 0019](0019-inventory-stock-
 * The status is about the whole lot. When a part of it is bad, scrap that part or move it to a quarantine location.
 * A delivery note or production order that was prepared with a lot that is stopped afterwards is refused when it is posted. Reserve again
   and prepare it again.
-* The Leptos web UI shows the status; changing it and the rules are only in the app.
+* The Leptos web UI has the lots, their status and the rules too.
 * Where a lot came from and where it went is in [ADR 0161](0161-trace.md). Calling back customers is the last part of WH5.
