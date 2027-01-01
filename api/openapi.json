@@ -9205,7 +9205,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "Replaces the settings of an identity provider. Enabled providers are probed like on create.\nDisabling it or changing its issuer is refused (409) when it is the last provider or the\ncaller's own, unless `confirm_lockout` is true.",
+        "summary": "Replaces the settings of an identity provider. Enabled providers are probed like on create.\nDisabling it, changing its issuer or audience, or removing an algorithm is refused (409) when\nit is the last provider or the caller's own, unless `confirm_lockout` is true.",
         "operationId": "update_provider",
         "parameters": [
           {
@@ -70261,7 +70261,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, internal."
+            "description": "Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, unavailable, internal."
           },
           "message": {
             "type": "string"
@@ -88595,7 +88595,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The favorite item this line was loaded from (of the caller's company, else 422), so that a\ntranslation can be added to the favorite later. Copied by revisions, not by orders."
+            "description": "The favorite item this line was loaded from (of the caller's company, else it is cleared), so that a\ntranslation can be added to the favorite later. Copied by revisions, not by orders."
           },
           "line_discount_percent": {
             "type": "string",

@@ -45,8 +45,8 @@ abstract class AdminClient {
   });
 
   /// Replaces the settings of an identity provider. Enabled providers are probed like on create.
-  /// Disabling it or changing its issuer is refused (409) when it is the last provider or the.
-  /// caller's own, unless `confirm_lockout` is true.
+  /// Disabling it, changing its issuer or audience, or removing an algorithm is refused (409) when.
+  /// it is the last provider or the caller's own, unless `confirm_lockout` is true.
   @PUT('/api/v1/admin/identity-providers/{id}')
   Future<IdentityProviderInfo> updateProvider({
     @Path('id') required String id,

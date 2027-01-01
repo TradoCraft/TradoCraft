@@ -50,6 +50,8 @@ class _Line {
     this.description,
     String? productionRemark,
     String customerRemark = '',
+    this.customerRemarkLanguage,
+    this.favoriteItemId,
     this.section,
     this.comment,
     this.parent,
@@ -86,6 +88,10 @@ class _Line {
   /// the description.
   final TextEditingController productionRemark;
   final TextEditingController customerRemark;
+
+  /// Not shown, kept as loaded: a save replaces all lines.
+  final String? customerRemarkLanguage;
+  final String? favoriteItemId;
 
   /// When this line is to be delivered; null: together with the order.
   final ValueNotifier<DateTime?> deliveryDate;
@@ -170,6 +176,8 @@ List<_Line> _linesFromQuotation(
       description: l.description,
       productionRemark: l.productionRemark,
       customerRemark: l.customerRemark ?? '',
+      customerRemarkLanguage: l.customerRemarkLanguage,
+      favoriteItemId: l.favoriteItemId,
       deliveryDate: l.deliveryDate,
       section: l.section,
       comment: l.comment,
@@ -596,6 +604,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
           unitPrice: price,
           productionRemark: l.productionRemark.text.trim(),
           customerRemark: l.customerRemark.text.trim(),
+          customerRemarkLanguage: l.customerRemarkLanguage,
+          favoriteItemId: l.favoriteItemId,
           deliveryDate: l.deliveryDate.value,
           section: l.section,
           comment: l.comment,

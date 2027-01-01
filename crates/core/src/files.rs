@@ -42,11 +42,30 @@ pub fn sniff_document(bytes: &[u8]) -> Option<&'static str> {
     sniff_image(bytes).or_else(|| bytes.starts_with(b"%PDF-").then_some("application/pdf"))
 }
 
+/// The brands of HEIC and AVIF pictures, which start with the same box as an MP4.
+fn is_heif_brand(brand: &[u8]) -> bool {
+    matches!(
+        brand,
+        b"heic"
+            | b"heix"
+            | b"heim"
+            | b"heis"
+            | b"hevc"
+            | b"hevx"
+            | b"hevm"
+            | b"hevs"
+            | b"mif1"
+            | b"msf1"
+            | b"avif"
+            | b"avis"
+    )
+}
+
 /// The content type of a product picture or video: an image (see [`sniff_image`]), an MP4 or a WebM.
 pub fn sniff_media(bytes: &[u8]) -> Option<&'static str> {
     if let Some(t) = sniff_image(bytes) {
         Some(t)
-    } else if bytes.len() > 12 && &bytes[4..8] == b"ftyp" {
+    } else if bytes.len() > 12 && &bytes[4..8] == b"ftyp" && !is_heif_brand(&bytes[8..12]) {
         Some("video/mp4")
     } else if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         Some("video/webm")
