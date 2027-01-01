@@ -4,6 +4,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
+use chrono::Datelike;
 use common::{call, dec, setup_test_environment};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
@@ -806,7 +807,13 @@ async fn a_credit_note_at_another_rate_leaves_nothing_on_the_expense_account(db:
     let e = Env::new(db, true).await;
     let gr = e.received("GOODS", &[(FRAME, "10", "30")]).await;
     let today = tradocraft_core::today();
-    for (day, rate) in [(today - chrono::Days::new(1), "0.7"), (today, "0.5")] {
+    let yesterday = today - chrono::Days::new(1);
+    // The setup makes the fiscal year of today only.
+    if yesterday.year() != today.year() {
+        let start = json!({ "start_date": format!("{}-01-01", yesterday.year()) });
+        e.ok("/accounting/fiscal-years", start).await;
+    }
+    for (day, rate) in [(yesterday, "0.7"), (today, "0.5")] {
         e.ok(
             "/exchange-rates",
             json!({ "currency": "USD", "rate_date": day, "rate": rate }),
@@ -817,7 +824,7 @@ async fn a_credit_note_at_another_rate_leaves_nothing_on_the_expense_account(db:
     let note = e
         .ok(
             &format!("/supplier-invoices/{}/credit-notes", id(&inv)),
-            json!({ "invoice_number": "CN-1", "invoice_date": today - chrono::Days::new(1),
+            json!({ "invoice_number": "CN-1", "invoice_date": yesterday,
                     "lines": [{ "credited_line_id": id(&inv["lines"][0]), "quantity": "1",
                                 "unit_price": "20" }] }),
         )
