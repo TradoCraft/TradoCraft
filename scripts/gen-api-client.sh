@@ -373,7 +373,7 @@ endpoints = [
     ("/api/v1/admin/modules", "put", None, "ModulesInput", "[ModuleInfo]"),
     # Setup & Purchasing summary
     ("/api/v1/admin/worker", "get", None, None, "WorkerStatus"),
-    ("/api/v1/suppliers", "get", ["active_only", "q"], None, "[Supplier]"),
+    ("/api/v1/suppliers", "get", ["active_only", "q", "limit"], None, "[Supplier]"),
     ("/api/v1/suppliers", "post", None, "NewSupplierInput", "Supplier"),
     (
         "/api/v1/suppliers/vat-check",

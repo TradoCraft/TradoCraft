@@ -11,6 +11,7 @@ use tradocraft_api_client::inventory::{
 use uuid::Uuid;
 
 use super::lot::{list_filter, status_badge};
+use super::lots::Filter;
 use crate::components::chatter::format_timestamp;
 use crate::components::inputs::format_decimal_clean;
 use crate::pages::phase2 as ui;
@@ -136,13 +137,14 @@ fn document_path(event: &StockTraceEvent) -> Option<String> {
 
 fn page(trace: &StockTrace) -> AnyView {
     let item = &trace.item;
+    let filter = untrack(list_filter);
     let back = if item.kind == "serial" {
         let product = format!("/products/{}", item.product_id);
         ui::link(format!("← {}", item.product_code), &product)
     } else {
         let label = format!("← Lot {}", item.number);
         let lot = format!("/stock/lots/{}", item.id);
-        ui::link(label, &untrack(list_filter).on(&lot))
+        ui::link(label, &filter.on(&lot))
     };
     let warnings = warnings(trace);
     let nobody = trace.customers.is_empty() && warnings.is_empty();
@@ -157,7 +159,7 @@ fn page(trace: &StockTrace) -> AnyView {
         }
         items
             .iter()
-            .map(|item| card(item, uses, &near))
+            .map(|item| card(item, uses, &near, &filter))
             .collect_view()
             .into_any()
     };
@@ -231,10 +233,20 @@ fn events(events: &[StockTraceEvent], unit: &str, empty: &str) -> AnyView {
 }
 
 /// One thing that the lot or unit was made of or used in. A step further is further to the right.
-fn card(item: &StockTraceItem, uses: bool, near: &HashMap<Uuid, &StockTraceItem>) -> AnyView {
+/// Its own trace keeps the filter of the list of lots, for the way back.
+fn card(
+    item: &StockTraceItem,
+    uses: bool,
+    near: &HashMap<Uuid, &StockTraceItem>,
+    filter: &Filter,
+) -> AnyView {
+    let trace = |page: &str| {
+        let path = format!("/stock/{page}/{}/trace", item.id);
+        ui::link(name(item), &filter.on(&path))
+    };
     let heading = match item.kind.as_str() {
-        "lot" => ui::link(name(item), &format!("/stock/lots/{}/trace", item.id)),
-        "serial" => ui::link(name(item), &format!("/stock/serials/{}/trace", item.id)),
+        "lot" => trace("lots"),
+        "serial" => trace("serials"),
         _ => ui::text(name(item)),
     };
     let indent = 16 * (item.level - 1).clamp(0, 6);

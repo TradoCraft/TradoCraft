@@ -18,6 +18,14 @@ type Send = ReturnType<typeof sender>;
 
 const at = (page: Page, target: string) => page.locator(`[data-target="${target}"]`);
 
+/** From the trace of `lot` to the list, which still shows all lots with `search`. */
+async function backToList(page: Page, lot: string, search: string) {
+  await page.getByRole('link', { name: `← Lot ${lot}` }).click();
+  await page.getByRole('link', { name: '← Lots' }).click();
+  await expect(at(page, 'lots-in-stock')).not.toBeChecked();
+  await expect(at(page, 'lots-search')).toHaveValue(search);
+}
+
 async function goods(send: Send) {
   const wh = await send<Id>('post', '/inventory/warehouses', { code: code('TRWH'), name: 'Trace' });
   const shelf = await send<Id>('post', '/inventory/locations', { warehouse_id: wh.id, code: 'S-01' });
@@ -90,17 +98,13 @@ test('a lot is traced to the unit it went into and the customer who has it', asy
   await expect(use).toContainText('Shipment');
   await expect(use.getByRole('link', { name })).toHaveAttribute('href', `/app/customers/${customer.id}`);
 
-  // Back keeps what the list showed.
-  await page.getByRole('link', { name: `← Lot ${lot}` }).click();
-  await page.getByRole('link', { name: '← Lots' }).click();
-  await expect(at(page, 'lots-in-stock')).not.toBeChecked();
-  await expect(at(page, 'lots-search')).toHaveValue(lot);
+  await backToList(page, lot, lot);
   await page.getByRole('link', { name: lot }).click();
   await at(page, 'lot-trace').click();
 
-  // And backwards from the unit, on the same page.
+  // And backwards from the unit.
   await use.getByRole('link', { name: serial }).click();
-  await expect(page).toHaveURL(new RegExp(`/stock/serials/${unit}/trace$`));
+  await expect(page).toHaveURL(new RegExp(`/stock/serials/${unit}/trace\\?`));
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`${pump.sku} · Serial number ${serial}`);
   await expect(at(page, 'trace-customers').getByRole('link')).toHaveText([name]);
   await expect(at(page, 'trace-uses')).toContainText('It was not used in anything.');
@@ -108,6 +112,31 @@ test('a lot is traced to the unit it went into and the customer who has it', asy
   await expect(source).toContainText(`Used for ${pump.sku} · Serial number ${serial} · 2 pcs`);
   await source.getByRole('link', { name: lot }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Lot ${lot}`);
+  await backToList(page, lot, lot);
+  errors.assertClean();
+});
+
+test('a trace leads to that of another lot, and back to the list as it was', async ({ page, request }) => {
+  const errors = attachErrorCollector(page);
+  const send = sender(request);
+  const { product, receive, build } = await goods(send);
+  const bolt = await product('BOLT', 'lot');
+  const plate = await product('PLATE', 'lot', true);
+  const [lot, made] = [code('TRLOT'), code('TRMADE')];
+  await receive(bolt.id, '2', lot);
+  await build(plate.id, bolt.id, { lot_number: made });
+  await signInAsAdmin(page);
+  await page.goto(`/app/stock/lots?q=${lot}&all=1`);
+  await page.getByRole('link', { name: lot }).click();
+  await at(page, 'lot-trace').click();
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toContainText(`${bolt.sku} · Lot ${lot}`);
+
+  // The same page, now of the other lot.
+  await at(page, 'trace-uses').getByRole('link', { name: made }).click();
+  await expect(title).toContainText(`${plate.sku} · Lot ${made}`);
+  await expect(at(page, 'trace-sources')).toContainText(`Used for ${plate.sku} · Lot ${made} · 2 pcs`);
+  await backToList(page, made, lot);
   errors.assertClean();
 });
 
