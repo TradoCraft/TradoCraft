@@ -111,7 +111,7 @@ Material counts at the standard cost of what you buy, labour at the **Cost per h
 
 Open the production order. **Cost** shows two lines, each with material and labour:
 
-- **Planned**: the components and the planned minutes, at the costs of the day it was released. Later price changes do not change it.
+- **Planned**: the components and the planned minutes, at the costs of the day it was released. Later price changes do not change it. Moving an operation to another work centre does: it then counts at the present cost per hour of that centre.
 - **Actual**: the minutes worked on finished operations, and, once the order is completed, the components that were consumed and scrapped.
 
 Both use the standard cost of the components. The stock value of the finished goods uses their average cost instead (see [[Purchasing-and-Inventory]]), so the two can differ.

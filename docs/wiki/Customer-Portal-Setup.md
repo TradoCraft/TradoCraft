@@ -42,7 +42,7 @@ Do not publish the staff API "for the portal": the portal server exists so that 
    UPDATE core.companies SET portal_url = 'https://portal.example.com' WHERE id = '<company id>';
    ```
 
-   Use a plain `http` or `https` address without a query or fragment. Login links point there, and the portal server answers that browser origin. There is one portal per company. Without `portal_url` no login link is sent.
+   Use an `https` address without a query or fragment; `http` is only for a local test, because the links sign people in. Login links point there, and the portal server answers that browser origin. There is one portal per company. Without `portal_url` no login link is sent.
 2. Build the portal with the public address of the portal server. Use the same host name, so the proxy can serve both:
 
    ```bash

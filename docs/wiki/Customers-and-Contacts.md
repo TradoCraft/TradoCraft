@@ -24,7 +24,7 @@ The **VAT regime** is one of: "EU customer, VAT charged", "Domestic reverse char
 Tips:
 
 - The **Language** you choose here is the language of documents and e-mails to this customer.
-- **General rebate %** is the rebate the customer gets on every quotation, and **Payment days** sets the due date of the invoices.
+- **General rebate %** is the rebate the customer gets on a quotation, unless a rebate for the product or its family applies. An approved annual rebate takes its place, and products with a fixed net price get none. **Payment days** sets the due date of the invoices.
 - Your company can add fields of its own to the form: see [[Custom-Fields]].
 
 ## Delivery address, blocked customers, website, mobile and fax

@@ -107,7 +107,7 @@ Tick each item before the customer starts working:
 - `APP_ENV_KIND` is `live` (the default). Outside `live`, e-mail is only written to files.
 - `BOOTSTRAP_TOKEN` removed after the company exists ([[First-Run-and-Bootstrap]]).
 - An administrator can sign in through the identity provider ([[Sign-in-and-MFA]]).
-- If the customer makes invoices in TradoCraft: the company's id is in `CUSTOMER_BILLING_LIVE_COMPANIES` of the API. Without it, posting an invoice or credit note in a live environment is refused ([[Configuration-Reference]]).
+- If the customer makes invoices in TradoCraft: the company's id is in `CUSTOMER_BILLING_LIVE_COMPANIES` of the API. Without it, posting an invoice or credit note in a live environment is refused. First check that sending the invoices and handing them over to the accounting work ([[Configuration-Reference]]).
 - The worker runs and the mailbox line in the app shows "E-mail last fetched" ([[Mail-and-Mailboxes]]).
 - A backup was taken and a restore was verified ([[Backup-and-Restore]]).
 - Only the customer portal server (if used) is reachable from the internet; the API stays internal ([[Customer-Portal-Setup]]).

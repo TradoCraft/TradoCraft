@@ -21,7 +21,7 @@ Technical background: [ADR 0055](https://github.com/TradoCraft/TradoCraft/blob/m
 - The app is a **public client**: no client secret is created or stored anywhere.
 - Identity providers are configured **in the app**: Administration > Identity providers (permission `identity.admin`, API `/api/v1/admin/identity-providers`). Use the **Test** button on a real token.
 - `OIDC_ISSUER` and `OIDC_AUDIENCE` (optional `OIDC_CLIENT_ID`, `OIDC_SCOPES`, default `openid profile email`) define only a read-only emergency **fallback** provider. Set both or neither. With neither and no database provider, every request answers 401 (the bootstrap token still works).
-- Providers can only be added by an administrator of the **primary company** (the first company created).
+- Providers can only be added by an administrator of the **primary company** (at first the first company created; its administrator can hand this over to another company).
 - A provider stores users as `<issuer>|<sub>`. A user is linked to an identity on first sign-in by e-mail, according to the provider's e-mail rule.
 
 ## Steps
@@ -63,8 +63,8 @@ Caution: Entra does not return `xms_edov` for every user (no verified domain, gu
 
 - **App on Linux, Windows and Android:** the sign-in page has a button **Sign in with** *provider* for every provider that has a client id. The browser opens, the person signs in there, and the app continues by itself. If no browser opens, use **Copy link**. The app renews the sign-in by itself. When that is no longer possible it says "Your sign-in has ended. Sign in again to continue."
 - **Web interface, and the app in a browser or on another platform:** there is no such button yet. Sign in with an access token from the provider (**OIDC Bearer** in the web interface).
-- **Sign out** ends the sign-in on the server as well, so a copied token stops working. The app also ends the session at the provider when the provider supports it.
-- **Sign out everywhere** (the profile menu of the app, the top bar of the web interface) ends your sign-ins on every device and browser, this one included. It asks first. The session at the provider stays, so after losing a device also end the sessions at the provider. An administrator cannot do it for someone else. Background: [ADR 0117](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0117-staff-sign-out-everywhere.md).
+- **Sign out** ends the sign-in on the server as well, so a copied token stops working. If the server does not answer within 5 seconds, the app still signs out on this device, and a copied token works until it expires. The app also ends the session at the provider when the provider supports it.
+- **Sign out everywhere** (the profile menu of the app, the top bar of the web interface) ends your sign-ins on every device and browser, this one included. It asks first. The session at the provider stays, so a device that is still signed in there can sign in again: after losing a device, also end the sessions at the provider. An administrator cannot do it for someone else. Background: [ADR 0117](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0117-staff-sign-out-everywhere.md).
 
 Programs and integrations do not sign in this way: they use a service account with an access key, which the MFA rule does not cover. See [[Users-Roles-and-Modules]].
 

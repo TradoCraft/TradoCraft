@@ -4,7 +4,7 @@
 languages, interface translations, VAT rates and the portal address.
 
 **Who can do it:** `users.admin` (the `admin` role), for everything on this page. VAT rates can only be
-changed by an administrator of the **primary company** (the first company created).
+changed by an administrator of the **primary company** (at first the first company created; its administrator can hand this over to another company).
 
 **Where:** web app, **Admin**, then **Company** (`/app/admin/company`) and **VAT rates**
 (`/app/admin/vat`). In the Flutter app: Administration, tabs **Company**, **Translations** and

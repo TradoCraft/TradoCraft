@@ -31,7 +31,7 @@ A ticket is **unread** for you when you are involved (you are the owner, in the 
 
 1. On the helpdesk list click **New ticket**.
 2. Fill in **Subject** and **What was asked?**, and choose the **Customer (optional)** and the **Contact person**. You can also type a **Contact name** and **E-mail** for someone who is not yet in the system.
-3. Choose **Priority**, **Category**, **Team** and **Language** (**Automatic** takes the language of the contact person or customer, otherwise that of your company).
+3. Choose **Priority**, **Category**, **Team** and **Language** (**Automatic** takes the language of the contact person or customer, otherwise that of your company; for an internal ticket without a customer it takes your own language first).
 4. For a question between colleagues tick **Internal ticket**: "A question between colleagues; nothing is sent to the customer."
 5. Click **Create**.
 
@@ -234,7 +234,7 @@ The **SLA** badge shows the service-level targets of the ticket (service level a
 Tips:
 
 - Raising a ticket's priority recalculates the targets from the creation time. An old ticket can become breached at once.
-- The time a ticket was closed does not count. A ticket that is reopened after weeks is not overdue at once.
+- The time a ticket was closed does not count. A ticket that is reopened after weeks is not overdue because of that. Was it overdue when it was closed, then it still is.
 - When a target runs out, the owner and team leads get an e-mail automatically.
 - Your administrator sets the target times: see [[Helpdesk-Setup]].
 

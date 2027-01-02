@@ -92,8 +92,9 @@ and **Apply checklist**.
   `{subject}`, `{customer}` and `{agent}` (a lower-case word in braces that is not one of them is refused
   when the rule is saved), or choose a **Template** (a prepared answer: its text in the ticket's language is
   sent, and every language it holds must have a subject). **At most one mail per ticket in (hours)** limits
-  repeats (default 24, 1 to 2160) per rule and ticket. Over all rules together a customer's address gets at most ten
-  automatic mails an hour, so two systems cannot keep answering each other. The mail is system mail, not part of the ticket
+  repeats (default 24, 1 to 2160) per rule and ticket. Over all rules together the customer of a ticket gets at most ten
+  automatic mails an hour; a fixed address, the owner and the team get at most a hundred. That slows down two systems
+  that keep answering each other. The mail is system mail, not part of the ticket
   thread, so put `{ticket_number}` in the text. Outside a live environment mail is written to files and
   never sent. Background:
   [ADR 0066](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0066-helpdesk-send-email-action.md).
@@ -176,7 +177,7 @@ Background: [ADR 0093](https://github.com/TradoCraft/TradoCraft/blob/main/docs/a
 registration, is in [[Mail-and-Mailboxes]].
 
 The table shows **Name**, **Address**, **Kind**, **Active** and **Last status** ("OK" or the last error; it also
-names e-mails that had to be skipped).
+says when an e-mail had to be skipped, and the worker log then tells which one).
 To add one: **Name**, **Address**, **Kind** (IMAP / SMTP or Microsoft Graph) and a **Secret ref**
 (upper-case letters, digits and underscores). The password or client secret is never entered in the
 app; whoever runs the server provides it as `MAILBOX_SECRET_<ref>` for the worker. IMAP/SMTP also

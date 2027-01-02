@@ -312,7 +312,7 @@ Some customers get a rebate that depends on what they bought the year before. An
 
 1. Under **Rebate schedules** click **Add schedule**. Give it a name and a **Rate year**, and add a tier for each step: from which amount of sales, and how many percent.
 2. Under **Customers** choose the customer and the **Assigned schedule**.
-3. The first time, click **Import verified balance** and enter the customer's eligible sales up to a **Cutoff date**, as checked with your accounting. TradoCraft counts its own posted invoices and credit notes from there.
+3. For each customer and each year of sales, click **Import verified balance** and enter the eligible sales up to a **Cutoff date**, as checked with your accounting. TradoCraft counts its own posted invoices and credit notes from there. Are all sales of that year in TradoCraft, then enter 0 with 31 December of the year before. Without a balance no rate can be approved. First post what is dated on or before the cutoff: afterwards an invoice or credit note that counts for the turnover is refused there.
 4. When the year is over, choose the **Rate year** and click **Review earned rate**. You see the **Eligible sales** and the rate they earn. Click **Approve rate** to fix it. After that, no more sales can be posted in the year it is based on.
 
 Only products marked as counting for the turnover are included. Under **Invoice wording** you choose whether the customer's progress to the next step is printed on invoices, and with which text.

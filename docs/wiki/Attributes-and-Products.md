@@ -136,8 +136,9 @@ and turn a configuration into a quotation.
   supplier. Everyone who uses the configurator then sees values computed from purchase prices. You need
   `purchasing.read` as well to save or activate such a revision.
 - **Alternative solutions**: a model can offer up to eight ways to meet the same inputs, for example a cheap and
-  a sturdy one. Each has an id, optionally a condition and a score. The user sees them next to each other; the
-  one with the highest score is recommended, and the user may choose another. In the Flutter app you edit them on
+  a sturdy one. Each has an id, optionally a condition and a score. The user sees them next to each other; a
+  solution without errors is recommended before one with errors, and among those the one with the highest score.
+  The user may choose another. In the Flutter app you edit them on
   the **General** tab; in the web app only as JSON.
 
 In the Flutter app the button is **Design configurators** and the tabs are **General**, **Fields & layout**,

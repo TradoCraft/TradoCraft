@@ -21,7 +21,7 @@ You choose. By default your accounting package stays the official ledger, and yo
 
 ## What is booked by itself?
 
-With **Automatic posting** on:
+With **Automatic posting** on, and the Accounting module switched on for the company:
 
 | When you... | This is booked |
 |---|---|

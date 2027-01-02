@@ -50,7 +50,7 @@ See [[Sign-in-and-MFA]] and [[First-Run-and-Bootstrap]].
 | `APP_ENV_KIND` | `live`, `test` or `tutorial`; any other value stops start-up. Outside `live`, mail is forced to files and mailboxes are not polled; the VAT lookup, the calendar sync, electronic invoices and payment files are off. | `live` | API, portal, worker | no |
 | `APP_ENV_NAME` | Display name of the environment in the app | the database name; in a `live` environment `live` | API, portal, worker | no |
 | `SEED_DEV_DATA` | `true` loads the demo company and well-known users on an empty database; requires `AUTH_MODE=dev` | unset | API | no |
-| `EXTRA_SEED_DIR` | Directory of `*.sql` files with extra demo data. Read only with `SEED_DEV_DATA=true`. Every start runs the files that have not run yet, in file-name order. When you first set it on a database that already has data, the files that are there then count as run. | unset | API | no |
+| `EXTRA_SEED_DIR` | Directory of `*.sql` files with extra demo data. Read only with `SEED_DEV_DATA=true`. Every start runs the files that have not run yet, in file-name order. When an older database, made before TradoCraft kept a list of these files, meets the setting for the first time, the files that are there then count as run. A database seeded by a later version without this setting does run them. | unset | API | no |
 | `VIES_URL` | EU VAT lookup endpoint; `off` or empty switches it off. Always off outside `live`. | the Commission's public REST API | API | no |
 | `TYPST_BIN` | Typst executable for PDFs | `typst` (the image sets `/usr/local/bin/typst`) | API, portal, worker | no |
 | `TEMPLATE_DIR` | Directory of Typst document templates | `templates` (the image sets `/app/templates`) | API, portal, worker | no |
@@ -107,7 +107,7 @@ Read by `scripts/envctl` only ([[Environments-and-Testing]]): `ENVCTL_DIR` (defa
 |---|---|---|---|
 | `RUST_LOG` | Log filter (`tracing` syntax). The Compose files set `info`. | `info,sqlx=warn` | API, portal, worker, MCP |
 | `WEB_UI_DIR` | Directory of the built Leptos web UI, mounted at `/app/` when it exists | `crates/web-ui/dist` (the image sets `/app/web-ui`) | API, portal |
-| `CUSTOMER_BILLING_LIVE_COMPANIES` | Comma-separated company ids that may post customer billing documents in a `live` environment. Others get 403. Outside `live` it is not needed. | empty | API |
+| `CUSTOMER_BILLING_LIVE_COMPANIES` | Comma-separated company ids that may post customer billing documents in a `live` environment. Others get 403. Outside `live` it is not needed. Add a company only when sending its invoices and handing them over to its accounting work: the program does not check that. | empty | API |
 | `ALLOW_PAYMENT_FILES_IN_NON_LIVE` | `1` lets a non-live environment make the SEPA files of payment runs. Use it only with test data: the bank may accept such a file. | unset (refused) | API |
 | `COOCCURRENCE_SECONDS` | Interval of the "often bought together" recomputation | 3600 | worker |
 | `RELATIONS_MIN_ORDERS_TOGETHER`, `RELATIONS_MIN_CONFIDENCE` | Thresholds of the product relations (confidence between 0 and 1) | 3 and 0.3 | API |

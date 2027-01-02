@@ -95,7 +95,7 @@ A maintenance contract describes recurring visits that TradoCraft turns into job
 7. Choose the rhythm under **Interval**: **Every N weeks**, **Every N months** or **In chosen months**. Enter the **First due date** and **Create the job (days before)**.
 8. Save, then click **Activate**.
 
-The contract screen shows **Upcoming visits** ("Due {date}", "job created on {date}") or "No visits due", and **Jobs of this contract** with "N open jobs". The visits take place at the customer's own address; another site cannot be entered on the contract. Change it on the job itself if needed. Visits are created as jobs by themselves, a number of days before they are due. Month steps are counted from the first due date and cut back to the end of the month (31 January, then 28 February).
+The contract screen shows **Upcoming visits** ("Due {date}", "job created on {date}") or "No visits due", and **Jobs of this contract** with "N open jobs". The visits take place at the customer's own address; another site cannot be entered on the contract in the app. Change it on the job itself if needed. (A contract made through the API can have a site address of its own: its visits then go there, and the app keeps that address.) Visits are created as jobs by themselves, a number of days before they are due. Month steps are counted from the first due date and cut back to the end of the month (31 January, then 28 February).
 
 ## Working without a connection (technician offline queue)
 

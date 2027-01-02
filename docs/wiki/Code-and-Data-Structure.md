@@ -34,8 +34,10 @@ There is one database, with one PostgreSQL schema per module. This picture shows
 
 ![Entity relationship diagram: customers, products, quotations, orders, order lines, delivery notes and lines, customer documents, journal entries and lines, and stock moves, with their foreign keys](images/data-model.svg)
 
-- **Every company has its own rows.** The tables with a `company_id` refer to `core.companies`; those lines are not
-  drawn.
+- **Customers and products are shared by all companies.** Every company has its own rows in the other
+  tables. Those have a `company_id` that refers to `core.companies` (those lines are not drawn); the lines of an order
+  and of a delivery note follow the order or note they belong to. What a company agreed with
+  a customer, such as the price zone and the rebate, is kept per company.
 - **Each revision of a quotation is its own row.** A quotation leads to at most one order. Only imported orders have no
   quotation.
 - **Invoices and credit notes share one table,** `finance.customer_documents`; `kind` tells them apart.

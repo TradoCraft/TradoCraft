@@ -93,7 +93,7 @@ These steps are for an installation of 0.8.0 or older that goes to a version aft
 Later versions keep uploaded files in other folders. The files that are already stored have to be moved once. If you skip this, the records stay but their attachments, photos and raw e-mails are not found. Do it between step 4 and step 5 of the upgrade procedure:
 
 1. Stop the programs: `docker compose stop api portal-api worker`.
-2. Make a backup of this moment, files included ([[Backup-and-Restore]]).
+2. Make a backup of this moment, files included ([[Backup-and-Restore]]). The backup script on that page starts the programs again when it is done: stop them once more with the command of step 1, and keep them stopped until the new version starts.
 3. Run this in the storage folder (`FILE_STORAGE_DIR`), with bash and as the user that owns the files:
 
    ```bash
@@ -108,7 +108,12 @@ Later versions keep uploaded files in other folders. The files that are already 
    ```
 
    Messages that say `not replacing` are harmless: that file is in its new place already. You can run the command again.
-4. Continue with step 5 of the upgrade procedure. Then open an old attachment to check.
+4. Check that every file was moved. Run this in the same folder (with Docker Compose in the same way, in a container). It lists the files that are not in their new place, so it must print nothing:
+
+   ```bash
+   find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; [ "$f" = "./${h:28:2}/${h:30:2}/$n" ] || echo "$f"; done
+   ```
+5. Continue with step 5 of the upgrade procedure. Then open an old attachment to check.
 
 If you rehearse on a clone with the new `envctl`, it looks for the files in the new folders. Copy the live file storage, run the command in the copy, and set `FILE_STORAGE_DIR` to the copy before you clone. Do not move the live files while the old version still runs.
 
@@ -126,7 +131,7 @@ UNION ALL
 SELECT code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
 ```
 
-Change or clear the barcode of the products it lists, until it returns nothing.
+Change or clear the barcode of the products it lists, until it returns nothing. Run it once more after you stopped the programs, just before you start the new version: somebody may have added a barcode meanwhile.
 
 ### What works differently afterwards
 

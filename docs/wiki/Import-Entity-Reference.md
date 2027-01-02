@@ -240,7 +240,7 @@ For products **without** tracking. Key: `product_code` + `warehouse_code` + `loc
 | `quantity` | positive, at most 14 integer digits and 4 decimals |
 | `unit_cost` | optional: cost per stock unit in the company currency, 0 or more, at most 4 decimals; needs `inventory.cost`. Default: the standard cost of the product. It sets the average cost (ADR 0019) |
 
-An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity or another cost it is an error (use a stock adjustment).
+An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity it is an error (use a stock adjustment), and with another cost too (a stock adjustment does not change the posted cost).
 
 ```csv
 product_code,warehouse_code,location_code,quantity

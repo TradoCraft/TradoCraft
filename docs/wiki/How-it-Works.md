@@ -32,7 +32,8 @@ The example is sending an order confirmation, `POST /api/v1/orders/{id}/send` (`
 - **Posting in a live environment is off until enabled.** The API answers 403 unless the company is listed in
   `CUSTOMER_BILLING_LIVE_COMPANIES`.
 - **Automatic posting is a company setting, off by default.** Without it the invoice is still posted, but it gets no
-  journal entry and no payment state. With it on, a closed period refuses the invoice.
+  journal entry and no payment state. With it on, a closed period refuses the invoice. The Accounting module has to be on as well: when it is switched
+  off, nothing is booked, whatever the setting says.
 - **"Paid" is calculated, not stored.** An invoice is paid when its open balance in the ledger is zero.
 
 Rejected quotations, credit notes and electronic invoices are left out of this picture.

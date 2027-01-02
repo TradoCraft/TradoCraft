@@ -65,7 +65,7 @@ size in its product data does not count for that limit, but always counts for th
 **Labels for locations** (Flutter app only): every location has a **Code to scan**. Unless you choose another, it is
 the code of the warehouse, a hyphen and the code of the location. **Print labels** on a warehouse makes a file with a
 label for its locations, for a label printer or for an A4 sheet with 3 × 8 labels. The stock screen of a product has
-the same button for the product, its lots and its serial numbers. See [[Barcodes-and-Scanning]].
+the same button for a label of the product. See [[Barcodes-and-Scanning]].
 
 **Put-away rules:** **Inventory**, **Put away**, **Put-away rules** (changing them needs `inventory.admin`). A rule sends a product, a product
 family or everything to one location or to any place in a zone. The rule for the product goes first, then the one for its

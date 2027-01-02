@@ -17,7 +17,7 @@ From a supplier invoice:
 
 The invoice has to be in the ledger. Lines of a purchase order have no button, because those goods go into stock.
 
-An invoice with assets cannot be disputed: first take the assets back to draft and delete them. A credit note that you approve after you made the asset does not lower its value: correct the asset yourself (see "I made a mistake").
+An invoice with assets cannot be disputed: first undo the months that are posted, take the assets back to draft and delete them (see "I made a mistake"). A credit note that you approve after you made the asset does not lower its value: correct the asset yourself in the same way. Is everything credited, then delete the asset.
 
 By hand: open **Accounting > Fixed assets** and press **New asset**. Under **Bought on account**, pick the account the purchase was booked on. Leave it empty when the value is on the asset account already.
 
