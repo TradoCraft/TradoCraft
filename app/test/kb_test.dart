@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
@@ -12,6 +13,7 @@ import 'package:tradocraft_app/features/kb/kb_common.dart'
     show KbLanguageRequest, kbOpenLanguageProvider;
 import 'package:tradocraft_app/features/kb/kb_entry_screen.dart';
 import 'package:tradocraft_app/features/kb/kb_page.dart';
+import 'package:tradocraft_app/features/kb/kb_suggestions.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/portal/portal_help.dart';
 import 'package:tradocraft_app/portal/portal_pages.dart';
@@ -774,6 +776,98 @@ void main() {
         greaterThan(3),
       );
     });
+
+    testWidgets('an open ticket sees an article as soon as it is published', (
+      tester,
+    ) async {
+      var status = 'draft';
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson([..._kbPerms, 'kb.admin']),
+        'GET /api/v1/kb/categories': (_) => [],
+        'GET /api/v1/kb/entries/e1': (_) => _entry(status: status),
+        'GET /api/v1/kb/entries/e1/versions': (_) => [],
+        'POST /api/v1/kb/entries/e1/publish': (_) =>
+            _entry(status: status = 'published'),
+        'GET /api/v1/tickets/t1/kb-suggestions': (_) => [
+          if (status == 'published') _summary('e1', 'Reset the pump'),
+        ],
+      });
+      await _pumpStaff(
+        tester,
+        http,
+        Row(
+          children: [
+            const Expanded(flex: 2, child: KbEntryScreen(id: 'e1')),
+            Expanded(
+              child: ListView(
+                children: [
+                  KbSuggestionsPanel(ticketId: 't1', onInsert: (_) {}),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(find.text('No matching articles.'), findsOneWidget);
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+      expect(find.text('KB-e1 · Reset the pump'), findsOneWidget);
+    });
+
+    for (final button in ['Save', 'Publish']) {
+      testWidgets('an open ticket hears of $button when the article closed', (
+        tester,
+      ) async {
+        final answer = Completer<Object?>();
+        var saved = false;
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson([..._kbPerms, 'kb.admin']),
+          'GET /api/v1/kb/categories': (_) => [],
+          'GET /api/v1/kb/entries/e1': (_) => _entry(status: 'draft'),
+          'GET /api/v1/kb/entries/e1/versions': (_) => [],
+          'PUT /api/v1/kb/entries/e1': (_) => answer.future,
+          'POST /api/v1/kb/entries/e1/publish': (_) => answer.future,
+          'GET /api/v1/tickets/t1/kb-suggestions': (_) => [
+            if (saved) _summary('e1', 'Reset the pump'),
+          ],
+        });
+        final open = ValueNotifier(true);
+        addTearDown(open.dispose);
+        await _pumpStaff(
+          tester,
+          http,
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: ValueListenableBuilder(
+                  valueListenable: open,
+                  builder: (_, shown, _) =>
+                      shown ? const KbEntryScreen(id: 'e1') : const SizedBox(),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    KbSuggestionsPanel(ticketId: 't1', onInsert: (_) {}),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.tap(find.text(button));
+        await tester.pump();
+        open.value = false;
+        await tester.pump();
+        expect(find.text('No matching articles.'), findsOneWidget);
+        saved = true;
+        answer.complete(_entry(status: 'published'));
+        await tester.pumpAndSettle();
+        expect(find.text('KB-e1 · Reset the pump'), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
 
     testWidgets('without kb.read the ticket has no suggestions', (
       tester,

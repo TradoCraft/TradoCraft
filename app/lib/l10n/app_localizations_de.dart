@@ -15372,11 +15372,155 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutUrgentDoneBody =>
-      'Niemand musste drei E-Mails lesen, um die eine zu finden, die nicht warten konnte. Von der ersten Idee bis zur letzten Schraube und bis zum Kunden, der Hilfe braucht: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+      'Niemand musste drei E-Mails lesen, um die eine zu finden, die nicht warten konnte. Aber Maya wartet noch auf eine Antwort. Im nächsten Kapitel schreiben Sie sie, ein für alle Mal.';
 
   @override
   String get tutUrgentDoneHint =>
       'Probieren Sie eine zweite Regel, zum Beispiel: Wenn der Betreff Rechnung enthält, fügen Sie den Tag Buchhaltung hinzu.';
+
+  @override
+  String get tutOnceTitle => 'Einmal schreiben';
+
+  @override
+  String get tutOnceSummary =>
+      'Hut: Mitarbeiter im Kundendienst. Maya wartet noch auf eine Antwort. Schreiben Sie sie einmal auf, und der Kundendienst bietet sie beim nächsten Kunden wieder an, in dessen Sprache.';
+
+  @override
+  String get tutOnceNoArticle =>
+      'Noch kein Artikel passt, also wurde nichts gesendet. Öffnen Sie Wissensdatenbank und prüfen Sie Ihren Artikel: Er handelt von einem Förderband, in zwei Sprachen, die Zielgruppe ist Kundenportal, und er ist veröffentlicht.';
+
+  @override
+  String get tutOnceNeedsTitle => 'Zuerst Kapitel 43';
+
+  @override
+  String get tutOnceNeedsBody =>
+      'Mayas E-Mail über das stehende Förderband stammt aus Kapitel 43, und sie ist nicht da. Schließen Sie zuerst Kapitel 43 ab.';
+
+  @override
+  String get tutOnceLanguagesTitle => 'Zwei Sprachen';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'Sie schreiben einen Artikel auf Deutsch und auf Englisch, und Ihr Unternehmen verwendet nicht beide. Öffnen Sie Verwaltung, Reiter Unternehmen. Drücken Sie bei Inhaltssprachen auf Sprache hinzufügen, wählen Sie die fehlende Sprache und drücken Sie Speichern.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'Nach dem Speichern geht dieser Schritt von selbst weiter.';
+
+  @override
+  String get tutOnceOpenTitle => 'Maya wartet noch';
+
+  @override
+  String get tutOnceOpenBody =>
+      'Mayas Förderband steht still, und die Antwort sind drei einfache Prüfungen. Andere werden dasselbe fragen, also schreiben Sie es einmal auf. Öffnen Sie Wissensdatenbank in der Gruppe Service und drücken Sie Neuer Artikel.';
+
+  @override
+  String get tutOnceOpenHint =>
+      'Ein Artikel ist eine Antwort, die der ganze Kundendienst findet.';
+
+  @override
+  String get tutOnceWriteTitle => 'Schreiben Sie die Antwort';
+
+  @override
+  String get tutOnceWriteBody =>
+      'Zielgruppe: Kundenportal. Titel: Mein Förderband steht still. Text: Lösen Sie den roten Knopf. Entfernen Sie, was klemmt. Schalten Sie es aus und wieder ein. Drücken Sie dann Speichern.';
+
+  @override
+  String get tutOnceWriteHint =>
+      'Lassen Sie den Rest leer. Sie haben gespeichert, und dieser Schritt bleibt stehen? Das Wort Förderband muss im Titel stehen, und die Zielgruppe darf nicht Intern sein.';
+
+  @override
+  String get tutOnceTranslateTitle => 'Eine zweite Sprache hinzufügen';
+
+  @override
+  String get tutOnceTranslateBody =>
+      'Über dem Titel gibt es für jede Sprache einen Reiter. Drücken Sie English. Title: My conveyor has stopped. Text: Release the red button. Remove what is stuck. Switch it off and on again. Drücken Sie dann Speichern.';
+
+  @override
+  String get tutOnceTranslateHint =>
+      'Es ist immer noch ein Artikel, jetzt in zwei Sprachen.';
+
+  @override
+  String get tutOncePublishTitle => 'Veröffentlichen';
+
+  @override
+  String get tutOncePublishBody =>
+      'Ihr Artikel ist noch ein Entwurf, also bietet der Kundendienst ihn noch nicht an. Drücken Sie Veröffentlichen.';
+
+  @override
+  String get tutOncePublishHint =>
+      'Sie können ihn später noch ändern. TradoCraft bewahrt die früheren Versionen auf.';
+
+  @override
+  String get tutOnceInsertTitle => 'Für Sie gefunden';
+
+  @override
+  String tutOnceInsertBody(String subject) {
+    return 'Öffnen Sie Mayas Ticket: $subject. Ihr Artikel steht jetzt unter den Nachrichten bei Vorgeschlagene Artikel. Drücken Sie Text einfügen.';
+  }
+
+  @override
+  String get tutOnceInsertHint =>
+      'TradoCraft vergleicht die Wörter der E-Mail mit Ihren Artikeln. Ihrer ist nicht dabei? Drücken Sie Artikel einfügen und wählen Sie ihn selbst.';
+
+  @override
+  String get tutOnceSendTitle => 'Die Antwort senden';
+
+  @override
+  String get tutOnceSendBody =>
+      'Die drei Prüfungen stehen in Ihrer Antwort, ohne dass Sie sie noch einmal tippen mussten. Hat Ihr Unternehmen eine Portaladresse, führt ein Link darunter zum Artikel im Kundenportal. Ändern Sie, was Sie möchten, und drücken Sie Senden.';
+
+  @override
+  String get tutOnceSendHint =>
+      'In diesem Tutorial funktioniert der Link nicht, und keine E-Mail geht wirklich hinaus.';
+
+  @override
+  String get tutOnceNextTitle => 'Der nächste Kunde';
+
+  @override
+  String get tutOnceNextBody =>
+      'Eine Woche später hat Robin Claes dasselbe Problem und schreibt in einer anderen Sprache. Drücken Sie die Schaltfläche.';
+
+  @override
+  String get tutOnceNextHint =>
+      'Die Schaltfläche spielt den Kunden. Bei einem echten Postfach kommen E-Mails von selbst an.';
+
+  @override
+  String get tutOnceNextAction => 'Die E-Mail eintreffen lassen';
+
+  @override
+  String get tutOnceFindTitle => 'Zurück zum Kundendienst';
+
+  @override
+  String tutOnceFindBody(String subject) {
+    return 'Öffnen Sie Kundendienst und drücken Sie Alle. Es gibt ein neues Ticket: $subject. Öffnen Sie es.';
+  }
+
+  @override
+  String get tutOnceFindHint =>
+      'Es steht nicht in der Liste? Drücken Sie Dorthin gehen.';
+
+  @override
+  String get tutOnceAgainTitle => 'Gleiche Antwort, andere Sprache';
+
+  @override
+  String get tutOnceAgainBody =>
+      'Ihr Artikel wird wieder vorgeschlagen, jetzt in der Sprache dieses Kunden. Drücken Sie Text einfügen und sehen Sie sich die Antwort an.';
+
+  @override
+  String get tutOnceAgainHint =>
+      'TradoCraft erkennt die Sprache der E-Mail. Gibt es keinen Text in dieser Sprache, erhalten Sie den englischen, oder einen anderen, wenn es keinen englischen gibt.';
+
+  @override
+  String get tutOnceDoneTitle => 'Einmal geschrieben, immer genutzt';
+
+  @override
+  String get tutOnceDoneBody =>
+      'Zwei Kunden, zwei Sprachen, ein Artikel. Von der ersten Idee bis zur letzten Schraube und bis zum Kunden, der Hilfe braucht: Sie haben jetzt das ganze Unternehmen bei der Arbeit gesehen. Alles, was Sie hier angelegt haben, bleibt bestehen, also sehen Sie sich in Ruhe um.';
+
+  @override
+  String get tutOnceDoneHint =>
+      'Schreiben Sie einen zweiten Artikel, zum Beispiel über Ihre Öffnungszeiten. In Kapitel 43 fragte Tom nach dem Samstag.';
 
   @override
   String get cbAddLine => 'Zeile hinzufügen';

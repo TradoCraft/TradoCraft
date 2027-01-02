@@ -81,7 +81,12 @@ void main() {
             (arb[k] as String)
                 .replaceAll('{goods}', '{{goods}}')
                 .replaceAll('{code}', '{ticket_number}')
-                .replaceAll('{subject}', tutorialMondayMails(code)[1].subject),
+                .replaceAll(
+                  '{subject}',
+                  k == 'tutOnceFindBody'
+                      ? tutorialNextMail(code == 'en' ? 'nl' : 'en').subject
+                      : tutorialMondayMails(code)[1].subject,
+                ),
             reason: '$k is not in strings.dart (or differs) for $code',
           );
         }

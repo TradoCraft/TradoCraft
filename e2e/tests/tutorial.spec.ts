@@ -2130,7 +2130,59 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await next(page);
     await expectStep(page, 'urgent', 'done');
     await next(page);
-    await expect(page.getByText('Chapter First things first complete', { exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 44: write it once', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
+    const openTicket = async (subject: string) => {
+      await railTo(page, 'Helpdesk');
+      await overviewTab(page);
+      await button('All').click();
+      await page.getByRole('button', { name: subject }).first().click();
+    };
+    const write = async (title: string, text: string) => {
+      await typeInto(field(page, 'Title'), title);
+      await typeInto(field(page, /^Text/), text);
+      await button('Save').click();
+    };
+    // The ticket of Maya stays open from the last chapter, without an article.
+    await expectStep(page, 'once', 'open');
+    await railTo(page, 'Knowledge base');
+    await overviewTab(page);
+    await button('New article').click();
+    await expectStep(page, 'once', 'write');
+    await choose(page, /Audience/, 'Customer portal');
+    await write('My conveyor has stopped', 'Release the red button. Remove what is stuck. Switch it off and on again.');
+    await expectStep(page, 'once', 'translate');
+    await page.getByRole('tab', { name: 'Nederlands' }).click();
+    await write('Mijn transportband staat stil', 'Draai de rode knop los. Haal weg wat klem zit. Zet hem uit en weer aan.');
+    await expectStep(page, 'once', 'publish');
+    await button('Publish').click();
+    await expectStep(page, 'once', 'insert');
+    await openTicket('Conveyor stopped');
+    await button('Insert text').click();
+    await expectStep(page, 'once', 'send');
+    await button('Send').click();
+    await expectStep(page, 'once', 'next');
+    // What Maya gets is the article.
+    const found = await request.get(`${api}/tickets`, { headers, params: { q: 'Conveyor stopped' } });
+    await expect(found).toBeOK();
+    const maya = (await found.json()).items.find((t: { subject: string }) => t.subject === 'Conveyor stopped');
+    const ticket = await request.get(`${api}/tickets/${maya.id}`, { headers });
+    await expect(ticket).toBeOK();
+    expect(JSON.stringify((await ticket.json()).articles)).toContain('My conveyor has stopped\\n\\nRelease the red button.');
+    await button('Let the mail arrive').click();
+    await expectStep(page, 'once', 'find');
+    await openTicket('Transportband start niet');
+    await expectStep(page, 'once', 'again');
+    await button('Insert text').click();
+    // The browser only knows the text of a field that has the focus.
+    await field(page, 'Message').click();
+    await expect(field(page, 'Message')).toHaveValue(/^Mijn transportband staat stil\n\nDraai de rode knop los\./);
+    await expectStep(page, 'once', 'done');
+    await next(page);
+    await expect(page.getByRole('heading', { name: 'Chapter Write it once complete', exact: true })).toBeVisible();
   });
   await page.context().close();
 });

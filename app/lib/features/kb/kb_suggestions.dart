@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/markdown_view.dart';
+import '../tutorial/targets.dart';
 import 'kb_common.dart';
 
 /// The text to put in a reply for an article: its title and text, and the portal link when
@@ -38,10 +39,10 @@ class KbSuggestionsPanel extends ConsumerStatefulWidget {
 }
 
 class _KbSuggestionsPanelState extends ConsumerState<KbSuggestionsPanel> {
-  late final Future<List<EntrySummary>> _suggestions = ref
-      .read(apiProvider)
-      .kb
-      .suggestKbEntries(id: widget.ticketId);
+  late Future<List<EntrySummary>> _suggestions = _load();
+
+  Future<List<EntrySummary>> _load() =>
+      ref.read(apiProvider).kb.suggestKbEntries(id: widget.ticketId);
 
   Future<void> _insert(String entryId, {required bool link}) async {
     final l = context.l10n;
@@ -62,9 +63,19 @@ class _KbSuggestionsPanelState extends ConsumerState<KbSuggestionsPanel> {
     }
   }
 
+  /// The best match is the one a tutorial step points at.
+  Widget _first(int index, Widget child) =>
+      index == 0 ? TutorialTarget(id: 'kb-insert', child: child) : child;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // The ticket may stay open in its tab while an article is written in another one.
+    ref.listen(kbChangesProvider, (_, _) {
+      setState(() {
+        _suggestions = _load();
+      });
+    });
     return FutureBuilder<List<EntrySummary>>(
       future: _suggestions,
       builder: (context, snap) {
@@ -86,7 +97,7 @@ class _KbSuggestionsPanelState extends ConsumerState<KbSuggestionsPanel> {
                 alignment: Alignment.centerLeft,
                 child: Text(l.kbNoSuggestions),
               ),
-            for (final e in list)
+            for (final (i, e) in list.indexed)
               ListTile(
                 key: ValueKey('suggestion-${e.id}'),
                 dense: true,
@@ -100,10 +111,13 @@ class _KbSuggestionsPanelState extends ConsumerState<KbSuggestionsPanel> {
                       visualDensity: VisualDensity.compact,
                       label: Text(kbAudienceLabel(l, e.visibility)),
                     ),
-                    TextButton(
-                      key: ValueKey('insert-text-${e.id}'),
-                      onPressed: () => _insert(e.id, link: false),
-                      child: Text(l.kbInsertText),
+                    _first(
+                      i,
+                      TextButton(
+                        key: ValueKey('insert-text-${e.id}'),
+                        onPressed: () => _insert(e.id, link: false),
+                        child: Text(l.kbInsertText),
+                      ),
                     ),
                     TextButton(
                       key: ValueKey('insert-link-${e.id}'),

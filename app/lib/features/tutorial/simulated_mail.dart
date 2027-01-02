@@ -383,6 +383,43 @@ const _monday = <String, List<(String, String)>>{
   ],
 };
 
+/// The next customer with a conveyor that stands still, in [lang] (chapter 44). The subject is not
+/// the one of Maya, and the rule of chapter 43 leaves this mail alone.
+TutorialMondayMail tutorialNextMail(String lang) {
+  final (subject, body) =
+      _next[tutorialMailLanguages.contains(lang) ? lang : 'en']!;
+  return (
+    kind: 'next',
+    name: 'Robin Claes',
+    address: 'robin@claes.test',
+    subject: subject,
+    body: '$body\n\nRobin Claes',
+  );
+}
+
+const _next = <String, (String, String)>{
+  'en': (
+    'Conveyor does not start',
+    'Hello,\n\nWe have a problem with our conveyor: it does not start any more. What can we do?',
+  ),
+  'nl': (
+    'Transportband start niet',
+    'Goedendag,\n\nWij hebben een probleem met onze transportband: hij start niet meer. Wat kunnen wij doen?',
+  ),
+  'fr': (
+    'Le convoyeur ne démarre plus',
+    'Bonjour,\n\nNous avons un problème avec notre convoyeur : il ne démarre plus. Que pouvons-nous faire ?',
+  ),
+  'de': (
+    'Förderband startet nicht',
+    'Guten Tag,\n\nwir haben ein Problem mit unserem Förderband: Es startet nicht mehr. Was können wir tun?',
+  ),
+  'es': (
+    'La cinta no arranca',
+    'Hola:\n\nTenemos un problema con nuestra cinta transportadora: ya no arranca. ¿Qué podemos hacer?',
+  ),
+};
+
 /// The language of the story whose urgent e-mail has [word] in its subject, and the two others
 /// do not; [preferred] goes first. Null when a rule on that word sorts out nothing.
 String? tutorialMondayLanguage(String word, [String preferred = 'en']) {

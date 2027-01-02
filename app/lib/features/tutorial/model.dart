@@ -7,15 +7,20 @@ import 'api_events.dart';
 /// used in routes, probe paths and route patterns written as `{name}`.
 class MissionContext {
   /// Creates a context holding [values] (copied).
-  MissionContext([Map<String, String> values = const {}])
-    : values = Map.unmodifiable(values);
+  MissionContext([
+    Map<String, String> values = const {},
+    this.languageCode = 'en',
+  ]) : values = Map.unmodifiable(values);
 
   /// The captured values by name.
   final Map<String, String> values;
 
+  /// The language of the app, in which the learner reads the texts. Only known to a [Probe].
+  final String languageCode;
+
   /// A copy with [more] added.
   MissionContext withValues(Map<String, String> more) =>
-      MissionContext({...values, ...more});
+      MissionContext({...values, ...more}, languageCode);
 
   /// [template] with every `{name}` replaced by its value; null when one is not captured yet
   /// or was emptied for a new start.

@@ -15274,11 +15274,154 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutUrgentDoneBody =>
-      'Nobody had to read three mails to find the one that could not wait. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Nobody had to read three mails to find the one that could not wait. But Maya still waits for an answer. In the next chapter you write it, once and for all.';
 
   @override
   String get tutUrgentDoneHint =>
       'Try a second rule, for example: when the subject contains invoice, add the tag bookkeeping.';
+
+  @override
+  String get tutOnceTitle => 'Write it once';
+
+  @override
+  String get tutOnceSummary =>
+      'Hat: helpdesk agent. Maya still waits for an answer. Write it down once, and the helpdesk offers it again to the next customer, in their own language.';
+
+  @override
+  String get tutOnceNoArticle =>
+      'No article fits yet, so nothing was sent. Open Knowledge base and check your article: it is about a conveyor, in two languages, the audience is Customer portal, and it is published.';
+
+  @override
+  String get tutOnceNeedsTitle => 'Chapter 43 first';
+
+  @override
+  String get tutOnceNeedsBody =>
+      'Maya\'s mail about the stopped conveyor comes from chapter 43, and it is not here. Finish chapter 43 first.';
+
+  @override
+  String get tutOnceLanguagesTitle => 'Two languages';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'You write an article in English and in Dutch, and your company does not use both. Open Administration, tab Company. At Content languages, press Add language, choose the missing language, and press Save.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'This step goes on by itself after you save.';
+
+  @override
+  String get tutOnceOpenTitle => 'Maya still waits';
+
+  @override
+  String get tutOnceOpenBody =>
+      'Maya\'s conveyor stands still, and the answer is three simple checks. Others will ask the same, so write it down once. Open Knowledge base, in the group Service, and press New article.';
+
+  @override
+  String get tutOnceOpenHint =>
+      'An article is an answer that the whole helpdesk can find.';
+
+  @override
+  String get tutOnceWriteTitle => 'Write the answer';
+
+  @override
+  String get tutOnceWriteBody =>
+      'Audience: Customer portal. Title: My conveyor has stopped. Text: Release the red button. Remove what is stuck. Switch it off and on again. Then press Save.';
+
+  @override
+  String get tutOnceWriteHint =>
+      'Leave the rest empty. Did you save, and does this step stay here? The word conveyor must be in the title, and the audience must not be Internal.';
+
+  @override
+  String get tutOnceTranslateTitle => 'Add a second language';
+
+  @override
+  String get tutOnceTranslateBody =>
+      'There is a tab for each language above the title. Press Nederlands. Title: Mijn transportband staat stil. Text: Draai de rode knop los. Haal weg wat klem zit. Zet hem uit en weer aan. Then press Save.';
+
+  @override
+  String get tutOnceTranslateHint =>
+      'It is still one article, now in two languages.';
+
+  @override
+  String get tutOncePublishTitle => 'Publish it';
+
+  @override
+  String get tutOncePublishBody =>
+      'Your article is still a draft, so the helpdesk does not offer it yet. Press Publish.';
+
+  @override
+  String get tutOncePublishHint =>
+      'You can still change it later. TradoCraft keeps the earlier versions.';
+
+  @override
+  String get tutOnceInsertTitle => 'Found for you';
+
+  @override
+  String tutOnceInsertBody(String subject) {
+    return 'Open Maya\'s ticket: $subject. Your article is now at Suggested articles, under the messages. Press Insert text.';
+  }
+
+  @override
+  String get tutOnceInsertHint =>
+      'TradoCraft compares the words of the mail with your articles. Is yours not there? Press Insert article and choose it yourself.';
+
+  @override
+  String get tutOnceSendTitle => 'Send the answer';
+
+  @override
+  String get tutOnceSendBody =>
+      'The three checks are in your answer, and you did not type them again. If your company has a portal address, a link below them leads to the article in the customer portal. Change what you like and press Send.';
+
+  @override
+  String get tutOnceSendHint =>
+      'In this tutorial the link does not work, and no mail really leaves.';
+
+  @override
+  String get tutOnceNextTitle => 'The next customer';
+
+  @override
+  String get tutOnceNextBody =>
+      'A week later, Robin Claes has the same problem, and writes in another language. Press the button.';
+
+  @override
+  String get tutOnceNextHint =>
+      'The button plays the customer. With a real mailbox, mails arrive by themselves.';
+
+  @override
+  String get tutOnceNextAction => 'Let the mail arrive';
+
+  @override
+  String get tutOnceFindTitle => 'Back to the helpdesk';
+
+  @override
+  String tutOnceFindBody(String subject) {
+    return 'Open Helpdesk and press All. There is a new ticket: $subject. Open it.';
+  }
+
+  @override
+  String get tutOnceFindHint => 'Is it not in the list? Press Take me there.';
+
+  @override
+  String get tutOnceAgainTitle => 'Same answer, other language';
+
+  @override
+  String get tutOnceAgainBody =>
+      'Your article is suggested again, now in the language of this customer. Press Insert text and look at the answer.';
+
+  @override
+  String get tutOnceAgainHint =>
+      'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one, or another if there is no English text.';
+
+  @override
+  String get tutOnceDoneTitle => 'Written once, used every time';
+
+  @override
+  String get tutOnceDoneBody =>
+      'Two customers, two languages, one article. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+
+  @override
+  String get tutOnceDoneHint =>
+      'Write a second article, for example about your opening hours. In chapter 43, Tom asked about Saturday.';
 
   @override
   String get cbAddLine => 'Add line';

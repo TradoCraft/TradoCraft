@@ -119,6 +119,19 @@ Map? _stopped(Object? json) {
   return null;
 }
 
+/// Maya's ticket of that Monday is there and still open.
+final tutorialStoppedProbe = Probe(
+  '/api/v1/tickets',
+  query: const {'limit': 200},
+  done: (json, _) => _stopped(json) != null,
+  capture: (json, _) {
+    final t = _stopped(json);
+    return t == null
+        ? const {}
+        : {'urgentTicketId': '${t['id']}', 'urgentSubject': '${t['subject']}'};
+  },
+);
+
 Future<Map<String, String>?> _mondayMorning(ActionHost host) async {
   final rules = tutorialRecords(
     (await host.dio.get<Object?>('/api/v1$_rules')).data,
@@ -183,15 +196,7 @@ final urgentMission = Mission(
       targets: const ['dry-run-close'],
       dimmed: false,
       completion: const ActionCompletion(_mondayMorning),
-      probe: Probe(
-        '/api/v1/tickets',
-        query: const {'limit': 200},
-        done: (json, _) => _stopped(json) != null,
-        capture: (json, _) => {
-          'urgentTicketId': '${_stopped(json)!['id']}',
-          'urgentSubject': '${_stopped(json)!['subject']}',
-        },
-      ),
+      probe: tutorialStoppedProbe,
     ),
     const MissionStep(
       id: 'list',

@@ -503,12 +503,19 @@ class TutorialController extends Notifier<TutorialState> {
     if (answer.captured case final captured?) _complete(captured);
   }
 
+  String get _languageCode => resolveTutorialLanguage(
+    ref.read(localeProvider),
+    PlatformDispatcher.instance.locales,
+  );
+
   Future<Map<String, String>?> _probeCompletion(
     Dio dio,
     Probe probe,
-    MissionContext context,
+    MissionContext current,
     bool Function() stale,
   ) async {
+    if (stale()) return null;
+    final context = MissionContext(current.values, _languageCode);
     final path = context.resolve(probe.path);
     if (path == null || stale()) return null;
     // Query values may hold `{name}` placeholders too.
@@ -771,10 +778,7 @@ class TutorialController extends Notifier<TutorialState> {
       final host = ActionHost(
         dio: assist == null ? dio : _assistClient(dio, stale),
         context: state.context,
-        languageCode: resolveTutorialLanguage(
-          ref.read(localeProvider),
-          PlatformDispatcher.instance.locales,
-        ),
+        languageCode: _languageCode,
         messageId: _retainedId,
       );
       if (assist == null) {

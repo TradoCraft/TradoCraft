@@ -473,6 +473,12 @@ class EntityListState<T> extends State<EntityList<T>> {
 
   Future<void> reload() => _fetch(reset: true);
 
+  /// Looks for new rows, unless more than the first page was read or the rows are grouped: a
+  /// [reload] would then take the reader back to the top.
+  Future<void> refresh() async {
+    if (!_grouped && _items.length <= _pageSize) await reload();
+  }
+
   List<T> get _selectedList => widget.idOf == null
       ? const []
       : [

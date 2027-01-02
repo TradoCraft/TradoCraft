@@ -31,6 +31,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **← Lots** on the page of a lot goes back to the list as you had it.
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 44, "Write it once"**, with a video: a help article that answers two customers, each in their own language.
 - Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
 - Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
@@ -414,6 +415,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Helpdesk: a ticket that stays open in a tab shows a suggested article as soon as you publish or change it, and the list of tickets looks for new mail
+  when you come back to it.
 - Payment runs: a supplier with a payment that is not matched with an invoice yet is left out and named, so an invoice that was already paid is
   not paid again. Match the payment on the open items first; book an advance on its own account.
 - Payment runs: the supplier's bank account is checked again when the file is made and downloaded, not only at the approval.
