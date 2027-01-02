@@ -16,7 +16,7 @@ use crate::components::banners::{EnvironmentBanner, WorkerBanner};
 use crate::components::chatter::{ChatterInboxButton, ChatterInboxDrawer};
 use crate::components::global_search::GlobalSearchModal;
 use crate::components::todo_widgets::todo_badge_state;
-use crate::i18n::{tr, InterfaceLanguagePicker};
+use crate::i18n::{tr, trs, InterfaceLanguagePicker};
 use crate::pages::record_detail::{DetailKind, RecordDetailView};
 use crate::state::{ActiveSession, AppContext, ThemeMode, WorkspaceTab};
 
@@ -624,7 +624,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                 ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
             );
             bearer
-                .then(|| live_client_for(&active.connection, "Sign out").ok())
+                .then(|| live_client_for(&active.connection, "Sign out").ok()) // i18n: fixed
                 .flatten()
         })
     };
@@ -764,7 +764,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                         </button>
                         <span class="tc-brand-mark">"TC"</span>
                         <span>"TradoCraft"</span>
-                        <span class="tc-badge tc-badge-primary">"Web UI Spike"</span>
+                        <span class="tc-badge tc-badge-primary">{trs("shell.web_ui", "Web UI")}</span>
                     </div>
 
                     <div class="tc-topbar-meta">
@@ -784,7 +784,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                     on:click=move |_| search_open.set(true)
                                 >
                                     <span>{move || tr("shell.search", "Search")}</span>
-                                    <kbd class="tc-kbd">"Ctrl+K"</kbd>
+                                    <kbd class="tc-kbd">{trs("shell.ctrl_k", "Ctrl+K")}</kbd>
                                 </button>
                                 <ChatterInboxButton open=inbox_open />
                                 <button
@@ -851,7 +851,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                     }}
                                 </button>
                                 <A href=app_href("/login") attr:class="tc-btn tc-btn-primary tc-btn-sm" attr:data-target="sign-in-link">
-                                    "Sign in"
+                                    {trs("shell.sign_in", "Sign in")}
                                 </A>
                             }.into_any(),
                         }}
@@ -895,7 +895,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                     </div>
                 </Show>
 
-                <nav class="tc-tabbar" aria-label="Workspace tabs" data-target="workspace-tabbar">
+                <nav class="tc-tabbar" aria-label=trs("shell.workspace_tabs", "Workspace tabs") data-target="workspace-tabbar">
                     <button
                         type="button"
                         data-target="workspace-tab-overview"
@@ -911,7 +911,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                         }
                         on:click=on_overview
                     >
-                        "Overview"
+                        {trs("shell.overview", "Overview")}
                     </button>
                     <For
                         each=move || ctx.tabs.get()
@@ -947,7 +947,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                         type="button"
                                         class="tc-tab-close"
                                         data-target="workspace-tab-close"
-                                        aria-label="Close tab"
+                                        aria-label=trs("shell.close_tab", "Close tab")
                                         on:click=move |_| ctx.close_tab(&tab_id_close)
                                     >
                                         "×"
@@ -959,7 +959,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                 </nav>
 
                 <div class="tc-nav-backdrop" aria-hidden="true" on:click=move |_| nav_open.set(false)></div>
-                <aside class="tc-sidebar" id="module-nav" aria-label="Modules" data-target="module-nav">
+                <aside class="tc-sidebar" id="module-nav" aria-label=trs("shell.modules", "Modules") data-target="module-nav">
                     {move || {
                         ctx.session
                             .with(|s| visible_nav_groups(s.as_ref()))
@@ -994,7 +994,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                                     >
                                                         <span>{move || tr(&nav_key(item.id), item.label)}</span>
                                                         {if !item.live {
-                                                            view! { <span class="tc-badge">"Soon"</span> }.into_any()
+                                                            view! { <span class="tc-badge">{trs("shell.soon", "Soon")}</span> }.into_any()
                                                         } else if is_todo_item {
                                                             view! {
                                                                 {move || todo_badge_state(ctx.todo_counts.get()).map(|(count, overdue)| view! {
@@ -1071,7 +1071,7 @@ fn WorkspaceTabView(tab_id: String, route: String) -> impl IntoView {
                                 class="tc-btn tc-btn-sm"
                                 on:click=move |_| ctx.close_tab(&tab_id_close)
                             >
-                                "Close tab"
+                                {trs("shell.close_tab", "Close tab")}
                             </button>
                         </div>
                     </div>

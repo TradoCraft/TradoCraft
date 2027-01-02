@@ -1,6 +1,7 @@
 //! To-do page (ADR 0061): the caller's own checklist, two levels deep (items and sub-items), with
 //! due dates and an Open / Done / All filter. Mirrors `app/lib/features/todo/todo_page.dart`.
 
+use crate::i18n::{tr, trn, trs};
 use std::future::Future;
 
 use chrono::NaiveDate;
@@ -33,11 +34,11 @@ impl TodoFilter {
         }
     }
 
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            Self::Open => "Open",
-            Self::Done => "Done",
-            Self::All => "All",
+            Self::Open => tr("todo.open", "Open"),
+            Self::Done => tr("todo.done", "Done"),
+            Self::All => tr("todo.all", "All"),
         }
     }
 
@@ -112,7 +113,12 @@ fn parse_due(raw: &str) -> Result<Option<NaiveDate>, String> {
     }
     NaiveDate::parse_from_str(trimmed, "%Y-%m-%d")
         .map(Some)
-        .map_err(|_| "Due date must be a valid date.".to_string())
+        .map_err(|_| {
+            tr(
+                "todo.due_date_must_be_a_valid",
+                "Due date must be a valid date.",
+            )
+        })
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -234,7 +240,8 @@ impl TodoUi {
         on_ok: impl FnOnce() + 'static,
     ) {
         let Some(title) = opt_trimmed(title) else {
-            self.error.set(Some("Title is required.".to_string()));
+            self.error
+                .set(Some(tr("todo.title_is_required", "Title is required.")));
             return;
         };
         let due_date = match parse_due(due) {
@@ -332,7 +339,8 @@ impl TodoUi {
 
     fn save_edit(self, id: Uuid, can_assign: bool) {
         let Some(title) = opt_trimmed(&self.edit_title.get_untracked()) else {
-            self.error.set(Some("Title is required.".to_string()));
+            self.error
+                .set(Some(tr("todo.title_is_required", "Title is required.")));
             return;
         };
         let due = match parse_due(&self.edit_due.get_untracked()) {
@@ -484,13 +492,13 @@ pub fn TodoPage() -> impl IntoView {
         <div data-target="todo-page">
             <div class="tc-page-header">
                 <div>
-                    <h1 class="tc-page-title">"To-do"</h1>
+                    <h1 class="tc-page-title">{trs("nav.todo", "To-do")}</h1>
                     <p class="tc-page-subtitle" data-target="todo-total">
-                        {move || format!("{} items", tree.with(Vec::len))}
+                        {move || trn("todo.count", tree.with(Vec::len) as i64, "{n} item", "{n} items")}
                     </p>
                 </div>
                 <div class="tc-header-actions">
-                    <div class="tc-inline-tabs" data-target="todo-filter" role="group" aria-label="Filter">
+                    <div class="tc-inline-tabs" data-target="todo-filter" role="group" aria-label=trs("todo.filter", "Filter")>
                         {[TodoFilter::Open, TodoFilter::Done, TodoFilter::All]
                             .into_iter()
                             .map(|f| view! {
@@ -505,7 +513,7 @@ pub fn TodoPage() -> impl IntoView {
                                     aria-pressed=move || (filter.get() == f).to_string()
                                     on:click=move |_| filter.set(f)
                                 >
-                                    {f.label()}
+                                    {move || f.label()}
                                 </button>
                             })
                             .collect_view()}
@@ -517,7 +525,7 @@ pub fn TodoPage() -> impl IntoView {
                         disabled=move || loading.get() || !is_signed_in.get()
                         on:click=move |_| reload.update(|n| *n += 1)
                     >
-                        {move || if loading.get() { "Loading..." } else { "Refresh" }}
+                        {move || if loading.get() { tr("ui.loading", "Loading…") } else { tr("ui.refresh", "Refresh") }}
                     </button>
                 </div>
             </div>
@@ -527,17 +535,17 @@ pub fn TodoPage() -> impl IntoView {
                 fallback=|| view! {
                     <div class="tc-card">
                         <p class="tc-m-0 tc-mb-md">
-                            "Sign in to load your to-dos from GET /api/v1/todo/items."
+                            {trs("todo.sign_in_to_load_your_to", "Sign in to load your to-dos.")}
                         </p>
                         <A href=crate::components::shell::app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="todo-go-login">
-                            "Go to sign in"
+                            {trs("todo.go_to_sign_in", "Go to sign in")}
                         </A>
                     </div>
                 }
             >
                 <div class="tc-toolbar">
                     <label>
-                        "Task list "
+                        {trs("todo.task_list", "Task list")} " "
                         <select class="tc-select" data-target="todo-scope"
                             on:change=move |ev| {
                                 items.set(Vec::new());
@@ -546,8 +554,8 @@ pub fn TodoPage() -> impl IntoView {
                                 ui.confirm.set(None);
                                 assigned.set(event_target_value(&ev) == "assigned");
                             }>
-                            <option value="mine" selected=move || !assigned.get()>"On my plate"</option>
-                            <option value="assigned" selected=move || assigned.get()>"Handed over"</option>
+                            <option value="mine" selected=move || !assigned.get()>{trs("todo.on_my_plate", "On my plate")}</option>
+                            <option value="assigned" selected=move || assigned.get()>{trs("todo.handed_over", "Handed over")}</option>
                         </select>
                     </label>
                 </div>
@@ -558,7 +566,7 @@ pub fn TodoPage() -> impl IntoView {
                         class="tc-input"
                         style="min-width: 280px;"
                         type="text"
-                        placeholder="Add a task..."
+                        placeholder=trs("todo.add_a_task", "Add a task...")
                         prop:value=move || new_title.get()
                         on:input=move |ev| new_title.set(event_target_value(&ev))
                     />
@@ -566,12 +574,12 @@ pub fn TodoPage() -> impl IntoView {
                         data-target="todo-add-due"
                         class="tc-input"
                         type="date"
-                        aria-label="Due date"
+                        aria-label=trs("todo.due_date", "Due date")
                         prop:value=move || new_due.get()
                         on:input=move |ev| new_due.set(event_target_value(&ev))
                     />
                     <button type="submit" data-target="todo-add-submit" class="tc-btn tc-btn-primary">
-                        "Add task"
+                        {trs("todo.add_task", "Add task")}
                     </button>
                 </form>
 
@@ -586,13 +594,13 @@ pub fn TodoPage() -> impl IntoView {
                     fallback=move || view! {
                         <p data-target="todo-empty" style="color: var(--on-surface-variant); padding: var(--space-xl) 0;">
                             {move || if loading.get() {
-                                "Loading to-dos..."
+                                tr("todo.loading_to_dos", "Loading to-dos...")
                             } else if assigned.get() {
-                                "No handed-over tasks match this filter."
+                                tr("todo.no_handed_over_tasks_match_this", "No handed-over tasks match this filter.")
                             } else if filter.get() == TodoFilter::Done {
-                                "Nothing finished yet."
+                                tr("todo.nothing_finished_yet", "Nothing finished yet.")
                             } else {
-                                "Nothing to do. Add a task above."
+                                tr("todo.nothing_to_do_add_a_task", "Nothing to do. Add a task above.")
                             }}
                         </p>
                     }
@@ -654,7 +662,7 @@ fn ItemRow(
     let assignee_label = StoredValue::new(
         item.assignee_name
             .clone()
-            .unwrap_or_else(|| "Current assignee".into()),
+            .unwrap_or_else(|| tr("todo.current_assignee", "Current assignee")),
     );
     let owner_id = item.owner_id;
     let title = item.title.clone();
@@ -666,7 +674,7 @@ fn ItemRow(
             .link_label
             .clone()
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "Linked record".to_string());
+            .unwrap_or_else(|| tr("todo.linked_record", "Linked record"));
         (crate::components::shell::app_href(&loc), lbl)
     });
     let toggle_item = item.clone();
@@ -710,7 +718,7 @@ fn ItemRow(
                     type="checkbox"
                     node_ref=checkbox
                     data-target=format!("todo-toggle-{id}")
-                    aria-label=if done { "Reopen task" } else { "Complete task" }
+                    aria-label=if done { tr("todo.reopen_task", "Reopen task") } else { tr("todo.complete_task", "Complete task") }
                     prop:checked=done
                     on:change=move |_| {
                         if let Some(el) = checkbox.get_untracked() {
@@ -743,14 +751,14 @@ fn ItemRow(
                         {lbl}
                     </A>
                 })}
-                {(!is_root && !child).then(|| view! { <span class="tc-badge">"Sub-item"</span> })}
+                {(!is_root && !child).then(|| view! { <span class="tc-badge">{trs("todo.sub_item", "Sub-item")}</span> })}
                 <button
                     type="button"
                     data-target=format!("todo-edit-{id}")
                     class="tc-btn tc-btn-sm"
                     on:click=move |_| ui.start_edit(&edit_item)
                 >
-                    "Edit"
+                    {trs("ui.edit", "Edit")}
                 </button>
                 {(is_root && !done).then(|| view! {
                     <button
@@ -763,7 +771,7 @@ fn ItemRow(
                             ui.child_parent.set(Some(id));
                         }
                     >
-                        "+ Sub-item"
+                        {trs("todo.sub_item_2", "+ Sub-item")}
                     </button>
                 })}
                 {owner_can_delete.then(|| view! {
@@ -773,7 +781,7 @@ fn ItemRow(
                         class="tc-btn tc-btn-sm"
                         on:click=move |_| ui.confirm.set(Some(Confirm::Delete(id)))
                     >
-                        "Delete"
+                        {trs("ui.delete", "Delete")}
                     </button>
                 })}
             </div>
@@ -790,7 +798,7 @@ fn ItemRow(
                         data-target=format!("todo-edit-title-{id}")
                         class="tc-input tc-minw-240"
                         type="text"
-                        aria-label="Title"
+                        aria-label=trs("todo.title", "Title")
                         prop:value=move || ui.edit_title.get()
                         on:input=move |ev| ui.edit_title.set(event_target_value(&ev))
                     />
@@ -798,7 +806,7 @@ fn ItemRow(
                         data-target=format!("todo-edit-due-{id}")
                         class="tc-input"
                         type="date"
-                        aria-label="Due date"
+                        aria-label=trs("todo.due_date", "Due date")
                         prop:value=move || ui.edit_due.get()
                         on:input=move |ev| ui.edit_due.set(event_target_value(&ev))
                     />
@@ -806,21 +814,21 @@ fn ItemRow(
                         data-target=format!("todo-edit-notes-{id}")
                         class="tc-input tc-minw-240"
                         type="text"
-                        placeholder="Notes"
-                        aria-label="Notes"
+                        placeholder=trs("ui.notes", "Notes")
+                        aria-label=trs("ui.notes", "Notes")
                         prop:value=move || ui.edit_notes.get()
                         on:input=move |ev| ui.edit_notes.set(event_target_value(&ev))
                     />
                     {can_assign.then(|| view! {
                         <label>
-                            "Assignee "
+                            {trs("todo.assignee", "Assignee")} " "
                             <select
                                 class="tc-select"
                                 data-target=format!("todo-edit-assignee-{id}")
                                 disabled=move || ui.colleagues.with(Option::is_none)
                                 on:change=move |ev| ui.edit_assignee.set(event_target_value(&ev))
                             >
-                                <option value="" selected=move || ui.edit_assignee.with(String::is_empty)>"Keep on my plate"</option>
+                                <option value="" selected=move || ui.edit_assignee.with(String::is_empty)>{trs("todo.keep_on_my_plate", "Keep on my plate")}</option>
                                 {move || {
                                     let users = ui.colleagues.get().unwrap_or_default();
                                     let mut options: Vec<_> = users.into_iter()
@@ -845,7 +853,7 @@ fn ItemRow(
                         </label>
                     })}
                     <button type="submit" data-target=format!("todo-edit-save-{id}") class="tc-btn tc-btn-primary tc-btn-sm">
-                        "Save"
+                        {trs("ui.save", "Save")}
                     </button>
                     <button
                         type="button"
@@ -853,7 +861,7 @@ fn ItemRow(
                         class="tc-btn tc-btn-sm"
                         on:click=move |_| ui.editing.set(None)
                     >
-                        "Cancel"
+                        {trs("ui.cancel", "Cancel")}
                     </button>
                 </form>
             </Show>
@@ -864,7 +872,7 @@ fn ItemRow(
                         data-target=format!("todo-child-title-{id}")
                         class="tc-input tc-minw-240"
                         type="text"
-                        placeholder="Add a sub-item..."
+                        placeholder=trs("todo.add_a_sub_item", "Add a sub-item...")
                         prop:value=move || ui.child_title.get()
                         on:input=move |ev| ui.child_title.set(event_target_value(&ev))
                     />
@@ -872,19 +880,19 @@ fn ItemRow(
                         data-target=format!("todo-child-due-{id}")
                         class="tc-input"
                         type="date"
-                        aria-label="Due date"
+                        aria-label=trs("todo.due_date", "Due date")
                         prop:value=move || ui.child_due.get()
                         on:input=move |ev| ui.child_due.set(event_target_value(&ev))
                     />
                     <button type="submit" data-target=format!("todo-child-submit-{id}") class="tc-btn tc-btn-primary tc-btn-sm">
-                        "Add"
+                        {trs("ui.add", "Add")}
                     </button>
                     <button
                         type="button"
                         class="tc-btn tc-btn-sm"
                         on:click=move |_| ui.child_parent.set(None)
                     >
-                        "Cancel"
+                        {trs("ui.cancel", "Cancel")}
                     </button>
                 </form>
             </Show>
@@ -892,7 +900,7 @@ fn ItemRow(
             {move || confirm_this().map(|c| match c {
                 Confirm::CompleteAll(_) => view! {
                     <div class="tc-toolbar tc-mt-sm" data-target=format!("todo-confirm-{id}") role="alert">
-                        <span>"This task still has open sub-items. Complete them all?"</span>
+                        <span>{trs("todo.this_task_still_has_open_sub", "This task still has open sub-items. Complete them all?")}</span>
                         <button
                             type="button"
                             data-target=format!("todo-complete-all-{id}")
@@ -902,16 +910,16 @@ fn ItemRow(
                                 ui.complete(id, true);
                             }
                         >
-                            "Complete all"
+                            {trs("todo.complete_all", "Complete all")}
                         </button>
                         <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| ui.confirm.set(None)>
-                            "Cancel"
+                            {trs("ui.cancel", "Cancel")}
                         </button>
                     </div>
                 }.into_any(),
                 Confirm::Delete(_) => view! {
                     <div class="tc-toolbar tc-mt-sm" data-target=format!("todo-confirm-{id}") role="alert">
-                        <span>"Delete this task and its sub-items?"</span>
+                        <span>{trs("todo.delete_this_task_and_its_sub", "Delete this task and its sub-items?")}</span>
                         <button
                             type="button"
                             data-target=format!("todo-confirm-delete-{id}")
@@ -921,10 +929,10 @@ fn ItemRow(
                                 ui.run(move |c| async move { c.delete_todo(id).await });
                             }
                         >
-                            "Delete"
+                            {trs("ui.delete", "Delete")}
                         </button>
                         <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| ui.confirm.set(None)>
-                            "Cancel"
+                            {trs("ui.cancel", "Cancel")}
                         </button>
                     </div>
                 }.into_any(),

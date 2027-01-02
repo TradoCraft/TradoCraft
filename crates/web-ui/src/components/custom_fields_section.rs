@@ -15,7 +15,7 @@ use tradocraft_api_client::custom_fields::{
 use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
-use crate::i18n::{tr, tr_in, I18n};
+use crate::i18n::{tr, I18n};
 use crate::state::AppContext;
 
 /// The text in `lang`, else English, else the first one by language code, else `fallback`. A
@@ -47,7 +47,7 @@ pub(crate) fn field_label(def: &CustomFieldDefinition, lang: &str) -> String {
 
 /// The interface language now chosen (`en` outside the app shell).
 pub(crate) fn ui_language() -> String {
-    use_context::<I18n>()
+    I18n::current()
         .map(|i| i.language.get())
         .unwrap_or_else(|| "en".to_string())
 }
@@ -219,7 +219,6 @@ pub fn CustomFieldsSection(
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     // For texts set from a response handler, which has no context of its own.
-    let i18n = use_context::<I18n>();
     let ent = entity.as_str();
     // Only a real change of the record reloads the values, not every update of the caller's state.
     let record_id = Memo::new(move |_| record_id.get());
@@ -391,16 +390,11 @@ pub fn CustomFieldsSection(
                             version: v.version,
                             baseline,
                         }));
-                        notice.set(Some(tr_in(
-                            i18n,
-                            "custom_fields.saved",
-                            "Additional fields saved.",
-                        )));
+                        notice.set(Some(tr("custom_fields.saved", "Additional fields saved.")));
                     }
                     Err(err) if err.code() == Some("record_changed") => {
                         reload.update(|n| *n += 1);
-                        error.set(Some(tr_in(
-                            i18n,
+                        error.set(Some(tr(
                             "custom_fields.changed",
                             "These fields were changed by someone else. The latest values are shown; make your change again.",
                         )));

@@ -1,3 +1,4 @@
+use crate::i18n::trs;
 use leptos::prelude::*;
 
 /// A lane and the cards supplied by the caller, in display order.
@@ -11,7 +12,7 @@ pub struct KanbanLane {
 #[component]
 pub fn KanbanBoard(lanes: Vec<KanbanLane>) -> impl IntoView {
     view! {
-        <div class="tc-phase-board" aria-label="Pipeline">
+        <div class="tc-phase-board" aria-label=trs("kanban.pipeline", "Pipeline")>
             {lanes.into_iter().map(|lane| view! {
                 <section class="tc-card" aria-label=lane.title.clone()>
                     <h2>{lane.title.clone()}</h2>

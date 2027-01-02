@@ -925,7 +925,7 @@ pub(crate) fn TransformDialog(
                 })}
                 <button type="button" class="tc-btn" data-target="admin-import-transform-cancel"
                     on:click=move |_| on_close.run(())>
-                    {t("shell.cancel")}
+                    {tr("shell.cancel", "Cancel")}
                 </button>
                 <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-transform-save"
                     on:click=save>

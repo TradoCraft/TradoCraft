@@ -1,5 +1,6 @@
 //! Shared browser file picking, authenticated Blob/PDF downloads, and file size formatting.
 
+use crate::i18n::{tr, trf};
 use std::future::Future;
 
 #[cfg(target_arch = "wasm32")]
@@ -51,7 +52,12 @@ where
                 name,
                 bytes: js_sys::Uint8Array::new(&buffer).to_vec(),
             })
-            .map_err(|_| "The file could not be read.".to_string());
+            .map_err(|_| {
+                tr(
+                    "files.the_file_could_not_be_read",
+                    "The file could not be read.",
+                )
+            });
         done(result);
     });
 }
@@ -62,7 +68,10 @@ where
     V: FnOnce(&str, usize) -> Result<(), String>,
     D: FnOnce(Result<PickedFile, String>) + 'static,
 {
-    done(Err("Choosing files needs the browser build.".to_string()));
+    done(Err(tr(
+        "files.choosing_files_needs_the_browser_build",
+        "Choosing files needs the browser build.",
+    )));
 }
 
 /// Reads the first file chosen in a `<input type="file">` change event, rejecting files larger
@@ -70,14 +79,15 @@ where
 pub fn begin_file_read(
     ev: leptos::ev::Event,
     max_bytes: usize,
-    too_big: &'static str,
+    too_big: impl Into<String>,
     done: impl FnOnce(Result<PickedFile, String>) + 'static,
 ) {
+    let too_big = too_big.into();
     begin_file_read_validated(
         ev,
         move |_, len| {
             if len > max_bytes {
-                Err(too_big.to_string())
+                Err(too_big)
             } else {
                 Ok(())
             }
@@ -90,7 +100,12 @@ pub fn begin_file_read(
 #[cfg(target_arch = "wasm32")]
 pub fn save_file(filename: &str, content_type: &str, bytes: &[u8]) -> Result<(), String> {
     use wasm_bindgen::JsCast;
-    let fail = |_| "The browser could not save the file.".to_string();
+    let fail = |_| {
+        tr(
+            "files.the_browser_could_not_save_the",
+            "The browser could not save the file.",
+        )
+    };
     let parts = js_sys::Array::new();
     parts.push(&js_sys::Uint8Array::from(bytes));
     let options = web_sys::BlobPropertyBag::new();
@@ -102,7 +117,12 @@ pub fn save_file(filename: &str, content_type: &str, bytes: &[u8]) -> Result<(),
         .and_then(|w| w.document())
         .and_then(|d| d.create_element("a").ok())
         .and_then(|e| e.dyn_into::<web_sys::HtmlAnchorElement>().ok())
-        .ok_or_else(|| "The browser could not save the file.".to_string())?;
+        .ok_or_else(|| {
+            tr(
+                "files.the_browser_could_not_save_the",
+                "The browser could not save the file.",
+            )
+        })?;
     anchor.set_href(&url);
     anchor.set_download(filename);
     anchor.click();
@@ -112,7 +132,10 @@ pub fn save_file(filename: &str, content_type: &str, bytes: &[u8]) -> Result<(),
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn save_file(_filename: &str, _content_type: &str, _bytes: &[u8]) -> Result<(), String> {
-    Err("Downloading files needs the browser build.".to_string())
+    Err(tr(
+        "files.downloading_files_needs_the_browser_build",
+        "Downloading files needs the browser build.",
+    ))
 }
 
 /// Offers `bytes` to the browser as a PDF file download.
@@ -135,7 +158,11 @@ pub fn download_api_file<F, Fut>(
     spawn_api(ctx, fetch, move |res| match res {
         Ok(bytes) => match save_file(&filename, content_type, &bytes) {
             Ok(()) => {
-                fb.ok(format!("Downloaded {filename}."));
+                fb.ok(trf(
+                    "files.downloaded",
+                    "Downloaded {filename}.",
+                    &[("filename", &filename.to_string())],
+                ));
             }
             Err(err) => {
                 fb.fail(err);

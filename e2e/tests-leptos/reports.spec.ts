@@ -47,7 +47,7 @@ test('preview, save and export a report, then manage its schedule', async ({ pag
 
 test('the names follow the language of the interface, and the report being built stays', async ({ page, request }) => {
   const catalogue = `${api}/admin/translations/web/nl`;
-  // The picker offers the languages with texts of the company.
+  // A text of the company, on top of the Dutch texts of the web UI.
   const put = await request.put(catalogue, { headers: asAdmin, data: { entries: { 'shell.interface_language': 'Taal' } } });
   await expect(put).toBeOK();
   try {

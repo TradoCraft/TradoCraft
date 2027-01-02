@@ -1,5 +1,7 @@
 use leptos::prelude::*;
 
+use crate::i18n::trs;
+
 /// A resource label followed by one cell per time bucket, in column order.
 pub struct ResourceRow {
     pub label: String,
@@ -19,7 +21,7 @@ pub fn ResourceBoard(
     view! {
         <div class="tc-table-wrap tc-phase-resource" tabindex="0" aria-label=label>
             <table class="tc-table" aria-label=label>
-                <thead><tr><th scope="col">"Resource"</th>
+                <thead><tr><th scope="col">{trs("resource_board.resource", "Resource")}</th>
                     {columns.into_iter().map(|column| view! {<th scope="col">{column}</th>}).collect_view()}
                 </tr></thead>
                 <tbody>

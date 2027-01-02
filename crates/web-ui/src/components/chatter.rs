@@ -16,7 +16,7 @@ use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::files::{begin_file_read, format_file_size, save_file};
 use crate::components::modal::Modal;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf, trn, trs};
 use crate::state::AppContext;
 
 const MAX_CHATTER_FILE_BYTES: usize = 10 * 1024 * 1024;
@@ -50,13 +50,33 @@ pub fn format_change_entry(v: &serde_json::Value) -> Option<String> {
     let to = value_brief(v.get("to"));
     // Meetings planned from the calendar name the meeting in `to` (`from` when cancelled).
     match (field, from.as_deref(), to.as_deref()) {
-        ("meeting_scheduled", _, Some(t)) => return Some(format!("Meeting scheduled: {t}")),
-        ("meeting_rescheduled", _, Some(t)) => {
-            return Some(format!("Meeting time changed: {t}"));
+        ("meeting_scheduled", _, Some(t)) => {
+            return Some(trf(
+                "chatter.meeting_scheduled",
+                "Meeting scheduled: {t}",
+                &[("t", t)],
+            ))
         }
-        ("meeting_cancelled", Some(f), _) => return Some(format!("Meeting cancelled: {f}")),
+        ("meeting_rescheduled", _, Some(t)) => {
+            return Some(trf(
+                "chatter.meeting_time_changed",
+                "Meeting time changed: {t}",
+                &[("t", t)],
+            ));
+        }
+        ("meeting_cancelled", Some(f), _) => {
+            return Some(trf(
+                "chatter.meeting_cancelled",
+                "Meeting cancelled: {f}",
+                &[("f", f)],
+            ))
+        }
         ("meeting_answered", Some(f), Some(t)) => {
-            return Some(format!("Meeting invitation answered by {f}: {t}"));
+            return Some(trf(
+                "chatter.meeting_invitation_answered_by",
+                "Meeting invitation answered by {f}: {t}",
+                &[("f", f), ("t", t)],
+            ));
         }
         _ => {}
     }
@@ -249,7 +269,10 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
         }
         let body = note_body.get_untracked().trim().to_string();
         if body.is_empty() {
-            fb.fail("Write a note before posting.");
+            fb.fail(tr(
+                "chatter.write_a_note_before_posting",
+                "Write a note before posting.",
+            ));
             return;
         }
         let sent_body = note_body.get_untracked();
@@ -288,7 +311,10 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
         begin_file_read(
             ev,
             MAX_CHATTER_FILE_BYTES,
-            "File is larger than the 10 MB limit.",
+            tr(
+                "chatter.file_too_large",
+                "File is larger than the 10 MB limit.",
+            ),
             move |picked| match picked {
                 Ok(file) => {
                     spawn_api(
@@ -326,12 +352,18 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
         ev.prevent_default();
         let summary = act_summary.get_untracked().trim().to_string();
         if summary.is_empty() {
-            fb.fail("Activity summary is required.");
+            fb.fail(tr(
+                "chatter.activity_summary_is_required",
+                "Activity summary is required.",
+            ));
             return;
         }
         let due_raw = act_due.get_untracked();
         let Ok(due_date) = NaiveDate::parse_from_str(due_raw.trim(), "%Y-%m-%d") else {
-            fb.fail("Due date must use YYYY-MM-DD.");
+            fb.fail(tr(
+                "chatter.due_date_must_use_yyyy_mm",
+                "Due date must use YYYY-MM-DD.",
+            ));
             return;
         };
         let Some(assignee_id) = ctx
@@ -406,11 +438,11 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
     view! {
         <aside class="tc-card tc-chatter" data-target="chatter-panel">
             <div class="tc-chatter-head">
-                <h3 style="margin: 0; font-size: 15px;">"Chatter"</h3>
+                <h3 style="margin: 0; font-size: 15px;">{trs("chatter.chatter", "Chatter")}</h3>
                 <div class="tc-header-actions">
                     {move || followers.get().map(|f| view! {
                         <span class="tc-badge" data-target="chatter-followers-count">
-                            {format!("{} followers", f.items.len())}
+                            {let n = f.items.len() as i64; move || trn("chatter.followers", n, "{n} follower", "{n} followers")}
                         </span>
                         <button
                             type="button"
@@ -418,7 +450,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                             data-target="chatter-follow-toggle"
                             on:click=on_toggle_follow
                         >
-                            {if f.following { "Following" } else { "Follow" }}
+                            {if f.following { tr("chatter.following", "Following") } else { tr("chatter.follow", "Follow") }}
                         </button>
                     })}
                 </div>
@@ -428,14 +460,14 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
 
             <div class="tc-chatter-section" data-target="chatter-activities">
                 <div class="tc-chatter-section-head">
-                    <span class="tc-label">"Activities"</span>
+                    <span class="tc-label">{trs("chatter.activities", "Activities")}</span>
                     <button
                         type="button"
                         class="tc-btn tc-btn-ghost tc-btn-sm"
                         data-target="chatter-activity-toggle"
                         on:click=move |_| show_activity_form.update(|v| *v = !*v)
                     >
-                        {move || if show_activity_form.get() { "Cancel" } else { "+ Schedule" }}
+                        {move || if show_activity_form.get() { tr("ui.cancel", "Cancel") } else { tr("chatter.schedule", "+ Schedule") }}
                     </button>
                 </div>
 
@@ -462,7 +494,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                             <input
                                 type="text"
                                 class="tc-input tc-form-span-2"
-                                placeholder="Summary (e.g. Call about quote)"
+                                placeholder=trs("chatter.summary_e_g_call_about_quote", "Summary (e.g. Call about quote)")
                                 data-target="chatter-activity-summary"
                                 prop:value=move || act_summary.get()
                                 on:input=move |ev| act_summary.set(event_target_value(&ev))
@@ -470,7 +502,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                             <input
                                 type="text"
                                 class="tc-input tc-form-span-2"
-                                placeholder="Optional note"
+                                placeholder=trs("chatter.optional_note", "Optional note")
                                 data-target="chatter-activity-note"
                                 prop:value=move || act_note.get()
                                 on:input=move |ev| act_note.set(event_target_value(&ev))
@@ -478,7 +510,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                         </div>
                         <div style="display: flex; justify-content: flex-end;">
                             <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" data-target="chatter-activity-submit">
-                                "Schedule"
+                                {trs("chatter.schedule_2", "Schedule")}
                             </button>
                         </div>
                     </form>
@@ -489,7 +521,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                     if list.is_empty() {
                         return view! {
                             <p class="tc-m-0 tc-text-sm">
-                                "No open activities."
+                                {trs("chatter.no_open_activities", "No open activities.")}
                             </p>
                         }
                         .into_any();
@@ -537,7 +569,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                                         );
                                                     }
                                                 >
-                                                    "Done"
+                                                    {trs("chatter.done", "Done")}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -575,7 +607,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                 <textarea
                     class="tc-input"
                     rows="2"
-                    placeholder="Write an internal note…"
+                    placeholder=trs("chatter.write_an_internal_note", "Write an internal note…")
                     data-target="chatter-note-input"
                     prop:value=move || note_body.get()
                     on:input=move |ev| note_body.set(event_target_value(&ev))
@@ -608,7 +640,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                 }}
                 <div class="tc-chatter-composer-actions">
                     <label class="tc-btn tc-btn-sm" style="cursor: pointer;">
-                        "Attach"
+                        {trs("chatter.attach", "Attach")}
                         <input
                             type="file"
                             style="display: none;"
@@ -622,7 +654,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                         data-target="chatter-post-note"
                         disabled=move || posting.get()
                     >
-                        {move || if posting.get() { "Posting…" } else { "Post note" }}
+                        {move || if posting.get() { tr("chatter.posting", "Posting…") } else { tr("chatter.post_note", "Post note") }}
                     </button>
                 </div>
             </form>
@@ -632,14 +664,14 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                     let list = items.get();
                     if loading.get() && list.is_empty() {
                         return view! {
-                            <p class="tc-m-0 tc-text-sm">"Loading chatter…"</p>
+                            <p class="tc-m-0 tc-text-sm">{trs("chatter.loading_chatter", "Loading chatter…")}</p>
                         }
                         .into_any();
                     }
                     if list.is_empty() {
                         return view! {
                             <p class="tc-m-0 tc-text-sm" data-target="chatter-empty">
-                                "No notes or activity yet."
+                                {trs("chatter.no_notes_or_activity_yet", "No notes or activity yet.")}
                             </p>
                         }
                         .into_any();
@@ -658,9 +690,9 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                     <div class="tc-chatter-item-head">
                                         <span style="font-weight: 600;">
                                             {if is_system {
-                                                "System".to_string()
+                                                tr("chatter.system", "System")
                                             } else {
-                                                entry.author_name.unwrap_or_else(|| "User".to_string())
+                                                entry.author_name.unwrap_or_else(|| tr("chatter.user", "User"))
                                             }}
                                         </span>
                                         <span class="tc-mono tc-text-xs">
@@ -708,13 +740,13 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                                 on:input=move |ev| edit_note_body.set(event_target_value(&ev))
                                             />
                                             <div class="tc-header-actions">
-                                                <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm">"Save"</button>
+                                                <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm">{trs("ui.save", "Save")}</button>
                                                 <button
                                                     type="button"
                                                     class="tc-btn tc-btn-sm"
                                                     on:click=move |_| editing_note.set(None)
                                                 >
-                                                    "Cancel"
+                                                    {trs("ui.cancel", "Cancel")}
                                                 </button>
                                             </div>
                                         </form>
@@ -782,7 +814,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                                         editing_note.set(Some(eid));
                                                     }
                                                 >
-                                                    "Edit"
+                                                    {trs("ui.edit", "Edit")}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -802,7 +834,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                                         );
                                                     }
                                                 >
-                                                    "Delete"
+                                                    {trs("ui.delete", "Delete")}
                                                 </button>
                                             </div>
                                         }
@@ -821,7 +853,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                         disabled=move || loading_older.get()
                         on:click=on_load_older
                     >
-                        {move || if loading_older.get() { "Loading…" } else { "Load older" }}
+                        {move || if loading_older.get() { tr("ui.loading", "Loading…") } else { tr("chatter.load_older", "Load older") }}
                     </button>
                 </Show>
             </div>
@@ -889,7 +921,7 @@ pub fn ChatterInboxDrawer(open: RwSignal<bool>) -> impl IntoView {
                 let Some(inbox) = ctx.inbox.get() else {
                     return view! {
                         <p class="tc-m-0 tc-muted" data-target="inbox-empty">
-                            "No unread messages or due activities."
+                            {trs("chatter.no_unread_messages_or_due_activities", "No unread messages or due activities.")}
                         </p>
                     }
                     .into_any();
@@ -897,7 +929,7 @@ pub fn ChatterInboxDrawer(open: RwSignal<bool>) -> impl IntoView {
                 if inbox.activities.is_empty() && inbox.unread.is_empty() {
                     return view! {
                         <p class="tc-m-0 tc-muted" data-target="inbox-empty">
-                            "No unread messages or due activities."
+                            {trs("chatter.no_unread_messages_or_due_activities", "No unread messages or due activities.")}
                         </p>
                     }
                     .into_any();
@@ -905,7 +937,7 @@ pub fn ChatterInboxDrawer(open: RwSignal<bool>) -> impl IntoView {
 
                 let activities_sec = (!inbox.activities.is_empty()).then(|| view! {
                     <div class="tc-inbox-section" data-target="inbox-activities">
-                        <div class="tc-nav-group-label">"Due activities"</div>
+                        <div class="tc-nav-group-label">{trs("chatter.due_activities", "Due activities")}</div>
                         <ul class="tc-home-list">
                             {inbox
                                 .activities
@@ -941,7 +973,7 @@ pub fn ChatterInboxDrawer(open: RwSignal<bool>) -> impl IntoView {
 
                 let unread_sec = (!inbox.unread.is_empty()).then(|| view! {
                     <div class="tc-inbox-section" data-target="inbox-unread">
-                        <div class="tc-nav-group-label">"Unread threads"</div>
+                        <div class="tc-nav-group-label">{trs("chatter.unread_threads", "Unread threads")}</div>
                         <ul class="tc-home-list">
                             {inbox
                                 .unread

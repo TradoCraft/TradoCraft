@@ -9,7 +9,7 @@ use tradocraft_api_client::translations::{CatalogueInfo, CatalogueInput};
 
 use super::{begin_file_read, save_file, spawn_api, Feedback, FeedbackView};
 use crate::components::modal::ConfirmDialog;
-use crate::i18n::{source_catalogue, tr};
+use crate::i18n::{fetch_shipped, tr};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -55,10 +55,20 @@ pub fn InterfaceTranslations() -> impl IntoView {
     });
 
     let export = move |_| {
-        let json = serde_json::to_vec_pretty(&source_catalogue()).unwrap_or_default();
-        if let Err(msg) = save_file("web_en.json", "application/json", &json) {
-            fb.fail(msg);
-        }
+        leptos::task::spawn_local(async move {
+            let Some(texts) = fetch_shipped("en").await else {
+                fb.fail(tr(
+                    "admin.translations.no_template",
+                    "The template could not be loaded. Try again.",
+                ));
+                return;
+            };
+            let sorted: BTreeMap<String, String> = texts.into_iter().collect();
+            let json = serde_json::to_vec_pretty(&sorted).unwrap_or_default();
+            if let Err(msg) = save_file("web_en.json", "application/json", &json) {
+                fb.fail(msg);
+            }
+        });
     };
 
     let upload = move |ev: leptos::ev::Event| {

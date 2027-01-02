@@ -2,7 +2,7 @@
 
 **Status:** Accepted (changes the fixed language list of [ADR 0017](0017-helpdesk-sla-teams-attachments.md),
 [ADR 0074](0074-price-lists.md) and [ADR 0098](0098-document-library-and-mail-merge.md); keeps the
-price list fallback of ADR 0074)
+price list fallback of ADR 0074). Extended by [ADR 0165](0165-languages-of-the-web-ui.md): the web UI now comes with five languages
 
 **Context.** Five languages (nl, fr, en, de, es) were built in everywhere: a `LANGUAGES` constant in
 the core crate and copies of it in other crates, `CHECK (language IN (...))` constraints in twelve

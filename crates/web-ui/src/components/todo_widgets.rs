@@ -1,5 +1,6 @@
 //! Reusable To-do navigation badge and per-record ObjectTodosButton modal widget (ADR 0061).
 
+use crate::i18n::{tr, trs};
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use tradocraft_api_client::todo::{ListTodosParams, TodoCounts, TodoCreate, TodoItem};
@@ -181,7 +182,9 @@ pub fn ObjectTodosButton(
         );
     };
 
-    let modal_title = Signal::derive(move || format!("To-dos · {}", label.get()));
+    let modal_title = Signal::derive(move || {
+        format!("{} · {}", tr("todo_widgets.to_dos", "To-dos"), label.get())
+    });
 
     view! {
         <Show when=move || allowed.get()>
@@ -191,7 +194,7 @@ pub fn ObjectTodosButton(
                 data-target="object-todos-button"
                 on:click=move |_| open.set(true)
             >
-                <span>"To-dos"</span>
+                <span>{trs("todo_widgets.to_dos", "To-dos")}</span>
                 {move || {
                     let count = items.with(Vec::len);
                     (count > 0).then(|| view! {
@@ -213,7 +216,7 @@ pub fn ObjectTodosButton(
                     <input
                         type="text"
                         class="tc-input tc-flex-1"
-                        placeholder="Add task linked to this record…"
+                        placeholder=trs("todo_widgets.add_task_linked_to_this_record", "Add task linked to this record…")
                         data-target="object-todos-add-input"
                         prop:value=move || draft_title.get()
                         on:input=move |ev| draft_title.set(event_target_value(&ev))
@@ -223,7 +226,7 @@ pub fn ObjectTodosButton(
                         class="tc-btn tc-btn-primary tc-btn-sm"
                         data-target="object-todos-add-submit"
                     >
-                        "Add"
+                        {trs("ui.add", "Add")}
                     </button>
                 </form>
 
@@ -231,14 +234,14 @@ pub fn ObjectTodosButton(
                     let list = items.get();
                     if loading.get() && list.is_empty() {
                         return view! {
-                            <p class="tc-m-0 tc-muted">"Loading…"</p>
+                            <p class="tc-m-0 tc-muted">{trs("ui.loading", "Loading…")}</p>
                         }
                         .into_any();
                     }
                     if list.is_empty() {
                         return view! {
                             <p class="tc-m-0 tc-muted" data-target="object-todos-empty">
-                                "No open to-do items for this record."
+                                {trs("todo_widgets.no_open_to_do_items_for", "No open to-do items for this record.")}
                             </p>
                         }
                         .into_any();
@@ -258,7 +261,7 @@ pub fn ObjectTodosButton(
                                                 data-target=format!("object-todo-done-{tid}")
                                                 on:click=move |_| complete_item(tid, false)
                                             >
-                                                "Done"
+                                                {trs("todo_widgets.done", "Done")}
                                             </button>
                                         </li>
                                     }
@@ -272,9 +275,9 @@ pub fn ObjectTodosButton(
 
             <ConfirmDialog
                 open=Signal::derive(move || confirm_all.get().is_some())
-                title="Complete open sub-items?"
-                message="This task still has open sub-items. Complete them all?"
-                confirm_label="Complete all"
+                title=trs("todo_widgets.complete_open_sub_items", "Complete open sub-items?")
+                message=trs("todo_widgets.this_task_still_has_open_sub", "This task still has open sub-items. Complete them all?")
+                confirm_label=trs("todo_widgets.complete_all", "Complete all")
                 target="object-todos-complete-all"
                 on_confirm=Callback::new(move |()| {
                     if let Some(id) = confirm_all.get_untracked() {

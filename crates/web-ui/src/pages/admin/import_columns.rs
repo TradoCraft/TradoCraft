@@ -724,6 +724,8 @@ mod tests {
             include_str!("imports.rs"),
         ]
         .concat();
+        let catalogue: std::collections::HashMap<String, String> =
+            serde_json::from_str(include_str!("../../../i18n/en.json")).unwrap();
         let mut checked = 0;
         for group in ["new_field", "columns"] {
             // Written in two parts, so that this test does not find its own needle.
@@ -737,8 +739,8 @@ mod tests {
                 }
                 let key = format!("{prefix}{rest}");
                 assert!(
-                    crate::i18n::SOURCE.iter().any(|(k, _)| *k == key),
-                    "{key} is missing in the i18n SOURCE"
+                    catalogue.contains_key(&key),
+                    "{key} is missing in i18n/en.json"
                 );
                 checked += 1;
             }

@@ -1,5 +1,6 @@
 //! Reusable searchable, sortable, filterable, groupable, paginated [`EntityTable`].
 
+use crate::i18n::{tr, trs};
 use std::collections::HashSet;
 
 use leptos::prelude::*;
@@ -298,7 +299,7 @@ where
                     <button type="button" class="tc-btn tc-btn-sm" on:click=move |event| {
                         event.stop_propagation();
                         callback.run(action_row.clone());
-                    }>"Open"</button>
+                    }>{trs("ui.open_it", "Open")}</button>
                 </td>
             })}
         </tr>
@@ -321,8 +322,10 @@ pub fn EntityTable<T>(
     #[prop(optional)] on_row_click: Option<Callback<T>>,
     #[prop(optional)] is_selected: Option<Callback<T, bool>>,
     #[prop(optional)] on_query_change: Option<Callback<TableQuery>>,
-    #[prop(into, default = "Search…".to_string())] search_placeholder: String,
-    #[prop(into, default = "No records found.".to_string())] empty_text: String,
+    #[prop(into, default = trs("ui.search_dots", "Search…"))] search_placeholder: Signal<String>,
+    #[prop(into, default = trs("table.no_records", "No records found."))] empty_text: Signal<
+        String,
+    >,
     #[prop(into, default = "entity-table".to_string())] target: String,
 ) -> impl IntoView
 where
@@ -381,7 +384,7 @@ where
                                 <button
                                     type="button"
                                     class="tc-btn tc-btn-ghost tc-btn-sm tc-search-clear"
-                                    aria-label="Clear search"
+                                    aria-label=trs("table.clear_search", "Clear search")
                                     data-target=clear_target
                                     on:click=move |_| {
                                         mutate_query(&|q| {
@@ -443,7 +446,7 @@ where
                     view! {
                         <select
                             class="tc-select"
-                            aria-label="Group by"
+                            aria-label=trs("table.group_by", "Group by")
                             data-target=target_group
                             prop:value=move || query.with(|q| q.group_by.clone().unwrap_or_default())
                             on:change=move |ev| {
@@ -456,7 +459,7 @@ where
                                 });
                             }
                         >
-                            <option value="">"No grouping"</option>
+                            <option value="">{trs("table.no_grouping", "No grouping")}</option>
                             {group_options
                                 .into_iter()
                                 .map(|opt| {
@@ -532,7 +535,7 @@ where
                                         .collect_view()
                                 })
                             }}
-                            {on_row_click.is_some().then(|| view! {<th scope="col">"Actions"</th>})}
+                            {on_row_click.is_some().then(|| view! {<th scope="col">{trs("ui.actions", "Actions")}</th>})}
                         </tr>
                     </thead>
                     <tbody>
@@ -548,9 +551,9 @@ where
                                     .unwrap_or_default();
                                 if group_list.is_empty() {
                                     let text = if is_loading {
-                                        "Loading…".to_string()
+                                        tr("ui.loading", "Loading…")
                                     } else {
-                                        empty_text.clone()
+                                        empty_text.get()
                                     };
                                     return view! {
                                         <tr data-target=target_empty.clone()>
@@ -622,9 +625,9 @@ where
                             let list = rows.get();
                             if list.is_empty() {
                                 let text = if is_loading {
-                                    "Loading…".to_string()
+                                    tr("ui.loading", "Loading…")
                                 } else {
-                                    empty_text.clone()
+                                    empty_text.get()
                                 };
                                 return view! {
                                     <tr data-target=target_empty.clone()>
@@ -678,7 +681,7 @@ where
                             });
                         }
                     >
-                        "Previous"
+                        {trs("ui.previous", "Previous")}
                     </button>
                     <button
                         type="button"
@@ -695,7 +698,7 @@ where
                             });
                         }
                     >
-                        "Next"
+                        {trs("ui.next", "Next")}
                     </button>
                 </div>
             </div>

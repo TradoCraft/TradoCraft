@@ -1,3 +1,4 @@
+use crate::i18n::{tr, trs};
 use leptos::ev::{KeyboardEvent, MouseEvent};
 use leptos::prelude::*;
 use tradocraft_api_client::helpdesk::{ProofreadingMatch, WritingSettings};
@@ -144,7 +145,10 @@ pub fn ProofreadingEditor(
                 match response {
                     Ok(response) => {
                         if manual && response.matches.is_empty() {
-                            status.set("No spelling or grammar suggestions.".into());
+                            status.set(tr(
+                                "proofreading.no_spelling_or_grammar_suggestions",
+                                "No spelling or grammar suggestions.",
+                            ));
                         }
                         result.set(Some((submitted, response.matches)));
                     }
@@ -240,19 +244,19 @@ pub fn ProofreadingEditor(
         </div>
         <div class="tc-header-actions tc-wrap">
             <Show when=move || settings.with(|s| s.as_ref().is_some_and(|s| s.proofreading))>
-                <select class="tc-select" aria-label="Proofreading language" disabled=move || busy.get()
+                <select class="tc-select" aria-label=trs("proofreading.proofreading_language", "Proofreading language") disabled=move || busy.get()
                     on:change=move |ev| {
                         override_language.set(event_target_value(&ev));
                         result.set(None);
                     }>
-                    <option value="">"Editor language"</option>
+                    <option value="">{trs("proofreading.editor_language", "Editor language")}</option>
                     {crate::i18n::language_options(&ctx, None).into_iter().map(|(code, label)| view! {
                         <option value=code>{label}</option>
                     }).collect_view()}
                 </select>
                 <button type="button" class="tc-btn tc-btn-sm"
                     disabled=move || !enabled.get() || busy.get() || value.with(|text| text.trim().is_empty())
-                    on:click=move |_| check(true)>"Check spelling and grammar"</button>
+                    on:click=move |_| check(true)>{trs("proofreading.check_spelling_and_grammar", "Check spelling and grammar")}</button>
                 <label>
                     <input type="checkbox" prop:checked=move || live.get() disabled=move || !enabled.get()
                         on:change=move |ev| {
@@ -261,23 +265,23 @@ pub fn ProofreadingEditor(
                             busy.set(false);
                             result.set(None);
                         } />
-                    " Live suggestions"
+                    " " {trs("proofreading.live", "Live suggestions")}
                 </label>
             </Show>
             <Show when=move || settings.with(|s| s.as_ref().is_some_and(|s| !s.tools.is_empty()))>
                 <button type="button" class="tc-btn tc-btn-sm"
-                    title="Ctrl/Cmd+Shift+Y"
+                    title=trs("proofreading.ctrl_cmd_shift_y", "Ctrl/Cmd+Shift+Y")
                     on:mousedown=|ev| ev.prevent_default()
                     on:click=move |_| {
                         if !open_tools() {
-                            status.set("Select text to open it in a writing tool.".into());
+                            status.set(tr("proofreading.select_text_to_open_it_in", "Select text to open it in a writing tool."));
                         }
-                    }>"Writing tools"</button>
+                    }>{trs("proofreading.writing_tools", "Writing tools")}</button>
             </Show>
         </div>
         <Show when=move || selected.with(Option::is_some)>
             <div class="tc-card">
-                <p>"Copies the selected text. Paste it yourself if you want to share it with the external site."</p>
+                <p>{trs("proofreading.copies_the_selected_text_paste_it", "Copies the selected text. Paste it yourself if you want to share it with the external site.")}</p>
                 <div class="tc-header-actions tc-wrap">
                     {move || settings.get().into_iter().flat_map(|s| s.tools).map(|tool| view! {
                         <a class="tc-btn tc-btn-sm" href=tool.url target="_blank" rel="noopener noreferrer"
@@ -288,7 +292,7 @@ pub fn ProofreadingEditor(
                                     let promise = window.navigator().clipboard().write_text(&text);
                                     leptos::task::spawn_local(async move {
                                         if wasm_bindgen_futures::JsFuture::from(promise).await.is_err() {
-                                            set_alive(status, "Could not copy. Copy the selection manually.".into());
+                                            set_alive(status, tr("proofreading.could_not_copy_copy_the_selection", "Could not copy. Copy the selection manually."));
                                         }
                                     });
                                 }
@@ -296,7 +300,7 @@ pub fn ProofreadingEditor(
                                 let _ = ev;
                             }>{tool.label}</a>
                     }).collect_view()}
-                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| selected.set(None)>"Close"</button>
+                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| selected.set(None)>{trs("ui.close", "Close")}</button>
                 </div>
             </div>
         </Show>
@@ -313,13 +317,13 @@ pub fn ProofreadingEditor(
                                 <span>{issue.message}</span>
                                 {issue.replacements.into_iter().map(|replacement| {
                                     let replacement = replacement.value;
-                                    let label = if replacement.is_empty() { "Remove".into() } else { replacement.clone() };
+                                    let label = if replacement.is_empty() { tr("ui.remove", "Remove") } else { replacement.clone() };
                                     view! {
                                         <button type="button" class="tc-btn tc-btn-sm"
                                             on:click=move |_| {
                                                 let mut text = original.get_value();
                                                 if text != value.get_untracked() {
-                                                    status.set("Text changed. Run the check again.".into());
+                                                    status.set(tr("proofreading.text_changed_run_the_check_again", "Text changed. Run the check again."));
                                                     result.set(None);
                                                     return;
                                                 }

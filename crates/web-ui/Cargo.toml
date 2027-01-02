@@ -27,7 +27,7 @@ js-sys = "0.3"
 uuid = { workspace = true, features = ["js"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Document", "Element", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlElement", "HtmlDialogElement", "HtmlInputElement", "KeyboardEvent", "Location", "Node", "Storage", "Url", "Window", "HtmlTextAreaElement", "Navigator", "Clipboard", "DataTransfer", "DomRect", "DragEvent", "MouseEvent"] }
+web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Document", "Element", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlElement", "HtmlDialogElement", "HtmlInputElement", "KeyboardEvent", "Location", "Node", "Storage", "Url", "Window", "HtmlTextAreaElement", "Navigator", "Clipboard", "DataTransfer", "DomRect", "DragEvent", "MouseEvent", "Request", "RequestInit", "RequestCache", "Response"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"

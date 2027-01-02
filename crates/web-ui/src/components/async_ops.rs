@@ -27,14 +27,14 @@ pub fn live_client_for(connection: &ConnectionMode, area: &str) -> Result<Client
             Ok(Client::from_session(resolved))
         }
         ConnectionMode::MockDemo => Err(ApiError::InvalidConfig(format!(
-            "{area} needs a live API connection; switch to Dev User or Bearer mode on the sign-in screen."
+            "{area} needs a live API connection; switch to Dev User or Bearer mode on the sign-in screen." // i18n: fixed
         ))),
     }
 }
 
 /// Builds a live [`Client`] from `connection`, failing in `MockDemo` mode with a generic message.
 pub fn live_client(connection: &ConnectionMode) -> Result<Client, ApiError> {
-    live_client_for(connection, "This view")
+    live_client_for(connection, "This view") // i18n: fixed
 }
 
 /// Runs `f` against the live API and hands the result to `done`, unless the signed-in session is

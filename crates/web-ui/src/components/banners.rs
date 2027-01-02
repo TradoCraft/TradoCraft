@@ -5,7 +5,7 @@ use leptos::task::spawn_local;
 use tradocraft_api_client::{Client, EnvKind, EnvironmentInfo, WorkerState, WorkerStatus};
 
 use crate::api::{resolve_base_url, ConnectionMode};
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -48,9 +48,10 @@ pub fn worker_banner_message(status: Option<&WorkerStatus>) -> Option<String> {
     match status.state {
         WorkerState::Running => None,
         WorkerState::Down => match status.last_beat_at {
-            Some(last) => Some(format!(
-                "Background worker has been unreachable since {} — outbound and inbound e-mail are paused.",
-                format_utc_timestamp(last)
+            Some(last) => Some(trf(
+                "banner.worker_down",
+                "Background worker has been unreachable since {time} — outbound and inbound e-mail are paused.",
+                &[("time", &format_utc_timestamp(last))],
             )),
             None => Some(tr(
                 "banner.worker_never_seen",

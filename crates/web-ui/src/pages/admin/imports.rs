@@ -988,7 +988,7 @@ impl Wizard {
             defs_seq: StoredValue::new(0),
             defs_error: RwSignal::new(None),
             defs_ready: RwSignal::new(false),
-            language: use_context::<crate::i18n::I18n>().map(|i| i.language),
+            language: crate::i18n::I18n::current().map(|i| i.language),
             saved_seq: StoredValue::new(0),
             saved_changes: StoredValue::new(0),
             upload_seq: StoredValue::new(0),

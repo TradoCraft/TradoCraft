@@ -1,3 +1,4 @@
+use crate::i18n::{tr, trs, InterfaceLanguagePicker};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -152,9 +153,11 @@ pub fn LoginPage() -> impl IntoView {
                     <div>
                         <div style="font-size: 18px; font-weight: 600;">"TradoCraft"</div>
                         <div class="tc-text-sm">
-                            "Sign in to start a session (GET /api/v1/me)"
+                            {trs("login.sign_in_to_start_a_session", "Sign in to start a session.")}
                         </div>
                     </div>
+                    <div class="tc-flex-1"></div>
+                    <InterfaceLanguagePicker />
                 </div>
 
                 {move || error.get().map(|msg| view! {
@@ -164,29 +167,29 @@ pub fn LoginPage() -> impl IntoView {
                 <Show when=move || needs_setup.get()>
                     <div class="tc-card" style="padding: var(--space-md); background: var(--surface-container);" data-target="login-setup-banner">
                         <div style="font-size: 13px; margin-bottom: var(--space-xs);">
-                            "No company is set up on this server yet."
+                            {trs("login.no_company_is_set_up_on", "No company is set up on this server yet.")}
                         </div>
                         <A href=app_href("/setup") attr:class="tc-btn tc-btn-sm" attr:data-target="login-setup-link">
-                            "Set up first company"
+                            {trs("login.set_up_first_company", "Set up first company")}
                         </A>
                     </div>
                 </Show>
 
                 <div class="tc-field">
-                    <label class="tc-label" for="login-server">"API Base URL (blank uses Trunk /api proxy)"</label>
+                    <label class="tc-label" for="login-server">{trs("login.api_base_url_blank_uses_trunk", "API Base URL (blank uses Trunk /api proxy)")}</label>
                     <input
                         id="login-server"
                         data-target="login-server"
                         class="tc-input tc-mono"
                         type="text"
-                        placeholder="http://127.0.0.1:8080 or leave empty"
+                        placeholder=trs("login.http_127_0_0_1_8080", "http://127.0.0.1:8080 or leave empty")
                         prop:value=move || base_url.get()
                         on:input=move |ev| base_url.set(event_target_value(&ev))
                     />
                 </div>
 
                 <div class="tc-field">
-                    <span class="tc-label">"Authentication mode"</span>
+                    <span class="tc-label">{trs("login.authentication_mode", "Authentication mode")}</span>
                     <div class="tc-chip-row">
                         <button
                             type="button"
@@ -194,7 +197,7 @@ pub fn LoginPage() -> impl IntoView {
                             class=move || if mode.get() == LoginMode::DevUser { "tc-btn tc-btn-primary tc-btn-sm" } else { "tc-btn tc-btn-sm" }
                             on:click=move |_| mode.set(LoginMode::DevUser)
                         >
-                            "Dev User (X-Dev-User)"
+                            {trs("login.dev_user_x_dev_user", "Dev User (X-Dev-User)")}
                         </button>
                         <button
                             type="button"
@@ -202,7 +205,7 @@ pub fn LoginPage() -> impl IntoView {
                             class=move || if mode.get() == LoginMode::Bearer { "tc-btn tc-btn-primary tc-btn-sm" } else { "tc-btn tc-btn-sm" }
                             on:click=move |_| mode.set(LoginMode::Bearer)
                         >
-                            "OIDC Bearer"
+                            {trs("login.oidc_bearer", "OIDC Bearer")}
                         </button>
                         <button
                             type="button"
@@ -210,14 +213,14 @@ pub fn LoginPage() -> impl IntoView {
                             class=move || if mode.get() == LoginMode::DemoMock { "tc-btn tc-btn-primary tc-btn-sm" } else { "tc-btn tc-btn-sm" }
                             on:click=move |_| mode.set(LoginMode::DemoMock)
                         >
-                            "Offline Mock"
+                            {trs("login.offline_mock", "Offline Mock")}
                         </button>
                     </div>
                 </div>
 
                 <Show when=move || mode.get() == LoginMode::DevUser>
                     <div class="tc-field">
-                        <label class="tc-label" for="login-dev-user">"Dev user e-mail"</label>
+                        <label class="tc-label" for="login-dev-user">{trs("login.dev_user_e_mail", "Dev user e-mail")}</label>
                         <input
                             id="login-dev-user"
                             data-target="login-dev-user"
@@ -248,7 +251,7 @@ pub fn LoginPage() -> impl IntoView {
 
                 <Show when=move || mode.get() == LoginMode::Bearer>
                     <div class="tc-field">
-                        <label class="tc-label" for="login-token">"Bearer access token"</label>
+                        <label class="tc-label" for="login-token">{trs("login.bearer_access_token", "Bearer access token")}</label>
                         <input
                             id="login-token"
                             data-target="login-token"
@@ -263,7 +266,7 @@ pub fn LoginPage() -> impl IntoView {
 
                 <Show when=move || mode.get() == LoginMode::DemoMock>
                     <div class="tc-text-sm">
-                        "Uses the local MockApiClient seeded with demo products and customers from seed/dev_seed.sql."
+                        {trs("login.uses_the_local_mockapiclient_seeded_with", "Uses the local MockApiClient seeded with demo products and customers from seed/dev_seed.sql.")}
                     </div>
                 </Show>
 
@@ -273,7 +276,7 @@ pub fn LoginPage() -> impl IntoView {
                     class="tc-btn tc-btn-primary"
                     disabled=move || busy.get()
                 >
-                    {move || if busy.get() { "Signing in..." } else { "Sign in" }}
+                    {move || if busy.get() { tr("login.signing_in", "Signing in...") } else { tr("login.sign_in", "Sign in") }}
                 </button>
             </form>
         </div>

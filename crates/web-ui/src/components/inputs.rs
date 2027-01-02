@@ -1,6 +1,7 @@
 //! Shared form input primitives: [`DecimalInput`] with expression evaluation and
 //! [`SearchPicker`] for server-backed Many2One lookup.
 
+use crate::i18n::{tr, trs};
 use std::str::FromStr;
 
 use leptos::prelude::*;
@@ -304,8 +305,8 @@ pub fn DecimalInput(
     #[prop(optional)] on_commit: Option<Callback<Option<Decimal>>>,
     #[prop(default = 4)] scale: u32,
     #[prop(default = false)] percentage_points: bool,
-    #[prop(into, optional)] label: Option<String>,
-    #[prop(into, optional)] placeholder: Option<String>,
+    #[prop(into, optional)] label: Option<Signal<String>>,
+    #[prop(into, optional)] placeholder: Option<Signal<String>>,
     #[prop(into, default = "decimal-input".to_string())] target: String,
     #[prop(into, default = Signal::derive(|| false))] disabled: Signal<bool>,
     #[prop(default = false)] required: bool,
@@ -355,7 +356,10 @@ pub fn DecimalInput(
                 }
             }
             None => {
-                error.set(Some("Enter a valid number or expression.".to_string()));
+                error.set(Some(tr(
+                    "inputs.enter_a_valid_number_or_expression",
+                    "Enter a valid number or expression.",
+                )));
                 if let Some(cb) = on_commit {
                     cb.run(None);
                 }
@@ -379,7 +383,7 @@ pub fn DecimalInput(
                         "tc-input tc-num"
                     }
                 }
-                placeholder=placeholder.unwrap_or_default()
+                placeholder=placeholder
                 required=required
                 disabled=move || disabled.get()
                 aria-invalid=move || error.with(Option::is_some).then_some("true")
@@ -441,8 +445,8 @@ pub fn SearchPicker<T>(
     display: Callback<T, String>,
     #[prop(optional)] subtitle: Option<Callback<T, Option<String>>>,
     #[prop(optional)] on_select: Option<Callback<Option<T>>>,
-    #[prop(into, optional)] label: Option<String>,
-    #[prop(into, default = "Search…".to_string())] placeholder: String,
+    #[prop(into, optional)] label: Option<Signal<String>>,
+    #[prop(into, default = trs("ui.search_dots", "Search…"))] placeholder: Signal<String>,
     #[prop(into, default = "search-picker".to_string())] target: String,
     #[prop(into, default = Signal::derive(|| false))] disabled: Signal<bool>,
     #[prop(default = false)] clear_on_select: bool,
@@ -639,7 +643,7 @@ where
                         <button
                             type="button"
                             class="tc-btn tc-btn-ghost tc-btn-sm tc-picker-clear"
-                            aria-label="Clear selection"
+                            aria-label=trs("inputs.clear_selection", "Clear selection")
                             data-target=target_clear.clone()
                             on:mousedown=|ev: leptos::ev::MouseEvent| ev.prevent_default()
                             on:click=move |_| clear_selection()
@@ -667,14 +671,14 @@ where
                         }
                         if loading.get() && results.with(Vec::is_empty) {
                             return view! {
-                                <div class="tc-picker-state">"Searching…"</div>
+                                <div class="tc-picker-state">{trs("inputs.searching", "Searching…")}</div>
                             }
                             .into_any();
                         }
                         let list = results.get();
                         if list.is_empty() {
                             return view! {
-                                <div class="tc-picker-state">"No matches found."</div>
+                                <div class="tc-picker-state">{trs("inputs.no_matches_found", "No matches found.")}</div>
                             }
                             .into_any();
                         }
