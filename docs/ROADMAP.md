@@ -2,12 +2,40 @@
 
 Target: the *operational* 80% of a CRM (CRM, service), an accounting package (stock, purchasing, production)
 and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) for a 20-50 user manufacturing and
-service company. A double-entry ledger in TradoCraft is planned (Track L): it will be exported to the external
-accounting package or serve as the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
-supersedes ADR 0008). Until then statutory accounting stays in the accounting package.
+service company. TradoCraft has had a double-entry ledger since v0.9.0 (Track L). Per company it is exported to the external
+accounting package, the default, or is the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
+supersedes ADR 0008).
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Next work as of 2026-12-18 (after v0.8.0)
+## Next work as of 2027-01-02 (after v0.9.0)
+
+v0.9.0 is dated 2027-01-02. Its contents and upgrade notes are in the
+[changelog](../CHANGELOG.md#090---2027-01-02).
+
+**In v0.9.0**
+- The accounting ledger with automatic posting, payments, bank statements, payment runs, assets, budgets, financial reports, the year-end close and
+  the Belgian VAT filings (track L).
+- Warehouse management: scanning, put-away, picking and packing, transfers, planned and blind counts, lot quality, traces and recalls
+  (track WH), in the app and in the web UI.
+- The shared calendar (ADR 0124, 0126, 0128, 0130, 0131, 0136 to 0138) and electronic invoices over Peppol (ADR 0132 to 0134).
+- Planning: automatic runs, demand forecasts, free slots and the order of work within a day (ADR 0108, 0109, 0163).
+
+**Upgrade rehearsal, 2027-01-01**
+- A database with the schema and seed data of v0.8.0, and a few records for the risky migrations, was upgraded with the code of this release: all
+  58 new migrations ran and the API started. Two products with one barcode stop it, as intended.
+- The move of the stored files was run on 300 files in the folders of v0.8.0.
+- Not covered: a large or real data set, and the packaged Docker stack.
+
+**Needs somebody outside the code**
+- Payment files and bank statements with a real bank, Peppol sending with a real account, the Intervat files against the official
+  schemas, the Belgian VAT figures with an accountant, and scanning on a dedicated handheld.
+
+**Candidates for v0.10.0**
+- Accounting in the web UI: it is only in the app.
+- Work-centre board: a re-flow of the queue after a move, and the dependencies between subassemblies.
+- The open points of v0.8.0 below.
+
+## Work as of 2026-12-18 (after v0.8.0)
 
 v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
 [changelog](../CHANGELOG.md#080---2026-12-18).
@@ -67,16 +95,11 @@ v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
   Compose files mount the database volume where that image expects it.
 - ADR 0016 states that a portal contact with customer scope may confirm a colleague's order (#256).
 
-**Still partly delivered**
-- [ADR 0107](adr/0107-sales-order-line-delivery-dates.md): the app and the web UI enter and show a delivery date per quotation and order line.
-- [ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md): net-change runs and automatic runs by
-  the worker are built. So are demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)), with a page in the app and in the web UI.
-
 **Still open from the first releases**
 - Real-app runs of price-list save, open and share.
 - Verify the signed Android AAB as described in [SIGNING.md](../app/android/SIGNING.md#4-verify-that-a-build-is-not-debug-signed).
 
-**Candidates for v0.8.0**
+**Still open after v0.8.0**
 - Security hardening, the rest. Rechecked against the code on 2026-12-17; done since: product media
   can only be renamed or removed by the company that uploaded it, the division delete, ticket merge
   and serial-unit lock have cross-company database tests, a portal logout is audited, the app
@@ -93,7 +116,6 @@ v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
   (`sessionStorage`) and runs only scripts it serves itself. Open:
   - no row-level security (ADR 0003 keeps it as defence in depth for later). Permission checks stay per handler; a
     test calls every route and fails for one that forgets its check ([ADR 0164](adr/0164-every-route-is-closed.md)).
-- The MRP supplier and delivery-date fields in the Flutter app.
 - U1: the ticket record screen on the generic form view, a one2many line editor beyond invoices,
   the calendar view, live board updates, attachments on activities.
 - C3 work-centre board: queue re-flow after a move. (Free-slot suggestions and the order of work within a day are done in the app,
