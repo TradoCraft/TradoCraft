@@ -87,8 +87,8 @@ If it goes wrong, stop the programs, restore the backup you took in step 2 toget
 ## Upgrading to 0.9.0
 
 These steps are for an installation of 0.8.0 or older; a new installation does not need them. Coming from an older version than 0.8.0, also
-read the next part. Save the paid invoices and look for double barcodes while the old version still runs, before step 4 of the upgrade
-procedure. Move the uploaded files between its steps 4 and 5. With Docker, run the queries with
+read "Before you upgrade: supplier countries" below. Save the paid invoices, look for double barcodes and check the standard costs while the
+old version still runs, before step 4 of the upgrade procedure. Move the uploaded files between its steps 4 and 5. With Docker, run the queries with
 `docker compose exec db psql -U tradocraft tradocraft -c "..."`.
 
 ### Paid supplier invoices
@@ -124,16 +124,36 @@ UNION ALL
 SELECT 'control character', code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
 ```
 
-Run the query once more after you stopped the programs, just before you start the new version: somebody may have added a barcode meanwhile.
+Run the query once more after you stopped the programs and before you move the uploaded files: somebody may have added a barcode meanwhile. If it
+returns rows then, start the old version again with `docker compose start api portal-api worker`, correct the barcodes, stop the programs and
+run the query again. Do not use `docker compose up` here: after step 4 it would start the new version, which runs the migration.
 
 If the upgrade already stopped there, restore the backup with the old version, correct the barcodes and upgrade again.
+
+### Standard costs
+
+The value of the stock on hand starts at the standard cost of each product. Without a standard cost it starts at zero, which also makes the
+average cost too low after the next receipt. This query lists the products in stock without one. Enter the **Standard cost** in the product form
+before the upgrade, or leave it empty for goods that are worth nothing:
+
+```sql
+SELECT c.name AS company, p.code, sum(b.quantity) AS in_stock
+FROM inventory.stock_balances b
+JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
+JOIN products.products p ON p.id = b.product_id
+JOIN core.companies c ON c.id = b.company_id
+WHERE COALESCE(p.standard_cost, 0) = 0
+GROUP BY c.name, p.code HAVING sum(b.quantity) > 0
+ORDER BY c.name, p.code;
+```
 
 ### Moving the uploaded files
 
 Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
 the upgrade is reported as missing. Stop the programs and make a backup first, files included ([[Backup-and-Restore]]). The
 backup script on that page starts the programs again when it is done: stop them once more, and keep them stopped until the new version starts.
-Running the command below twice does no harm.
+Now run the last check of the barcodes, and the one of the supplier countries if you come from a version before 0.8.0: once the files are moved, the
+old version no longer finds them. Running the command below twice does no harm.
 
 With Docker, in the folder of `docker-compose.yml`:
 
@@ -161,7 +181,9 @@ find . -path "./.*" -prune -o -type f -print | while read -r f; do
 done | wc -l'
 ```
 
-It prints how many files it moved. Run it once more: it must print `0`, without error messages. A message means that a file could not be moved. Then go on with step 5 of the procedure, and open an old attachment to check. The
+It prints how many files it moved. Run it once more: it must print `0`, without error messages. A message means that a file could not be moved. Uploaded files
+have an id as their name: a message about another file, such as a `README.txt` that somebody put there, does no harm. For an uploaded file, check
+that the user may write in the folder and run the command again. Then go on with step 5 of the procedure, and open an old attachment to check. The
 empty folders that are left behind do no harm.
 
 **A backup made with 0.8.0 or earlier** has the files in the old folders: after you restore it for use with 0.9.0, move them again in the same way.
@@ -173,8 +195,9 @@ The **Windows demo** keeps its data in the old folders too. Use **Reset Demo** t
 ### What works differently afterwards
 
 - **VAT rates.** A quotation, purchase order or supplier invoice that needs a VAT rate nobody has set is now refused. Older versions used 0 % without saying so. Check the VAT rates of the countries you trade with ([[Company-Settings]]).
+- **Mail about activities.** The worker mails people their open activities that are due or overdue, each activity once. The first mail after the upgrade lists all of them. Everybody can switch this off in their calendar settings ([[Calendar]]).
 - **Supplier invoices for goods that have not arrived** can no longer be approved, also not with a reason.
-- **Your own copy of the document templates** needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
+- **Your own folder of document templates** (`TEMPLATE_DIR`) needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
 - **Scripts that use the API**: a product has `barcodes` in place of `barcode`, and `mark-paid` of supplier invoices is gone. The changelog lists every change marked **Breaking**.
 
 ## Before you upgrade: supplier countries

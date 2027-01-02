@@ -31,8 +31,13 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   with an earlier version needs the same step after it is restored.
 - Accounting is empty until you set it up. Administrators and the role `finance` see it; give who keeps the books the new role `accountant`.
   Automatic posting, electronic invoices, payment runs and automatic planning do nothing until you switch them on or start them.
-- The stock on hand starts at the standard cost of each product; from then on its value follows the average cost.
+- **Before the upgrade, check the standard cost of the products in stock.** The stock on hand starts at that cost, and at zero without one; from then
+  on its value follows the average cost.
 - An own copy of the template `customer_invoice.typ` keeps working, but prints no payment reference or IBAN until you take over the new block.
+- An own template folder (`TEMPLATE_DIR`) needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and
+  `packing_slip.typ`. Without them those documents cannot be made.
+- The worker now mails people their open activities that are due or overdue, each activity once. The first mail after the upgrade lists all of them.
+  Everybody can switch this off in their calendar settings.
 
 ### Security
 - Import: a small Excel file that repeats one long text in many cells is refused once the cells hold more text than an unpacked file may.
@@ -265,7 +270,9 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   credit transfer file (`pain.001.001.03`, checked against the ISO 20022 schemas in CI) is made
   once and only in a live environment, and the statement movement of the batch (proposed with the
   run on the *Bank* screen), or a date entered by hand, books it. A transfer the bank
-  rejected is taken out and its invoices are open again. Supplier invoices take a payment
+  rejected is taken out and its invoices are open again. **Undo the booking** takes a booking by hand
+  back, and a supplier with a payment that is not matched with an invoice yet is left out and named.
+  Supplier invoices take a payment
   reference (`remittance_reference`) and have the payment state `in_payment` while in a run; a
   finance setting lets one person pay alone. New permissions `payments.write` and
   `payments.approve`. The app has *Payment runs* and *Supplier bank accounts* in the Finance
@@ -323,6 +330,14 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   from the GS1 company prefix in the delivery settings), with packing slips and package labels as PDF.
   The tracking number can be scanned when shipping. In the app: **Pick lists** under Deliveries, and
   **Pack** on a delivery note.
+- Interactive sign-in in the app (ADR 0053): on Linux, Windows and Android the login page offers
+  "Sign in with <provider>" for each identity provider the server has a client id for. The browser
+  opens the provider's page; the app waits, with Cancel and Copy link, and renews the token itself
+  afterwards. A session the provider ended signs that environment out with "Your sign-in has
+  ended". Signing out also ends the provider session. Pasted tokens and development sign-in stay.
+- Configurator formulas (ADR 0034): `let a = ..., b = ...; formula` names parts of a formula,
+  `join(list, separator)` writes a list as text, and `label` gives the label of an item in every formula
+  (it was empty outside outputs and validations).
 - Tutorial: **chapter 44, "Write it once"**, with a video: a help article that answers two customers, each in their own language.
 - Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
@@ -490,11 +505,6 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
 ## [0.8.0] - 2026-12-18
 
 ### Added
-- Interactive sign-in in the app (ADR 0053): on Linux, Windows and Android the login page offers
-  "Sign in with <provider>" for each identity provider the server has a client id for. The browser
-  opens the provider's page; the app waits, with Cancel and Copy link, and renews the token itself
-  afterwards. A session the provider ended signs that environment out with "Your sign-in has
-  ended". Signing out also ends the provider session. Pasted tokens and development sign-in stay.
 - Supplier catalogues (ADR 0112): list prices of a supplier product are dated price sets with quantity
   breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
   `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.
@@ -521,9 +531,6 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
   `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
   fields of a product and its supply record.
-- Configurator formulas (ADR 0034): `let a = ..., b = ...; formula` names parts of a formula,
-  `join(list, separator)` writes a list as text, and `label` gives the label of an item in every formula
-  (it was empty outside outputs and validations).
 - Alternative solutions in configurators (ADR 0113): a definition can list `solutions`, each with a
   condition and a score. Every solution is evaluated with the same inputs (formulas read its id as
   `solution`), the best applicable one is recommended, and the user can choose another, which is saved

@@ -186,7 +186,7 @@ time of the backup, and the last worker heartbeat that `verify` prints).
 
    A backup made with 0.8.0 or earlier keeps the uploaded files in other folders than 0.9.0 expects. Before you start the API
    of 0.9.0 or later, move them as described in
-   [Upgrading to 0.9.0](../wiki/Upgrading-and-Verifying-Releases.md#upgrading-to-090), step 3.
+   [Moving the uploaded files](../wiki/Upgrading-and-Verifying-Releases.md#moving-the-uploaded-files).
 
    If a pre-v0.2.0 backup contains data affected by the file-storage cutover, the API reports
    migration `20270220000001` and stops before applying it. Keep the original backup and use a

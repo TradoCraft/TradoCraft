@@ -2,9 +2,9 @@
 
 Target: the *operational* 80% of a CRM (CRM, service), an accounting package (stock, purchasing, production)
 and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) for a 20-50 user manufacturing and
-service company. A double-entry ledger in TradoCraft is planned (Track L): it will be exported to the external
-accounting package or serve as the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
-supersedes ADR 0008). Until then statutory accounting stays in the accounting package.
+service company. TradoCraft has had a double-entry ledger since v0.9.0 (Track L). Per company it is exported to the external
+accounting package, the default, or is the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
+supersedes ADR 0008).
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Next work as of 2027-01-02 (after v0.9.0)
@@ -17,7 +17,7 @@ v0.9.0 is dated 2027-01-02. Its contents and upgrade notes are in the
   the Belgian VAT filings (track L).
 - Warehouse management: scanning, put-away, picking and packing, transfers, planned and blind counts, lot quality, traces and recalls
   (track WH), in the app and in the web UI.
-- The shared calendar (ADR 0124 to 0138) and electronic invoices over Peppol (ADR 0132 to 0134).
+- The shared calendar (ADR 0124, 0126, 0128, 0130, 0131, 0136 to 0138) and electronic invoices over Peppol (ADR 0132 to 0134).
 - Planning: automatic runs, demand forecasts, free slots and the order of work within a day (ADR 0108, 0109, 0163).
 
 **Upgrade rehearsal, 2027-01-01**

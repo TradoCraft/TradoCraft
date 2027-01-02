@@ -64,8 +64,9 @@ The API is described by `api/openapi.json` (served at `/api-docs/openapi.json`) 
 | `deploy/docker-compose.release.yml` | Default `TRADOCRAFT_VERSION` of the packaged Compose file (the release workflow also rewrites it) | script |
 | `.github/workflows/release.yml` | Default of the manual `tag` input | script |
 | `CHANGELOG.md` | Move `Unreleased` to the new version and date | by hand |
+| `README.md` (status), `docs/wiki/Install-with-Docker.md`, `docs/wiki/Upgrading-and-Verifying-Releases.md` | The latest release, and the version in the examples | by hand; the check does not cover them |
 
-`scripts/bump-version.sh --check` fails when these places disagree; run it before tagging.
+`scripts/bump-version.sh --check` fails when the other places disagree; run it before tagging.
 
 ## Release procedure
 
