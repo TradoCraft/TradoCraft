@@ -8,8 +8,8 @@ TradoCraft uses semantic versioning: a release is the git tag `vX.Y.Z`. One vers
 
 - Before 1.0.0 a **minor** release (0.x.0) may contain breaking changes to the HTTP API, the database schema, configuration variables and the deployment files. They are marked **Breaking** in the changelog, with manual steps where needed.
 - A **patch** release (0.x.y) contains only backwards-compatible bug and security fixes. It adds no features, changes no configuration and needs no migration that cannot run unattended.
-- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.9` (for example `tradocraft-backend:0.9`) to receive patch releases only; pin `0.9.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
-- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.9`); that replaces the digest pin.
+- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.8` (for example `tradocraft-backend:0.8`) to receive patch releases only; pin `0.8.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
+- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.8`); that replaces the digest pin.
 - For a deployment of your own you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
 
 Database migrations only move forward. **There is no supported downgrade.** Going back means restoring a backup ([[Backup-and-Restore]]).
@@ -82,79 +82,6 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
 
 If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
 
-## Upgrading to 0.9.0
-
-Coming from an older version than 0.8.0, also read the next part. Steps 1 and 2 are done while the old version still runs, before step 4 of
-the upgrade procedure; step 3 is done between its steps 4 and 5. With Docker, run the queries with
-`docker compose exec db psql -U tradocraft tradocraft -c "..."`.
-
-**1. Save the list of paid supplier invoices.** TradoCraft now works out from registered payments whether an invoice is paid. The mark *paid*,
-the payment date and the payment reference of 0.8.0 are removed, and those invoices become **approved**. Keep the result of this query:
-
-```sql
-SELECT c.name AS company, s.name AS supplier, i.number, i.invoice_number, i.gross_total, i.currency,
-       i.paid_at, i.payment_reference
-FROM finance.supplier_invoices i
-JOIN core.companies c ON c.id = i.company_id
-JOIN purchasing.suppliers s ON s.id = i.supplier_id
-WHERE i.status = 'paid'
-ORDER BY c.name, i.paid_at, i.number;
-```
-
-> **Do not pay these invoices twice.** Once earlier documents are posted to the ledger, the invoices on this list are open like any other, and a
-> payment run proposes to pay them. Register their payments under **Accounting > Open items** before you make the first payment run.
-
-**2. Look for barcodes that are on two products.** One barcode (GTIN) can only belong to one product now, also when one of the two is written with a zero in
-front. Migration `20270403000001` stops when it finds such a pair, and the API does not start. This query must return nothing; otherwise
-correct the barcodes of those products in the app and run it again:
-
-```sql
-SELECT lpad(btrim(barcode), 14, '0') AS gtin, string_agg(code, ', ' ORDER BY code) AS products
-FROM products.products
-WHERE btrim(barcode) ~ '^([0-9]{8}|[0-9]{12,14})$'
-GROUP BY 1 HAVING count(*) > 1
-UNION ALL
-SELECT 'control character', code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f]';
-```
-
-If the upgrade already stopped there, restore the backup with the old version, correct the barcodes and upgrade again.
-
-**3. Move the stored files.** Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
-the upgrade is reported as missing. Stop the programs and make a backup first. Running the command twice does no harm.
-
-With Docker, in the folder of `docker-compose.yml`:
-
-```bash
-docker compose stop api portal-api worker
-```
-
-```bash
-docker compose run --rm --no-deps -T --workdir /var/lib/tradocraft/files --entrypoint bash api -c '
-find . -path "./.*" -prune -o -type f -print | while read -r f; do
-  n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}
-  [ "$f" = "./$d/$n" ] && continue
-  mkdir -p "$d" && mv -n "$f" "$d/" && echo moved
-done | wc -l'
-```
-
-Without Docker, as the user that runs TradoCraft, with `bash` (it does not work with `sh`):
-
-```bash
-cd "$FILE_STORAGE_DIR" && bash -c '
-find . -path "./.*" -prune -o -type f -print | while read -r f; do
-  n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}
-  [ "$f" = "./$d/$n" ] && continue
-  mkdir -p "$d" && mv -n "$f" "$d/" && echo moved
-done | wc -l'
-```
-
-It prints how many files it moved. Run it once more: it must print `0`. Then go on with step 5 of the procedure, and open an old attachment to check. The
-empty folders that are left behind do no harm.
-
-**A backup made with 0.8.0 or earlier** has the files in the old folders: after you restore it for use with 0.9.0, do step 3 again.
-
-The **Windows demo** keeps its data in the old folders too. Use **Reset Demo** to start again with the new version.
-
 ## Before you upgrade: supplier countries
 
 From migration `20270321000001` (in 0.8.0) a supplier's country must be a two-letter code such as `DE`,
@@ -211,8 +138,6 @@ Any other migration error: do not edit the database by hand. Keep the log, resto
 | The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
 | The API fails with `was previously applied but has been modified` | See "A failed migration". |
 | The API fails at migration `20270321000001` with `suppliers_country_check` | A supplier's country is not a two-letter code. See "Before you upgrade: supplier countries". |
-| The API fails at migration `20270403000001`, "product barcodes cannot be moved" | Two products have the same barcode. See "Upgrading to 0.9.0", step 2. |
-| Attachments and pictures from before the upgrade are missing | The stored files were not moved. See "Upgrading to 0.9.0", step 3. |
 | The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
 | `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
 | `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |

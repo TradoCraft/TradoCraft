@@ -12,28 +12,6 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
-## [0.9.0] - 2027-01-02
-
-This release adds an accounting ledger with payments, bank statements and financial reports, warehouse management with scanning, lots, counts and
-recalls, a shared calendar, and electronic invoices over Peppol. **Read the [upgrade notes](#upgrade-notes-for-090) first:** files have to be moved once, and
-invoices that were marked as paid need attention before the first payment run.
-
-Not yet tried in practice: payment files and bank statements with a real bank, sending over Peppol with a real account, and the files for
-Intervat against the official schemas. Have an accountant check the Belgian VAT figures before you file them.
-
-### Upgrade notes for 0.9.0
-The steps, with the commands, are in [Upgrading and verifying releases](docs/wiki/Upgrading-and-Verifying-Releases.md#upgrading-to-090).
-- **Before the upgrade, save the list of paid supplier invoices.** Their payment date and reference are removed, and they become **approved**. They
-  have no payment state until they are in the ledger, and are then open: a payment run would propose to **pay them again**. Register their payments
-  under **Accounting > Open items** before the first payment run.
-- **Before the upgrade, look for two products with the same barcode** (GTIN). Migration `20270403000001` stops on them and the API does not start.
-- **Move the stored files once**, while TradoCraft is stopped. Without it, every file uploaded before the upgrade is reported as missing. A backup made
-  with an earlier version needs the same step after it is restored.
-- Accounting is empty until you set it up. Administrators and the role `finance` see it; give who keeps the books the new role `accountant`.
-  Automatic posting, electronic invoices, payment runs and automatic planning do nothing until you switch them on or start them.
-- The stock on hand starts at the standard cost of each product; from then on its value follows the average cost.
-- An own copy of the template `customer_invoice.typ` keeps working, but prints no payment reference or IBAN until you take over the new block.
-
 ### Security
 - Import: a small Excel file that repeats one long text in many cells is refused once the cells hold more text than an unpacked file may.
   It could use gigabytes of memory and stop the server.
@@ -44,16 +22,37 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
-- **Shared calendar and meetings** (ADR 0124, 0126, 0128, 0130, 0131, 0136 to 0138), in the app and in the web UI. Plan meetings with colleagues,
-  customers and outside people, also repeating ones and from a customer, quotation, order or ticket. See who is free, let **Find a time** suggest
-  moments within working hours, and book rooms and other resources. Guests get an invitation by e-mail and can answer it there. Every person can add a
-  private link to their own calendar program, and meetings can be kept in Microsoft 365 or Google Calendar, where changes are read back. See
-  [Calendar](docs/wiki/Calendar.md).
-- Web UI: **the warehouse screens**, the same as in the app: picking and packing, put-away, filling picking locations, transfers between
-  warehouses, planned and blind counts, stock accuracy, counting serial numbers, the quality of lots, traces and recalls. What each one does is described below.
+- Web UI: **counting serial numbers** (ADR 0159), so far only in the app. Under **Inventory > Cycle Counts > Serial numbers** you scan every unit at a
+  location. An inventory administrator then sees what is missing, chooses what to do with each unit, and posts the count.
+- Web UI: **recalls** (ADR 0162), so far only in the app. Click **Call back** on the trace of a lot or serial number to get the list of customers who
+  received it, write to them in their own language, note what you agreed with each, and close the recall when everybody was dealt with.
+- Web UI: **trace of a lot or serial number** (ADR 0161), so far only in the app. Click **Trace** on the page of a lot or on a serial number to see where it
+  came from, what it was made of and used in, and which customers received it. A warning at the top says when customers may be missing.
+  **← Lots** on the page of a lot goes back to the list as you had it.
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
-- Web UI: **the planning screens of the app**. A delivery date per line on draft quotations and draft orders; **Demand
+- Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
+- Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
+- Web UI: **the quality of a lot** (ADR 0160), so far only in the app. **Inventory > Lots** lists the lots with their status, page by page and with a search,
+  in place of the tab that showed at most 500. On the page of a lot, put it in quarantine, block it or release it, and see where it is and what was decided.
+  **Quarantine on arrival** sets the products and suppliers whose new lots start in quarantine.
+- Web UI: **stock accuracy** (ADR 0158), so far only in the app. **Inventory > Cycle Counts > Stock accuracy** shows how often the stock was exactly
+  what was counted, in total, by class and by month, and the products with the largest differences.
+- Web UI: **planned counts** (ADR 0157), so far only in the app. **Inventory > Cycle Counts > Planned counts** shows how far the counting of each
+  class is, makes a count at once, and lists the products with their class. The settings, with the difference above which is counted again, and the
+  class of a product can be set too. Counts made by the plan are marked **Planned**.
+- Web UI: **filling picking locations from storage** (ADR 0156), so far only in the app. **Inventory > Fill picking locations** shows the locations
+  that hold less than their minimum and where in storage the goods are; scan the goods and then the picking location, or do it by hand. The minimum
+  and maximum per product can be set too.
+- Web UI: **transfers between warehouses in two steps** (ADR 0155), so far only in the app. **Inventory > Transfers between warehouses** lists
+  what is on its way. Fill a transfer by scanning or by hand, send it, and receive it at the other end, in parts too. What comes back or got lost is booked there
+  as well. The stock per product shows what is on its way.
+- Web UI: **putting received goods away** (ADR 0154), so far only in the app. **Inventory > Put away** shows what stands in receiving and
+  where it goes; scan the goods and then the place, or do it by hand. The put-away rules, and the type and limits of a location, can be set too.
+- Web UI: **picking and packing** (ADR 0144), so far only in the app. **Delivery > Pick lists** plans what is picked together, and guides the
+  picker by scanning or by hand, also when less is found than asked. **Pack** on a delivery note puts the goods in packages, prints packing
+  slips and labels, and ships. The zone and pick order of a location, and the GS1 company prefix, can be set too.
+- Web UI: **planning screens that so far were only in the app**. A delivery date per line on draft quotations and draft orders; **Demand
   forecasts** under Planning; **Find a free slot** on the planning board and the production order; and **Order of the work** per work centre on
   the planning board. The planning board now also lists late work.
 - Production: **find a free slot** for an operation (ADR 0163), on the work-centre board and on the production order. It lists the first free days on
@@ -117,6 +116,54 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
 - Finance: **landed costs** (ADR 0148). **Spread over receipts** on a line of an approved supplier invoice, such as
   freight or customs duties, makes it part of the value of the goods received, by value, quantity or weight. The average cost
   rises for what is still in stock; the rest is a price difference. You see the shares first and can take it back.
+- Tutorial: three chapters that finish the story of the first order: **Delivering and invoicing**,
+  **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
+- Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)
+  and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
+- Tutorial: three chapters about daily work: **Barcodes and counting** (a barcode and a stock count with a
+  scanner), **The calendar** (a meeting from a ticket, with suggested times and a room) and **Buying at the right price** (supplier prices per quantity and from a date).
+- Tutorial: the chapter **A machine of your own**: a fixed asset made from a supplier invoice, and its first month
+  of depreciation. In all five languages.
+- Tutorial: the chapter **A plan for the money**: a budget with a cost centre, a purchase order that goes over it,
+  and a second budget. In all five languages.
+- Tutorial: the chapter **What do we need?**: a big order, and what the planning proposes to build, to buy and to
+  move. In all five languages. The page **Planning proposals** shows whole quantities without decimals,
+  and opening its address directly (or reloading it) no longer leads to another page.
+- Budgets: approving a budget right after changing it is no longer refused with "changed by someone else": the buttons
+  wait until the changed budget has been read again.
+- Tutorial: the chapter **A conveyor comes back**: a parcel, the repair it belongs to, the workshop and the way back.
+  In all five languages.
+- Tutorial: the chapter **Tom goes to Brightwheel**: a job at the customer, its time and parts, the signature and the
+  report. In all five languages.
+- Tutorial: the chapter **Saying sorry with a credit note**: credit a part of a paid invoice, and see what the customer
+  still has to get. In all five languages.
+- Tutorial: the chapter **How did the year go?**: add the next fiscal year, make TradoCraft the official ledger and see what closing
+  the year will do. In all five languages.
+- Tutorial: the chapter **What did it really cost?**: spread the bill for the transport over the goods it brought,
+  and see the new cost price under **Stock value**. In all five languages.
+- Tutorial: the chapter **Where do the goods go?**: a receiving location, a rack and a put-away rule for the motors, which then
+  arrive and are put away by scanning. In all five languages.
+- Tutorial: the chapter **The shelf is almost empty**: a picking location close to production with a minimum and a maximum, filled from
+  the rack by scanning. In all five languages.
+- Tutorial: the chapter **On its way**: a transfer of motors to the other warehouse, seen on its way and received in two parts. In all
+  five languages.
+- Tutorial: the chapter **Count a little every day**: planned counts with classes A, B and C, a wrong number that is counted a second time, and
+  how accurate the stock is. In all five languages.
+- Tutorial: the chapter **Call back a bad lot**: block a lot that turns out to be bad, trace it to the customers who have it, and reach them with a
+  recall. In all five languages.
+- Tutorial: the chapter **Look ahead**: plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by
+  itself every working day. In all five languages.
+- Tutorial: the chapter **Benches and work steps**: add two work centres, say in which steps a conveyor is built, see what that work costs, and
+  compare the planned minutes with the real ones. In all five languages.
+- Tutorial: the chapter **A full bench**: see on the work-centre board that a bench has too much work for one day, find a free slot on the other
+  bench, and decide what is done first. In all five languages.
+- Tutorial: the chapter **Will they buy?**: follow a possible sale on the board, from the first idea, a call and a quotation to a yes, and write
+  down why another one was lost. In all five languages.
+- **Put away** and **Fill picking locations** no longer say for a moment that there are no warehouses while they load.
+- Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
+  story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
+- Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
+  warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
   (`POST /accounting/setup` had no screen). Accounting is now listed under **Back office** in the
   application switcher.
@@ -323,57 +370,11 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   from the GS1 company prefix in the delivery settings), with packing slips and package labels as PDF.
   The tracking number can be scanned when shipping. In the app: **Pick lists** under Deliveries, and
   **Pack** on a delivery note.
-- Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
-- Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.
-- Tutorial: three chapters that finish the story of the first order: **Delivering and invoicing**,
-  **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
-- Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)
-  and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
-- Tutorial: three chapters about daily work: **Barcodes and counting** (a barcode and a stock count with a
-  scanner), **The calendar** (a meeting from a ticket, with suggested times and a room) and **Buying at the right price** (supplier prices per quantity and from a date).
-- Tutorial: the chapter **A machine of your own**: a fixed asset made from a supplier invoice, and its first month
-  of depreciation. In all five languages.
-- Tutorial: the chapter **A plan for the money**: a budget with a cost centre, a purchase order that goes over it,
-  and a second budget. In all five languages.
-- Tutorial: the chapter **What do we need?**: a big order, and what the planning proposes to build, to buy and to
-  move. In all five languages. The page **Planning proposals** shows whole quantities without decimals,
-  and opening its address directly (or reloading it) no longer leads to another page.
-- Tutorial: the chapter **A conveyor comes back**: a parcel, the repair it belongs to, the workshop and the way back.
-  In all five languages.
-- Tutorial: the chapter **Tom goes to Brightwheel**: a job at the customer, its time and parts, the signature and the
-  report. In all five languages.
-- Tutorial: the chapter **Saying sorry with a credit note**: credit a part of a paid invoice, and see what the customer
-  still has to get. In all five languages.
-- Tutorial: the chapter **How did the year go?**: add the next fiscal year, make TradoCraft the official ledger and see what closing
-  the year will do. In all five languages.
-- Tutorial: the chapter **What did it really cost?**: spread the bill for the transport over the goods it brought,
-  and see the new cost price under **Stock value**. In all five languages.
-- Tutorial: the chapter **Where do the goods go?**: a receiving location, a rack and a put-away rule for the motors, which then
-  arrive and are put away by scanning. In all five languages.
-- Tutorial: the chapter **The shelf is almost empty**: a picking location close to production with a minimum and a maximum, filled from
-  the rack by scanning. In all five languages.
-- Tutorial: the chapter **On its way**: a transfer of motors to the other warehouse, seen on its way and received in two parts. In all
-  five languages.
-- Tutorial: the chapter **Count a little every day**: planned counts with classes A, B and C, a wrong number that is counted a second time, and
-  how accurate the stock is. In all five languages.
-- Tutorial: the chapter **Call back a bad lot**: block a lot that turns out to be bad, trace it to the customers who have it, and reach them with a
-  recall. In all five languages.
-- Tutorial: the chapter **Look ahead**: plan for what you expect to sell, around the week in which a supplier is closed, and let the planning run by
-  itself every working day. In all five languages.
-- Tutorial: the chapter **Benches and work steps**: add two work centres, say in which steps a conveyor is built, see what that work costs, and
-  compare the planned minutes with the real ones. In all five languages.
-- Tutorial: the chapter **A full bench**: see on the work-centre board that a bench has too much work for one day, find a free slot on the other
-  bench, and decide what is done first. In all five languages.
-- Tutorial: the chapter **Will they buy?**: follow a possible sale on the board, from the first idea, a call and a quotation to a yes, and write
-  down why another one was lost. In all five languages.
-- Tutorial: the chapter **What do we owe the taxman?**: the Belgian VAT return and client listing, filled by the invoices of the
-  story. The machine of chapter 24 now gets **Investment goods** as its kind of purchase. In all five languages.
-- Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
-  warehouse, its stock and two orders to pick in one walk. In all five languages.
 
 ### Changed
-- **Breaking:** uploaded files are spread over folders by the end of their id, not by its start, which put weeks of uploads in one folder. Files
-  stored before have to move once: see the upgrade notes.
+- **Breaking** Uploaded files are spread over folders by the end of their id, not by its start, which put weeks of uploads in one folder. Files
+  stored before have to move once. Stop TradoCraft, make a backup and run this in the storage folder:
+  `find . -path './.*' -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done`
 - The file of a deleted picture is removed by the hourly cleanup instead of at once, so a backup that is running never misses it.
 - Custom reports in the API: `GET /custom-reports/catalog`, running and exporting take an optional `language` (en, nl, fr, de or es). Without it
   the names and headings are in the language of the company; they were always English. The keys of the columns stay the same.
@@ -413,6 +414,13 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- Payment runs: a supplier with a payment that is not matched with an invoice yet is left out and named, so an invoice that was already paid is
+  not paid again. Match the payment on the open items first; book an advance on its own account.
+- Payment runs: the supplier's bank account is checked again when the file is made and downloaded, not only at the approval.
+- Payment runs: a file is no longer given out when its run is cancelled, a transfer was taken out after the file was made, or one of its invoices
+  was paid otherwise meanwhile. Taking a transfer out then asks for the confirmation that the bank rejected it (`bank_rejected` in the API).
+- Payment runs: **Undo the booking** takes a run that was booked by hand back. Its entry can no longer be reversed in the ledger alone, which
+  left the run executed while its invoices could be paid again.
 - Quotations: a line whose favorite was deleted while the quotation was open is saved without that link, instead of refusing the whole save.
 - Quotations: saving one in the web interface keeps its sections, comments, options and percentage prices, and works when it has a shipping
   line. The web interface and the app keep the language of a remark and the link to a favourite.
@@ -456,6 +464,10 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   until the next round, so a portal login link could arrive after it had expired. Mail merges are now sent after all other e-mail.
 - Customer portal: a ticket is saved again when an automation rule adds a checklist to it. The portal's database role lacked the rights for
   that, so the customer got an error and the ticket was lost.
+- Web UI: **Receive goods** proposes the receiving location when there is exactly one, as the app does. It took the first location, so the
+  goods did not show under **Put away**.
+- Web UI: a step of a transfer between warehouses can no longer be confirmed while the page is busy. The window closed, but nothing was
+  booked and the reason that was typed was gone.
 - **Opportunities**, and the page of one opportunity, show the stages and amounts as they are now when you come back from a quotation or
   another tab. Until now the old ones stayed until you reloaded.
 - The page of an opportunity no longer becomes slow when many products are listed as not suitable.
@@ -475,14 +487,21 @@ The steps, with the commands, are in [Upgrading and verifying releases](docs/wik
   convert to the stock unit is refused with a message.
 - Saving a draft quotation in the app no longer removes the delivery dates of its lines, and the server accepts the dates of supplier closures and lines as the
   app sends them.
+- Inventory: **putting goods away** never books the same goods twice any more when the place is scanned twice, or when the page is left after a
+  move that got no answer: that move is sent again first.
 - Customers shared by several companies: a company that has no terms for a customer yet gets the VAT regime that follows from its own
   country. It took over the regime of the other company, so domestic sales could go out without VAT. An import refuses another regime
   for such a customer unless it also gives a price zone.
-- Price zones: storing the prices proposed from supplier prices in the app no longer fails with "Server error 422".
+- Calendar: a meeting planned from a ticket shows when you go back to the calendar. It could stay away until the calendar was loaded again.
+- Accounting: adding a fiscal year in the app no longer fails with "Server error 422".
+- Price zones: storing the prices proposed from supplier prices no longer fails with that error either.
 - App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks
   (ADR 0112). It always took the price of the minimum order quantity.
+- A new database could not be set up: two migrations had the same number. A test database that already has the
+  asset disposals under their old number has to be made again.
 - VAT rates: a temporary rate that closes the previous one no longer leaves the time after it without a rate; the previous rate comes back
   the next day. A new rate that starts the same day as the one it closes replaces it.
+- Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18
 
@@ -915,8 +934,7 @@ described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the roadmap status
 - Safer defaults ([ADR 0070](docs/adr/0070-safer-defaults.md)): loopback-only CORS and dev
   authentication, non-root Docker user, `.env*` excluded from the Docker build context.
 
-[Unreleased]: https://github.com/TradoCraft/TradoCraft/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.8.0...v0.9.0
+[Unreleased]: https://github.com/TradoCraft/TradoCraft/compare/v0.8.0...HEAD
 [0.8.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.5.1...v0.6.0
