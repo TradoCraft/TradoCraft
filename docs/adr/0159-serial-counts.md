@@ -52,4 +52,4 @@ say which one is gone. Until now a missing unit had to be noticed and issued as 
   written off gets its cost back.
 * Units with a serial number are not part of the planned counts, nor of the accuracy report. A count
   of a location is started by hand.
-* The screens are in the TradoCraft app only, not in the web pages.
+* The screens are in the TradoCraft app and in the Leptos web UI.

@@ -332,6 +332,128 @@ pub struct StockTrace {
     pub hidden: bool,
 }
 
+/// A count of the units with a serial number at one location (OpenAPI schema `SerialCount`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCount {
+    pub id: Uuid,
+    pub number: String,
+    pub location_id: Uuid,
+    /// Warehouse and location code.
+    pub location: String,
+    /// Only the units of this product.
+    #[serde(default)]
+    pub product_id: Option<Uuid>,
+    #[serde(default)]
+    pub product_code: Option<String>,
+    /// `counting | posted | cancelled`
+    pub status: String,
+    pub note: String,
+    pub created_by_name: String,
+    pub created_at: DateTime<Utc>,
+    #[serde(default)]
+    pub closed_at: Option<DateTime<Utc>>,
+    /// Units that were scanned.
+    pub found_count: i64,
+    /// Units the system had there at the start; empty for who counts blind.
+    #[serde(default)]
+    pub expected_count: Option<i64>,
+}
+
+/// A unit of a serial count (OpenAPI schema `SerialCountUnit`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCountUnit {
+    pub serial_unit_id: Uuid,
+    pub serial_number: String,
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    /// When it was scanned; empty for a unit that was not.
+    #[serde(default)]
+    pub found_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub found_by_name: Option<String>,
+    /// `missing | left | here | elsewhere | unlocated | scrapped | unavailable | moved`
+    pub result: String,
+    /// `in_stock | built_in | delivered | installed | scrapped`
+    pub unit_status: String,
+    /// Where the system has the unit, or had it when the count was closed.
+    #[serde(default)]
+    pub location: Option<String>,
+    /// What was decided about a missing unit: `scrap | move | keep`
+    #[serde(default)]
+    pub action: Option<String>,
+    /// Where the count moved the unit.
+    #[serde(default)]
+    pub moved_to: Option<String>,
+}
+
+/// A serial count with its units (OpenAPI schema `SerialCountDetail`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCountDetail {
+    pub count: SerialCount,
+    pub units: Vec<SerialCountUnit>,
+    /// What is expected is left out.
+    pub blind: bool,
+}
+
+/// A page of serial counts (OpenAPI schema `SerialCountPage`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCountPage {
+    pub items: Vec<SerialCount>,
+    pub total: i64,
+}
+
+/// Query parameters of `GET /api/v1/inventory/serial-counts`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListSerialCountsParams {
+    /// `counting | posted | cancelled`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Part of the count number, or of the warehouse or location code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub q: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<i64>,
+}
+
+/// Starts a serial count (OpenAPI schema `SerialCountInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCountInput {
+    pub location_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product_id: Option<Uuid>,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// A unit that was scanned (OpenAPI schema `SerialScan`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialScan {
+    pub serial_unit_id: Uuid,
+}
+
+/// What is done about a missing unit (OpenAPI schema `MissingUnit`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MissingUnit {
+    pub serial_unit_id: Uuid,
+    /// `scrap | move | keep`
+    pub action: String,
+    /// Where the unit is, for `move`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location_id: Option<Uuid>,
+}
+
+/// What is approved; it names every unit that is missing or found (OpenAPI schema
+/// `SerialCountPosting`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialCountPosting {
+    pub missing: Vec<MissingUnit>,
+    /// Units that are put at the location of the count.
+    pub found: Vec<Uuid>,
+}
+
 /// What one customer received (OpenAPI schema `ReceivedGoods`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceivedGoods {
@@ -1716,6 +1838,67 @@ impl Client {
     /// (`GET /api/v1/inventory/serial-units/{id}/trace`).
     pub async fn trace_serial_unit(&self, id: Uuid) -> Result<StockTrace, ApiError> {
         self.get_json(&format!("/api/v1/inventory/serial-units/{id}/trace"), &())
+            .await
+    }
+
+    /// Counts of units with a serial number, the newest first (`GET /api/v1/inventory/serial-counts`).
+    pub async fn list_serial_counts(
+        &self,
+        params: &ListSerialCountsParams,
+    ) -> Result<SerialCountPage, ApiError> {
+        self.get_json("/api/v1/inventory/serial-counts", params)
+            .await
+    }
+
+    /// A serial count with its units (`GET /api/v1/inventory/serial-counts/{id}`).
+    pub async fn get_serial_count(&self, id: Uuid) -> Result<SerialCountDetail, ApiError> {
+        self.get_json(&format!("/api/v1/inventory/serial-counts/{id}"), &())
+            .await
+    }
+
+    /// Starts a count of the units at a location (`POST /api/v1/inventory/serial-counts`).
+    pub async fn create_serial_count(
+        &self,
+        req: &SerialCountInput,
+    ) -> Result<SerialCountDetail, ApiError> {
+        self.post_json("/api/v1/inventory/serial-counts", req).await
+    }
+
+    /// Records that a unit is there; again is harmless (`POST /api/v1/inventory/serial-counts/{id}/units`).
+    pub async fn scan_serial_unit(
+        &self,
+        id: Uuid,
+        req: &SerialScan,
+    ) -> Result<SerialCountUnit, ApiError> {
+        self.post_json(&format!("/api/v1/inventory/serial-counts/{id}/units"), req)
+            .await
+    }
+
+    /// Takes back a scan (`DELETE /api/v1/inventory/serial-counts/{id}/units/{unit_id}`).
+    pub async fn unscan_serial_unit(
+        &self,
+        id: Uuid,
+        unit: Uuid,
+    ) -> Result<SerialCountDetail, ApiError> {
+        self.delete_json(&format!(
+            "/api/v1/inventory/serial-counts/{id}/units/{unit}"
+        ))
+        .await
+    }
+
+    /// Posts a serial count (`POST /api/v1/inventory/serial-counts/{id}/post`).
+    pub async fn post_serial_count(
+        &self,
+        id: Uuid,
+        req: &SerialCountPosting,
+    ) -> Result<SerialCountDetail, ApiError> {
+        self.post_json(&format!("/api/v1/inventory/serial-counts/{id}/post"), req)
+            .await
+    }
+
+    /// Closes a serial count without changing stock (`POST /api/v1/inventory/serial-counts/{id}/cancel`).
+    pub async fn cancel_serial_count(&self, id: Uuid) -> Result<SerialCountDetail, ApiError> {
+        self.post_empty_json(&format!("/api/v1/inventory/serial-counts/{id}/cancel"))
             .await
     }
 

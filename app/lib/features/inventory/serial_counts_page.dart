@@ -320,7 +320,8 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
       if (!mounted) return;
       final units = [
         for (final m in r.matches)
-          if (m.kind == 'serial_unit' &&
+          // A GS1 label, such as our own, is a product with its unit.
+          if (m.serialUnitId != null &&
               (count.productId == null || m.productId == count.productId))
             m,
       ];
@@ -340,7 +341,9 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
         return;
       }
       // Serial numbers can repeat across products.
-      final unit = units.length == 1 ? units.single.id : await _which(units);
+      final unit = units.length == 1
+          ? units.single.serialUnitId
+          : await _which(units);
       if (unit == null || !mounted) return;
       final before = _d!.units.where((u) => u.serialUnitId == unit).firstOrNull;
       final u = await _api.inventory.scanSerialUnit(
@@ -408,7 +411,7 @@ class _SerialCountScreenState extends ConsumerState<SerialCountScreen> {
       children: [
         for (final m in units)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, m.id),
+            onPressed: () => Navigator.pop(context, m.serialUnitId),
             child: Text(
               [
                 m.serialNumber,

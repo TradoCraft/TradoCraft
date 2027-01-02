@@ -206,6 +206,9 @@ pub fn StockCountsPage() -> impl IntoView {
                         <A href=app_href("/stock/counts/accuracy") attr:class="tc-btn" attr:data-target="counts-accuracy">
                             "Stock accuracy"
                         </A>
+                        <A href=app_href("/stock/serial-counts") attr:class="tc-btn" attr:data-target="counts-serial">
+                            "Serial numbers"
+                        </A>
                     </Show>
                     <Show when=move || can_write.get()>
                         <button

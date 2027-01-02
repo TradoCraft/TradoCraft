@@ -237,6 +237,14 @@ void main() {
     expect(find.byKey(const ValueKey('u9')), findsNothing);
   });
 
+  testWidgets('a GS1 label is a product with its unit', (tester) async {
+    await pump(tester);
+    await scan(tester, [
+      {...serial('u9', 'PUMP'), 'kind': 'product', 'id': 'PUMP'},
+    ]);
+    expect(sent.single.$2, {'serial_unit_id': 'u9'});
+  });
+
   testWidgets('a scan that is no unit records nothing', (tester) async {
     await pump(tester);
     await scan(tester, [
