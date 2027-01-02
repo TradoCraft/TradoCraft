@@ -11,6 +11,7 @@ import 'missions_finance.dart';
 import 'missions_full_bench.dart';
 import 'missions_helpdesk.dart';
 import 'missions_landed.dart';
+import 'missions_late.dart';
 import 'missions_operations.dart';
 import 'missions_picking.dart';
 import 'missions_production.dart';
@@ -78,6 +79,7 @@ final List<Mission> allMissions = [
   reportMission,
   urgentMission,
   onceMission,
+  lateMission,
 ];
 
 /// Chapter 0: what the banner means, how tabs and the tutorial controls work.

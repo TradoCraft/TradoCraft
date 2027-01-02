@@ -15,14 +15,15 @@ String _xml(String text) =>
     const HtmlEscape(HtmlEscapeMode.element).convert(text);
 
 /// A CAMT.053 statement of [iban] on [day] with one movement: [payer] pays [amount], with the
-/// payment [reference] of the invoice.
+/// payment [reference] of the invoice, or with a [message] they typed themselves.
 String buildTutorialStatement({
   required String iban,
   required String currency,
   required Decimal opening,
   required Decimal amount,
   required String payer,
-  required String reference,
+  String reference = '',
+  String? message,
   required String invoiceNumber,
   required DateTime day,
 }) {
@@ -43,7 +44,7 @@ String buildTutorialStatement({
       '<BookgDt><Dt>$date</Dt></BookgDt>'
       '<AcctSvcrRef>TUT-${_xml(invoiceNumber)}</AcctSvcrRef>'
       '<NtryDtls><TxDtls><RltdPties><Dbtr><Nm>${_xml(payer)}</Nm></Dbtr></RltdPties>'
-      '<RmtInf><Strd><CdtrRefInf><Ref>${_xml(reference)}</Ref></CdtrRefInf></Strd></RmtInf>'
+      '<RmtInf>${message == null ? '<Strd><CdtrRefInf><Ref>${_xml(reference)}</Ref></CdtrRefInf></Strd>' : '<Ustrd>${_xml(message)}</Ustrd>'}</RmtInf>'
       '</TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>\n';
 }
 

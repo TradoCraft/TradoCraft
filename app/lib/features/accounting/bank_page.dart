@@ -558,10 +558,13 @@ class _LineCard extends StatelessWidget {
                     ),
                   ),
                 if (onConfirm != null)
-                  FilledButton.tonal(
-                    key: ValueKey('acc-bank-confirm-${line.id}'),
-                    onPressed: onConfirm,
-                    child: Text(l.accBankConfirm),
+                  TutorialTarget(
+                    id: 'acc-bank-confirm',
+                    child: FilledButton.tonal(
+                      key: ValueKey('acc-bank-confirm-${line.id}'),
+                      onPressed: onConfirm,
+                      child: Text(l.accBankConfirm),
+                    ),
                   ),
                 if (onMatch != null)
                   TextButton(

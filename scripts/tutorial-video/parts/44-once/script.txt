@@ -8,4 +8,4 @@ send | There is your answer, with a link to the customer portal. Press Send.
 next | A week later, another customer has the same problem. This one writes in Dutch.
 again | Open the new ticket. Your article is suggested again, and now the answer is in Dutch.
 done | Two customers, two languages, and you wrote it once.
-close | From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Enjoy TradoCraft.
+close | Your customers are helped. But have they all paid? In part forty-five, you find out who is late.

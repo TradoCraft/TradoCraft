@@ -2182,7 +2182,46 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await expect(field(page, 'Message')).toHaveValue(/^Mijn transportband staat stil\n\nDraai de rode knop los\./);
     await expectStep(page, 'once', 'done');
     await next(page);
-    await expect(page.getByRole('heading', { name: 'Chapter Write it once complete', exact: true })).toBeVisible();
+    await startNextChapter(page);
+  });
+
+  await test.step('chapter 45: who still has to pay?', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
+    /** What Bêta owes in all: the last amount of its row. */
+    const owes = async () => {
+      const r = await request.get(`${api}/accounting/aged-balances`, { headers, params: { partner_type: 'customer' } });
+      const { partners } = (await r.json()) as { partners: { partner_name: string; total: string; overdue: string[] }[] };
+      return partners.find((p) => p.partner_name === 'Bêta Industrie SA');
+    };
+    await expectStep(page, 'late', 'old');
+    await button('Enter the old invoices').click();
+    await expectStep(page, 'late', 'aged');
+    expect(await owes()).toMatchObject({ overdue: ['0.00', '1240.00', '0.00', '0.00'] });
+    await railTo(page, 'Accounting');
+    await overviewTab(page);
+    await segment(page, 'Aged balances');
+    await expectStep(page, 'late', 'read');
+    await next(page);
+    await expectStep(page, 'late', 'pdf');
+    await page.getByRole('cell', { name: 'Bêta Industrie SA' }).first().click();
+    await button('Statement as PDF').click();
+    await expectStep(page, 'late', 'mail');
+    await button('Mail the statement').click();
+    await expect(field(page, 'Send to')).toHaveValue('contact@beta.example');
+    await button('Send').click();
+    await expectStep(page, 'late', 'pays');
+    await button('Close').click();
+    await button('Receive the payment').click();
+    await expectStep(page, 'late', 'book');
+    await segment(page, 'Bank');
+    await page.getByRole('button', { name: /BE68539007547034/ }).first().click();
+    await button('Confirm').click();
+    await expectStep(page, 'late', 'again');
+    expect(await owes()).toMatchObject({ total: '740.00' });
+    await segment(page, 'Aged balances');
+    await expectStep(page, 'late', 'done');
+    await next(page);
+    await expect(page.getByRole('heading', { name: 'Chapter Who still has to pay? complete', exact: true })).toBeVisible();
   });
   await page.context().close();
 });

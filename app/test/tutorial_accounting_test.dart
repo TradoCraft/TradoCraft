@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:decimal/decimal.dart';
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/api.dart';
@@ -9,7 +11,10 @@ import 'package:tradocraft_app/features/field/offline/kv_store.dart';
 import 'package:tradocraft_app/features/tutorial/api_events.dart';
 import 'package:tradocraft_app/features/tutorial/controller.dart';
 import 'package:tradocraft_app/features/tutorial/missions.dart';
+import 'package:tradocraft_app/features/tutorial/simulated_receivables.dart';
 import 'package:tradocraft_app/features/tutorial/simulated_statement.dart';
+import 'package:tradocraft_app/l10n/app_localizations.dart';
+import 'package:tradocraft_app/shared/format.dart' show businessToday;
 
 import 'fake_http.dart';
 
@@ -361,6 +366,248 @@ void main() {
           .post<Object?>('/api/v1/accounting/bank-lines/bl1/book');
       await pumpEventQueue();
       expect(step(c), 'paid');
+    });
+  });
+
+  group('chapter 45', () {
+    final entries = <Map<String, Object?>>[];
+    final created = <Map>[];
+    final statements = <Map<String, Object?>>[];
+    final sent = <String>[];
+    var accounts = <Object>[];
+
+    Map<String, Object?> entry(
+      String id,
+      String reference,
+      String customer, {
+      String status = 'posted',
+      String? reversedOf,
+    }) => {
+      'id': id,
+      'reference': reference,
+      'status': status,
+      'reversed_of': reversedOf,
+      'lines': [
+        {'partner_id': customer},
+        {'partner_id': null},
+      ],
+    };
+
+    setUp(() {
+      entries.clear();
+      created.clear();
+      statements.clear();
+      sent.clear();
+      accounts = [
+        {'iban': 'BE1', 'currency': 'USD', 'active': true},
+        {
+          'iban': 'BE68539007547034',
+          'currency': 'EUR',
+          'active': true,
+          'last_balance': '100.00',
+        },
+      ];
+    });
+
+    FakeHttp http() {
+      Object? post(String id) =>
+          entries.firstWhere((e) => e['id'] == id)..['status'] = 'posted';
+      return FakeHttp({
+        'GET /api/v1/accounting/bank-accounts': (_) => accounts,
+        'GET /api/v1/accounting/entries': (_) => {
+          'total': entries.length,
+          'items': entries,
+        },
+        'GET /api/v1/accounting/account-mappings': (_) => [
+          {'role': 'receivable', 'product_id': 'p1', 'account_id': 'wrong'},
+          {'role': 'receivable', 'account_id': 'a1100'},
+          {'role': 'opening_balance', 'account_id': 'a3900'},
+        ],
+        'GET /api/v1/accounting/journals': (_) => [
+          {'id': 'j1', 'kind': 'sales', 'active': true},
+          {'id': 'j2', 'kind': 'opening', 'active': true},
+        ],
+        'GET /api/v1/customers': (_) => {
+          'items': [
+            {'id': 'alpha', 'code': 'C0001'},
+            {'id': 'beta', 'code': 'C0002'},
+          ],
+        },
+        'POST /api/v1/accounting/entries': (body) {
+          final b = body! as Map;
+          created.add(b);
+          final e = entry(
+            'e${entries.length + 1}',
+            '${b['reference']}',
+            '${((b['lines'] as List).first as Map)['partner_id']}',
+            status: 'draft',
+          );
+          entries.add(e);
+          return e;
+        },
+        for (final id in ['e1', 'e2', 'e3', 'e4']) ...{
+          'GET /api/v1/accounting/entries/$id': (_) =>
+              entries.firstWhere((e) => e['id'] == id),
+          'POST /api/v1/accounting/entries/$id/post': (_) => post(id),
+        },
+        'GET /api/v1/accounting/aged-balances': (_) => <String, Object?>{},
+        for (final id in ['alpha', 'beta']) ...{
+          'GET /api/v1/accounting/customer-statements/$id/pdf': (_) => 'pdf',
+          'POST /api/v1/accounting/customer-statements/$id/send': (_) => {
+            'to': 'x',
+          },
+        },
+        'GET /api/v1/accounting/bank-statements': (_) => statements,
+        'GET /api/v1/accounting/bank-statements/s1': (_) => {
+          'statement': statements.single,
+          'lines': <Object>[],
+        },
+        'POST /api/v1/accounting/bank-statements': (body) {
+          sent.add('$body');
+          statements.add({
+            'id': 's1',
+            'file_name': tutorialPartPaymentFile,
+            'open_lines': 1,
+          });
+          return statements;
+        },
+      });
+    }
+
+    Future<void> call(
+      ProviderContainer c,
+      String method,
+      String path, [
+      Map<String, Object?>? query,
+    ]) async {
+      await c
+          .read(dioProvider)
+          .request<Object?>(
+            '/api/v1/accounting/$path',
+            queryParameters: query,
+            options: Options(method: method),
+          );
+      await pumpEventQueue();
+    }
+
+    Future<void> aged(ProviderContainer c, String type) =>
+        call(c, 'GET', 'aged-balances', {'partner_type': type});
+
+    test('from a late invoice to a part that is paid', () async {
+      final c = _boot(http(), active: 'late');
+      final t = await start(c);
+      expect(step(c), 'old');
+      await t.runAction();
+      expect(c.read(tutorialProvider).actionError, isNull);
+      expect(step(c), 'aged');
+      expect(created.map((e) => e['reference']), ['F-0118', 'F-0131']);
+      final today = businessToday();
+      for (final (i, customer, late) in [(0, 'beta', 45), (1, 'alpha', 5)]) {
+        final e = created[i];
+        expect(e['journal_id'], 'j2');
+        expect(e['entry_date'], today.toIso8601String().split('T').first);
+        final [debit as Map, credit as Map] = e['lines'] as List;
+        expect(debit['account_id'], 'a1100');
+        expect(debit['partner_id'], customer);
+        final due = DateTime.parse('${debit['due_date']}');
+        expect(
+          DateTime.utc(
+            today.year,
+            today.month,
+            today.day,
+          ).difference(DateTime.utc(due.year, due.month, due.day)).inDays,
+          late,
+        );
+        expect(credit['account_id'], 'a3900');
+        expect(credit['credit'], debit['debit']);
+      }
+
+      await aged(c, 'supplier');
+      expect(step(c), 'aged');
+      await aged(c, 'customer');
+      expect(step(c), 'read');
+      t.next();
+      await call(c, 'GET', 'customer-statements/alpha/pdf');
+      expect(step(c), 'pdf', reason: 'Alpha is not the one who is most late');
+      await call(c, 'GET', 'customer-statements/beta/pdf');
+      expect(step(c), 'mail');
+      await call(c, 'POST', 'customer-statements/beta/send');
+      expect(step(c), 'pays');
+
+      await t.runAction();
+      expect(step(c), 'book');
+      expect(sent.single, contains('<IBAN>BE68539007547034</IBAN>'));
+      expect(sent.single, contains('<Ustrd>Acompte F-0118</Ustrd>'));
+      expect(sent.single, contains('>600.00</Amt>'));
+      expect(sent.single, isNot(contains('<Strd>')));
+      await call(c, 'GET', 'bank-statements/s1');
+      expect(step(c), 'book', reason: 'opened, and not booked yet');
+      statements.single['open_lines'] = 0;
+      await call(c, 'GET', 'bank-statements/s1');
+      expect(step(c), 'again');
+      await aged(c, 'customer');
+      expect(step(c), 'done');
+    });
+
+    test('what an earlier attempt left is used', () async {
+      // The first is a draft, the second is not there.
+      entries.add(entry('e1', 'F-0118', 'beta', status: 'draft'));
+      final c = _boot(http(), active: 'late');
+      final t = await start(c);
+      expect(step(c), 'old');
+      await t.runAction();
+      expect(step(c), 'aged');
+      expect(created.single['reference'], 'F-0131');
+      expect(c.read(tutorialProvider).values['lateCustomerId'], 'beta');
+      expect(entries.every((e) => e['status'] == 'posted'), isTrue);
+
+      final again = _boot(http(), active: 'late');
+      await start(again);
+      // It reads the list and then each entry.
+      await pumpEventQueue(times: 200);
+      expect(step(again), 'aged');
+      expect(again.read(tutorialProvider).values['lateCustomerId'], 'beta');
+    });
+
+    test('an invoice that was reversed is entered again', () async {
+      entries.addAll([
+        entry('e1', 'F-0118', 'beta'),
+        entry('e2', 'F-0131', 'alpha'),
+        entry('e3', 'F-0118', 'beta', reversedOf: 'e1'),
+      ]);
+      final c = _boot(http(), active: 'late');
+      final t = await start(c);
+      await pumpEventQueue(times: 200);
+      expect(step(c), 'old');
+      await t.runAction();
+      expect(step(c), 'aged');
+      expect(created.single['reference'], 'F-0118');
+    });
+
+    test('without a bank account in euros it starts with chapter 17', () async {
+      accounts = [accounts.first];
+      final c = _boot(http(), active: 'late');
+      await start(c);
+      expect(step(c), 'needs');
+    });
+
+    test('the texts name the buttons as they are on the screen', () {
+      for (final lang in ['en', 'nl', 'fr', 'de', 'es']) {
+        final l = lookupAppLocalizations(Locale(lang));
+        for (final (text, labels) in [
+          (l.tutLateAgedBody, [l.accTitle, l.accAged]),
+          (l.tutLateAgedHint, [l.accAged]),
+          (l.tutLatePdfBody, [l.accStatementPdf]),
+          (l.tutLateMailBody, [l.accStatementMail, l.send]),
+          (l.tutLatePaysHint, [l.accBankImport]),
+          (l.tutLateBookBody, [l.accBank, l.accBankConfirm]),
+          (l.tutLateAgainBody, [l.accAged]),
+        ]) {
+          for (final label in labels) {
+            expect(text, contains(label), reason: lang);
+          }
+        }
+      }
     });
   });
 

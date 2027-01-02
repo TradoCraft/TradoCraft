@@ -26799,7 +26799,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutOnceDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Two customers, two languages, one article. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  /// **'Two customers, two languages, one article. The customers are helped. But have they all paid? In the next chapter you find out.'**
   String get tutOnceDoneBody;
 
   /// No description provided for @tutOnceDoneHint.
@@ -26807,6 +26807,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a second article, for example about your opening hours. In chapter 43, Tom asked about Saturday.'**
   String get tutOnceDoneHint;
+
+  /// No description provided for @tutLateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who still has to pay?'**
+  String get tutLateTitle;
+
+  /// No description provided for @tutLateSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat: accountant. Two customers are late. See who, send a friendly reminder, and book what they pay.'**
+  String get tutLateSummary;
+
+  /// No description provided for @tutLateNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter 17 first'**
+  String get tutLateNeedsTitle;
+
+  /// No description provided for @tutLateNeedsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter needs a bank account in euros to receive a payment, and there is none yet. Finish chapter 17 first.'**
+  String get tutLateNeedsBody;
+
+  /// No description provided for @tutLateOldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Old invoices come along'**
+  String get tutLateOldTitle;
+
+  /// No description provided for @tutLateOldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending an invoice is not the same as being paid. When you started with TradoCraft, two invoices from your old program were still open. Press the button to put them in the books.'**
+  String get tutLateOldBody;
+
+  /// No description provided for @tutLateOldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In a real company, you enter these once, as opening balances.'**
+  String get tutLateOldHint;
+
+  /// No description provided for @tutLateOldAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the old invoices'**
+  String get tutLateOldAction;
+
+  /// No description provided for @tutLateAgedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes you money?'**
+  String get tutLateAgedTitle;
+
+  /// No description provided for @tutLateAgedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Accounting, under Back office, and choose Aged balances.'**
+  String get tutLateAgedBody;
+
+  /// No description provided for @tutLateAgedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the list already open, without Bêta? Choose another tab, and then Aged balances again.'**
+  String get tutLateAgedHint;
+
+  /// No description provided for @tutLateReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Further right is later'**
+  String get tutLateReadTitle;
+
+  /// No description provided for @tutLateReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bêta is 45 days late with 1,240 euros. Alpha is 5 days late with 310 euros. Every column further to the right is a month later. So start with Bêta.'**
+  String get tutLateReadBody;
+
+  /// No description provided for @tutLateReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Does Brightwheel have a minus? That is the 200 euros from the credit note in chapter 29. This time it is you who owes them.'**
+  String get tutLateReadHint;
+
+  /// No description provided for @tutLatePdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on one page'**
+  String get tutLatePdfTitle;
+
+  /// No description provided for @tutLatePdfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Click Bêta. You see what is still open. Then press Statement as PDF, and look at the page that your customer gets.'**
+  String get tutLatePdfBody;
+
+  /// No description provided for @tutLatePdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is in French, the language of Bêta, with the days late and your bank account. The first date is the day you put the invoice in TradoCraft.'**
+  String get tutLatePdfHint;
+
+  /// No description provided for @tutLateMailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a reminder'**
+  String get tutLateMailTitle;
+
+  /// No description provided for @tutLateMailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Mail the statement. The address of Bêta is already there. Press Send.'**
+  String get tutLateMailBody;
+
+  /// No description provided for @tutLateMailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In this tutorial, no mail really leaves.'**
+  String get tutLateMailHint;
+
+  /// No description provided for @tutLatePaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bêta pays a part'**
+  String get tutLatePaysTitle;
+
+  /// No description provided for @tutLatePaysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window. A few days later, 500 euros arrive at your bank. Press the button to get the bank statement.'**
+  String get tutLatePaysBody;
+
+  /// No description provided for @tutLatePaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button plays the bank. Normally you press Import statement.'**
+  String get tutLatePaysHint;
+
+  /// No description provided for @tutLatePaysAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive the payment'**
+  String get tutLatePaysAction;
+
+  /// No description provided for @tutLateBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and confirm'**
+  String get tutLateBookTitle;
+
+  /// No description provided for @tutLateBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Bank and open the top statement. Bêta typed the number of the invoice, but the amount is different. So TradoCraft makes a proposal, and asks you to check it. Is it right? Press Confirm.'**
+  String get tutLateBookBody;
+
+  /// No description provided for @tutLateBookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TradoCraft only says that it is certain when your payment reference and the amount both match.'**
+  String get tutLateBookHint;
+
+  /// No description provided for @tutLateAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left?'**
+  String get tutLateAgainTitle;
+
+  /// No description provided for @tutLateAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Aged balances again, and look at Bêta.'**
+  String get tutLateAgainBody;
+
+  /// No description provided for @tutLateAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you book is in this list at once.'**
+  String get tutLateAgainHint;
+
+  /// No description provided for @tutLateDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You know who still has to pay'**
+  String get tutLateDoneTitle;
+
+  /// No description provided for @tutLateDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bêta still owes 740 euros, and you know it without searching. From the first idea to the last bolt, and to the last euro, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.'**
+  String get tutLateDoneBody;
+
+  /// No description provided for @tutLateDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Alpha a statement too. It is in Dutch, without you choosing that.'**
+  String get tutLateDoneHint;
 
   /// No description provided for @cbAddLine.
   ///

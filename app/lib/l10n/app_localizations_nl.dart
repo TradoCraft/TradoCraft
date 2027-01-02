@@ -15482,11 +15482,129 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutOnceDoneBody =>
-      'Twee klanten, twee talen, één artikel. Van het eerste idee tot de laatste bout, en tot de klant die hulp nodig heeft: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+      'Twee klanten, twee talen, één artikel. De klanten zijn geholpen. Maar hebben ze ook allemaal betaald? Dat zie je in het volgende hoofdstuk.';
 
   @override
   String get tutOnceDoneHint =>
       'Schrijf een tweede artikel, bijvoorbeeld over je openingsuren. In hoofdstuk 43 vroeg Tom naar de zaterdag.';
+
+  @override
+  String get tutLateTitle => 'Wie moet er nog betalen?';
+
+  @override
+  String get tutLateSummary =>
+      'Hoed: boekhouding. Twee klanten zijn te laat. Zie wie, stuur een vriendelijke herinnering, en boek wat ze betalen.';
+
+  @override
+  String get tutLateNeedsTitle => 'Eerst hoofdstuk 17';
+
+  @override
+  String get tutLateNeedsBody =>
+      'Dit hoofdstuk heeft een bankrekening in euro nodig om een betaling te ontvangen, en die is er nog niet. Rond eerst hoofdstuk 17 af.';
+
+  @override
+  String get tutLateOldTitle => 'Oude facturen komen mee';
+
+  @override
+  String get tutLateOldBody =>
+      'Een factuur versturen is nog niet betaald worden. Toen je met TradoCraft begon, stonden er nog twee facturen uit je oude programma open. Druk op de knop om ze in de boeken te zetten.';
+
+  @override
+  String get tutLateOldHint =>
+      'In een echt bedrijf voer je die één keer in, als openingssaldo.';
+
+  @override
+  String get tutLateOldAction => 'Oude facturen invoeren';
+
+  @override
+  String get tutLateAgedTitle => 'Wie is je nog geld schuldig?';
+
+  @override
+  String get tutLateAgedBody =>
+      'Open Boekhouding, onder Backoffice, en kies Ouderdomsanalyse.';
+
+  @override
+  String get tutLateAgedHint =>
+      'Staat de lijst al open, zonder Bêta? Kies een ander tabblad, en dan opnieuw Ouderdomsanalyse.';
+
+  @override
+  String get tutLateReadTitle => 'Verder naar rechts is later';
+
+  @override
+  String get tutLateReadBody =>
+      'Bêta is 45 dagen te laat met 1.240 euro. Alpha is 5 dagen te laat met 310 euro. Elke kolom verder naar rechts is een maand later. Begin dus met Bêta.';
+
+  @override
+  String get tutLateReadHint =>
+      'Staat er een min bij Brightwheel? Dat zijn de 200 euro van de creditnota uit hoofdstuk 29. Deze keer ben jij hun geld schuldig.';
+
+  @override
+  String get tutLatePdfTitle => 'Alles op één pagina';
+
+  @override
+  String get tutLatePdfBody =>
+      'Klik op Bêta. Je ziet wat er nog openstaat. Druk dan op Overzicht als pdf, en bekijk de pagina die je klant krijgt.';
+
+  @override
+  String get tutLatePdfHint =>
+      'Ze is in het Frans, de taal van Bêta, met de dagen te laat en je bankrekening. De eerste datum is de dag waarop je de factuur in TradoCraft zette.';
+
+  @override
+  String get tutLateMailTitle => 'Stuur een herinnering';
+
+  @override
+  String get tutLateMailBody =>
+      'Druk op Overzicht mailen. Het adres van Bêta staat er al. Druk op Verzenden.';
+
+  @override
+  String get tutLateMailHint => 'In deze tutorial vertrekt er geen echte mail.';
+
+  @override
+  String get tutLatePaysTitle => 'Bêta betaalt een deel';
+
+  @override
+  String get tutLatePaysBody =>
+      'Sluit het venster. Een paar dagen later komt er 500 euro binnen bij je bank. Druk op de knop om het bankafschrift te krijgen.';
+
+  @override
+  String get tutLatePaysHint =>
+      'De knop speelt de bank. Normaal druk je op Afschrift importeren.';
+
+  @override
+  String get tutLatePaysAction => 'De betaling ontvangen';
+
+  @override
+  String get tutLateBookTitle => 'Nakijken en bevestigen';
+
+  @override
+  String get tutLateBookBody =>
+      'Kies Bank en open het bovenste afschrift. Bêta typte het nummer van de factuur, maar het bedrag is anders. Daarom doet TradoCraft een voorstel, en vraagt je om het na te kijken. Klopt het? Druk op Bevestigen.';
+
+  @override
+  String get tutLateBookHint =>
+      'TradoCraft zegt alleen dat het zeker is als je gestructureerde mededeling en het bedrag allebei kloppen.';
+
+  @override
+  String get tutLateAgainTitle => 'Wat blijft er over?';
+
+  @override
+  String get tutLateAgainBody =>
+      'Kies opnieuw Ouderdomsanalyse, en kijk naar Bêta.';
+
+  @override
+  String get tutLateAgainHint =>
+      'Alles wat je boekt, staat meteen in deze lijst.';
+
+  @override
+  String get tutLateDoneTitle => 'Je weet wie er nog moet betalen';
+
+  @override
+  String get tutLateDoneBody =>
+      'Bêta moet nog 740 euro betalen, en dat weet je zonder te zoeken. Van het eerste idee tot de laatste bout, en tot de laatste euro: je hebt nu het hele bedrijf aan het werk gezien. Alles wat je hier gemaakt hebt blijft staan, dus kijk gerust rond.';
+
+  @override
+  String get tutLateDoneHint =>
+      'Stuur Alpha ook een overzicht. Het is in het Nederlands, zonder dat je dat kiest.';
 
   @override
   String get cbAddLine => 'Regel toevoegen';

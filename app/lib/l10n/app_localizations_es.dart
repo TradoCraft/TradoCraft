@@ -15482,11 +15482,130 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutOnceDoneBody =>
-      'Dos clientes, dos idiomas, un artículo. Desde la primera idea hasta el último tornillo, y hasta el cliente que necesita ayuda: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+      'Dos clientes, dos idiomas, un artículo. Los clientes ya tienen ayuda. Pero ¿han pagado todos? Lo verá en el próximo capítulo.';
 
   @override
   String get tutOnceDoneHint =>
       'Escriba un segundo artículo, por ejemplo sobre su horario. En el capítulo 43, Tom preguntó por el sábado.';
+
+  @override
+  String get tutLateTitle => '¿Quién tiene que pagar todavía?';
+
+  @override
+  String get tutLateSummary =>
+      'Sombrero: contabilidad. Dos clientes se retrasan. Vea quiénes, envíe un recordatorio amable y contabilice lo que pagan.';
+
+  @override
+  String get tutLateNeedsTitle => 'Primero el capítulo 17';
+
+  @override
+  String get tutLateNeedsBody =>
+      'Este capítulo necesita una cuenta bancaria en euros para recibir un pago, y todavía no hay ninguna. Termine primero el capítulo 17.';
+
+  @override
+  String get tutLateOldTitle => 'Las facturas antiguas vienen también';
+
+  @override
+  String get tutLateOldBody =>
+      'Enviar una factura no es lo mismo que cobrarla. Cuando empezó con TradoCraft, dos facturas de su programa anterior seguían pendientes. Pulse el botón para ponerlas en los libros.';
+
+  @override
+  String get tutLateOldHint =>
+      'En una empresa real las introduce una sola vez, como saldos de apertura.';
+
+  @override
+  String get tutLateOldAction => 'Introducir las facturas antiguas';
+
+  @override
+  String get tutLateAgedTitle => '¿Quién le debe dinero?';
+
+  @override
+  String get tutLateAgedBody =>
+      'Abra Contabilidad, en Administración, y elija Saldos por antigüedad.';
+
+  @override
+  String get tutLateAgedHint =>
+      '¿La lista ya está abierta, sin Bêta? Elija otra pestaña, y después otra vez Saldos por antigüedad.';
+
+  @override
+  String get tutLateReadTitle => 'Más a la derecha, más tarde';
+
+  @override
+  String get tutLateReadBody =>
+      'Bêta lleva 45 días de retraso con 1240 euros. Alpha lleva 5 días de retraso con 310 euros. Cada columna más a la derecha es un mes más. Empiece entonces por Bêta.';
+
+  @override
+  String get tutLateReadHint =>
+      '¿Brightwheel está en negativo? Son los 200 euros de la nota de crédito del capítulo 29. Esta vez es usted quien les debe dinero.';
+
+  @override
+  String get tutLatePdfTitle => 'Todo en una página';
+
+  @override
+  String get tutLatePdfBody =>
+      'Haga clic en Bêta. Verá lo que sigue pendiente. Después pulse Estado de cuenta en PDF, y mire la página que recibe su cliente.';
+
+  @override
+  String get tutLatePdfHint =>
+      'Está en francés, el idioma de Bêta, con los días de retraso y su cuenta bancaria. La primera fecha es el día en que puso la factura en TradoCraft.';
+
+  @override
+  String get tutLateMailTitle => 'Envíe un recordatorio';
+
+  @override
+  String get tutLateMailBody =>
+      'Pulse Enviar el estado de cuenta. La dirección de Bêta ya está puesta. Pulse Enviar.';
+
+  @override
+  String get tutLateMailHint =>
+      'En este tutorial no sale ningún correo de verdad.';
+
+  @override
+  String get tutLatePaysTitle => 'Bêta paga una parte';
+
+  @override
+  String get tutLatePaysBody =>
+      'Cierre la ventana. Unos días después llegan 500 euros a su banco. Pulse el botón para recibir el extracto.';
+
+  @override
+  String get tutLatePaysHint =>
+      'El botón hace de banco. Normalmente pulsa Importar extracto.';
+
+  @override
+  String get tutLatePaysAction => 'Recibir el pago';
+
+  @override
+  String get tutLateBookTitle => 'Compruebe y confirme';
+
+  @override
+  String get tutLateBookBody =>
+      'Elija Banco y abra el extracto de arriba. Bêta escribió el número de la factura, pero el importe es distinto. Por eso TradoCraft hace una propuesta y le pide que la compruebe. ¿Es correcta? Pulse Confirmar.';
+
+  @override
+  String get tutLateBookHint =>
+      'TradoCraft solo está seguro cuando coinciden su referencia de pago y el importe.';
+
+  @override
+  String get tutLateAgainTitle => '¿Qué queda?';
+
+  @override
+  String get tutLateAgainBody =>
+      'Elija otra vez Saldos por antigüedad, y mire Bêta.';
+
+  @override
+  String get tutLateAgainHint =>
+      'Todo lo que contabiliza aparece enseguida en esta lista.';
+
+  @override
+  String get tutLateDoneTitle => 'Ya sabe quién tiene que pagar todavía';
+
+  @override
+  String get tutLateDoneBody =>
+      'Bêta todavía debe 740 euros, y lo sabe sin buscar. Desde la primera idea hasta el último tornillo, y hasta el último euro: ya ha visto a toda la empresa trabajando. Todo lo que ha creado aquí se queda, así que mire a su alrededor cuanto quiera.';
+
+  @override
+  String get tutLateDoneHint =>
+      'Envíe también un estado de cuenta a Alpha. Está en neerlandés, sin que usted lo elija.';
 
   @override
   String get cbAddLine => 'Añadir línea';

@@ -31,6 +31,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **← Lots** on the page of a lot goes back to the list as you had it.
 - Custom reports: **the names of the data and the headings are translated** to Dutch, French, German and Spanish, in the app and in the CSV and PDF
   files. They follow the language of the app; a scheduled mail follows the language of the company.
+- Tutorial: **chapter 45, "Who still has to pay?"**, with a video: late customers, a statement by mail, and a payment of a part.
 - Tutorial: **chapter 44, "Write it once"**, with a video: a help article that answers two customers, each in their own language.
 - Tutorial: **chapter 43, "First things first"**, with a video: an automation rule that puts the urgent mail of the helpdesk on top.
 - Tutorial: **chapter 42, "Who buys the most?"**, with a video: a report of your own, from a question to a chart, a PDF and a weekly mail.

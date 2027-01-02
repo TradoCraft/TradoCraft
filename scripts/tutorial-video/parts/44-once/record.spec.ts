@@ -76,5 +76,5 @@ test('chapter 44: write it once', async () => {
     await expectStep(page, 'once', 'done');
   }, 4000);
   await r.beat('done', async () => {}, 4000);
-  await r.cut({ last: true });
+  await r.cut();
 });

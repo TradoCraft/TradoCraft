@@ -182,7 +182,12 @@ class _AgedTable extends StatelessWidget {
                     key: ValueKey('acc-aged-${p.partnerId}'),
                     onSelectChanged: (_) => onOpen(p),
                     cells: [
-                      DataCell(Text(_name(l, p))),
+                      DataCell(
+                        TutorialTarget(
+                          id: 'acc-aged-${_name(l, p)}',
+                          child: Text(_name(l, p)),
+                        ),
+                      ),
                       DataCell(Text(_cell(p.notDue))),
                       for (final v in p.overdue) DataCell(Text(_cell(v))),
                       DataCell(Text(fmt.number(p.total), style: bold)),
@@ -344,16 +349,22 @@ class _ItemsDialogState extends ConsumerState<_ItemsDialog> {
       ),
       actions: [
         if (widget.type == 'customer' && partner != null) ...[
-          TextButton(
-            key: const ValueKey('acc-statement-pdf'),
-            onPressed: _busy ? null : () => _pdf(partner),
-            child: Text(l.accStatementPdf),
+          TutorialTarget(
+            id: 'acc-statement-pdf',
+            child: TextButton(
+              key: const ValueKey('acc-statement-pdf'),
+              onPressed: _busy ? null : () => _pdf(partner),
+              child: Text(l.accStatementPdf),
+            ),
           ),
           if (permissions.contains('accounting.write'))
-            TextButton(
-              key: const ValueKey('acc-statement-mail'),
-              onPressed: _busy ? null : () => _mail(partner),
-              child: Text(l.accStatementMail),
+            TutorialTarget(
+              id: 'acc-statement-mail',
+              child: TextButton(
+                key: const ValueKey('acc-statement-mail'),
+                onPressed: _busy ? null : () => _mail(partner),
+                child: Text(l.accStatementMail),
+              ),
             ),
         ],
         FilledButton(
@@ -401,12 +412,15 @@ class _MailDialogState extends State<_MailDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          key: const ValueKey('acc-statement-send'),
-          onPressed: _to.text.trim().isEmpty
-              ? null
-              : () => Navigator.of(context).pop(_to.text.trim()),
-          child: Text(l.send),
+        TutorialTarget(
+          id: 'acc-statement-send',
+          child: FilledButton(
+            key: const ValueKey('acc-statement-send'),
+            onPressed: _to.text.trim().isEmpty
+                ? null
+                : () => Navigator.of(context).pop(_to.text.trim()),
+            child: Text(l.send),
+          ),
         ),
       ],
     );

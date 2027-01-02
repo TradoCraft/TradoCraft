@@ -220,9 +220,13 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part forty-three: first things first](docs/media/tutorial-part-43-urgent.jpg)](docs/media/tradocraft-tutorial-part-forty-three-first-things-first.mp4)
 
-**Tutorial, part forty-four: write it once** (1:08): one help article answers two customers, each in their own language: write it, publish it, and the helpdesk suggests it with the next question.
+**Tutorial, part forty-four: write it once** (1:06): one help article answers two customers, each in their own language: write it, publish it, and the helpdesk suggests it with the next question.
 
 [![TradoCraft tutorial part forty-four: write it once](docs/media/tutorial-part-44-once.jpg)](docs/media/tradocraft-tutorial-part-forty-four-write-it-once.mp4)
+
+**Tutorial, part forty-five: who still has to pay?** (1:10): see which customers are late, mail them a statement in their own language, and book the part they pay.
+
+[![TradoCraft tutorial part forty-five: who still has to pay?](docs/media/tutorial-part-45-late.jpg)](docs/media/tradocraft-tutorial-part-forty-five-who-still-has-to-pay.mp4)
 
 ## Repository layout
 

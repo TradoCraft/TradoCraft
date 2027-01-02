@@ -1,0 +1,10 @@
+hook | Your customers are helped. But have they all paid? In part forty-five, you find out who is late, and you do something about it.
+old | Two open invoices come from your old program. Press the button, and they are in your books.
+aged | Open Accounting, and choose Aged balances. Further to the right is later. Beta is forty-five days late, with more than twelve hundred euros.
+minus | And Brightwheel has a minus. That is the credit note of part twenty-nine. This time, you owe them.
+pdf | Click Beta, and press Statement as P D F. That is one page for your customer, in their own language, with the days late and your bank account.
+mail | Now mail it. The address is already there, so press Send.
+pays | A few days later, Beta pays a part: five hundred euros.
+book | Open the bank statement. Beta typed the number of the invoice, but the amount is different. So TradoCraft asks you to check. It is right, so press Confirm.
+again | Now look again. Beta still has to pay seven hundred and forty euros.
+close | From the first idea to the last bolt, and to the last euro, you have now seen the whole company at work. Enjoy TradoCraft.

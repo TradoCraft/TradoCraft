@@ -15417,11 +15417,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutOnceDoneBody =>
-      'Two customers, two languages, one article. From the first idea to the last bolt, and to the customer who needs help, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+      'Two customers, two languages, one article. The customers are helped. But have they all paid? In the next chapter you find out.';
 
   @override
   String get tutOnceDoneHint =>
       'Write a second article, for example about your opening hours. In chapter 43, Tom asked about Saturday.';
+
+  @override
+  String get tutLateTitle => 'Who still has to pay?';
+
+  @override
+  String get tutLateSummary =>
+      'Hat: accountant. Two customers are late. See who, send a friendly reminder, and book what they pay.';
+
+  @override
+  String get tutLateNeedsTitle => 'Chapter 17 first';
+
+  @override
+  String get tutLateNeedsBody =>
+      'This chapter needs a bank account in euros to receive a payment, and there is none yet. Finish chapter 17 first.';
+
+  @override
+  String get tutLateOldTitle => 'Old invoices come along';
+
+  @override
+  String get tutLateOldBody =>
+      'Sending an invoice is not the same as being paid. When you started with TradoCraft, two invoices from your old program were still open. Press the button to put them in the books.';
+
+  @override
+  String get tutLateOldHint =>
+      'In a real company, you enter these once, as opening balances.';
+
+  @override
+  String get tutLateOldAction => 'Enter the old invoices';
+
+  @override
+  String get tutLateAgedTitle => 'Who owes you money?';
+
+  @override
+  String get tutLateAgedBody =>
+      'Open Accounting, under Back office, and choose Aged balances.';
+
+  @override
+  String get tutLateAgedHint =>
+      'Is the list already open, without Bêta? Choose another tab, and then Aged balances again.';
+
+  @override
+  String get tutLateReadTitle => 'Further right is later';
+
+  @override
+  String get tutLateReadBody =>
+      'Bêta is 45 days late with 1,240 euros. Alpha is 5 days late with 310 euros. Every column further to the right is a month later. So start with Bêta.';
+
+  @override
+  String get tutLateReadHint =>
+      'Does Brightwheel have a minus? That is the 200 euros from the credit note in chapter 29. This time it is you who owes them.';
+
+  @override
+  String get tutLatePdfTitle => 'Everything on one page';
+
+  @override
+  String get tutLatePdfBody =>
+      'Click Bêta. You see what is still open. Then press Statement as PDF, and look at the page that your customer gets.';
+
+  @override
+  String get tutLatePdfHint =>
+      'It is in French, the language of Bêta, with the days late and your bank account. The first date is the day you put the invoice in TradoCraft.';
+
+  @override
+  String get tutLateMailTitle => 'Send a reminder';
+
+  @override
+  String get tutLateMailBody =>
+      'Press Mail the statement. The address of Bêta is already there. Press Send.';
+
+  @override
+  String get tutLateMailHint => 'In this tutorial, no mail really leaves.';
+
+  @override
+  String get tutLatePaysTitle => 'Bêta pays a part';
+
+  @override
+  String get tutLatePaysBody =>
+      'Close the window. A few days later, 500 euros arrive at your bank. Press the button to get the bank statement.';
+
+  @override
+  String get tutLatePaysHint =>
+      'The button plays the bank. Normally you press Import statement.';
+
+  @override
+  String get tutLatePaysAction => 'Receive the payment';
+
+  @override
+  String get tutLateBookTitle => 'Check and confirm';
+
+  @override
+  String get tutLateBookBody =>
+      'Choose Bank and open the top statement. Bêta typed the number of the invoice, but the amount is different. So TradoCraft makes a proposal, and asks you to check it. Is it right? Press Confirm.';
+
+  @override
+  String get tutLateBookHint =>
+      'TradoCraft only says that it is certain when your payment reference and the amount both match.';
+
+  @override
+  String get tutLateAgainTitle => 'What is left?';
+
+  @override
+  String get tutLateAgainBody =>
+      'Choose Aged balances again, and look at Bêta.';
+
+  @override
+  String get tutLateAgainHint => 'Everything you book is in this list at once.';
+
+  @override
+  String get tutLateDoneTitle => 'You know who still has to pay';
+
+  @override
+  String get tutLateDoneBody =>
+      'Bêta still owes 740 euros, and you know it without searching. From the first idea to the last bolt, and to the last euro, you have now seen the whole company at work. Everything you made here stays, so look around as much as you like.';
+
+  @override
+  String get tutLateDoneHint =>
+      'Send Alpha a statement too. It is in Dutch, without you choosing that.';
 
   @override
   String get cbAddLine => 'Add line';
