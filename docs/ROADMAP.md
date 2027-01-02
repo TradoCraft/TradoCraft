@@ -31,7 +31,8 @@ v0.9.0 is dated 2027-01-02. Its contents and upgrade notes are in the
   schemas, the Belgian VAT figures with an accountant, and scanning on a dedicated handheld.
 
 **Candidates for v0.10.0**
-- Accounting in the web UI: it is only in the app.
+- The web UI on the level of the app, accounting included: 22 parts in the
+  [plan](superpowers/plans/2027-01-02-web-ui-level-with-the-app.md). The first, languages ([ADR 0165](adr/0165-languages-of-the-web-ui.md)), is done.
 - Work-centre board: a re-flow of the queue after a move, and the dependencies between subassemblies.
 - The open points of v0.8.0 below.
 

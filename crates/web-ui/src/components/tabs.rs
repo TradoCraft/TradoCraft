@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 
 use crate::components::shell::app_href;
+use crate::i18n::trs;
 
 /// Descriptor for one item in [`SegmentedTabs`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,19 +70,18 @@ pub fn SegmentedTabs(
     #[prop(into)] tabs: Signal<Vec<SegmentTab>>,
     #[prop(into)] active: Signal<String>,
     #[prop(optional)] on_select: Option<Callback<String>>,
-    #[prop(into, default = "Sections".to_string())] aria_label: String,
+    #[prop(into, default = trs("ui.sections", "Sections"))] aria_label: Signal<String>,
     #[prop(into, default = "segmented-tabs".to_string())] target: String,
     #[prop(default = false)] always_show: bool,
 ) -> impl IntoView {
     let target_nav = StoredValue::new(target);
-    let aria_label_sv = StoredValue::new(aria_label);
 
     view! {
         <Show when=move || tabs.with(|t| always_show || t.len() >= 2)>
             <nav
                 class="tc-segments"
                 role="tablist"
-                aria-label=move || aria_label_sv.get_value()
+                aria-label=aria_label
                 data-target=move || target_nav.get_value()
             >
                 {move || {

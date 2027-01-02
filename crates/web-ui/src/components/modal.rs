@@ -1,5 +1,6 @@
 //! Accessible Modal dialog and ConfirmDialog components.
 
+use crate::i18n::trs;
 use leptos::prelude::*;
 
 /// Accessible modal dialog with backdrop and Escape dismissal.
@@ -80,7 +81,7 @@ pub fn Modal(
                                 <button
                                     type="button"
                                     class="tc-btn tc-btn-ghost tc-btn-sm tc-modal-close"
-                                    aria-label="Close"
+                                    aria-label=trs("ui.close", "Close")
                                     data-target=format!("{t}-close")
                                     on:click=move |_| on_close.run(())
                                 >
@@ -110,8 +111,8 @@ pub fn ConfirmDialog(
     #[prop(into)] open: Signal<bool>,
     #[prop(into)] title: Signal<String>,
     #[prop(into)] message: Signal<String>,
-    #[prop(into, default = "Confirm".to_string())] confirm_label: String,
-    #[prop(into, default = "Cancel".to_string())] cancel_label: String,
+    #[prop(into, default = trs("ui.confirm", "Confirm"))] confirm_label: Signal<String>,
+    #[prop(into, default = trs("ui.cancel", "Cancel"))] cancel_label: Signal<String>,
     #[prop(default = false)] destructive: bool,
     #[prop(into, default = Signal::derive(|| false))] busy: Signal<bool>,
     #[prop(into, default = "confirm-dialog".to_string())] target: String,
@@ -125,8 +126,6 @@ pub fn ConfirmDialog(
     };
     let cancel_target = format!("{target}-cancel");
     let confirm_target = format!("{target}-confirm");
-    let confirm_label = StoredValue::new(confirm_label);
-    let cancel_label = StoredValue::new(cancel_label);
 
     let on_dismiss = Callback::new(move |()| {
         if !busy.get_untracked() {
@@ -143,7 +142,7 @@ pub fn ConfirmDialog(
                 disabled=move || busy.get()
                 on:click=move |_| on_cancel.run(())
             >
-                {cancel_label.get_value()}
+                {cancel_label}
             </button>
             <button
                 type="button"
@@ -152,7 +151,7 @@ pub fn ConfirmDialog(
                 disabled=move || busy.get()
                 on:click=move |_| on_confirm.run(())
             >
-                {confirm_label.get_value()}
+                {confirm_label}
             </button>
         }
     });

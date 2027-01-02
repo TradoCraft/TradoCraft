@@ -11,7 +11,7 @@ use tradocraft_api_client::Client;
 
 use crate::api::{resolve_base_url, ConnectionMode};
 use crate::components::shell::app_href;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::pages::record_detail::DetailKind;
 use crate::pages::set_alive;
 use crate::state::{ActiveSession, AppContext, WorkspaceTab};
@@ -287,7 +287,7 @@ pub fn HomePage() -> impl IntoView {
                             data-target="home-refresh"
                             on:click=move |_| reload_nonce.update(|n| *n += 1)
                         >
-                            {move || tr("home.refresh", "Refresh")}
+                            {move || tr("ui.refresh", "Refresh")}
                         </button>
                     </div>
                 </Show>
@@ -298,10 +298,10 @@ pub fn HomePage() -> impl IntoView {
                 fallback=|| view! {
                     <div class="tc-card" style="max-width: 520px;">
                         <p style="margin: 0 0 var(--space-md); color: var(--on-surface-variant);">
-                            "Sign in to load your workspace overview."
+                            {trs("home.sign_in_to_load_your_workspace", "Sign in to load your workspace overview.")}
                         </p>
                         <A href=app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="home-go-login">
-                            "Go to sign in"
+                            {trs("login.go_to_sign_in", "Go to sign in")}
                         </A>
                     </div>
                 }
@@ -316,12 +316,12 @@ pub fn HomePage() -> impl IntoView {
                             <div class="tc-header-actions">
                                 <Show when=move || can_products.get()>
                                     <A href=app_href("/products") attr:class="tc-btn tc-btn-primary tc-btn-sm">
-                                        "Products"
+                                        {trs("home.products", "Products")}
                                     </A>
                                 </Show>
                                 <Show when=move || can_customers.get()>
                                     <A href=app_href("/customers") attr:class="tc-btn tc-btn-sm">
-                                        "Customers"
+                                        {trs("home.customers", "Customers")}
                                     </A>
                                 </Show>
                             </div>
@@ -367,9 +367,9 @@ pub fn HomePage() -> impl IntoView {
                                     if let Some(err) = st.error {
                                         view! { <div class="tc-alert-error" data-target="home-error-todo">{err}</div> }.into_any()
                                     } else if st.loading {
-                                        view! { <div class="tc-muted tc-fs-13">"Loading..."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("ui.loading", "Loading…")}</div> }.into_any()
                                     } else if st.items.is_empty() {
-                                        view! { <div class="tc-muted tc-fs-13">"No open to-do items."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("home.no_open_to_do_items", "No open to-do items.")}</div> }.into_any()
                                     } else {
                                         view! {
                                             <ul class="tc-home-list">
@@ -402,9 +402,9 @@ pub fn HomePage() -> impl IntoView {
                                     if let Some(err) = st.error {
                                         view! { <div class="tc-alert-error" data-target="home-error-helpdesk">{err}</div> }.into_any()
                                     } else if st.loading {
-                                        view! { <div class="tc-muted tc-fs-13">"Loading..."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("ui.loading", "Loading…")}</div> }.into_any()
                                     } else if st.items.is_empty() {
-                                        view! { <div class="tc-muted tc-fs-13">"No open tickets."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("home.no_open_tickets", "No open tickets.")}</div> }.into_any()
                                     } else {
                                         view! {
                                             <ul class="tc-home-list">
@@ -454,9 +454,9 @@ pub fn HomePage() -> impl IntoView {
                                     if let Some(err) = st.error {
                                         view! { <div class="tc-alert-error" data-target="home-error-quotations">{err}</div> }.into_any()
                                     } else if st.loading {
-                                        view! { <div class="tc-muted tc-fs-13">"Loading..."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("ui.loading", "Loading…")}</div> }.into_any()
                                     } else if st.items.is_empty() {
-                                        view! { <div class="tc-muted tc-fs-13">"No quotations yet."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("home.no_quotations_yet", "No quotations yet.")}</div> }.into_any()
                                     } else {
                                         view! {
                                             <ul class="tc-home-list">
@@ -507,9 +507,9 @@ pub fn HomePage() -> impl IntoView {
                                     if let Some(err) = st.error {
                                         view! { <div class="tc-alert-error" data-target="home-error-purchasing">{err}</div> }.into_any()
                                     } else if st.loading {
-                                        view! { <div class="tc-muted tc-fs-13">"Loading..."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("ui.loading", "Loading…")}</div> }.into_any()
                                     } else if st.items.is_empty() {
-                                        view! { <div class="tc-muted tc-fs-13">"No purchase orders yet."</div> }.into_any()
+                                        view! { <div class="tc-muted tc-fs-13">{trs("home.no_purchase_orders_yet", "No purchase orders yet.")}</div> }.into_any()
                                     } else {
                                         view! {
                                             <ul class="tc-home-list">

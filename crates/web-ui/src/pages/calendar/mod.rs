@@ -5,7 +5,7 @@ mod form;
 pub mod layout;
 pub mod zone;
 
-use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc};
+use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc, Weekday};
 use leptos::ev::DragEvent;
 use leptos::leptos_dom::helpers::set_timeout;
 use leptos::prelude::*;
@@ -24,7 +24,7 @@ use crate::api::{resolve_base_url, ConnectionMode};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::modal::Modal;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::state::AppContext;
 use form::{FormSeed, MeetingForm};
 use layout::{place_day, week_start};
@@ -208,11 +208,22 @@ fn kind_label(kind: AgendaKind) -> String {
     }
 }
 
+fn weekday_label(d: Weekday) -> String {
+    match d {
+        Weekday::Mon => tr("calendar.weekday.mon", "Mon"),
+        Weekday::Tue => tr("calendar.weekday.tue", "Tue"),
+        Weekday::Wed => tr("calendar.weekday.wed", "Wed"),
+        Weekday::Thu => tr("calendar.weekday.thu", "Thu"),
+        Weekday::Fri => tr("calendar.weekday.fri", "Fri"),
+        Weekday::Sat => tr("calendar.weekday.sat", "Sat"),
+        Weekday::Sun => tr("calendar.weekday.sun", "Sun"),
+    }
+}
+
 fn day_label(d: NaiveDate) -> String {
-    const NAMES: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     format!(
         "{} {:02}/{:02}",
-        NAMES[d.weekday().num_days_from_monday() as usize],
+        weekday_label(d.weekday()),
         d.day(),
         d.month()
     )
@@ -625,7 +636,7 @@ pub fn CalendarPage() -> impl IntoView {
                                 type="button"
                                 class="tc-btn tc-btn-secondary"
                                 data-target="calendar-zone"
-                                title=tr("calendar.zone_hint", "The calendar shows times in this zone. Change it in the calendar settings.")
+                                title=trs("calendar.zone_hint", "The calendar shows times in this zone. Change it in the calendar settings.")
                                 disabled=move || settings_saving.get()
                                 on:click=move |_| settings_open.set(true)
                             >
@@ -690,7 +701,7 @@ pub fn CalendarPage() -> impl IntoView {
                                                 });
                                             }
                                         />
-                                        <span>{tr("calendar.me", "Me")}</span>
+                                        <span>{trs("calendar.me", "Me")}</span>
                                     </label>
                                 })}
                                 {move || directory.get().map(|d| d.users).unwrap_or_default().into_iter()
@@ -862,7 +873,7 @@ pub fn CalendarPage() -> impl IntoView {
                             <li>
                                 <h3 class="tc-cal-list-day">{day_label(d)}</h3>
                                 {if day_items.is_empty() {
-                                    view! { <p class="tc-muted">{tr("calendar.empty_day", "Nothing planned")}</p> }.into_any()
+                                    view! { <p class="tc-muted">{trs("calendar.empty_day", "Nothing planned")}</p> }.into_any()
                                 } else {
                                     view! {
                                         <ul class="tc-cal-list-items">
@@ -901,7 +912,7 @@ pub fn CalendarPage() -> impl IntoView {
                                 {columns}
                             </div>
                         </div>
-                        <ul class="tc-cal-list" data-target="calendar-list" aria-label=tr("calendar.agenda_list", "Agenda")>
+                        <ul class="tc-cal-list" data-target="calendar-list" aria-label=trs("calendar.agenda_list", "Agenda")>
                             {list}
                         </ul>
                     }
@@ -909,7 +920,7 @@ pub fn CalendarPage() -> impl IntoView {
                 <div class="tc-chip-row tc-cal-legend">
                     {[AgendaKind::Meeting, AgendaKind::FieldJob, AgendaKind::Activity, AgendaKind::Absence, AgendaKind::Busy]
                         .into_iter()
-                        .map(|k| view! { <span class=format!("tc-cal-chip {}", kind_class(k))>{kind_label(k)}</span> })
+                        .map(|k| view! { <span class=format!("tc-cal-chip {}", kind_class(k))>{move || kind_label(k)}</span> })
                         .collect_view()}
                     <Show when=can_write>
                         <span class="tc-muted" data-target="calendar-move-hint">
@@ -921,7 +932,7 @@ pub fn CalendarPage() -> impl IntoView {
 
             <Modal
                 open=Signal::derive(move || opened.get().is_some())
-                title=Signal::derive(move || tr("calendar.meeting", "Meeting"))
+                title=Signal::derive(move || tr("calendar.kind_meeting", "Meeting"))
                 on_close=Callback::new(move |_| close_detail.run(()))
                 target="calendar-detail"
             >
@@ -979,9 +990,9 @@ pub fn CalendarPage() -> impl IntoView {
                     <select class="tc-select" data-target="calendar-move-scope"
                         prop:value=move || move_scope.get()
                         on:change=move |ev| move_scope.set(event_target_value(&ev))>
-                        <option value="this">{tr("calendar.scope_this", "This meeting only")}</option>
-                        <option value="following">{tr("calendar.scope_following", "This and the following")}</option>
-                        <option value="all">{tr("calendar.scope_all", "All meetings")}</option>
+                        <option value="this">{trs("calendar.scope_this", "This meeting only")}</option>
+                        <option value="following">{trs("calendar.scope_following", "This and the following")}</option>
+                        <option value="all">{trs("calendar.scope_all", "All meetings")}</option>
                     </select>
                 </label>
                 <div class="tc-inline-actions">
@@ -996,7 +1007,7 @@ pub fn CalendarPage() -> impl IntoView {
                     </button>
                     <button type="button" class="tc-btn tc-btn-secondary"
                         on:click=move |_| pending_move.set(None)>
-                        {move || tr("shell.cancel", "Cancel")}
+                        {move || tr("ui.cancel", "Cancel")}
                     </button>
                 </div>
             </Modal>
@@ -1111,15 +1122,21 @@ fn MeetingDetail(
         <div class="tc-stack" data-target="calendar-detail-body">
             <FeedbackView fb prefix="calendar-detail" dismissible=true />
             {move || event.get().map(|e| {
-                let when = if e.all_day {
-                    let s = e.start_date.unwrap_or_else(|| utc_to_local(e.starts_at).date());
-                    let en = e.end_date.unwrap_or(s);
+                // The texts are closures of their own: a change of language must not rebuild the
+                // choice of meetings below, which would then show another scope than is set.
+                let (all_day, starts_at, ends_at) = (e.all_day, e.starts_at, e.ends_at);
+                let (start_date, end_date) = (e.start_date, e.end_date);
+                let when = move || if all_day {
+                    let s = start_date.unwrap_or_else(|| utc_to_local(starts_at).date());
+                    let en = end_date.unwrap_or(s);
                     if s == en { format!("{s} ({})", tr("calendar.all_day", "All day")) } else { format!("{s} - {en}") }
                 } else {
-                    let s = utc_to_local(e.starts_at);
-                    let en = utc_to_local(e.ends_at);
+                    let s = utc_to_local(starts_at);
+                    let en = utc_to_local(ends_at);
                     format!("{} {} - {}", s.date(), time_label(s), time_label(en))
                 };
+                let resources = e.resources.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", ");
+                let organizer = e.organizer_name.clone();
                 let own_zone = own_zone_times(&e);
                 let repeating = e.rrule.is_some();
                 let editable = e.can_edit && can_write.get() && e.status == EventStatus::Confirmed;
@@ -1130,33 +1147,29 @@ fn MeetingDetail(
                     <h3>{e.title.clone()}</h3>
                     <p data-target="calendar-detail-when">{when}</p>
                     {own_zone.map(|t| view! { <p class="tc-muted" data-target="calendar-detail-own-zone">{t}</p> })}
-                    {repeating.then(|| view! { <p class="tc-muted">{tr("calendar.repeating", "Repeating meeting")}</p> })}
+                    {repeating.then(|| view! { <p class="tc-muted">{trs("calendar.repeating", "Repeating meeting")}</p> })}
                     {(!e.location.is_empty()).then(|| view! { <p>{e.location.clone()}</p> })}
                     {(!e.resources.is_empty()).then(|| view! {
                         <p data-target="calendar-detail-resources">
-                            {format!(
-                                "{}: {}",
-                                tr("calendar.resources", "Rooms and resources"),
-                                e.resources.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", "),
-                            )}
+                            {move || format!("{}: {resources}", tr("calendar.resources", "Rooms and resources"))}
                         </p>
                     })}
                     {(!e.online_url.is_empty()).then(|| view! {
-                        <p><a href=e.online_url.clone() target="_blank" rel="noopener noreferrer">{tr("calendar.join", "Join online")}</a></p>
+                        <p><a href=e.online_url.clone() target="_blank" rel="noopener noreferrer">{trs("calendar.join", "Join online")}</a></p>
                     })}
-                    <p class="tc-muted">{format!("{}: {}", tr("calendar.organizer", "Organizer"), e.organizer_name)}</p>
+                    <p class="tc-muted">{move || format!("{}: {organizer}", tr("calendar.organizer", "Organizer"))}</p>
                     {(!e.description.is_empty()).then(|| view! { <p>{e.description.clone()}</p> })}
                     {e.record_label.clone().zip(e.record_location.clone()).map(|(label, loc)| view! {
                         <p>
                             <a href=crate::components::shell::app_href(&loc)>
-                                {format!("{} {}", tr("calendar.open_record", "Open"), label)}
+                                {move || format!("{} {label}", tr("calendar.open_record", "Open"))}
                             </a>
                         </p>
                     })}
-                    <p class="tc-label">{tr("calendar.attendees", "Invited")}</p>
+                    <p class="tc-label">{trs("calendar.attendees", "Invited")}</p>
                     <ul data-target="calendar-detail-attendees">
-                        {e.attendees.iter().map(|a| view! {
-                            <li>{format!("{}{} - {}{}",
+                        {e.attendees.into_iter().map(|a| view! {
+                            <li>{move || format!("{}{} - {}{}",
                                 a.display_name,
                                 if a.is_organizer { format!(" ({})", tr("calendar.organizer", "Organizer")) } else { String::new() },
                                 response_text(a.response),
@@ -1165,11 +1178,11 @@ fn MeetingDetail(
                         }).collect_view()}
                     </ul>
                     {can_answer.then(|| view! {
-                        <div class="tc-inline-actions" role="group" aria-label=tr("calendar.your_answer", "Your answer")>
+                        <div class="tc-inline-actions" role="group" aria-label=trs("calendar.your_answer", "Your answer")>
                             {[
-                                (AttendeeResponse::Accepted, tr("calendar.accept", "Accept"), "calendar-accept"),
-                                (AttendeeResponse::Tentative, tr("calendar.maybe", "Maybe"), "calendar-tentative"),
-                                (AttendeeResponse::Declined, tr("calendar.decline", "Decline"), "calendar-decline"),
+                                (AttendeeResponse::Accepted, trs("calendar.accept", "Accept"), "calendar-accept"),
+                                (AttendeeResponse::Tentative, trs("calendar.resp_tentative", "Maybe"), "calendar-tentative"),
+                                (AttendeeResponse::Declined, trs("calendar.decline", "Decline"), "calendar-decline"),
                             ].into_iter().map(|(r, text, target)| view! {
                                 <button type="button"
                                     class=if my == Some(r) { "tc-btn tc-btn-primary" } else { "tc-btn tc-btn-secondary" }
@@ -1184,12 +1197,12 @@ fn MeetingDetail(
                     })}
                     {(editable && repeating).then(|| view! {
                         <label class="tc-field">
-                            <span>{tr("calendar.applies_to", "Applies to")}</span>
+                            <span>{trs("calendar.applies_to", "Applies to")}</span>
                             <select class="tc-select" data-target="calendar-scope"
                                 on:change=move |ev| scope.set(event_target_value(&ev))>
-                                <option value="this" selected=true>{tr("calendar.scope_this", "This meeting only")}</option>
-                                <option value="following">{tr("calendar.scope_following", "This and the following")}</option>
-                                <option value="all">{tr("calendar.scope_all", "All meetings")}</option>
+                                <option value="this" selected=true>{trs("calendar.scope_this", "This meeting only")}</option>
+                                <option value="following">{trs("calendar.scope_following", "This and the following")}</option>
+                                <option value="all">{trs("calendar.scope_all", "All meetings")}</option>
                             </select>
                         </label>
                     })}
@@ -1198,17 +1211,17 @@ fn MeetingDetail(
                             <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-edit"
                                 disabled=move || busy.get()
                                 on:click=move |_| on_edit.run((for_edit.clone(), repeating.then(scope_value)))>
-                                {tr("calendar.edit", "Change")}
+                                {trs("calendar.edit", "Change")}
                             </button>
                             <button type="button" class="tc-btn tc-btn-secondary" data-target="calendar-cancel"
                                 disabled=move || busy.get()
                                 on:click=cancel>
-                                {tr("calendar.cancel_meeting", "Cancel meeting")}
+                                {trs("calendar.cancel_meeting", "Cancel meeting")}
                             </button>
                         })}
                         <button type="button" class="tc-btn tc-btn-secondary" data-target="calendar-close"
                             on:click=move |_| on_close.run(())>
-                            {tr("calendar.close", "Close")}
+                            {trs("ui.close", "Close")}
                         </button>
                     </div>
                 }
@@ -1388,12 +1401,12 @@ fn SettingsForm(
             <FeedbackView fb prefix="calendar-settings" dismissible=true />
             <Show when=move || loaded.get()>
                 <label class="tc-field">
-                    <span>{tr("calendar.my_zone", "My time zone (empty: the company zone)")}</span>
+                    <span>{trs("calendar.my_zone", "My time zone (empty: the company zone)")}</span>
                     <ZoneInput value=zone target="calendar-settings-zone"
                         placeholder=company_zone.get_untracked() />
                 </label>
                 <label class="tc-field">
-                    <span>{tr("calendar.reminder", "Reminder before a meeting (minutes, empty: none)")}</span>
+                    <span>{trs("calendar.reminder", "Reminder before a meeting (minutes, empty: none)")}</span>
                     <input class="tc-input" type="number" min="0"
                         prop:value=move || reminder.get()
                         on:input=move |ev| reminder.set(event_target_value(&ev))
@@ -1402,21 +1415,21 @@ fn SettingsForm(
                 <label class="tc-checkbox">
                     <input type="checkbox" prop:checked=move || mail.get()
                         on:change=move |ev| mail.set(event_target_checked(&ev)) />
-                    <span>{tr("calendar.mail_me", "Mail me about invitations and changes")}</span>
+                    <span>{trs("calendar.mail_me", "Mail me about invitations and changes")}</span>
                 </label>
                 <label class="tc-checkbox">
                     <input type="checkbox" prop:checked=move || activities.get()
                         on:change=move |ev| activities.set(event_target_checked(&ev)) />
-                    <span>{tr("calendar.mail_activities", "Mail me my due activities")}</span>
+                    <span>{trs("calendar.mail_activities", "Mail me my due activities")}</span>
                 </label>
                 <label class="tc-checkbox">
                     <input type="checkbox" prop:checked=move || invites.get()
                         prop:disabled=move || !mail.get()
                         on:change=move |ev| invites.set(event_target_checked(&ev))
                         data-target="calendar-settings-invites" />
-                    <span>{tr("calendar.invite_mails", "Invitations as calendar files")}</span>
+                    <span>{trs("calendar.invite_mails", "Invitations as calendar files")}</span>
                 </label>
-                <p class="tc-label">{tr(
+                <p class="tc-label">{trs(
                     "calendar.invite_mails_hint",
                     "Get a real invitation that your calendar program adds and answers, instead of a plain mail",
                 )}</p>
@@ -1434,9 +1447,9 @@ fn SettingsForm(
                                 }
                             }
                             data-target="calendar-settings-microsoft" />
-                        <span>{tr("calendar.microsoft_sync", "Put my meetings in my Microsoft 365 calendar")}</span>
+                        <span>{trs("calendar.microsoft_sync", "Put my meetings in my Microsoft 365 calendar")}</span>
                     </label>
-                    <p class="tc-label">{tr(
+                    <p class="tc-label">{trs(
                         "calendar.microsoft_sync_hint",
                         "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
                     )}</p>
@@ -1454,23 +1467,23 @@ fn SettingsForm(
                                 }
                             }
                             data-target="calendar-settings-google" />
-                        <span>{tr("calendar.google_sync", "Put my meetings in my Google calendar")}</span>
+                        <span>{trs("calendar.google_sync", "Put my meetings in my Google calendar")}</span>
                     </label>
-                    <p class="tc-label">{tr(
+                    <p class="tc-label">{trs(
                         "calendar.google_sync_hint",
                         "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
                     )}</p>
                 </Show>
                 <Show when=is_admin>
                     <label class="tc-field">
-                        <span>{tr("calendar.company_zone", "Company time zone")}</span>
+                        <span>{trs("calendar.company_zone", "Company time zone")}</span>
                         <ZoneInput value=company_zone target="calendar-settings-company-zone" />
                     </label>
                 </Show>
                 <div class="tc-inline-actions">
                     <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-settings-save"
                         prop:disabled=move || checking.get() || saving.get()
-                        on:click=save>{tr("calendar.save", "Save")}</button>
+                        on:click=save>{trs("ui.save", "Save")}</button>
                 </div>
                 <FeedSection />
                 <Show when=is_admin>
@@ -1606,8 +1619,8 @@ fn ResourcesSection() -> impl IntoView {
 
     view! {
         <section class="tc-stack" data-target="calendar-resources">
-            <h3 class="tc-fs-16">{tr("calendar.resources", "Rooms and resources")}</h3>
-            <p class="tc-label">{tr(
+            <h3 class="tc-fs-16">{trs("calendar.resources", "Rooms and resources")}</h3>
+            <p class="tc-label">{trs(
                 "calendar.resources_hint",
                 "Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.",
             )}</p>
@@ -1616,9 +1629,12 @@ fn ResourcesSection() -> impl IntoView {
                 {move || list.get().into_iter().map(|r| {
                     let id = r.id;
                     let active = r.active;
-                    let detail = match r.capacity {
-                        Some(c) => format!("{} · {c} {}", resource_kind_label(r.kind), tr("calendar.resource_seats", "seats")),
-                        None => resource_kind_label(r.kind),
+                    let text = move || {
+                        let detail = match r.capacity {
+                            Some(c) => format!("{} · {c} {}", resource_kind_label(r.kind), tr("calendar.resource_seats", "seats")),
+                            None => resource_kind_label(r.kind),
+                        };
+                        format!("{} ({detail})", r.name)
                     };
                     view! {
                         <label class="tc-checkbox">
@@ -1626,14 +1642,14 @@ fn ResourcesSection() -> impl IntoView {
                                 prop:disabled=move || busy.get()
                                 on:change=move |ev| set_active(id, event_target_checked(&ev))
                                 data-target=format!("calendar-resource-{id}") />
-                            <span>{format!("{} ({detail})", r.name)}</span>
+                            <span>{text}</span>
                         </label>
                     }
                 }).collect_view()}
             </div>
             <div class="tc-inline-actions">
                 <input class="tc-input" type="text"
-                    placeholder=tr("calendar.resource_name", "Name")
+                    placeholder=trs("calendar.resource_name", "Name")
                     prop:value=move || name.get()
                     prop:disabled=move || busy.get()
                     on:input=move |ev| name.set(event_target_value(&ev))
@@ -1645,19 +1661,19 @@ fn ResourcesSection() -> impl IntoView {
                         "equipment" => ResourceKind::Equipment,
                         _ => ResourceKind::Room,
                     })>
-                    <option value="room" selected=move || kind.get() == ResourceKind::Room>{resource_kind_label(ResourceKind::Room)}</option>
-                    <option value="vehicle" selected=move || kind.get() == ResourceKind::Vehicle>{resource_kind_label(ResourceKind::Vehicle)}</option>
-                    <option value="equipment" selected=move || kind.get() == ResourceKind::Equipment>{resource_kind_label(ResourceKind::Equipment)}</option>
+                    <option value="room" selected=move || kind.get() == ResourceKind::Room>{move || resource_kind_label(ResourceKind::Room)}</option>
+                    <option value="vehicle" selected=move || kind.get() == ResourceKind::Vehicle>{move || resource_kind_label(ResourceKind::Vehicle)}</option>
+                    <option value="equipment" selected=move || kind.get() == ResourceKind::Equipment>{move || resource_kind_label(ResourceKind::Equipment)}</option>
                 </select>
                 <input class="tc-input" type="number" min="1"
-                    placeholder=tr("calendar.resource_capacity", "Seats")
+                    placeholder=trs("calendar.resource_capacity", "Seats")
                     prop:value=move || capacity.get()
                     prop:disabled=move || busy.get()
                     on:input=move |ev| capacity.set(event_target_value(&ev))
                     data-target="calendar-resource-capacity" />
                 <button type="button" class="tc-btn" data-target="calendar-resource-add"
                     prop:disabled=move || busy.get() || name.with(|n| n.trim().is_empty())
-                    on:click=add>{tr("calendar.resource_add", "Add")}</button>
+                    on:click=add>{trs("ui.add", "Add")}</button>
             </div>
         </section>
     }
@@ -1729,9 +1745,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
         },
     );
 
-    let saved_msg = StoredValue::new(tr("calendar.microsoft_saved", "Saved."));
     let save = move |_| {
-        let saved_msg = saved_msg.get_value();
         let input = MicrosoftConnectionInput {
             tenant_id: tenant.get_untracked().trim().to_string(),
             client_id: client_id.get_untracked().trim().to_string(),
@@ -1747,7 +1761,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                 match res {
                     Ok(v) => {
                         show(v.connection);
-                        fb.ok(saved_msg);
+                        fb.ok(tr("calendar.microsoft_saved", "Saved."));
                         // Not when the settings closed meanwhile.
                         let _ = on_changed.try_run(());
                     }
@@ -1786,14 +1800,14 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
 
     view! {
         <section class="tc-stack" data-target="calendar-microsoft">
-            <h3 class="tc-fs-16">{tr("calendar.microsoft_title", "Microsoft 365 calendars")}</h3>
-            <p class="tc-label">{tr(
+            <h3 class="tc-fs-16">{trs("calendar.microsoft_title", "Microsoft 365 calendars")}</h3>
+            <p class="tc-label">{trs(
                 "calendar.microsoft_hint",
                 "The company's Entra application (application permission Calendars.ReadWrite). The worker reads its secret from MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>, as for a helpdesk mailbox.",
             )}</p>
             <FeedbackView fb prefix="calendar-microsoft" dismissible=true />
             <label class="tc-field">
-                <span>{tr("calendar.microsoft_tenant", "Tenant (directory id or domain)")}</span>
+                <span>{trs("calendar.microsoft_tenant", "Tenant (directory id or domain)")}</span>
                 <input class="tc-input" type="text"
                     prop:value=move || tenant.get()
                     prop:disabled=locked
@@ -1801,7 +1815,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     data-target="calendar-microsoft-tenant" />
             </label>
             <label class="tc-field">
-                <span>{tr("calendar.microsoft_client", "Application (client) id")}</span>
+                <span>{trs("calendar.microsoft_client", "Application (client) id")}</span>
                 <input class="tc-input" type="text"
                     prop:value=move || client_id.get()
                     prop:disabled=locked
@@ -1809,7 +1823,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     data-target="calendar-microsoft-client" />
             </label>
             <label class="tc-field">
-                <span>{tr("calendar.microsoft_secret_ref", "Secret name")}</span>
+                <span>{trs("calendar.microsoft_secret_ref", "Secret name")}</span>
                 <input class="tc-input" type="text" placeholder="CALENDAR"
                     prop:value=move || secret_ref.get()
                     prop:disabled=locked
@@ -1821,7 +1835,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     prop:disabled=locked
                     on:change=move |ev| active.set(event_target_checked(&ev))
                     data-target="calendar-microsoft-active" />
-                <span>{tr("calendar.microsoft_active", "Sync switched on")}</span>
+                <span>{trs("calendar.microsoft_active", "Sync switched on")}</span>
             </label>
             {move || current.with(|c| c.as_ref().map(|c| view! {
                 <p class="tc-label" data-target="calendar-microsoft-status">{microsoft_status(c)}</p>
@@ -1829,11 +1843,11 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
             <div class="tc-inline-actions">
                 <button type="button" class="tc-btn" data-target="calendar-microsoft-save"
                     prop:disabled=locked
-                    on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
+                    on:click=save>{trs("calendar.microsoft_save", "Save connection")}</button>
                 <Show when=move || current.with(Option::is_some)>
                     <button type="button" class="tc-btn" data-target="calendar-microsoft-remove"
                         prop:disabled=locked
-                        on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
+                        on:click=remove>{trs("calendar.microsoft_remove", "Remove connection")}</button>
                 </Show>
             </div>
         </section>
@@ -1878,9 +1892,7 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
         },
     );
 
-    let saved_msg = StoredValue::new(tr("calendar.microsoft_saved", "Saved."));
     let save = move |_| {
-        let saved_msg = saved_msg.get_value();
         let input = GoogleConnectionInput {
             client_email: account.get_untracked().trim().to_string(),
             secret_ref: secret_ref.get_untracked().trim().to_string(),
@@ -1895,7 +1907,7 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
                 match res {
                     Ok(v) => {
                         show(v.connection);
-                        fb.ok(saved_msg);
+                        fb.ok(tr("calendar.microsoft_saved", "Saved."));
                         // Not when the settings closed meanwhile.
                         let _ = on_changed.try_run(());
                     }
@@ -1933,14 +1945,14 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
 
     view! {
         <section class="tc-stack" data-target="calendar-google">
-            <h3 class="tc-fs-16">{tr("calendar.google_title", "Google calendars")}</h3>
-            <p class="tc-label">{tr(
+            <h3 class="tc-fs-16">{trs("calendar.google_title", "Google calendars")}</h3>
+            <p class="tc-label">{trs(
                 "calendar.google_hint",
                 "The company's Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.",
             )}</p>
             <FeedbackView fb prefix="calendar-google" dismissible=true />
             <label class="tc-field">
-                <span>{tr("calendar.google_account", "Service account (address)")}</span>
+                <span>{trs("calendar.google_account", "Service account (address)")}</span>
                 <input class="tc-input" type="email"
                     prop:value=move || account.get()
                     prop:disabled=locked
@@ -1948,7 +1960,7 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
                     data-target="calendar-google-account" />
             </label>
             <label class="tc-field">
-                <span>{tr("calendar.microsoft_secret_ref", "Secret name")}</span>
+                <span>{trs("calendar.microsoft_secret_ref", "Secret name")}</span>
                 <input class="tc-input" type="text" placeholder="GOOGLE_CALENDAR"
                     prop:value=move || secret_ref.get()
                     prop:disabled=locked
@@ -1960,7 +1972,7 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
                     prop:disabled=locked
                     on:change=move |ev| active.set(event_target_checked(&ev))
                     data-target="calendar-google-active" />
-                <span>{tr("calendar.microsoft_active", "Sync switched on")}</span>
+                <span>{trs("calendar.microsoft_active", "Sync switched on")}</span>
             </label>
             {move || current.with(|c| c.as_ref().map(|c| view! {
                 <p class="tc-label" data-target="calendar-google-status">
@@ -1970,11 +1982,11 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
             <div class="tc-inline-actions">
                 <button type="button" class="tc-btn" data-target="calendar-google-save"
                     prop:disabled=locked
-                    on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
+                    on:click=save>{trs("calendar.microsoft_save", "Save connection")}</button>
                 <Show when=move || current.with(Option::is_some)>
                     <button type="button" class="tc-btn" data-target="calendar-google-remove"
                         prop:disabled=locked
-                        on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
+                        on:click=remove>{trs("calendar.microsoft_remove", "Remove connection")}</button>
                 </Show>
             </div>
         </section>
@@ -2077,9 +2089,7 @@ fn FeedSection() -> impl IntoView {
         );
     };
 
-    let revoked_msg = StoredValue::new(tr("calendar.feed_revoked", "The link no longer works."));
     let revoke = move |_| {
-        let revoked_msg = revoked_msg.get_value();
         busy.set(true);
         spawn_api(
             ctx,
@@ -2098,7 +2108,7 @@ fn FeedSection() -> impl IntoView {
                                 used_at: None,
                             }),
                         );
-                        fb.ok(revoked_msg);
+                        fb.ok(tr("calendar.feed_revoked", "The link no longer works."));
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -2127,8 +2137,8 @@ fn FeedSection() -> impl IntoView {
 
     view! {
         <section class="tc-stack" data-target="calendar-feed">
-            <h3 class="tc-fs-16">{tr("calendar.feed_title", "Subscribe in your calendar app")}</h3>
-            <p class="tc-label">{tr(
+            <h3 class="tc-fs-16">{trs("calendar.feed_title", "Subscribe in your calendar app")}</h3>
+            <p class="tc-label">{trs(
                 "calendar.feed_hint",
                 "A private link to your meetings, from 30 days ago to a year ahead. Anyone who has the link can read them.",
             )}</p>
@@ -2136,7 +2146,7 @@ fn FeedSection() -> impl IntoView {
             {move || match url.get() {
                 Some(link) => view! {
                     <div class="tc-stack">
-                        <p>{tr("calendar.feed_shown_once", "Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.")}</p>
+                        <p>{trs("calendar.feed_shown_once", "Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.")}</p>
                         <code data-target="calendar-feed-url">{link}</code>
                         <div class="tc-inline-actions">
                             <button type="button" class="tc-btn" data-target="calendar-feed-copy"
@@ -2181,7 +2191,7 @@ fn FeedSection() -> impl IntoView {
                     <button type="button" class="tc-btn" data-target="calendar-feed-revoke"
                         prop:disabled=move || busy.get()
                         on:click=revoke>
-                        {tr("calendar.feed_revoke", "Revoke link")}
+                        {trs("calendar.feed_revoke", "Revoke link")}
                     </button>
                 </Show>
             </div>

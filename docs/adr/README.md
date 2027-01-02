@@ -166,3 +166,4 @@ accepted one; mark superseded records as such.
 | [0162](0162-recall.md) | Calling goods back: a recall of a lot or serial number keeps the customers who received it until each was dealt with, and the mail merge writes to them | Accepted (last part of WH5 implemented) |
 | [0163](0163-free-slots-and-the-order-of-a-day.md) | The earliest free slot for an operation on the work centres of its division, and the order of the work within a day of a work centre | Accepted (implemented) |
 | [0164](0164-every-route-is-closed.md) | Every route is closed unless it is listed as open: a test calls every operation of the API without signing in, without any right and with only reading rights | Accepted (implemented) |
+| [0165](0165-languages-of-the-web-ui.md) | The web UI comes with its own languages: five languages as files beside the program, texts of the company on top, and a check that the number of fixed English texts only goes down | Accepted (first part implemented) |

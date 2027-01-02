@@ -91,13 +91,15 @@ pub fn App() -> impl IntoView {
     provide_context(crate::components::portal_shell::PortalContext::new(
         initial_portal_base,
     ));
-    // Interface texts at runtime (ADR 0101): load the chosen language's catalogue once signed in.
+    // Interface texts at runtime (ADR 0101): load the chosen language, and the company's own
+    // texts once signed in.
     let i18n = crate::i18n::I18n::new();
-    provide_context(i18n);
+    i18n.install();
     Effect::new(move |_| {
-        if ctx.session.with(|s| s.is_some()) {
-            crate::i18n::load_catalogue(ctx, i18n);
-        }
+        i18n.language.track();
+        // Every sign-in, also one at another company without signing out first.
+        ctx.session_epoch.track();
+        crate::i18n::load_catalogue(ctx, i18n);
     });
 
     // A remembered session (see `session_store`): confirm it with the server once at start, so a

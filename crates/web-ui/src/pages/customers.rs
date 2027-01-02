@@ -7,7 +7,7 @@ use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use uuid::Uuid;
 
 use crate::components::custom_fields_section::CustomFieldsSection;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 
 use crate::api::{
     ApiClient, ConnectionMode, CreateCustomerRequest, Customer, ListCustomersParams,
@@ -715,7 +715,7 @@ pub fn CustomersPage() -> impl IntoView {
                             <select
                                 data-target="customers-blocked-filter"
                                 class="tc-select"
-                                aria-label=move || tr("customers.blocked_filter", "Blocked")
+                                aria-label=move || tr("customers.blocked", "Blocked")
                                 prop:value=move || blocked_filter.get()
                                 on:change=move |ev| blocked_filter.set(event_target_value(&ev))
                             >
@@ -1118,9 +1118,9 @@ pub fn CustomersPage() -> impl IntoView {
 
                                         {customer_text_field(&open_tabs, &current_tab_id, "Email", "customer-form-email", "orders@example.com", false, |t| t.email.clone(), |t, v| t.email = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Phone", "customer-form-phone", "+32 3 555 01 00", false, |t| t.phone.clone(), |t, v| t.phone = v)}
-                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.mobile", "Mobile"), "customer-form-mobile", "+32 470 00 00 00", false, |t| t.mobile.clone(), |t, v| t.mobile = v)}
-                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.fax", "Fax"), "customer-form-fax", "+32 3 555 01 01", false, |t| t.fax.clone(), |t, v| t.fax = v)}
-                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.website", "Website"), "customer-form-website", "www.example.com", false, |t| t.website.clone(), |t, v| t.website = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, trs("customers.mobile", "Mobile"), "customer-form-mobile", "+32 470 00 00 00", false, |t| t.mobile.clone(), |t, v| t.mobile = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, trs("customers.fax", "Fax"), "customer-form-fax", "+32 3 555 01 01", false, |t| t.fax.clone(), |t, v| t.fax = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, trs("customers.website", "Website"), "customer-form-website", "www.example.com", false, |t| t.website.clone(), |t, v| t.website = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Street", "customer-form-street", "Meir 10", true, |t| t.street.clone(), |t, v| t.street = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Postal code", "customer-form-postal-code", "2000", false, |t| t.postal_code.clone(), |t, v| t.postal_code = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "City", "customer-form-city", "Antwerpen", false, |t| t.city.clone(), |t, v| t.city = v)}
@@ -1196,7 +1196,7 @@ pub fn CustomersPage() -> impl IntoView {
                                     </div>
 
                                     <fieldset class="tc-stack-md" style="border: none; padding: 0; margin: 0; min-width: 0;" data-target="customer-form-delivery">
-                                        <legend class="tc-label">{tr("customers.delivery_address", "Delivery address")}</legend>
+                                        <legend class="tc-label">{trs("customers.delivery_address", "Delivery address")}</legend>
                                         <label class="tc-checkbox-row" for="customer-form-delivery-same">
                                             <input
                                                 id="customer-form-delivery-same"
@@ -1220,17 +1220,17 @@ pub fn CustomersPage() -> impl IntoView {
                                                     }
                                                 }
                                             />
-                                            <span>{tr("customers.delivery_same", "Same as the main address")}</span>
+                                            <span>{trs("customers.delivery_same", "Same as the main address")}</span>
                                         </label>
                                         <Show when={
                                             let tid = tab_id_for_delivery.clone();
                                             move || !read_customer_tab(&open_tabs, &tid, |t| t.delivery_same).unwrap_or(true)
                                         }>
                                             <div class="tc-form-grid">
-                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.street", "Street"), "customer-form-delivery-street", "Industrielaan 5", true, |t| t.delivery_street.clone(), |t, v| t.delivery_street = v)}
-                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.postal_code", "Postal code"), "customer-form-delivery-postal-code", "9000", false, |t| t.delivery_postal_code.clone(), |t, v| t.delivery_postal_code = v)}
-                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.city", "City"), "customer-form-delivery-city", "Gent", false, |t| t.delivery_city.clone(), |t, v| t.delivery_city = v)}
-                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.country", "Country"), "customer-form-delivery-country-code", "BE", false, |t| t.delivery_country_code.clone(), |t, v| t.delivery_country_code = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, trs("customers.street", "Street"), "customer-form-delivery-street", "Industrielaan 5", true, |t| t.delivery_street.clone(), |t, v| t.delivery_street = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, trs("customers.postal_code", "Postal code"), "customer-form-delivery-postal-code", "9000", false, |t| t.delivery_postal_code.clone(), |t, v| t.delivery_postal_code = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, trs("customers.city", "City"), "customer-form-delivery-city", "Gent", false, |t| t.delivery_city.clone(), |t, v| t.delivery_city = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, trs("customers.country", "Country"), "customer-form-delivery-country-code", "BE", false, |t| t.delivery_country_code.clone(), |t, v| t.delivery_country_code = v)}
                                             </div>
                                         </Show>
                                     </fieldset>
@@ -1257,10 +1257,10 @@ pub fn CustomersPage() -> impl IntoView {
                                                     }
                                                 }
                                             />
-                                            <span>{tr("customers.blocked", "Blocked")}</span>
+                                            <span>{trs("customers.blocked", "Blocked")}</span>
                                         </label>
                                         <p class="tc-muted tc-m-0" id="customer-form-blocked-help" data-target="customer-form-blocked-help">
-                                            {tr(
+                                            {trs(
                                                 "customers.blocked_help",
                                                 "No new quotations or orders. Existing documents stay available.",
                                             )}
@@ -1269,7 +1269,7 @@ pub fn CustomersPage() -> impl IntoView {
                                             let tid = tab_id_for_blocked.clone();
                                             move || read_customer_tab(&open_tabs, &tid, |t| t.blocked).unwrap_or(false)
                                         }>
-                                            {customer_text_field(&open_tabs, &tab_id_for_blocked_fields, &tr("customers.blocked_reason", "Reason for blocking"), "customer-form-blocked-reason", "Unpaid invoices", true, |t| t.blocked_reason.clone(), |t, v| t.blocked_reason = v)}
+                                            {customer_text_field(&open_tabs, &tab_id_for_blocked_fields, trs("customers.blocked_reason", "Reason for blocking"), "customer-form-blocked-reason", "Unpaid invoices", true, |t| t.blocked_reason.clone(), |t, v| t.blocked_reason = v)}
                                         </Show>
                                     </div>
 
@@ -1347,7 +1347,7 @@ fn blocked_badge(blocked: bool, reason: &str) -> Option<impl IntoView + use<>> {
                 data-target="customer-blocked-badge"
                 title=title
             >
-                {tr("customers.blocked", "Blocked")}
+                {trs("customers.blocked", "Blocked")}
             </span>
         }
     })
@@ -1391,23 +1391,23 @@ fn customer_select_field(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn customer_text_field(
+fn customer_text_field<L: Into<Signal<String>>>(
     tabs: &RwSignal<Vec<CustomerTab>>,
     tab_id: &str,
-    label: &str,
+    label: L,
     target: &'static str,
     placeholder: &'static str,
     span_two: bool,
     get: fn(&CustomerTab) -> String,
     set: fn(&mut CustomerTab, String),
-) -> impl IntoView + use<> {
+) -> impl IntoView + use<L> {
     let tabs = *tabs;
     let tid_read = tab_id.to_string();
     let tid_write = tab_id.to_string();
     let tid_invalid = tab_id.to_string();
     let tid_describe = tab_id.to_string();
     let tid_error = tab_id.to_string();
-    let label = label.to_string();
+    let label: Signal<String> = label.into();
     let field_class = if span_two {
         "tc-field tc-form-span-2"
     } else {

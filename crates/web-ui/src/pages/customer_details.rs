@@ -14,7 +14,7 @@ use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::custom_fields_section::CustomFieldsSection;
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::inputs::parse_decimal_input;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
 
@@ -392,7 +392,7 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
             </Show>
             <table class="tc-table" data-target="customer-contacts-table">
                 <thead><tr><th>"Name"</th><th>"Job title"</th><th>"Email"</th><th>"Phone"</th><th>"Portal"</th>
-                    <Show when=move || has_custom_fields.get()><th>{tr("custom_fields.section", "Additional fields")}</th></Show></tr></thead>
+                    <Show when=move || has_custom_fields.get()><th>{trs("custom_fields.section", "Additional fields")}</th></Show></tr></thead>
                 <tbody>
                     {move || items.get().into_iter().map(|c| view! {
                         <tr>
@@ -404,14 +404,15 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                             <Show when=move || has_custom_fields.get()>
                                 {
                                     let (id, name) = (c.id, c.full_name.clone());
-                                    let aria = format!("{} {}", tr("custom_fields.open_for", "Additional fields of"), c.full_name);
+                                    let full_name = c.full_name.clone();
+                                    let aria = move || format!("{} {full_name}", tr("custom_fields.open_for", "Additional fields of"));
                                     view! {
                                         <td>
                                             <button type="button" class="tc-btn tc-btn-sm" data-target=format!("contact-custom-fields-{id}")
                                                 aria-label=aria
                                                 aria-pressed=move || (selected.with(|s| s.as_ref().map(|s| s.0) == Some(id))).to_string()
                                                 on:click=move |_| selected.set(Some((id, name.clone())))>
-                                                {tr("custom_fields.open", "Open")}
+                                                {trs("custom_fields.open", "Open")}
                                             </button>
                                         </td>
                                     }

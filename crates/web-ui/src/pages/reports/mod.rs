@@ -79,7 +79,7 @@ fn may_edit(report: &SavedReport) -> bool {
 
 /// The language of the names and headings: that of the interface, also when it is changed here.
 fn interface_language() -> Signal<String> {
-    match use_context::<I18n>() {
+    match I18n::current() {
         Some(i18n) => i18n.language.into(),
         None => Signal::stored("en".into()),
     }

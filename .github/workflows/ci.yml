@@ -75,6 +75,8 @@ jobs:
           git diff --exit-code api/openapi.json
       - name: API client matches OpenAPI contract
         run: ./scripts/gen-api-client.sh --check
+      - name: Texts of the web UI are in the catalogue and translated
+        run: ./scripts/web-texts --check
       - name: Check wasm32 web client and UI crates
         run: cargo check -p tradocraft-api-client -p tradocraft-web-ui --target wasm32-unknown-unknown
 

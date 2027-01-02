@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::spawn_api;
 use crate::components::modal::Modal;
-use crate::i18n::{tr, SOURCE};
+use crate::i18n::{tr, trs, SOURCE};
 use crate::state::AppContext;
 
 pub(crate) const MAX_TRANSLATE_ENTRIES: usize = 500;
@@ -920,44 +920,46 @@ pub(crate) fn TransformDialog(
                 {remove_visible.then(|| view! {
                     <button type="button" class="tc-btn" data-target="admin-import-transform-remove"
                         on:click=move |_| on_save.run(None)>
-                        {t("imports.transform.remove")}
+                        {move || t("imports.transform.remove")}
                     </button>
                 })}
                 <button type="button" class="tc-btn" data-target="admin-import-transform-cancel"
                     on:click=move |_| on_close.run(())>
-                    {t("shell.cancel")}
+                    {trs("ui.cancel", "Cancel")}
                 </button>
                 <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-transform-save"
                     on:click=save>
-                    {t("imports.transform.save")}
+                    {move || t("ui.save")}
                 </button>
             }
         })
     };
-    let field_note = format!(
-        "{} {column} {} {field}. {}",
-        t("imports.transform.intro_a"),
-        t("imports.transform.intro_b"),
-        t("imports.transform.intro_c")
-    );
+    let field_note = Signal::derive(move || {
+        format!(
+            "{} {column} {} {field}. {}",
+            t("imports.transform.intro_a"),
+            t("imports.transform.intro_b"),
+            t("imports.transform.intro_c")
+        )
+    });
 
     view! {
         <Modal open=Signal::derive(|| true) title=title on_close=on_close
             target="admin-import-transform" footer=footer>
             <div class="tc-transform">
-            <p class="tc-label">{field_note.clone()}</p>
+            <p class="tc-label">{field_note}</p>
             <label class="tc-field">
-                <span class="tc-label">{t("imports.transform.kind")}</span>
+                <span class="tc-label">{move || t("imports.transform.kind")}</span>
                 <select class="tc-select" data-target="admin-import-transform-kind" autofocus=true
                     prop:value=move || kind.get().key()
                     on:change=move |ev| {
                         kind.set(Kind::from_key(&event_target_value(&ev)));
                         error.set(None);
                     }>
-                    <option value="none">{t("imports.transform.kind_none")}</option>
-                    <option value="translate">{t("imports.transform.kind_translate")}</option>
-                    <option value="date">{t("imports.transform.kind_date")}</option>
-                    <option value="lookup" disabled=no_lookup>{t("imports.transform.kind_lookup")}</option>
+                    <option value="none">{move || t("imports.transform.kind_none")}</option>
+                    <option value="translate">{move || t("imports.transform.kind_translate")}</option>
+                    <option value="date">{move || t("imports.transform.kind_date")}</option>
+                    <option value="lookup" disabled=no_lookup>{move || t("imports.transform.kind_lookup")}</option>
                 </select>
             </label>
             {move || lookup_error.get().map(|msg| view! {
@@ -967,16 +969,16 @@ pub(crate) fn TransformDialog(
             })}
             {date_field.then(|| view! {
                 <p class="tc-label" data-target="admin-import-transform-date-hint">
-                    {t("imports.transform.date_hint")}
+                    {move || t("imports.transform.date_hint")}
                 </p>
             })}
             <Show when=move || kind.get() == Kind::Translate>
-                <p class="tc-label">{t("imports.transform.translate_help")}</p>
+                <p class="tc-label">{move || t("imports.transform.translate_help")}</p>
                 <div class="tc-toolbar">
                     <button type="button" class="tc-btn" data-target="admin-import-transform-load"
                         disabled=move || loading.get()
                         on:click=move |_| load_values.run(())>
-                        {t("imports.transform.load")}
+                        {move || t("imports.transform.load")}
                     </button>
                     <Show when=move || rows.with(|r| r.iter().any(|r| !r.active && !r.from.trim().is_empty()))>
                         <button type="button" class="tc-btn" data-target="admin-import-transform-apply-all"
@@ -989,7 +991,7 @@ pub(crate) fn TransformDialog(
                                 });
                                 error.set(None);
                             }>
-                            {t("imports.transform.apply_all")}
+                            {move || t("imports.transform.apply_all")}
                         </button>
                     </Show>
                     <button type="button" class="tc-btn" data-target="admin-import-transform-add"
@@ -1002,7 +1004,7 @@ pub(crate) fn TransformDialog(
                             // Typing can go on in the new row.
                             focus_by_id(from_input_id(id));
                         }>
-                        {t("imports.transform.add")}
+                        {move || t("imports.transform.add")}
                     </button>
                 </div>
                 <div class="tc-label" role="status" aria-live="polite" data-target="admin-import-transform-note">
@@ -1012,9 +1014,9 @@ pub(crate) fn TransformDialog(
                 <table class="tc-table tc-transform-rows" data-target="admin-import-transform-rows">
                     <thead>
                         <tr>
-                            <th scope="col">{t("imports.transform.from")}</th>
-                            <th scope="col">{t("imports.transform.to")}</th>
-                            <th scope="col">{t("imports.transform.actions")}</th>
+                            <th scope="col">{move || t("imports.transform.from")}</th>
+                            <th scope="col">{move || t("imports.transform.to")}</th>
+                            <th scope="col">{move || t("imports.transform.actions")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1070,7 +1072,7 @@ pub(crate) fn TransformDialog(
                                             {move || draft().map(|()| view! {
                                                 <span class="tc-label tc-block tc-muted" id=draft_note_id(id)
                                                     data-target="admin-import-transform-draft">
-                                                    {t("imports.transform.draft")}
+                                                    {move || t("imports.transform.draft")}
                                                 </span>
                                             })}
                                         </td>
@@ -1078,7 +1080,7 @@ pub(crate) fn TransformDialog(
                                             <button type="button" class="tc-btn tc-btn-sm"
                                                 data-target="admin-import-transform-row-remove"
                                                 id=remove_button_id(id)
-                                                aria-label=named("imports.transform.remove_row")
+                                                aria-label=named("ui.remove")
                                                 on:click=move |_| {
                                                     // The focus stays in the list instead of being lost.
                                                     let ids: Vec<u32> = rows.with_untracked(|r| r.iter().map(|r| r.id).collect());
@@ -1086,7 +1088,7 @@ pub(crate) fn TransformDialog(
                                                     error.set(None);
                                                     focus_by_id(focus_after_removal(&ids, id));
                                                 }>
-                                                {t("imports.transform.remove_row")}
+                                                {move || t("ui.remove")}
                                             </button>
                                         </td>
                                     </tr>
@@ -1095,23 +1097,23 @@ pub(crate) fn TransformDialog(
                         } />
                     </tbody>
                 </table>
-                <p class="tc-label">{t("imports.transform.blank_hint")}</p>
+                <p class="tc-label">{move || t("imports.transform.blank_hint")}</p>
                 <label class="tc-field">
-                    <span class="tc-label">{t("imports.transform.otherwise")}</span>
+                    <span class="tc-label">{move || t("imports.transform.otherwise")}</span>
                     <select class="tc-select" data-target="admin-import-transform-otherwise"
                         prop:value=move || otherwise_key(otherwise.get())
                         on:change=move |ev| otherwise.set(otherwise_from_key(&event_target_value(&ev)))>
-                        <option value="keep">{t("imports.transform.otherwise_keep")}</option>
-                        <option value="empty">{t("imports.transform.otherwise_empty")}</option>
-                        <option value="error">{t("imports.transform.otherwise_error")}</option>
+                        <option value="keep">{move || t("imports.transform.otherwise_keep")}</option>
+                        <option value="empty">{move || t("imports.transform.otherwise_empty")}</option>
+                        <option value="error">{move || t("imports.transform.otherwise_error")}</option>
                     </select>
                 </label>
-                <p class="tc-label">{t("imports.transform.otherwise_help")}</p>
+                <p class="tc-label">{move || t("imports.transform.otherwise_help")}</p>
             </Show>
             <Show when=move || kind.get() == Kind::Date>
-                <p class="tc-label">{t("imports.transform.date_help")}</p>
+                <p class="tc-label">{move || t("imports.transform.date_help")}</p>
                 <label class="tc-field">
-                    <span class="tc-label">{t("imports.transform.pattern")}</span>
+                    <span class="tc-label">{move || t("imports.transform.pattern")}</span>
                     <select class="tc-select" data-target="admin-import-transform-pattern"
                         prop:value=move || choice.get()
                         on:change=move |ev| {
@@ -1119,12 +1121,12 @@ pub(crate) fn TransformDialog(
                             error.set(None);
                         }>
                         {COMMON_PATTERNS.into_iter().map(|p| view! { <option value=p>{p}</option> }).collect_view()}
-                        <option value="custom">{t("imports.transform.pattern_custom")}</option>
+                        <option value="custom">{move || t("imports.transform.pattern_custom")}</option>
                     </select>
                 </label>
                 <Show when=move || choice.get() == "custom">
                     <label class="tc-field">
-                        <span class="tc-label">{t("imports.transform.pattern_custom_label")}</span>
+                        <span class="tc-label">{move || t("imports.transform.pattern_custom_label")}</span>
                         <input class="tc-input" data-target="admin-import-transform-custom"
                             prop:value=move || custom.get()
                             on:input=move |ev| {
@@ -1137,7 +1139,7 @@ pub(crate) fn TransformDialog(
                     <input type="checkbox" data-target="admin-import-transform-time"
                         prop:checked=move || time.get()
                         on:change=move |ev| time.set(event_target_checked(&ev)) />
-                    {t("imports.transform.time")}
+                    {move || t("imports.transform.time")}
                 </label>
                 {
                     move || {
@@ -1149,9 +1151,9 @@ pub(crate) fn TransformDialog(
                             }.into_any(),
                             Ok(full) => view! {
                                 <div data-target="admin-import-transform-preview">
-                                    <p class="tc-label">{t("imports.transform.preview")}</p>
+                                    <p class="tc-label">{move || t("imports.transform.preview")}</p>
                                     {samples.with_value(|s| s.is_empty()).then(|| view! {
-                                        <p class="tc-label">{t("imports.transform.no_samples")}</p>
+                                        <p class="tc-label">{move || t("imports.transform.no_samples")}</p>
                                     })}
                                     <ul>
                                         {samples.get_value().iter().map(|(s,typed)| {
@@ -1167,9 +1169,9 @@ pub(crate) fn TransformDialog(
                 }
             </Show>
             <Show when=move || kind.get() == Kind::Lookup>
-                <p class="tc-label">{t("imports.transform.lookup_help")}</p>
+                <p class="tc-label">{move || t("imports.transform.lookup_help")}</p>
                 <label class="tc-field">
-                    <span class="tc-label">{t("imports.transform.lookup_entity")}</span>
+                    <span class="tc-label">{move || t("imports.transform.lookup_entity")}</span>
                     <select class="tc-select" data-target="admin-import-transform-entity"
                         prop:value=move || entity.get()
                         on:change=move |ev| {
@@ -1184,7 +1186,7 @@ pub(crate) fn TransformDialog(
                     </select>
                 </label>
                 <label class="tc-field">
-                    <span class="tc-label">{t("imports.transform.lookup_source")}</span>
+                    <span class="tc-label">{move || t("imports.transform.lookup_source")}</span>
                     <input class="tc-input" data-target="admin-import-transform-source"
                         list="admin-import-transform-sources" autocomplete="off"
                         aria-describedby="admin-import-transform-source-help"
@@ -1201,14 +1203,14 @@ pub(crate) fn TransformDialog(
                     }).collect_view()}
                 </datalist>
                 <div id="admin-import-transform-source-help">
-                    <p class="tc-label">{t("imports.transform.lookup_source_help")}</p>
+                    <p class="tc-label">{move || t("imports.transform.lookup_source_help")}</p>
                     <div role="status" aria-live="polite" data-target="admin-import-transform-sources-note">
                         {move || match sources.get() {
-                            None => view! { <p class="tc-label">{t("imports.transform.sources_loading")}</p> }.into_any(),
+                            None => view! { <p class="tc-label">{move || t("imports.transform.sources_loading")}</p> }.into_any(),
                             Some(Err(message)) => view! { <p class="tc-label">{message}</p> }.into_any(),
                             Some(Ok(list)) if list.is_empty() => view! {
                                 <p class="tc-label" data-target="admin-import-transform-no-sources">
-                                    {t("imports.transform.sources_none")}
+                                    {move || t("imports.transform.sources_none")}
                                 </p>
                             }.into_any(),
                             Some(Ok(list)) => view! {

@@ -1,5 +1,6 @@
 //! Shared inline success and error feedback banner state and renderer.
 
+use crate::i18n::trs;
 use leptos::prelude::*;
 
 use crate::components::async_ops::set_alive;
@@ -69,7 +70,7 @@ pub fn FeedbackView(
                     <button
                         type="button"
                         class="tc-btn tc-btn-ghost tc-btn-sm tc-alert-dismiss"
-                        aria-label="Dismiss error"
+                        aria-label=trs("feedback.dismiss_error", "Dismiss error")
                         data-target=format!("{prefix}-error-dismiss")
                         on:click=move |_| { fb.error.set(None); }
                     >
@@ -85,7 +86,7 @@ pub fn FeedbackView(
                     <button
                         type="button"
                         class="tc-btn tc-btn-ghost tc-btn-sm tc-alert-dismiss"
-                        aria-label="Dismiss notice"
+                        aria-label=trs("feedback.dismiss_notice", "Dismiss notice")
                         data-target=format!("{prefix}-notice-dismiss")
                         on:click=move |_| { fb.notice.set(None); }
                     >

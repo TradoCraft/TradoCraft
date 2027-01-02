@@ -13,10 +13,10 @@ use uuid::Uuid;
 
 use super::layout::{build_rrule, parse_rrule, shift_weekdays, Freq, RepeatEnd, Until};
 use super::zone::{view_today, view_zone, zone_ok, ZoneInput};
-use super::{day_label, local_to_utc, time_label, utc_to_local, zone_date};
+use super::{day_label, local_to_utc, time_label, utc_to_local, weekday_label, zone_date};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::state::AppContext;
 
 /// What the form starts from.
@@ -48,14 +48,14 @@ impl FormSeed {
     }
 }
 
-const WEEKDAYS: [(Weekday, &str); 7] = [
-    (Weekday::Mon, "Mon"),
-    (Weekday::Tue, "Tue"),
-    (Weekday::Wed, "Wed"),
-    (Weekday::Thu, "Thu"),
-    (Weekday::Fri, "Fri"),
-    (Weekday::Sat, "Sat"),
-    (Weekday::Sun, "Sun"),
+const WEEKDAYS: [Weekday; 7] = [
+    Weekday::Mon,
+    Weekday::Tue,
+    Weekday::Wed,
+    Weekday::Thu,
+    Weekday::Fri,
+    Weekday::Sat,
+    Weekday::Sun,
 ];
 
 fn local_input(t: NaiveDateTime) -> String {
@@ -901,7 +901,7 @@ pub fn MeetingForm(
         <form class="tc-stack" on:submit=save data-target="calendar-form-body">
             <FeedbackView fb prefix="calendar-form" dismissible=true />
             <label class="tc-field">
-                <span>{tr("calendar.field_title", "Title")}</span>
+                <span>{trs("calendar.field_title", "Title")}</span>
                 <input class="tc-input" type="text" required=true
                     prop:value=move || title.get()
                     on:input=move |ev| title.set(event_target_value(&ev))
@@ -909,7 +909,7 @@ pub fn MeetingForm(
             </label>
             {series_locked.then(|| view! {
                 <p class="tc-muted" data-target="calendar-form-locked">
-                    {tr(
+                    {trs(
                         "calendar.series_only",
                         "For this meeting only you can change its times and texts. To change all day, the time zone, the repeat, privacy or the invited people, choose \"This and the following\" or \"All meetings\".",
                     )}
@@ -920,7 +920,7 @@ pub fn MeetingForm(
                     <input type="checkbox" prop:checked=move || all_day.get()
                         on:change=move |ev| all_day.set(event_target_checked(&ev))
                         data-target="calendar-form-allday" />
-                    <span>{tr("calendar.all_day", "All day")}</span>
+                    <span>{trs("calendar.all_day", "All day")}</span>
                 </label>
             </fieldset>
             <Show
@@ -928,7 +928,7 @@ pub fn MeetingForm(
                 fallback=move || view! {
                     <div class="tc-grid-2">
                         <label class="tc-field">
-                            <span>{tr("calendar.starts", "Starts")}</span>
+                            <span>{trs("calendar.starts", "Starts")}</span>
                             <input class="tc-input" type="datetime-local"
                                 prop:value=move || start.get()
                                 on:input=move |ev| {
@@ -944,7 +944,7 @@ pub fn MeetingForm(
                                 data-target="calendar-form-start" />
                         </label>
                         <label class="tc-field">
-                            <span>{tr("calendar.ends", "Ends")}</span>
+                            <span>{trs("calendar.ends", "Ends")}</span>
                             <input class="tc-input" type="datetime-local"
                                 prop:value=move || end.get()
                                 on:input=move |ev| end.set(event_target_value(&ev))
@@ -955,14 +955,14 @@ pub fn MeetingForm(
             >
                 <div class="tc-grid-2">
                     <label class="tc-field">
-                        <span>{tr("calendar.first_day", "First day")}</span>
+                        <span>{trs("calendar.first_day", "First day")}</span>
                         <input class="tc-input" type="date"
                             prop:value=move || start_day.get()
                             on:input=move |ev| start_day.set(event_target_value(&ev))
                             data-target="calendar-form-start-day" />
                     </label>
                     <label class="tc-field">
-                        <span>{tr("calendar.last_day", "Last day")}</span>
+                        <span>{trs("calendar.last_day", "Last day")}</span>
                         <input class="tc-input" type="date"
                             prop:value=move || end_day.get()
                             on:input=move |ev| end_day.set(event_target_value(&ev))
@@ -972,47 +972,47 @@ pub fn MeetingForm(
             </Show>
             <fieldset class="tc-fieldset-plain tc-stack" disabled=series_locked>
             <label class="tc-field">
-                <span>{tr("calendar.time_zone", "Time zone (empty: yours)")}</span>
+                <span>{trs("calendar.time_zone", "Time zone (empty: yours)")}</span>
                 <ZoneInput value=zone target="calendar-form-zone" />
             </label>
 
             <label class="tc-field">
-                <span>{tr("calendar.repeat", "Repeat")}</span>
+                <span>{trs("calendar.repeat", "Repeat")}</span>
                 <select class="tc-select" data-target="calendar-form-repeat"
                     prop:value=move || freq.get()
                     on:change=move |ev| freq.set(event_target_value(&ev))>
-                    <option value="none">{tr("calendar.repeat_none", "Does not repeat")}</option>
-                    <option value="daily">{tr("calendar.repeat_daily", "Daily")}</option>
-                    <option value="weekly">{tr("calendar.repeat_weekly", "Weekly")}</option>
-                    <option value="monthly">{tr("calendar.repeat_monthly", "Monthly")}</option>
+                    <option value="none">{trs("calendar.repeat_none", "Does not repeat")}</option>
+                    <option value="daily">{trs("calendar.repeat_daily", "Daily")}</option>
+                    <option value="weekly">{trs("calendar.repeat_weekly", "Weekly")}</option>
+                    <option value="monthly">{trs("calendar.repeat_monthly", "Monthly")}</option>
                     <Show when=move || freq.get() == "custom">
-                        <option value="custom">{tr("calendar.repeat_custom", "Custom rule (kept as it is)")}</option>
+                        <option value="custom">{trs("calendar.repeat_custom", "Custom rule (kept as it is)")}</option>
                     </Show>
                 </select>
             </label>
             <Show when=move || matches!(freq.get().as_str(), "daily" | "weekly" | "monthly")>
                 <div class="tc-grid-2">
                     <label class="tc-field">
-                        <span>{tr("calendar.every", "Every (number)")}</span>
+                        <span>{trs("calendar.every", "Every (number)")}</span>
                         <input class="tc-input" type="number" min="1"
                             prop:value=move || interval.get()
                             on:input=move |ev| interval.set(event_target_value(&ev))
                             data-target="calendar-form-interval" />
                     </label>
                     <label class="tc-field">
-                        <span>{tr("calendar.ends_label", "Ends")}</span>
+                        <span>{trs("calendar.ends", "Ends")}</span>
                         <select class="tc-select" data-target="calendar-form-ends"
                             prop:value=move || ends.get()
                             on:change=move |ev| ends.set(event_target_value(&ev))>
-                            <option value="never">{tr("calendar.ends_never", "Never")}</option>
-                            <option value="until">{tr("calendar.ends_until", "On a date")}</option>
-                            <option value="count">{tr("calendar.ends_count", "After a number of times")}</option>
+                            <option value="never">{trs("calendar.ends_never", "Never")}</option>
+                            <option value="until">{trs("calendar.ends_until", "On a date")}</option>
+                            <option value="count">{trs("calendar.ends_count", "After a number of times")}</option>
                         </select>
                     </label>
                 </div>
                 <Show when=move || freq.get() == "weekly">
-                    <div class="tc-inline-actions" role="group" aria-label=tr("calendar.on_days", "On")>
-                        {WEEKDAYS.into_iter().map(|(day, name)| view! {
+                    <div class="tc-inline-actions" role="group" aria-label=trs("calendar.on_days", "On")>
+                        {WEEKDAYS.into_iter().map(|day| view! {
                             <label class="tc-checkbox">
                                 <input type="checkbox"
                                     prop:checked=move || weekdays.get().contains(&day)
@@ -1023,14 +1023,14 @@ pub fn MeetingForm(
                                             if on { v.push(day); }
                                         });
                                     } />
-                                <span>{name}</span>
+                                <span>{move || weekday_label(day)}</span>
                             </label>
                         }).collect_view()}
                     </div>
                 </Show>
                 <Show when=move || ends.get() == "until">
                     <label class="tc-field">
-                        <span>{tr("calendar.last_day", "Last day")}</span>
+                        <span>{trs("calendar.last_day", "Last day")}</span>
                         <input class="tc-input" type="date"
                             prop:value=move || until.get()
                             on:input=move |ev| until.set(event_target_value(&ev))
@@ -1039,7 +1039,7 @@ pub fn MeetingForm(
                 </Show>
                 <Show when=move || ends.get() == "count">
                     <label class="tc-field">
-                        <span>{tr("calendar.times", "Times")}</span>
+                        <span>{trs("calendar.times", "Times")}</span>
                         <input class="tc-input" type="number" min="1"
                             prop:value=move || count.get()
                             on:input=move |ev| count.set(event_target_value(&ev))
@@ -1050,21 +1050,21 @@ pub fn MeetingForm(
             </fieldset>
 
             <label class="tc-field">
-                <span>{tr("calendar.location", "Place")}</span>
+                <span>{trs("calendar.location", "Place")}</span>
                 <input class="tc-input" type="text"
                     prop:value=move || location.get()
                     on:input=move |ev| location.set(event_target_value(&ev))
                     data-target="calendar-form-location" />
             </label>
             <label class="tc-field">
-                <span>{tr("calendar.online_url", "Link to online meeting")}</span>
+                <span>{trs("calendar.online_url", "Link to online meeting")}</span>
                 <input class="tc-input" type="url"
                     prop:value=move || url.get()
                     on:input=move |ev| url.set(event_target_value(&ev))
                     data-target="calendar-form-url" />
             </label>
             <label class="tc-field">
-                <span>{tr("calendar.description", "Description")}</span>
+                <span>{trs("calendar.description", "Description")}</span>
                 <textarea class="tc-input" rows="3"
                     prop:value=move || description.get()
                     on:input=move |ev| description.set(event_target_value(&ev))
@@ -1075,11 +1075,11 @@ pub fn MeetingForm(
                 <input type="checkbox" prop:checked=move || private.get()
                     on:change=move |ev| private.set(event_target_checked(&ev))
                     data-target="calendar-form-private" />
-                <span>{tr("calendar.private", "Private: others see only \"busy\"")}</span>
+                <span>{trs("calendar.private", "Private: others see only \"busy\"")}</span>
             </label>
 
             <div>
-                <p class="tc-label">{tr("calendar.attendees", "Invited")}</p>
+                <p class="tc-label">{trs("calendar.attendees", "Invited")}</p>
                 <Show when=move || directory.get().is_some_and(|d| !d.teams.is_empty())>
                     <div class="tc-inline-actions">
                         {move || directory.get().map(|d| d.teams).unwrap_or_default().into_iter().map(|t| {
@@ -1128,7 +1128,7 @@ pub fn MeetingForm(
                                                         if on { v.push(id); }
                                                     });
                                                 } />
-                                            <span>{tr("calendar.optional", "optional")}</span>
+                                            <span>{trs("calendar.optional", "optional")}</span>
                                         </label>
                                     </Show>
                                 </div>
@@ -1137,7 +1137,7 @@ pub fn MeetingForm(
                 </div>
                 <Show when=move || !bookable.with(Vec::is_empty) || !booked_before.with_value(Vec::is_empty)>
                     <div class="tc-stack" data-target="calendar-form-resources">
-                        <span class="tc-label">{tr("calendar.resources", "Rooms and resources")}</span>
+                        <span class="tc-label">{trs("calendar.resources", "Rooms and resources")}</span>
                         <div class="tc-checkbox-grid">
                             {move || {
                                 let mut shown: Vec<(Uuid, String)> = bookable
@@ -1173,7 +1173,7 @@ pub fn MeetingForm(
                     </div>
                 </Show>
                 <label class="tc-field">
-                    <span>{tr("calendar.outside_emails", "E-mail addresses of outside people (separated by commas)")}</span>
+                    <span>{trs("calendar.outside_emails", "E-mail addresses of outside people (separated by commas)")}</span>
                     <input class="tc-input" type="text"
                         prop:value=move || emails.get()
                         on:input=move |ev| emails.set(event_target_value(&ev))
@@ -1185,26 +1185,26 @@ pub fn MeetingForm(
             <div class="tc-inline-actions">
                 <button type="button" class="tc-btn tc-btn-secondary" on:click=check_busy
                     data-target="calendar-form-check">
-                    {tr("calendar.check_busy", "Check who is free")}
+                    {trs("calendar.check_busy", "Check who is free")}
                 </button>
                 <span role="status" data-target="calendar-form-busy">{move || busy_note.get().unwrap_or_default()}</span>
                 <Show when=move || !all_day.get()>
                     <button type="button" class="tc-btn tc-btn-secondary" on:click=find_time
                         data-target="calendar-form-find">
-                        {tr("calendar.find_time", "Find a time")}
+                        {trs("calendar.find_time", "Find a time")}
                     </button>
                 </Show>
             </div>
             {move || found.get().map(|slots| if slots.is_empty() {
                 view! {
                     <p role="status" data-target="calendar-form-found">
-                        {tr("calendar.no_free_time", "No times found within working hours in the two weeks from the chosen day.")}
+                        {trs("calendar.no_free_time", "No times found within working hours in the two weeks from the chosen day.")}
                     </p>
                 }.into_any()
             } else {
                 view! {
                     <div class="tc-inline-actions" role="group" data-target="calendar-form-found"
-                        aria-label=tr("calendar.free_times", "Free times")>
+                        aria-label=trs("calendar.free_times", "Free times")>
                         {slots.into_iter().map(|(s, e)| {
                             let local = utc_to_local(s);
                             let label = format!("{} {}–{}", day_label(local.date()), time_label(local), time_label(utc_to_local(e)));
@@ -1220,11 +1220,11 @@ pub fn MeetingForm(
             <div class="tc-inline-actions">
                 <button type="submit" class="tc-btn tc-btn-primary" disabled=move || saving.get()
                     data-target="calendar-form-save">
-                    {if editing { tr("calendar.save", "Save") } else { tr("calendar.create", "Plan meeting") }}
+                    {move || if editing { tr("ui.save", "Save") } else { tr("calendar.create", "Plan meeting") }}
                 </button>
                 <button type="button" class="tc-btn tc-btn-secondary" on:click=move |_| on_done.run(false)
                     data-target="calendar-form-cancel">
-                    {tr("shell.cancel", "Cancel")}
+                    {trs("ui.cancel", "Cancel")}
                 </button>
             </div>
         </form>

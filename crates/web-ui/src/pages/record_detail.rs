@@ -16,7 +16,7 @@ use crate::components::files::format_file_size;
 use crate::components::shell::app_href;
 use crate::components::ticket_checklist::TicketChecklist;
 use crate::components::todo_widgets::ObjectTodosButton;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::state::AppContext;
 use crate::state::WorkspaceTab;
 
@@ -207,13 +207,13 @@ fn blocked_text(c: &Customer) -> String {
     }
 }
 
-fn kv_row(label: impl Into<String>, value: impl Into<String>) -> impl IntoView {
-    let val = value.into();
-    let label: String = label.into();
+fn kv_row(label: impl Into<Signal<String>>, value: impl Into<Signal<String>>) -> impl IntoView {
+    let val: Signal<String> = value.into();
+    let label: Signal<String> = label.into();
     view! {
         <div class="tc-detail-kv">
             <span class="tc-label">{label}</span>
-            <span>{if val.is_empty() { "—".to_string() } else { val }}</span>
+            <span>{move || Some(val.get()).filter(|v| !v.is_empty()).unwrap_or_else(|| "—".to_string())}</span>
         </div>
     }
 }
@@ -398,9 +398,11 @@ pub fn RecordDetailView(
                             match rec {
                                 LoadedRecord::Customer(c) => {
                                     let panel_customer = c.clone();
-                                    let delivery_text = delivery_address_text(&c)
-                                        .unwrap_or_else(|| tr("customers.delivery_same", "Same as the main address"));
-                                    let blocked_value = blocked_text(&c);
+                                    let delivery = delivery_address_text(&c);
+                                    let delivery_text = Signal::derive(move || delivery.clone()
+                                        .unwrap_or_else(|| tr("customers.delivery_same", "Same as the main address")));
+                                    let blocked_customer = c.clone();
+                                    let blocked_value = Signal::derive(move || blocked_text(&blocked_customer));
                                     view! {
                                     <div class="tc-detail-grid">
                                         {kv_row("Code", c.code)}
@@ -409,14 +411,14 @@ pub fn RecordDetailView(
                                         {kv_row("VAT regime", c.vat_regime)}
                                         {kv_row("Email", c.email.unwrap_or_default())}
                                         {kv_row("Phone", c.phone.unwrap_or_default())}
-                                        {kv_row(tr("customers.mobile", "Mobile"), c.mobile.clone())}
-                                        {kv_row(tr("customers.fax", "Fax"), c.fax.clone())}
-                                        {kv_row(tr("customers.website", "Website"), c.website.clone())}
+                                        {kv_row(trs("customers.mobile", "Mobile"), c.mobile.clone())}
+                                        {kv_row(trs("customers.fax", "Fax"), c.fax.clone())}
+                                        {kv_row(trs("customers.website", "Website"), c.website.clone())}
                                         {kv_row("Address", format!("{}, {} {} {}", c.street, c.postal_code, c.city, c.country_code))}
-                                        {kv_row(tr("customers.delivery_address", "Delivery address"), delivery_text)}
+                                        {kv_row(trs("customers.delivery_address", "Delivery address"), delivery_text)}
                                         {kv_row("Language", c.language)}
                                         {kv_row("Active", if c.active { "Yes" } else { "No" })}
-                                        {kv_row(tr("customers.blocked", "Blocked"), blocked_value)}
+                                        {kv_row(trs("customers.blocked", "Blocked"), blocked_value)}
                                     </div>
                                     <super::customer_details::CustomerSubPanels customer=panel_customer />
                                 }

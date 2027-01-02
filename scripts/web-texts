@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""The interface texts of the web UI and their translations (ADR 0165).
+
+  scripts/web-texts --check         what CI runs: the files below match the code, every language is
+                                    complete, and there is no fixed English text that was not there before
+  scripts/web-texts --write         brings en.json and fixed-texts.json up to date, removes texts that
+                                    the code no longer has, and fills in translations that the app
+                                    already has for the same English text
+  scripts/web-texts --missing nl    the texts without a translation, as JSON
+  scripts/web-texts --list FILE     the fixed texts that are left in a file
+
+A text is written in the code as trs("key", "English"), tr(...), trf(...) or trn(...); see
+crates/web-ui/src/i18n.rs; scripts/move-web-texts does that for most texts of a page. Put `// i18n: fixed` on a line whose text is not meant for people.
+"""
+
+import collections
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "crates/web-ui/src"
+TEXTS = ROOT / "crates/web-ui/i18n"
+FIXED = ROOT / "crates/web-ui/fixed-texts.json"
+ARB = ROOT / "app/lib/l10n"
+LANGUAGES = ["nl", "fr", "de", "es"]
+# The demo data of the mock client is not interface text.
+SKIP = {"api.rs"}
+KEYS = {"Enter", "Escape", "Tab", "Delete", "Backspace"}
+CALL = re.compile(r"(?<![\w.])(?:crate::i18n::|i18n::)?(trs|trf|trn|tr)\(\s*$")
+NOT_TEXT_ATTRIBUTE = re.compile(
+    r"(?<![\w-])(?:class|style|id|for|href|src|type|name|rel|role|d|accept|autocomplete|inputmode|target|prefix|"
+    r"data-[\w-]+|prop:\w+|xmlns|viewBox|fill|stroke|path|route|pattern|scope|lang|key)\s*=\s*(?:format!\(\s*)?$"
+)
+NOT_TEXT_CALL = re.compile(
+    r"(?:\.format|(?<![\w-])(?:expect|unwrap_or_else|panic!|assert\w*!|unreachable!|todo!|strip_prefix|strip_suffix|starts_with|ends_with|"
+    r"contains|split|get_element_by_id|query_selector\w*|log\w*|warn\w*|error!|info!|include_str!|path!|"
+    r"set_attribute|get_attribute|parse_from_str|concat!))\(\s*$"
+)
+# Where a text is always shown, whatever it looks like: <b>"paid"</b>, title="paid".
+SHOWN_ATTRIBUTE = re.compile(r"(?<![\w-])(?:placeholder|title|aria-label|alt|label)\s*=\s*$")
+
+
+class Literal:
+    __slots__ = ("start", "end", "value")
+
+    def __init__(self, start, end, value):
+        self.start, self.end, self.value = start, end, value
+
+
+def unescape(raw):
+    raw = re.sub(r"\\\n\s*", "", raw)
+
+    def one(m):
+        e = m.group(1)
+        if e[0] == "u":
+            return chr(int(e[2:-1].replace("_", ""), 16))
+        if e[0] == "x":
+            return chr(int(e[1:], 16))
+        return {"n": "\n", "t": "\t", "r": "\r", "0": "\0"}.get(e, e)
+
+    return re.sub(r"\\(u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)", one, raw, flags=re.S)
+
+
+TOKEN = re.compile(
+    r"""(?P<line>//[^\n]*)|(?P<block>/\*.*?\*/)|(?P<raw>\br(?P<h>\#*)".*?"(?P=h))"""
+    r"""|(?P<str>"(?:[^"\\]|\\.)*")|(?P<char>'(?:\\(?:u\{[^}]*\}|x..|.)|[^\\'\n])')""",
+    re.S,
+)
+
+
+def literals(source):
+    """The string literals outside comments and outside the test module at the end of a file."""
+    found = []
+    for m in TOKEN.finditer(source):
+        if m.group("str"):
+            found.append(Literal(m.start(), m.end(), unescape(m.group("str")[1:-1])))
+        elif m.group("raw"):
+            h = len(m.group("h"))
+            found.append(Literal(m.start(), m.end(), m.group("raw")[2 + h : -1 - h]))
+    return found
+
+
+def read(path):
+    """The source without its test modules, which hold no interface texts."""
+    return re.sub(r"\n#\[cfg\((?:all\()?test[^\n]*\)\]\s*\n(?:#\[[^\n]*\n)*mod \w+ \{\n.*?\n\}(?=\n|$)", "", path.read_text(), flags=re.S)
+
+
+def call_before(source, literal):
+    m = CALL.search(source, max(0, literal.start - 80), literal.start)
+    return m.group(1) if m else None
+
+
+def files():
+    return sorted(p for p in SRC.rglob("*.rs") if str(p.relative_to(SRC)) not in SKIP)
+
+
+def scan(source):
+    """(texts of the catalogue, literals that belong to a catalogue call, keys without an English text)."""
+    texts, used, broken = [], set(), []
+    lits = literals(source)
+    i = 0
+    while i < len(lits):
+        kind = call_before(source, lits[i])
+        if kind:
+            key, rest, j = lits[i].value, [], i + 1
+            want = 2 if kind == "trn" else 1
+            while j < len(lits) and len(rest) < want:
+                between = source[lits[j - 1].end : lits[j].start]
+                if (kind != "trn" or rest) and not re.fullmatch(r"\s*,\s*", between):
+                    break
+                rest.append(lits[j].value)
+                used.add(lits[j].start)
+                j += 1
+            used.add(lits[i].start)
+            if len(rest) == want:
+                if kind == "trn":
+                    texts += [(key + ".one", rest[0]), (key + ".other", rest[1])]
+                else:
+                    texts.append((key, rest[0]))
+                i = j
+                continue
+            broken.append(key)
+        i += 1
+    return texts, used, broken
+
+
+def table(source, name):
+    m = re.search(r"pub const " + name + r"[^=]*=\s*&\[(.*?)\n\];", source, re.S)
+    return m
+
+
+def nav_texts():
+    source = read(SRC / "components/shell.rs")
+    out = []
+    for m in re.finditer(r'NavGroup\s*\{\s*title:\s*"([^"]+)"', source):
+        out.append(("nav.group." + re.sub(r"[^a-z0-9]+", "_", m.group(1).lower()).strip("_"), m.group(1)))
+    for m in re.finditer(r'NavItem\s*\{\s*id:\s*"(?:nav-)?([^"]+)",\s*path:\s*"[^"]*",\s*label:\s*"([^"]+)"', source):
+        out.append(("nav." + m.group(1).replace("-", "_"), m.group(2)))
+    return out
+
+
+def catalogue(problems):
+    """Every text of the code: key -> English."""
+    texts = {}
+
+    def add(key, text, where):
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,200}", key):
+            problems.append(f"{where}: {key!r} is not a usable key")
+        elif texts.setdefault(key, text) != text:
+            problems.append(f"{where}: {key} has two English texts: {texts[key]!r} and {text!r}")
+
+    for path in files():
+        found, _, broken = scan(read(path))
+        for key, text in found:
+            add(key, text, path.relative_to(ROOT))
+        for key in broken:
+            problems.append(f"{path.relative_to(ROOT)}: write the English text of {key} right behind its key")
+    source = read(SRC / "i18n.rs")
+    lits = literals(table(source, "SOURCE").group(1))
+    others = "".join(read(p) for p in files() if p.name != "i18n.rs")
+    for key, text in zip(lits[::2], lits[1::2]):
+        add(key.value, text.value, "SOURCE in i18n.rs")
+        if f'"{key.value}"' not in others:
+            problems.append(f"SOURCE in i18n.rs: {key.value} is not used")
+    for key, text in nav_texts():
+        add(key, text, "the navigation in shell.rs")
+    return dict(sorted(texts.items()))
+
+
+def is_text(value):
+    if re.match(r"\{[^{}]*\} [a-z]{3,}", value):  # "{} items"
+        return True
+    plain = re.sub(r"\{[^{}]*\}", " ", value)
+    if re.search(r"[{}<>=]|;(?! [A-Za-z])|^[/#.]|://|--|^%|\btc-|^M\d", plain) and not re.search(r"[a-z]{2,} [a-z]{2,} [a-z]{2,}", plain):
+        return False
+    if re.search(r"^\s*(SELECT|INSERT|UPDATE) |: ?var\(|\d(px|rem|%);|^[a-z-]+: [^ ]+;", value):
+        return False
+    return bool(re.search(r"(?<![A-Za-z])[A-Z][a-z]+", plain) or re.search(r"[a-z]{2,} [a-z]{2,}", plain)) and not re.fullmatch(
+        r"[A-Za-z]+(?:/[A-Za-z_]+)+|[A-Z][a-z]+[A-Z]\w*", value
+    )
+
+
+def shown(source, lit):
+    """Whether a literal stands where the page shows it."""
+    before, after = source[max(0, lit.start - 60) : lit.start], source[lit.end :]
+    node = re.search(r"(?<![=\-])>\s*$", before) and re.match(r"\s*<", after)
+    return bool(node or SHOWN_ATTRIBUTE.search(before)) and bool(re.search(r"[A-Za-z]{2}", lit.value))
+
+
+def fixed(source):
+    """The literals of a file that look like interface text but are not in the catalogue."""
+    used = scan(source)[1]
+    tables = [m.span(1) for m in [table(source, "SOURCE")] if m]
+    nav = re.search(r"NAV_GROUPS[^=]*=\s*&\[.*?\n\];", source, re.S)
+    if nav:
+        tables.append(nav.span())
+    out = []
+    for lit in literals(source):
+        before = source[max(0, lit.start - 60) : lit.start]
+        line_end = source.find("\n", lit.end)
+        if (
+            lit.start in used
+            or not (is_text(lit.value) or shown(source, lit))
+            or any(a <= lit.start < b for a, b in tables)
+            or NOT_TEXT_ATTRIBUTE.search(before)
+            or NOT_TEXT_CALL.search(before)
+            or re.search(r"#\[[^\]]*$", before)
+            or lit.value in KEYS and (before.endswith("== ") or re.match(r" (?:=>|if |\| )", source[lit.end :]))
+            or "// i18n: fixed" in source[lit.end : line_end]
+        ):
+            continue
+        out.append(lit)
+    return out
+
+
+def all_fixed():
+    """English text -> how often the code has it. Without the file it is in, so that a page can be renamed."""
+    return collections.Counter(lit.value for path in files() for lit in fixed(read(path)))
+
+
+def load(path):
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def dump(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+
+
+def names(text):
+    return sorted(set(re.findall(r"\{(\w+)\}", text)))
+
+
+def normal(text):
+    return re.sub(r"\.\.\.$", "…", text.strip())
+
+
+def from_app(language):
+    """English text -> translation, where the app has one and only one for it."""
+    english, other = load(ARB / "app_en.arb"), load(ARB / f"app_{language}.arb")
+    found = {}
+    for key, text in english.items():
+        if not key.startswith("@") and isinstance(text, str) and "{" not in text and other.get(key):
+            found.setdefault(normal(text), set()).add(other[key])
+    return {text: next(iter(v)) for text, v in found.items() if len(v) == 1}
+
+
+def check():
+    problems = []
+    texts = catalogue(problems)
+    if load(TEXTS / "en.json") != texts:
+        problems.append("crates/web-ui/i18n/en.json is not up to date: run scripts/web-texts --write")
+    for language in LANGUAGES:
+        have = load(TEXTS / f"{language}.json")
+        missing = [k for k in texts if not have.get(k, "").strip()]
+        if missing:
+            problems.append(f"{language}.json lacks {len(missing)} texts, such as {', '.join(missing[:5])}")
+        extra = [k for k in have if k not in texts]
+        if extra:
+            problems.append(f"{language}.json has texts the code does not use: {', '.join(extra[:5])}")
+        for key, text in texts.items():
+            if key in have and names(have[key]) != names(text):
+                problems.append(f"{language}.json: {key} must hold the same {{names}} as the English text")
+            if have.get(key) == text and re.search(r"[a-z]{2,} [a-z]{2,}", re.sub(r"\{\w+\}", "", text)):
+                problems.append(f"{language}.json: {key} is still in English")
+    allowed, now = collections.Counter(load(FIXED)), all_fixed()
+    for path in files():
+        for lit in fixed(source := read(path)):
+            if now[lit.value] > allowed[lit.value]:
+                line = source.count("\n", 0, lit.start) + 1
+                problems.append(
+                    f'{path.relative_to(ROOT)}, about line {line}: {lit.value!r} is fixed English text. Put it in the '
+                    f'catalogue with trs("key", "English"), or "// i18n: fixed" behind it when it is not for people'
+                )
+    if allowed - now:
+        problems.append("fixed-texts.json has texts that the code no longer has: run scripts/web-texts --write")
+    return problems, texts
+
+
+def write():
+    problems = []
+    texts = catalogue(problems)
+    TEXTS.mkdir(exist_ok=True)
+    old = load(TEXTS / "en.json")
+    dump(TEXTS / "en.json", texts)
+    for language in LANGUAGES:
+        have, app = load(TEXTS / f"{language}.json"), from_app(language)
+        out = {}
+        for key, text in texts.items():
+            # A translation of a text that has changed since is out of date.
+            kept = have.get(key) if old.get(key, text) == text else None
+            value = kept or app.get(normal(text))
+            if value:
+                out[key] = value
+        dump(TEXTS / f"{language}.json", out)
+        print(f"{language}: {len(out)} of {len(texts)} texts")
+    now = all_fixed()
+    if FIXED.exists():
+        # Never raised: a new fixed text has to go to the catalogue.
+        now &= collections.Counter(load(FIXED))
+    dump(FIXED, now)
+    print(f"fixed texts left: {sum(now.values())}")
+    return problems
+
+
+def main(args):
+    if args == ["--check"]:
+        problems, texts = check()
+        for p in problems:
+            print(p, file=sys.stderr)
+        if problems:
+            return 1
+        print(f"OK: {len(texts)} texts in English and {len(LANGUAGES)} languages; {sum(load(FIXED).values())} fixed texts left")
+    elif args == ["--write"]:
+        problems = write()
+        for p in problems:
+            print(p, file=sys.stderr)
+        return 1 if problems else 0
+    elif len(args) == 2 and args[0] == "--missing":
+        have = load(TEXTS / f"{args[1]}.json")
+        print(json.dumps({k: v for k, v in catalogue([]).items() if k not in have}, ensure_ascii=False, indent=0))
+    elif len(args) == 2 and args[0] == "--list":
+        source = read(SRC / args[1])
+        for lit in fixed(source):
+            print(f"{source.count(chr(10), 0, lit.start) + 1}: {lit.value}")
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

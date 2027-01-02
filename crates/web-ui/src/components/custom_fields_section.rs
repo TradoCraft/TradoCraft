@@ -15,7 +15,7 @@ use tradocraft_api_client::custom_fields::{
 use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
-use crate::i18n::{tr, tr_in, I18n};
+use crate::i18n::{tr, trs, I18n};
 use crate::state::AppContext;
 
 /// The text in `lang`, else English, else the first one by language code, else `fallback`. A
@@ -47,7 +47,7 @@ pub(crate) fn field_label(def: &CustomFieldDefinition, lang: &str) -> String {
 
 /// The interface language now chosen (`en` outside the app shell).
 pub(crate) fn ui_language() -> String {
-    use_context::<I18n>()
+    I18n::current()
         .map(|i| i.language.get())
         .unwrap_or_else(|| "en".to_string())
 }
@@ -219,7 +219,6 @@ pub fn CustomFieldsSection(
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     // For texts set from a response handler, which has no context of its own.
-    let i18n = use_context::<I18n>();
     let ent = entity.as_str();
     // Only a real change of the record reloads the values, not every update of the caller's state.
     let record_id = Memo::new(move |_| record_id.get());
@@ -391,16 +390,11 @@ pub fn CustomFieldsSection(
                             version: v.version,
                             baseline,
                         }));
-                        notice.set(Some(tr_in(
-                            i18n,
-                            "custom_fields.saved",
-                            "Additional fields saved.",
-                        )));
+                        notice.set(Some(tr("custom_fields.saved", "Additional fields saved.")));
                     }
                     Err(err) if err.code() == Some("record_changed") => {
                         reload.update(|n| *n += 1);
-                        error.set(Some(tr_in(
-                            i18n,
+                        error.set(Some(tr(
                             "custom_fields.changed",
                             "These fields were changed by someone else. The latest values are shown; make your change again.",
                         )));
@@ -440,7 +434,7 @@ pub fn CustomFieldsSection(
                                         notice.set(None);
                                         defs_reload.update(|n| *n += 1);
                                     }>
-                                    {tr("custom_fields.retry", "Retry")}
+                                    {trs("ui.retry", "Retry")}
                                 </button>
                             </div>
                         }
@@ -454,7 +448,7 @@ pub fn CustomFieldsSection(
                                         notice.set(None);
                                         reload.update(|n| *n += 1);
                                     }>
-                                    {tr("custom_fields.retry", "Retry")}
+                                    {trs("ui.retry", "Retry")}
                                 </button>
                             </div>
                         }
@@ -507,11 +501,8 @@ fn field_view(
     let id = format!("cf-{ent}-{}", d.key);
     let err_id = format!("{id}-error");
     let key = d.key.clone();
-    let mut label = field_label(&d, lang);
+    let label = field_label(&d, lang);
     let read_only = !editable || !d.active;
-    if !d.active {
-        label = format!("{label} ({})", tr("custom_fields.retired", "inactive"));
-    }
     let wide = d.kind == CustomFieldKind::Text;
     let class = if wide {
         "tc-field tc-form-span-2"
@@ -520,13 +511,20 @@ fn field_view(
     };
 
     if read_only {
-        let shown = display_value(
-            &d,
-            &drafts.with_untracked(|dr| dr.get(&key).cloned().unwrap_or_default()),
-            lang,
-        );
+        // Closures, so that these texts do not rebuild the inputs beside them.
+        let active = d.active;
+        let label = move || {
+            if active {
+                label.clone()
+            } else {
+                format!("{label} ({})", tr("custom_fields.inactive", "inactive"))
+            }
+        };
+        let value = drafts.with_untracked(|dr| dr.get(&key).cloned().unwrap_or_default());
+        let lang = lang.to_string();
+        let shown = move || display_value(&d, &value, &lang);
         return view! {
-            <div class=class data-target=format!("custom-field-{}", d.key)>
+            <div class=class data-target=format!("custom-field-{key}")>
                 <span class="tc-label" id=format!("{id}-label")>{label}</span>
                 <div aria-labelledby=format!("{id}-label")>{shown}</div>
             </div>
@@ -588,9 +586,9 @@ fn field_view(
                 <select id=id.clone() data-target=target class="tc-select"
                     aria-invalid=invalid aria-describedby=described
                     prop:value=get on:change=move |ev| set(event_target_value(&ev))>
-                    <option value="" selected=move || get2().is_empty()>{tr("custom_fields.unset", "Not set")}</option>
-                    <option value="true">{tr("custom_fields.yes", "Yes")}</option>
-                    <option value="false">{tr("custom_fields.no", "No")}</option>
+                    <option value="" selected=move || get2().is_empty()>{trs("custom_fields.unset", "Not set")}</option>
+                    <option value="true">{trs("custom_fields.yes", "Yes")}</option>
+                    <option value="false">{trs("custom_fields.no", "No")}</option>
                 </select>
             }
             .into_any()
@@ -612,7 +610,7 @@ fn field_view(
                 <select id=id.clone() data-target=target class="tc-select"
                     aria-invalid=invalid aria-describedby=described
                     prop:value=get on:change=move |ev| set(event_target_value(&ev))>
-                    <option value="">{tr("custom_fields.unset", "Not set")}</option>
+                    <option value="">{trs("custom_fields.unset", "Not set")}</option>
                     {options.into_iter().map(|(v, l)| view! { <option value=v>{l}</option> }).collect_view()}
                 </select>
             }

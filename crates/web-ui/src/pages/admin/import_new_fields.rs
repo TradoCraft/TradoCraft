@@ -21,7 +21,7 @@ use super::import_columns::{
 };
 use super::spawn_api;
 use crate::components::modal::Modal;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::state::AppContext;
 
 /// A definition created from a file column, and the date pattern its column is read with (when
@@ -221,9 +221,12 @@ fn DraftFields(
     #[prop(optional)] context: Option<String>,
 ) -> impl IntoView {
     let d = draft;
-    let name = move |key: &str, english: &str| match &context {
-        Some(c) => format!("{} ({c})", tr(key, english)),
-        None => tr(key, english),
+    let context = StoredValue::new(context);
+    let name = move |key: &'static str, english: &'static str| {
+        Signal::derive(move || match context.get_value() {
+            Some(c) => format!("{} ({c})", tr(key, english)),
+            None => tr(key, english),
+        })
     };
     let key_name = name("imports.new_field.key", "Key");
     let label_name = name("imports.new_field.label", "Label");
@@ -273,7 +276,7 @@ fn DraftFields(
                         d.kind_edited.set_value(true);
                     }>
                     {KINDS.into_iter().map(|(k, key, english)| view! {
-                        <option value=k.as_str() selected=move || d.kind.get() == k>{tr(key, english)}</option>
+                        <option value=k.as_str() selected=move || d.kind.get() == k>{move || tr(key, english)}</option>
                     }).collect_view()}
                 </select>
                 <span class="tc-label" role="status">
@@ -288,7 +291,6 @@ fn DraftFields(
         <Show when=move || d.kind.get() == CustomFieldKind::Choice>
             {
                 let options_id = options_id.clone();
-                let options_name = options_name.clone();
                 view! {
                     <div class="tc-field">
                         <label class="tc-label" for=options_id.clone()>{options_name}</label>
@@ -390,19 +392,21 @@ pub(crate) fn NewFieldDialog(
             <button type="button" class="tc-btn" data-target="admin-import-new-field-cancel"
                 disabled=move || busy.get()
                 on:click=move |_| on_close.run(())>
-                {tr("imports.new_field.cancel", "Cancel")}
+                {trs("ui.cancel", "Cancel")}
             </button>
             <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-new-field-create"
                 disabled=move || busy.get() || draft.reading.get()
                 on:click=create>
-                {tr("imports.new_field.create", "Create")}
+                {trs("imports.new_field.create", "Create")}
             </button>
         }
     });
-    let title = format!(
-        "{} {column}",
-        tr("imports.new_field.for", "New additional field for")
-    );
+    let title = Signal::derive(move || {
+        format!(
+            "{} {column}",
+            tr("imports.new_field.for", "New additional field for")
+        )
+    });
     // The header button, the backdrop and Escape: not while the definition is being created.
     let dismiss = Callback::new(move |()| {
         if !busy.get_untracked() {
@@ -648,12 +652,12 @@ pub(crate) fn NewFieldsDialog(
             <button type="button" class="tc-btn" data-target="admin-import-new-fields-close"
                 disabled=move || busy.get()
                 on:click=move |_| on_close.run(())>
-                {tr("imports.new_field.close", "Close")}
+                {trs("ui.close", "Close")}
             </button>
             <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-new-fields-create"
                 disabled=move || busy.get() || reading() || pending().is_empty()
                 on:click=create>
-                {tr("imports.new_field.bulk_create", "Create checked fields")}
+                {trs("imports.new_field.bulk_create", "Create checked fields")}
             </button>
         }
     });
@@ -666,13 +670,13 @@ pub(crate) fn NewFieldsDialog(
     });
     view! {
         <Modal open=Signal::derive(|| true)
-            title=tr("imports.new_field.bulk_title", "New additional fields for unpaired columns")
+            title=trs("imports.new_field.bulk_title", "New additional fields for unpaired columns")
             on_close=dismiss target="admin-import-new-fields" footer=footer>
             {if empty {
-                view! { <p>{tr("imports.new_field.bulk_none", "Every column has a field.")}</p> }.into_any()
+                view! { <p>{trs("imports.new_field.bulk_none", "Every column has a field.")}</p> }.into_any()
             } else {
                 view! {
-                    <p class="tc-label">{tr(
+                    <p class="tc-label">{trs(
                         "imports.new_field.bulk_help",
                         "Check the columns to create an additional field for. Each field is created in turn and chosen for its column.",
                     )}</p>
@@ -703,7 +707,7 @@ pub(crate) fn NewFieldsDialog(
                                             data-target=format!("admin-import-new-fields-undo-{r}")
                                             disabled=move || busy.get()
                                             on:click=move |_| undo(r)>
-                                            {tr("imports.new_field.undo", "Undo (delete this field)")}
+                                            {trs("imports.new_field.undo", "Undo (delete this field)")}
                                         </button>
                                     </Show>
                                     <DraftFields draft=d prefix=format!("admin-import-new-fields-{r}")

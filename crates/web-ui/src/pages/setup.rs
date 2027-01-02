@@ -439,7 +439,7 @@ pub fn SetupPage() -> impl IntoView {
                                 </p>
                                 <div>
                                     <A href=app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="setup-go-login">
-                                        {move || tr("setup.go_login", "Go to sign in")}
+                                        {move || tr("login.go_to_sign_in", "Go to sign in")}
                                     </A>
                                 </div>
                             </div>
@@ -484,7 +484,7 @@ pub fn SetupPage() -> impl IntoView {
                                 </div>
                                 <div>
                                     <A href=app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="setup-go-login">
-                                        {move || tr("setup.go_login", "Go to sign in")}
+                                        {move || tr("login.go_to_sign_in", "Go to sign in")}
                                     </A>
                                 </div>
                             </div>

@@ -13,7 +13,7 @@ use crate::api::{ConnectionMode, ListCustomersParams, ListProductsParams};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::modal::Modal;
 use crate::components::shell::visible_nav_groups;
-use crate::i18n::tr;
+use crate::i18n::{tr, trs};
 use crate::pages::home::has_card_access;
 use crate::state::{ActiveSession, AppContext};
 
@@ -31,9 +31,22 @@ pub struct SearchHit {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchGroup {
     pub id: &'static str,
-    pub label: &'static str,
     pub hits: Vec<SearchHit>,
     pub failed: bool,
+}
+
+/// The heading of a group, read when it is drawn so that groups already found follow the language.
+fn group_label(id: &str) -> String {
+    match id {
+        "customers" => tr("nav.customers", "Customers"),
+        "products" => tr("nav.products", "Products"),
+        "quotations" => tr("nav.quotations", "Quotations"),
+        "orders" => tr("nav.orders", "Orders"),
+        "tickets" => tr("nav.helpdesk", "Helpdesk"),
+        "kb" => tr("nav.kb", "Knowledge Base"),
+        "suppliers" => tr("global_search.suppliers", "Suppliers"),
+        _ => tr("global_search.modules", "Modules & pages"),
+    }
 }
 
 /// Lowercases `input` and folds common Western European diacritics for accent-insensitive search.
@@ -106,7 +119,6 @@ async fn run_live_entity_search(
         let group = match client.list_customers(&params).await {
             Ok(page) => SearchGroup {
                 id: "customers",
-                label: "Customers",
                 hits: page
                     .items
                     .into_iter()
@@ -120,7 +132,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "customers",
-                label: "Customers",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -139,7 +150,6 @@ async fn run_live_entity_search(
         let group = match client.list_products(&params).await {
             Ok(page) => SearchGroup {
                 id: "products",
-                label: "Products",
                 hits: page
                     .items
                     .into_iter()
@@ -153,7 +163,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "products",
-                label: "Products",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -170,7 +179,6 @@ async fn run_live_entity_search(
         let group = match client.list_quotations(&params).await {
             Ok(page) => SearchGroup {
                 id: "quotations",
-                label: "Quotations",
                 hits: page
                     .items
                     .into_iter()
@@ -184,7 +192,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "quotations",
-                label: "Quotations",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -203,7 +210,6 @@ async fn run_live_entity_search(
         let group = match client.list_orders(&params).await {
             Ok(page) => SearchGroup {
                 id: "orders",
-                label: "Orders",
                 hits: page
                     .items
                     .into_iter()
@@ -217,7 +223,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "orders",
-                label: "Orders",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -234,7 +239,6 @@ async fn run_live_entity_search(
         let group = match client.list_tickets(&params).await {
             Ok(page) => SearchGroup {
                 id: "tickets",
-                label: "Helpdesk",
                 hits: page
                     .items
                     .into_iter()
@@ -248,7 +252,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "tickets",
-                label: "Helpdesk",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -267,7 +270,6 @@ async fn run_live_entity_search(
         let group = match client.list_kb_entries(&params).await {
             Ok(entries) => SearchGroup {
                 id: "kb",
-                label: "Knowledge Base",
                 hits: entries
                     .into_iter()
                     .map(|e| SearchHit {
@@ -280,7 +282,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "kb",
-                label: "Knowledge Base",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -298,7 +299,6 @@ async fn run_live_entity_search(
         let group = match client.list_suppliers(&params).await {
             Ok(list) => SearchGroup {
                 id: "suppliers",
-                label: "Suppliers",
                 hits: list
                     .into_iter()
                     .take(SEARCH_ENTITY_LIMIT as usize)
@@ -312,7 +312,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "suppliers",
-                label: "Suppliers",
                 hits: Vec::new(),
                 failed: true,
             },
@@ -413,7 +412,6 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
         if !nav_hits.is_empty() {
             out.push(SearchGroup {
                 id: "navigation",
-                label: "Modules & pages",
                 hits: nav_hits,
                 failed: false,
             });
@@ -436,7 +434,7 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
         <Modal
             open=open
             title=title
-            subtitle=Signal::derive(|| Some("Jump to modules or search records (Ctrl+K)".to_string()))
+            subtitle=Signal::derive(|| Some(tr("global_search.jump_to_modules_or_search_records", "Jump to modules or search records (Ctrl+K)")))
             on_close=Callback::new(move |()| open.set(false))
             target="global-search"
         >
@@ -445,7 +443,7 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                     node_ref=input_ref
                     type="search"
                     class="tc-input"
-                    placeholder="Type a module, customer, product, quote, order…"
+                    placeholder=trs("global_search.type_a_module_customer_product_quote", "Type a module, customer, product, quote, order…")
                     data-target="global-search-input"
                     prop:value=move || query.get()
                     on:input=move |ev| query.set(event_target_value(&ev))
@@ -488,7 +486,7 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                     if q.trim().is_empty() {
                         return view! {
                             <p class="tc-m-0 tc-text-sm" data-target="global-search-hint">
-                                "Start typing to search modules, customers, products, quotations, orders, tickets, or knowledge base articles."
+                                {trs("global_search.start_typing_to_search_modules_customers", "Start typing to search modules, customers, products, quotations, orders, tickets, or knowledge base articles.")}
                             </p>
                         }
                         .into_any();
@@ -496,9 +494,9 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                     let groups = all_groups.get();
                     if groups.is_empty() {
                         let msg = if loading.get() {
-                            "Searching…"
+                            tr("global_search.searching", "Searching…")
                         } else {
-                            "No matching modules or records."
+                            tr("global_search.no_matching_modules_or_records", "No matching modules or records.")
                         };
                         return view! {
                             <p class="tc-m-0 tc-text-sm" data-target="global-search-empty">
@@ -512,7 +510,7 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                     view! {
                         <div class="tc-global-search-results" data-target="global-search-results">
                             {loading.get().then(|| view! {
-                                <div class="tc-text-sm">"Searching live records…"</div>
+                                <div class="tc-text-sm">{trs("global_search.searching_live_records", "Searching live records…")}</div>
                             })}
                             {groups
                                 .into_iter()
@@ -548,10 +546,10 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                                         .collect_view();
                                     view! {
                                         <div class="tc-global-search-group" data-target=format!("global-search-group-{}", group.id)>
-                                            <div class="tc-nav-group-label">{group.label}</div>
+                                            <div class="tc-nav-group-label">{move || group_label(group.id)}</div>
                                             {if group.failed {
                                                 view! {
-                                                    <div style="font-size: 12px; color: var(--error);">"Search request failed."</div>
+                                                    <div style="font-size: 12px; color: var(--error);">{trs("global_search.search_request_failed", "Search request failed.")}</div>
                                                 }.into_any()
                                             } else {
                                                 view! { <div class="tc-global-search-list">{group_view}</div> }.into_any()

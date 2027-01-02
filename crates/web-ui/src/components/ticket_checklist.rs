@@ -1,5 +1,6 @@
 //! Internal Helpdesk checklist, shared by the ticket drawer and standalone ticket page.
 
+use crate::i18n::{trf, trs};
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use tradocraft_api_client::helpdesk_admin::{
@@ -16,7 +17,7 @@ pub fn ChecklistProgress(done: i64, total: i64) -> impl IntoView {
         view! {
             <span class=if done == total { "tc-badge tc-badge-success" } else { "tc-badge" }
                 data-target="ticket-checklist-progress">
-                {format!("Checklist: {done}/{total}")}
+                {move || trf("ticket_checklist.checklist", "Checklist: {done}/{total}", &[("done", &done.to_string()), ("total", &total.to_string())])}
             </span>
         }
     })
@@ -225,8 +226,8 @@ fn checklist_row(
                         on:click=move |_| {
                             ui.edit_description.set(edit_value.get_value());
                             ui.editing.set(Some(id));
-                        }>"Edit"</button>
-                    {[(up, "Move up"), (down, "Move down")].into_iter().map(|(position, label)| view! {
+                        }>{trs("ui.edit", "Edit")}</button>
+                    {[(up, trs("ui.move_up", "Move up")), (down, trs("ui.move_down", "Move down"))].into_iter().map(|(position, label)| view! {
                         <button type="button" class="tc-btn tc-btn-sm"
                             disabled=move || position.is_none() || ui.is_busy()
                             on:click=move |_| ui.change(Change::Update(id, UpdateChecklistItemInput {
@@ -234,27 +235,27 @@ fn checklist_row(
                             }))>{label}</button>
                     }).collect_view()}
                     <button type="button" class="tc-btn tc-btn-sm" disabled=move || ui.is_busy()
-                        on:click=move |_| confirming.set(true)>"Delete"</button>
+                        on:click=move |_| confirming.set(true)>{trs("ui.delete", "Delete")}</button>
                 </Show>
             </div>
             <Show when=move || can_write.get() && ui.editing.get() == Some(id)>
                 <form class="tc-toolbar" on:submit=on_edit>
-                    <input class="tc-input" required aria-label="Checklist item"
+                    <input class="tc-input" required aria-label=trs("ticket_checklist.checklist_item", "Checklist item")
                         disabled=move || ui.is_busy() prop:value=move || ui.edit_description.get()
                         on:input=move |ev| ui.edit_description.set(event_target_value(&ev)) />
-                    <button type="submit" class="tc-btn tc-btn-sm" disabled=move || ui.is_busy()>"Save"</button>
-                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| ui.editing.set(None)>"Cancel"</button>
+                    <button type="submit" class="tc-btn tc-btn-sm" disabled=move || ui.is_busy()>{trs("ui.save", "Save")}</button>
+                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| ui.editing.set(None)>{trs("ui.cancel", "Cancel")}</button>
                 </form>
             </Show>
             <Show when=move || can_write.get() && confirming.get()>
                 <div class="tc-toolbar">
-                    <span>"Delete this checklist item?"</span>
+                    <span>{trs("ticket_checklist.delete_this_checklist_item", "Delete this checklist item?")}</span>
                     <button type="button" class="tc-btn tc-btn-sm" disabled=move || ui.is_busy()
                         on:click=move |_| {
                             confirming.set(false);
                             ui.change(Change::Delete(id));
-                        }>"Delete item"</button>
-                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| confirming.set(false)>"Cancel"</button>
+                        }>{trs("ticket_checklist.delete_item", "Delete item")}</button>
+                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| confirming.set(false)>{trs("ui.cancel", "Cancel")}</button>
                 </div>
             </Show>
         </li>
@@ -330,21 +331,21 @@ pub fn TicketChecklist(
     view! {
         <section class="tc-card" data-target="ticket-checklist">
             <div class="tc-toolbar">
-                <h3>"Checklist"</h3>
+                <h3>{trs("ticket_checklist.title", "Checklist")}</h3>
                 {move || ui.rows.with(|rows| rows.as_ref().map(|rows| {
                     let done = rows.iter().filter(|item| item.done).count() as i64;
                     view! { <ChecklistProgress done=done total=rows.len() as i64 /> }
                 }))}
                 <button type="button" class="tc-btn tc-btn-sm" disabled=move || ui.is_busy()
-                    on:click=move |_| ui.refresh()>"Refresh checklist"</button>
+                    on:click=move |_| ui.refresh()>{trs("ticket_checklist.refresh_checklist", "Refresh checklist")}</button>
             </div>
             {move || ui.error.get().map(|error| view! { <p class="tc-alert-error" role="alert">{error}</p> })}
             {move || (ui.is_busy() && ui.rows.with(Option::is_none)).then(|| view! {
-                <p role="status">"Loading checklist…"</p>
+                <p role="status">{trs("ticket_checklist.loading_checklist", "Loading checklist…")}</p>
             })}
             {move || ui.rows.get().map(|rows| {
                 if rows.is_empty() {
-                    return view! { <p>"No checklist items."</p> }.into_any();
+                    return view! { <p>{trs("ticket_checklist.no_checklist_items", "No checklist items.")}</p> }.into_any();
                 }
                 let len = rows.len();
                 view! {
@@ -359,25 +360,25 @@ pub fn TicketChecklist(
             })}
             <Show when=move || can_write.get()>
                 <form class="tc-toolbar" on:submit=on_add>
-                    <input class="tc-input" data-target="checklist-new-item" required aria-label="New checklist item" placeholder="New checklist item"
+                    <input class="tc-input" data-target="checklist-new-item" required aria-label=trs("ticket_checklist.new_checklist_item", "New checklist item") placeholder=trs("ticket_checklist.new_checklist_item", "New checklist item")
                         prop:value=move || ui.draft.get() disabled=disabled
                         on:input=move |ev| ui.draft.set(event_target_value(&ev)) />
-                    <button type="submit" class="tc-btn tc-btn-sm" data-target="checklist-add-btn" disabled=disabled>"Add item"</button>
+                    <button type="submit" class="tc-btn tc-btn-sm" data-target="checklist-add-btn" disabled=disabled>{trs("ticket_checklist.add_item", "Add item")}</button>
                 </form>
                 {move || template_error.get().map(|error| view! {
-                    <p class="tc-alert-error" role="alert">{format!("Could not load checklist templates. {error}")}</p>
+                    <p class="tc-alert-error" role="alert">{trf("ticket_checklist.could_not_load_checklist_templates", "Could not load checklist templates. {error}", &[("error", &error.to_string())])}</p>
                 })}
                 <Show when=move || !templates.with(Vec::is_empty)>
                     <form class="tc-toolbar" on:submit=on_apply>
-                        <select class="tc-select" aria-label="Checklist template" required disabled=disabled
+                        <select class="tc-select" aria-label=trs("ticket_checklist.checklist_template", "Checklist template") required disabled=disabled
                             prop:value=move || ui.template.get()
                             on:change=move |ev| ui.template.set(event_target_value(&ev))>
-                            <option value="">"Choose a template"</option>
+                            <option value="">{trs("ticket_checklist.choose_a_template", "Choose a template")}</option>
                             {move || templates.get().into_iter().map(|template| view! {
                                 <option value=template.id.to_string()>{template.name}</option>
                             }).collect_view()}
                         </select>
-                        <button type="submit" class="tc-btn tc-btn-sm" data-target="checklist-apply-tpl" disabled=disabled>"Apply template"</button>
+                        <button type="submit" class="tc-btn tc-btn-sm" data-target="checklist-apply-tpl" disabled=disabled>{trs("ticket_checklist.apply_template", "Apply template")}</button>
                     </form>
                 </Show>
             </Show>

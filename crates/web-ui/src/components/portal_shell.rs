@@ -1,5 +1,6 @@
 //! Standalone Customer Portal shell and context, separate from the staff `AppShell`.
 
+use crate::i18n::{trs, InterfaceLanguagePicker};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::components::A;
@@ -103,12 +104,12 @@ pub fn PortalShell(children: Children) -> impl IntoView {
         <div class="tc-portal-shell" data-target="portal-shell">
             <header class="tc-portal-header">
                 <div class="tc-portal-header-start">
-                    <strong data-target="portal-brand">"TradoCraft Customer Portal"</strong>
-                    <nav class="tc-portal-nav" aria-label="Portal navigation" data-target="portal-nav">
-                        <A href=app_href("/portal") attr:class="tc-btn tc-btn-sm tc-btn-ghost">"Orders & Tickets"</A>
-                        <A href=app_href("/portal/repairs") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-repairs">"Repairs"</A>
-                        <A href=app_href("/portal/help") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-help">"Help & KB"</A>
-                        <A href=app_href("/portal/profile") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-profile">"Profile"</A>
+                    <strong data-target="portal-brand">{trs("portal_shell.tradocraft_customer_portal", "TradoCraft Customer Portal")}</strong>
+                    <nav class="tc-portal-nav" aria-label=trs("portal_shell.portal_navigation", "Portal navigation") data-target="portal-nav">
+                        <A href=app_href("/portal") attr:class="tc-btn tc-btn-sm tc-btn-ghost">{trs("portal_shell.orders_tickets", "Orders & Tickets")}</A>
+                        <A href=app_href("/portal/repairs") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-repairs">{trs("portal_shell.repairs", "Repairs")}</A>
+                        <A href=app_href("/portal/help") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-help">{trs("portal_shell.help_kb", "Help & KB")}</A>
+                        <A href=app_href("/portal/profile") attr:class="tc-btn tc-btn-sm tc-btn-ghost" attr:data-target="portal-nav-profile">{trs("portal_shell.profile", "Profile")}</A>
                     </nav>
                 </div>
                 <div class="tc-portal-header-end">
@@ -117,6 +118,7 @@ pub fn PortalShell(children: Children) -> impl IntoView {
                             {format!("{} ({})", p.full_name, p.customer_name)}
                         </span>
                     })}
+                    <InterfaceLanguagePicker />
                     <Show when=move || portal.token.with(Option::is_some)>
                         <button
                             type="button"
@@ -124,7 +126,7 @@ pub fn PortalShell(children: Children) -> impl IntoView {
                             data-target="portal-shell-signout"
                             on:click=move |_| portal.sign_out()
                         >
-                            "Sign out"
+                            {trs("shell.sign_out", "Sign out")}
                         </button>
                     </Show>
                 </div>

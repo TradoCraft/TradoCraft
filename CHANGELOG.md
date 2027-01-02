@@ -12,6 +12,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Added
+- Web UI: **English, Dutch, French, German and Spanish** come with it (ADR 0165). Choose the language on the sign-in page, in the
+  header or in the customer portal. So far the menu, sign-in, the home page, to-do,
+  the calendar and the shared parts of every page are translated; most other pages are still English. Texts your company uploaded lie on top for signed-in staff.
+
 ## [0.9.0] - 2027-01-02
 
 This release adds an accounting ledger with payments, bank statements and financial reports, warehouse management with scanning, lots, counts and
