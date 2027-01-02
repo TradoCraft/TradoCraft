@@ -98,7 +98,8 @@ pub fn App() -> impl IntoView {
     let signed_in = Memo::new(move |_| ctx.session.with(Option::is_some));
     Effect::new(move |_| {
         i18n.language.track();
-        signed_in.track();
+        // Read, not only tracked: a memo that was never read does not notice the session.
+        signed_in.get();
         crate::i18n::load_catalogue(ctx, i18n);
     });
 

@@ -29,6 +29,11 @@ test('the sign-in page, the shell and a module follow the chosen language', asyn
   await nav.locator('[data-target="nav-todo"]').click();
   await expect(page.getByRole('heading', { name: 'Taken', exact: true })).toBeVisible();
 
+  // Also when the page is loaded again while signed in: the remembered session comes in later than the texts.
+  await page.reload();
+  await expect(nav.locator('[data-target="nav-customers"]')).toContainText('Klanten');
+  await nav.locator('[data-target="nav-todo"]').click();
+
   // A message made after the click, in a handler outside the view.
   await page.locator('[data-target="todo-add-submit"]').click();
   await expect(page.locator('[data-target="todo-page"]')).toContainText('Een titel is verplicht.');
