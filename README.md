@@ -7,15 +7,15 @@ our own processes.
 
 **Stack:** Rust (Axum, SQLx) · PostgreSQL · Flutter (Windows, Android, iOS, web) · Typst for PDFs.
 
-> **Status: pre-1.0 (v0.8.0 is the latest release).** Interfaces, configuration and database schema may
+> **Status: pre-1.0 (v0.9.0 is the latest release).** Interfaces, configuration and database schema may
 > still change in a minor release; see the [CHANGELOG](CHANGELOG.md) and the [versioning policy](docs/RELEASING.md).
 > Modules that exist: CRM (customers, contacts, opportunities), products with price zones, rebates and
 > price lists, quotations and sales orders, customer invoices, stock, purchasing and delivery, production
 > with work centres, material requirements planning and planning boards, bills of materials with serial
 > numbers, helpdesk, knowledge base and customer portal, field service with an offline technician
-> queue, reports, data import and an audit log. Clients: a Flutter app (Windows, Android, iOS, web) and a
+> queue, a shared calendar, a double-entry accounting ledger, reports, data import and an audit log. Clients: a Flutter app (Windows, Android, iOS, web) and a
 > Leptos web frontend at `/app/` that so far covers only some workflows (see the roadmap).
-> A double-entry accounting ledger is planned: exported to an external accounting package by default, or
+> The accounting ledger is exported to an external accounting package by default, or
 > kept as the statutory book of record per company ([ADR 0123](docs/adr/0123-accounting-ledger.md)).
 > Staff MFA uses the identity provider and supports
 > [per-role enforcement](docs/runbooks/identity-provider-setup.md#staff-multi-factor-authentication).

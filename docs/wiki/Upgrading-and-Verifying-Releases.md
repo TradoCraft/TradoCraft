@@ -8,8 +8,8 @@ TradoCraft uses semantic versioning: a release is the git tag `vX.Y.Z`. One vers
 
 - Before 1.0.0 a **minor** release (0.x.0) may contain breaking changes to the HTTP API, the database schema, configuration variables and the deployment files. They are marked **Breaking** in the changelog, with manual steps where needed.
 - A **patch** release (0.x.y) contains only backwards-compatible bug and security fixes. It adds no features, changes no configuration and needs no migration that cannot run unattended.
-- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.8` (for example `tradocraft-backend:0.8`) to receive patch releases only; pin `0.8.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
-- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.8`); that replaces the digest pin.
+- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.9` (for example `tradocraft-backend:0.9`) to receive patch releases only; pin `0.9.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
+- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.9`); that replaces the digest pin.
 - For a deployment of your own you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
 
 Database migrations only move forward. **There is no supported downgrade.** Going back means restoring a backup ([[Backup-and-Restore]]).
@@ -51,7 +51,7 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
    scripts/backupctl verify latest
    ```
 
-   Going from 0.8.0 or older to a version after 0.8.0? Read "Before you upgrade: from 0.8.0 to a later version" below first: uploaded files have to be moved.
+   Going from 0.8.0 or older to 0.9.0 or later? Read "Upgrading to 0.9.0" below first: uploaded files have to be moved.
 
 3. **Rehearse on a clone** (recommended for minor releases): clone live into a test environment, start the new build against it and run the checks of step 6 ([[Environments-and-Testing]]). The new instance migrates the clone at start.
 4. **Update the version and the deployment files.** Download the release's `docker-compose.yml` and compare it with yours (keep your own settings), verify it as above, and set the version:
@@ -84,61 +84,120 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
 
 If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
 
-## Before you upgrade: from 0.8.0 to a later version
+## Upgrading to 0.9.0
 
-These steps are for an installation of 0.8.0 or older that goes to a version after 0.8.0. A new installation does not need them.
+These steps are for an installation of 0.8.0 or older; a new installation does not need them. Coming from an older version than 0.8.0, also
+read "Before you upgrade: supplier countries" below. Save the paid invoices, look for double barcodes and check the standard costs while the
+old version still runs, before step 4 of the upgrade procedure. Move the uploaded files between its steps 4 and 5. With Docker, run the queries with
+`docker compose exec db psql -U tradocraft tradocraft -c "..."`.
 
-### Moving the uploaded files
+### Paid supplier invoices
 
-Later versions keep uploaded files in other folders. The files that are already stored have to be moved once. If you skip this, the records stay but their attachments, photos and raw e-mails are not found. Do it between step 4 and step 5 of the upgrade procedure:
+Save the list of these invoices first. TradoCraft now works out from registered payments whether an invoice is paid. The mark *paid*,
+the payment date and the payment reference of 0.8.0 are removed, and those invoices become **approved**. Keep the result of this query:
 
-1. Stop the programs: `docker compose stop api portal-api worker`.
-2. Make a backup of this moment, files included ([[Backup-and-Restore]]). The backup script on that page starts the programs again when it is done: stop them once more with the command of step 1, and keep them stopped until the new version starts.
-3. Run this in the storage folder (`FILE_STORAGE_DIR`), with bash and as the user that owns the files:
+```sql
+SELECT c.name AS company, s.name AS supplier, i.number, i.invoice_number, i.gross_total, i.currency,
+       i.paid_at, i.payment_reference
+FROM finance.supplier_invoices i
+JOIN core.companies c ON c.id = i.company_id
+JOIN purchasing.suppliers s ON s.id = i.supplier_id
+WHERE i.status = 'paid'
+ORDER BY c.name, i.paid_at, i.number;
+```
 
-   ```bash
-   find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done
-   ```
-
-   With Docker Compose the folder is in the `filestorage` volume. Run the same command in a container (the project has not tested this form):
-
-   ```bash
-   docker compose run --rm --no-deps --entrypoint bash -w /var/lib/tradocraft/files api -c \
-     'find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done'
-   ```
-
-   Messages that say `not replacing` are harmless: that file is in its new place already. You can run the command again.
-4. Check that every file was moved. Run this in the same folder (with Docker Compose in the same way, in a container). It lists the files that are not in their new place, so it must print nothing:
-
-   ```bash
-   find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; [ "$f" = "./${h:28:2}/${h:30:2}/$n" ] || echo "$f"; done
-   ```
-5. Continue with step 5 of the upgrade procedure. Then open an old attachment to check.
-
-If you rehearse on a clone with the new `envctl`, it looks for the files in the new folders. Copy the live file storage, run the command in the copy, and set `FILE_STORAGE_DIR` to the copy before you clone. Do not move the live files while the old version still runs.
+> **Do not pay these invoices twice.** Once earlier documents are posted to the ledger, the invoices on this list are open like any other, and a
+> payment run proposes to pay them. Register their payments under **Accounting > Open items** before you make the first payment run.
 
 ### Product barcodes
 
-Migration `20270403000001` stops with `product barcodes cannot be moved to inventory.product_barcodes` when two products have the same barcode number, or when a barcode holds control characters. The same number with and without a leading zero counts as the same. List those products first, on the live database:
+One barcode (GTIN) can only belong to one product now, also when one of the two is written with a zero in
+front. Migration `20270403000001` stops when it finds such a pair, or a
+barcode with control characters, and the API does not start. This query must return nothing; otherwise correct the barcodes of those products in the app and run it again:
 
 ```sql
-SELECT string_agg(code || ' (' || btrim(barcode) || ')', ', ' ORDER BY code) AS products
+SELECT lpad(btrim(barcode), 14, '0') AS gtin, string_agg(code, ', ' ORDER BY code) AS products
 FROM products.products
 WHERE btrim(barcode) ~ '^([0-9]{8}|[0-9]{12,14})$'
-GROUP BY lpad(btrim(barcode), 14, '0')
-HAVING count(*) > 1
+GROUP BY 1 HAVING count(*) > 1
 UNION ALL
-SELECT code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
+SELECT 'control character', code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
 ```
 
-Change or clear the barcode of the products it lists, until it returns nothing. Run it once more after you stopped the programs, just before you start the new version: somebody may have added a barcode meanwhile.
+Run the query once more after you stopped the programs and before you move the uploaded files: somebody may have added a barcode meanwhile. If it
+returns rows then, start the old version again with `docker compose start api portal-api worker`, correct the barcodes, stop the programs and
+run the query again. Do not use `docker compose up` here: after step 4 it would start the new version, which runs the migration.
+
+If the upgrade already stopped there, restore the backup with the old version, correct the barcodes and upgrade again.
+
+### Standard costs
+
+The value of the stock on hand starts at the standard cost of each product. Without a standard cost it starts at zero, which also makes the
+average cost too low after the next receipt. This query lists the products in stock without one. Enter the **Standard cost** in the product form
+before the upgrade, or leave it empty for goods that are worth nothing:
+
+```sql
+SELECT c.name AS company, p.code, sum(b.quantity) AS in_stock
+FROM inventory.stock_balances b
+JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
+JOIN products.products p ON p.id = b.product_id
+JOIN core.companies c ON c.id = b.company_id
+WHERE COALESCE(p.standard_cost, 0) = 0
+GROUP BY c.name, p.code HAVING sum(b.quantity) > 0
+ORDER BY c.name, p.code;
+```
+
+### Moving the uploaded files
+
+Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
+the upgrade is reported as missing. Stop the programs and make a backup first, files included ([[Backup-and-Restore]]). The
+backup script on that page starts the programs again when it is done: stop them once more, and keep them stopped until the new version starts.
+Now save the list of paid invoices again: somebody may have marked one as paid meanwhile. Then run the last check of the barcodes, and the one of the
+supplier countries if you come from a version before 0.8.0: once the files are moved, the old version no longer finds them. Running the command below twice does no harm.
+
+With Docker, in the folder of `docker-compose.yml`:
+
+```bash
+docker compose stop api portal-api worker
+```
+
+```bash
+docker compose run --rm --no-deps -T --workdir /var/lib/tradocraft/files --entrypoint bash api -c '
+find . -path "./.*" -prune -o -type f -name "????????-????-????-????-????????????" -print | while read -r f; do
+  n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}
+  [ "$f" = "./$d/$n" ] && continue
+  mkdir -p "$d" && mv -n "$f" "$d/" && echo moved
+done | wc -l'
+```
+
+Without Docker, as the user that runs TradoCraft, with `bash` (it does not work with `sh`). If it says `is not set`, set `FILE_STORAGE_DIR` to the folder of the uploaded files
+first, as a full path; without that variable TradoCraft uses `data/files` in the folder it is started from:
+
+```bash
+cd "${FILE_STORAGE_DIR:?is not set}" && bash -c '
+find . -path "./.*" -prune -o -type f -name "????????-????-????-????-????????????" -print | while read -r f; do
+  n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}
+  [ "$f" = "./$d/$n" ] && continue
+  mkdir -p "$d" && mv -n "$f" "$d/" && echo moved
+done | wc -l'
+```
+
+It prints how many files it moved. Run it once more: it must print `0`, without error messages. A message means that a file could not be moved: check
+that the user may write in the folder and run the command again. Then go on with step 5 of the procedure, and open an old attachment to check. The
+empty folders that are left behind do no harm.
+
+**A backup made with 0.8.0 or earlier** has the files in the old folders: after you restore it for use with 0.9.0, move them again in the same way.
+
+If you rehearse on a clone with the new `envctl`, it looks for the files in the new folders. Copy the live file storage, run the command in the copy, and set `FILE_STORAGE_DIR` to the copy before you clone. Do not move the live files while the old version still runs.
+
+The **Windows demo** keeps its data in the old folders too. Use **Reset Demo** to start again with the new version.
 
 ### What works differently afterwards
 
 - **VAT rates.** A quotation, purchase order or supplier invoice that needs a VAT rate nobody has set is now refused. Older versions used 0 % without saying so. Check the VAT rates of the countries you trade with ([[Company-Settings]]).
-- **Supplier invoices marked as paid** become approved. Whether an invoice is paid now follows from the payments in the ledger.
+- **Mail about activities.** The worker mails people their open activities that are due or overdue, each activity once. The first mail after the upgrade lists all of them. Everybody can switch this off in their calendar settings ([[Calendar]]).
 - **Supplier invoices for goods that have not arrived** can no longer be approved, also not with a reason.
-- **Your own copy of the document templates** needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
+- **Your own folder of document templates** (`TEMPLATE_DIR`) needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
 - **Scripts that use the API**: a product has `barcodes` in place of `barcode`, and `mark-paid` of supplier invoices is gone. The changelog lists every change marked **Breaking**.
 
 ## Before you upgrade: supplier countries
@@ -163,8 +222,8 @@ migration does not guess a code.
 
 The old version still accepts any two characters (such as `12`), so a supplier saved after that check
 can stop the migration all the same. Run the query once more after the old programs are stopped
-(`docker compose stop api portal-api worker`, which leaves the database running) and right before
-step 5: that final check is the one that counts. If it returns rows, start the stopped containers
+(`docker compose stop api portal-api worker`, which leaves the database running) and before you
+move the uploaded files: that final check is the one that counts. If it returns rows, start the stopped containers
 again with `docker compose start api portal-api worker`, correct those suppliers, then stop them and
 run the final check again. Do not use `docker compose up` here: after step 4 it would start the new
 version, which runs the migration.
