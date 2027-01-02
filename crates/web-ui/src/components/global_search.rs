@@ -31,9 +31,22 @@ pub struct SearchHit {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchGroup {
     pub id: &'static str,
-    pub label: String,
     pub hits: Vec<SearchHit>,
     pub failed: bool,
+}
+
+/// The heading of a group, read when it is drawn so that groups already found follow the language.
+fn group_label(id: &str) -> String {
+    match id {
+        "customers" => tr("nav.customers", "Customers"),
+        "products" => tr("nav.products", "Products"),
+        "quotations" => tr("nav.quotations", "Quotations"),
+        "orders" => tr("nav.orders", "Orders"),
+        "tickets" => tr("nav.helpdesk", "Helpdesk"),
+        "kb" => tr("nav.kb", "Knowledge Base"),
+        "suppliers" => tr("global_search.suppliers", "Suppliers"),
+        _ => tr("global_search.modules", "Modules & pages"),
+    }
 }
 
 /// Lowercases `input` and folds common Western European diacritics for accent-insensitive search.
@@ -106,7 +119,6 @@ async fn run_live_entity_search(
         let group = match client.list_customers(&params).await {
             Ok(page) => SearchGroup {
                 id: "customers",
-                label: tr("nav.customers", "Customers"),
                 hits: page
                     .items
                     .into_iter()
@@ -120,7 +132,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "customers",
-                label: tr("nav.customers", "Customers"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -139,7 +150,6 @@ async fn run_live_entity_search(
         let group = match client.list_products(&params).await {
             Ok(page) => SearchGroup {
                 id: "products",
-                label: tr("nav.products", "Products"),
                 hits: page
                     .items
                     .into_iter()
@@ -153,7 +163,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "products",
-                label: tr("nav.products", "Products"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -170,7 +179,6 @@ async fn run_live_entity_search(
         let group = match client.list_quotations(&params).await {
             Ok(page) => SearchGroup {
                 id: "quotations",
-                label: tr("nav.quotations", "Quotations"),
                 hits: page
                     .items
                     .into_iter()
@@ -184,7 +192,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "quotations",
-                label: tr("nav.quotations", "Quotations"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -203,7 +210,6 @@ async fn run_live_entity_search(
         let group = match client.list_orders(&params).await {
             Ok(page) => SearchGroup {
                 id: "orders",
-                label: tr("nav.orders", "Orders"),
                 hits: page
                     .items
                     .into_iter()
@@ -217,7 +223,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "orders",
-                label: tr("nav.orders", "Orders"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -234,7 +239,6 @@ async fn run_live_entity_search(
         let group = match client.list_tickets(&params).await {
             Ok(page) => SearchGroup {
                 id: "tickets",
-                label: tr("nav.helpdesk", "Helpdesk"),
                 hits: page
                     .items
                     .into_iter()
@@ -248,7 +252,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "tickets",
-                label: tr("nav.helpdesk", "Helpdesk"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -267,7 +270,6 @@ async fn run_live_entity_search(
         let group = match client.list_kb_entries(&params).await {
             Ok(entries) => SearchGroup {
                 id: "kb",
-                label: tr("nav.kb", "Knowledge Base"),
                 hits: entries
                     .into_iter()
                     .map(|e| SearchHit {
@@ -280,7 +282,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "kb",
-                label: tr("nav.kb", "Knowledge Base"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -298,7 +299,6 @@ async fn run_live_entity_search(
         let group = match client.list_suppliers(&params).await {
             Ok(list) => SearchGroup {
                 id: "suppliers",
-                label: tr("global_search.suppliers", "Suppliers"),
                 hits: list
                     .into_iter()
                     .take(SEARCH_ENTITY_LIMIT as usize)
@@ -312,7 +312,6 @@ async fn run_live_entity_search(
             },
             Err(_) => SearchGroup {
                 id: "suppliers",
-                label: tr("global_search.suppliers", "Suppliers"),
                 hits: Vec::new(),
                 failed: true,
             },
@@ -413,7 +412,6 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
         if !nav_hits.is_empty() {
             out.push(SearchGroup {
                 id: "navigation",
-                label: tr("global_search.modules", "Modules & pages"),
                 hits: nav_hits,
                 failed: false,
             });
@@ -548,7 +546,7 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
                                         .collect_view();
                                     view! {
                                         <div class="tc-global-search-group" data-target=format!("global-search-group-{}", group.id)>
-                                            <div class="tc-nav-group-label">{group.label}</div>
+                                            <div class="tc-nav-group-label">{move || group_label(group.id)}</div>
                                             {if group.failed {
                                                 view! {
                                                     <div style="font-size: 12px; color: var(--error);">{trs("global_search.search_request_failed", "Search request failed.")}</div>

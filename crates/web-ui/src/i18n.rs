@@ -37,7 +37,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.profile.too_many", "A profile takes at most 100 mappings."),
     ("imports.profile.export_save", "Export"),
     ("imports.profile.saved", "Profile saved."),
-    ("imports.profile.close", "Close"),
+    ("ui.close", "Close"),
     ("imports.profile.warnings", "Worth knowing:"),
     ("imports.profile.import_title", "Import an import profile"),
     ("imports.profile.import_help", "Choose a profile file to see what importing it would do. Nothing is stored until you choose Import. Additional fields that are missing are created; fields and mappings that exist are never changed without your say."),
@@ -68,7 +68,6 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.profile.verdict_nothing", "Importing this profile with the options chosen changes nothing."),
     ("imports.errors.leave_row_help", "Adds a condition under Skip rows: every row where {column} is “{value}” is left out."),
     ("imports.errors.blank_value_help", "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty."),
-    ("imports.new_field.bulk_select", "Create an additional field for"),
     ("imports.new_field.key", "Key"),
     ("imports.new_field.label", "Label"),
     ("imports.new_field.kind", "Kind"),
@@ -88,7 +87,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.transform.lookup", "Look up"),
     ("imports.transform.title", "Change values of"),
     ("imports.transform.remove", "Remove changes"),
-    ("imports.transform.save", "Save"),
+    ("ui.save", "Save"),
     ("imports.transform.intro_a", "The values of the file column"),
     ("imports.transform.intro_b", "are changed while importing, before they are stored in"),
     ("imports.transform.intro_c", "The file itself is not changed. Changing the field of the column keeps these changes; ignoring the column removes them."),
@@ -115,7 +114,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.transform.actions", "Action"),
     ("imports.transform.row", "row"),
     ("imports.transform.rows", "rows"),
-    ("imports.transform.remove_row", "Remove"),
+    ("ui.remove", "Remove"),
     ("imports.transform.blank_hint", "A row with an empty file value gives a blank cell this value, for example a default."),
     ("imports.transform.otherwise", "Other values"),
     ("imports.transform.otherwise_keep", "Keep them as they are"),
@@ -146,6 +145,8 @@ pub struct I18n {
     pub language: RwSignal<String>,
     /// The texts in use: those that come with the web UI with the company's on top.
     pub catalogue: RwSignal<HashMap<String, String>>,
+    /// The texts of the chosen language could not be loaded, all or the company's.
+    pub failed: RwSignal<bool>,
 }
 
 thread_local! {
@@ -159,6 +160,7 @@ impl I18n {
         Self {
             language: RwSignal::new(stored_language().unwrap_or_else(|| "en".to_string())),
             catalogue: RwSignal::new(HashMap::new()),
+            failed: RwSignal::new(false),
         }
     }
 
@@ -242,46 +244,54 @@ pub fn trn(key: &str, n: i64, one: &str, other: &str) -> String {
 /// sign-in page has them too, then the company's own once somebody is signed in.
 pub fn load_catalogue(ctx: AppContext, i18n: I18n) {
     let language = i18n.language.get_untracked();
+    let epoch = ctx.session_epoch.get_untracked();
+    // The demo has no server, so no texts of a company.
+    let signed_in = ctx.session.with_untracked(|s| {
+        s.as_ref()
+            .is_some_and(|s| matches!(s.connection, crate::api::ConnectionMode::Live(_)))
+    });
     set_page_language(&language);
-    if language == "en" {
-        i18n.catalogue.set(HashMap::new());
-        return;
-    }
-    let signed_in = ctx.session.with_untracked(Option::is_some);
     leptos::task::spawn_local(async move {
-        let shipped = if SHIPPED.contains(&language.as_str()) {
-            fetch_shipped(&language).await.unwrap_or_default()
+        let shipped = if language != "en" && SHIPPED.contains(&language.as_str()) {
+            fetch_shipped(&language).await
         } else {
-            HashMap::new()
+            Some(HashMap::new())
         };
-        // The user may have picked another language, or signed in, while this one loaded.
-        let current = move |l: &str| {
-            i18n.language
-                .try_get_untracked()
-                .is_some_and(|now| now == l)
-        };
-        if !current(&language) {
-            return;
-        }
-        if !signed_in {
-            if ctx.session.try_with_untracked(Option::is_none) == Some(true) {
-                i18n.catalogue.set(shipped);
-            }
-            return;
-        }
-        set_alive(i18n.catalogue, shipped.clone());
+        // The user may have picked another language, or signed in elsewhere, while this one loaded.
         let asked = language.clone();
+        let current = move || {
+            i18n.language.try_get_untracked().as_ref() == Some(&asked)
+                && ctx.session_epoch.try_get_untracked() == Some(epoch)
+        };
+        if !current() {
+            return;
+        }
+        let failed = shipped.is_none();
+        if failed {
+            set_page_language("en");
+        }
+        let shipped = shipped.unwrap_or_default();
+        set_alive(i18n.failed, failed);
+        set_alive(i18n.catalogue, shipped.clone());
+        if !signed_in {
+            return;
+        }
         spawn_api(
             ctx,
-            move |c| async move { c.get_catalogue("web", &asked).await },
+            move |c| async move { c.get_catalogue("web", &language).await },
             move |res| {
-                if !current(&language) {
+                if !current() {
                     return;
                 }
-                if let Ok(own) = res {
-                    let mut texts = shipped;
-                    texts.extend(own.entries);
-                    set_alive(i18n.catalogue, texts);
+                match res {
+                    Ok(own) => {
+                        let mut texts = shipped;
+                        texts.extend(own.entries);
+                        set_alive(i18n.catalogue, texts);
+                    }
+                    Err(_) => {
+                        set_alive(i18n.failed, true);
+                    }
                 }
             },
         );
@@ -385,6 +395,14 @@ pub fn InterfaceLanguagePicker() -> impl IntoView {
                 view! { <option value=c.clone() selected=chosen>{language_name(&c)}</option> }
             }).collect_view()}
         </select>
+        <Show when=move || i18n.failed.get()>
+            <span role="alert" class="tc-text-error" data-target="interface-language-failed">
+                {trs("shell.language_failed", "The texts of this language could not be loaded.")} " "
+                <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| load_catalogue(ctx, i18n)>
+                    {trs("ui.retry", "Retry")}
+                </button>
+            </span>
+        </Show>
     }
     .into_any()
 }

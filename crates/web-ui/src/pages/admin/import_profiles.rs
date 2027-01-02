@@ -252,12 +252,12 @@ fn ExportDialog(ctx: AppContext, fb: Feedback, on_close: Callback<()>) -> impl I
         view! {
             <button type="button" class="tc-btn" data-target="admin-import-profile-export-cancel"
                 on:click=move |_| on_close.run(())>
-                {t("imports.profile.close")}
+                {move || t("ui.close")}
             </button>
             <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-profile-export-save"
                 disabled=move || busy.get() || selected.with(BTreeSet::is_empty)
                 on:click=on_export>
-                {t("imports.profile.export_save")}
+                {move || t("imports.profile.export_save")}
             </button>
         }
     });
@@ -265,22 +265,22 @@ fn ExportDialog(ctx: AppContext, fb: Feedback, on_close: Callback<()>) -> impl I
     view! {
         <Modal open=Signal::derive(|| true) title=Signal::derive(|| t("imports.profile.export_title"))
             on_close=on_close target="admin-import-profile-export" footer=footer>
-            <p class="tc-label">{t("imports.profile.export_help")}</p>
+            <p class="tc-label">{move || t("imports.profile.export_help")}</p>
             <label class="tc-field">
-                <span class="tc-label">{t("imports.profile.name")}</span>
+                <span class="tc-label">{move || t("imports.profile.name")}</span>
                 <input class="tc-input" type="text" maxlength="100" data-target="admin-import-profile-export-name"
                     prop:value=move || name.get()
                     on:input=move |ev| name.set(event_target_value(&ev)) />
             </label>
             {move || match mappings.get() {
-                None => view! { <p role="status">{t("imports.profile.loading")}</p> }.into_any(),
+                None => view! { <p role="status">{move || t("imports.profile.loading")}</p> }.into_any(),
                 Some(Err(msg)) => view! { <div class="tc-alert-error" role="alert">{msg}</div> }.into_any(),
                 Some(Ok(list)) if list.is_empty() => view! {
-                    <p data-target="admin-import-profile-export-none">{t("imports.profile.no_mappings")}</p>
+                    <p data-target="admin-import-profile-export-none">{move || t("imports.profile.no_mappings")}</p>
                 }.into_any(),
                 Some(Ok(list)) => view! {
                     <fieldset class="tc-field" data-target="admin-import-profile-export-list">
-                        <legend class="tc-label">{t("imports.profile.choose_mappings")}</legend>
+                        <legend class="tc-label">{move || t("imports.profile.choose_mappings")}</legend>
                         <ul class="tc-unstyled-list">
                             {list.into_iter().map(|m| {
                                 let id = m.id;
@@ -313,7 +313,7 @@ fn ExportDialog(ctx: AppContext, fb: Feedback, on_close: Callback<()>) -> impl I
             {move || saved.get().map(|(message, warnings)| view! {
                 <div class="tc-mt-sm" role="status" data-target="admin-import-profile-export-warnings">
                     <p>{message}</p>
-                    <p class="tc-label">{t("imports.profile.warnings")}</p>
+                    <p class="tc-label">{move || t("imports.profile.warnings")}</p>
                     <ul>{warnings.into_iter().map(|w| view! { <li>{w}</li> }).collect_view()}</ul>
                 </div>
             })}
@@ -418,13 +418,13 @@ fn ImportDialog(
         view! {
             <button type="button" class="tc-btn" data-target="admin-import-profile-import-cancel"
                 on:click=move |_| on_close.run(())>
-                {t("imports.profile.close")}
+                {move || t("ui.close")}
             </button>
             <Show when=move || report.with(|r| r.as_ref().is_some_and(|r| !r.applied))>
                 <button type="button" class="tc-btn tc-btn-primary" data-target="admin-import-profile-apply"
                     disabled=move || !can_apply()
                     on:click=move |_| run(false)>
-                    {t("imports.profile.apply")}
+                    {move || t("imports.profile.apply")}
                 </button>
             </Show>
         }
@@ -433,16 +433,16 @@ fn ImportDialog(
     view! {
         <Modal open=Signal::derive(|| true) title=Signal::derive(|| t("imports.profile.import_title"))
             on_close=on_close target="admin-import-profile-import" footer=footer>
-            <p class="tc-label">{t("imports.profile.import_help")}</p>
+            <p class="tc-label">{move || t("imports.profile.import_help")}</p>
             <div class="tc-field">
-                <label class="tc-label" for="admin-import-profile-file">{t("imports.profile.choose_file")}</label>
+                <label class="tc-label" for="admin-import-profile-file">{move || t("imports.profile.choose_file")}</label>
                 <input id="admin-import-profile-file" data-target="admin-import-profile-file" type="file"
                     class="tc-input" accept=".json,application/json"
                     disabled=move || busy.get()
                     on:change=on_choose />
             </div>
             <Show when=move || busy.get()>
-                <p role="status" data-target="admin-import-profile-busy">{t("imports.profile.working")}</p>
+                <p role="status" data-target="admin-import-profile-busy">{move || t("imports.profile.working")}</p>
             </Show>
             {move || error.get().map(|msg| view! {
                 <div class="tc-alert-error tc-mt-sm" role="alert" data-target="admin-import-profile-error">{msg}</div>
@@ -450,6 +450,7 @@ fn ImportDialog(
             {move || report.get().map(|r| {
                 let file = chosen.with(|c| c.as_ref().map(|(name, _)| name.clone()).unwrap_or_default());
                 let offer_choice = has_existing_choice(&r) && !r.applied;
+                let verdict = verdict_key(&r);
                 let no_fields = r.custom_fields.is_empty();
                 let no_mappings = r.mappings.is_empty();
                 view! {
@@ -458,10 +459,10 @@ fn ImportDialog(
                             <strong data-target="admin-import-profile-name">{r.name.clone()}</strong>
                             <span class="tc-label tc-block">{file}</span>
                         </p>
-                        <p role="status" class="tc-mt-sm" data-target="admin-import-profile-verdict">{t(verdict_key(&r))}</p>
+                        <p role="status" class="tc-mt-sm" data-target="admin-import-profile-verdict">{move || t(verdict)}</p>
                         {offer_choice.then(|| view! {
                             <label class="tc-field">
-                                <span class="tc-label">{t("imports.profile.existing")}</span>
+                                <span class="tc-label">{move || t("imports.profile.existing")}</span>
                                 <select class="tc-select" data-target="admin-import-profile-existing"
                                     disabled=move || busy.get()
                                     prop:value=move || choice_key(choice.get())
@@ -469,27 +470,27 @@ fn ImportDialog(
                                         choice.set(choice_from_key(&event_target_value(&ev)));
                                         run(true);
                                     }>
-                                    <option value="skip">{t("imports.profile.existing_skip")}</option>
-                                    <option value="replace">{t("imports.profile.existing_replace")}</option>
+                                    <option value="skip">{move || t("imports.profile.existing_skip")}</option>
+                                    <option value="replace">{move || t("imports.profile.existing_replace")}</option>
                                 </select>
                             </label>
                         })}
                         {(!no_fields).then(|| view! {
                             <div class="tc-table-wrap">
                                 <table class="tc-table" data-target="admin-import-profile-fields">
-                                    <caption class="tc-label">{t("imports.profile.fields")}</caption>
+                                    <caption class="tc-label">{move || t("imports.profile.fields")}</caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">{t("imports.profile.col_item")}</th>
-                                            <th scope="col">{t("imports.profile.col_result")}</th>
-                                            <th scope="col">{t("imports.profile.col_note")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_item")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_result")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_note")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {r.custom_fields.iter().map(|f| view! {
                                             <tr data-action=field_action_key(f.action)>
                                                 <td>{format!("{} \u{b7} {}", f.entity.as_str(), f.key)}</td>
-                                                <td>{t(field_action_key(f.action))}</td>
+                                                <td>{let key = field_action_key(f.action); move || t(key)}</td>
                                                 <td>{f.detail.clone().unwrap_or_default()}</td>
                                             </tr>
                                         }).collect_view()}
@@ -500,19 +501,19 @@ fn ImportDialog(
                         {(!no_mappings).then(|| view! {
                             <div class="tc-table-wrap">
                                 <table class="tc-table" data-target="admin-import-profile-mappings">
-                                    <caption class="tc-label">{t("imports.profile.mappings")}</caption>
+                                    <caption class="tc-label">{move || t("imports.profile.mappings")}</caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">{t("imports.profile.col_item")}</th>
-                                            <th scope="col">{t("imports.profile.col_result")}</th>
-                                            <th scope="col">{t("imports.profile.col_note")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_item")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_result")}</th>
+                                            <th scope="col">{move || t("imports.profile.col_note")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {r.mappings.iter().map(|m| view! {
                                             <tr data-action=mapping_action_key(m.action)>
                                                 <td>{format!("{} \u{b7} {}", entity_label(&m.entity), m.name)}</td>
-                                                <td>{t(mapping_action_key(m.action))}</td>
+                                                <td>{let key = mapping_action_key(m.action); move || t(key)}</td>
                                                 <td>{m.problems.join(" ")}</td>
                                             </tr>
                                         }).collect_view()}
@@ -522,7 +523,7 @@ fn ImportDialog(
                         })}
                         {(!r.warnings.is_empty()).then(|| view! {
                             <div data-target="admin-import-profile-warnings">
-                                <p class="tc-label">{t("imports.profile.warnings")}</p>
+                                <p class="tc-label">{move || t("imports.profile.warnings")}</p>
                                 <ul>{r.warnings.iter().map(|w| view! { <li>{w.clone()}</li> }).collect_view()}</ul>
                             </div>
                         })}

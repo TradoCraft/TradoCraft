@@ -287,7 +287,7 @@ pub fn HomePage() -> impl IntoView {
                             data-target="home-refresh"
                             on:click=move |_| reload_nonce.update(|n| *n += 1)
                         >
-                            {move || tr("home.refresh", "Refresh")}
+                            {move || tr("ui.refresh", "Refresh")}
                         </button>
                     </div>
                 </Show>
@@ -301,7 +301,7 @@ pub fn HomePage() -> impl IntoView {
                             {trs("home.sign_in_to_load_your_workspace", "Sign in to load your workspace overview.")}
                         </p>
                         <A href=app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="home-go-login">
-                            {trs("home.go_to_sign_in", "Go to sign in")}
+                            {trs("login.go_to_sign_in", "Go to sign in")}
                         </A>
                     </div>
                 }

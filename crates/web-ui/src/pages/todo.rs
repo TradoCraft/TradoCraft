@@ -538,7 +538,7 @@ pub fn TodoPage() -> impl IntoView {
                             {trs("todo.sign_in_to_load_your_to", "Sign in to load your to-dos.")}
                         </p>
                         <A href=crate::components::shell::app_href("/login") attr:class="tc-btn tc-btn-primary" attr:data-target="todo-go-login">
-                            {trs("todo.go_to_sign_in", "Go to sign in")}
+                            {trs("login.go_to_sign_in", "Go to sign in")}
                         </A>
                     </div>
                 }
@@ -659,22 +659,14 @@ fn ItemRow(
     let owner_can_delete = item.mine;
     let can_assign = item.mine && is_root;
     let previous_assignee = item.assignee_id;
-    let assignee_label = StoredValue::new(
-        item.assignee_name
-            .clone()
-            .unwrap_or_else(|| tr("todo.current_assignee", "Current assignee")),
-    );
+    let assignee_name = StoredValue::new(item.assignee_name.clone());
     let owner_id = item.owner_id;
     let title = item.title.clone();
     let notes = item.notes.clone();
     let due_label = item.due_date.map(|d| d.to_string());
     let assignee = item.assignee_name.clone();
     let link_info = item.link_location.clone().map(|loc| {
-        let lbl = item
-            .link_label
-            .clone()
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| tr("todo.linked_record", "Linked record"));
+        let lbl = item.link_label.clone().filter(|s| !s.trim().is_empty());
         (crate::components::shell::app_href(&loc), lbl)
     });
     let toggle_item = item.clone();
@@ -718,7 +710,7 @@ fn ItemRow(
                     type="checkbox"
                     node_ref=checkbox
                     data-target=format!("todo-toggle-{id}")
-                    aria-label=if done { tr("todo.reopen_task", "Reopen task") } else { tr("todo.complete_task", "Complete task") }
+                    aria-label=move || if done { tr("todo.reopen_task", "Reopen task") } else { tr("todo.complete_task", "Complete task") }
                     prop:checked=done
                     on:change=move |_| {
                         if let Some(el) = checkbox.get_untracked() {
@@ -748,7 +740,7 @@ fn ItemRow(
                 {assignee.map(|name| view! { <span class="tc-badge">{name}</span> })}
                 {link_info.map(|(href, lbl)| view! {
                     <A href=href attr:class="tc-badge tc-badge-primary" attr:data-target=format!("todo-link-{id}")>
-                        {lbl}
+                        {move || lbl.clone().unwrap_or_else(|| tr("todo.linked_record", "Linked record"))}
                     </A>
                 })}
                 {(!is_root && !child).then(|| view! { <span class="tc-badge">{trs("todo.sub_item", "Sub-item")}</span> })}
@@ -771,7 +763,7 @@ fn ItemRow(
                             ui.child_parent.set(Some(id));
                         }
                     >
-                        {trs("todo.sub_item_2", "+ Sub-item")}
+                        {trs("todo.add_sub_item_button", "+ Sub-item")}
                     </button>
                 })}
                 {owner_can_delete.then(|| view! {
@@ -837,7 +829,8 @@ fn ItemRow(
                                         .collect();
                                     if let Some(id) = previous_assignee
                                         && !options.iter().any(|(user_id, _)| *user_id == id) {
-                                            options.push((id, assignee_label.get_value()));
+                                            options.push((id, assignee_name.get_value()
+                                                .unwrap_or_else(|| tr("todo.current_assignee", "Current assignee"))));
                                         }
                                     distinct_labels(options).into_iter().map(|(id, name)| {
                                         let value = id.to_string();

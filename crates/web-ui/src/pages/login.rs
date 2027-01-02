@@ -182,7 +182,7 @@ pub fn LoginPage() -> impl IntoView {
                         data-target="login-server"
                         class="tc-input tc-mono"
                         type="text"
-                        placeholder=trs("login.http_127_0_0_1_8080", "http://127.0.0.1:8080 or leave empty")
+                        placeholder=trs("login.server_placeholder", "http://127.0.0.1:8080 or leave empty")
                         prop:value=move || base_url.get()
                         on:input=move |ev| base_url.set(event_target_value(&ev))
                     />

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Moves the fixed texts in the markup of a page of the web UI to the catalogue (ADR 0165).
+
+  scripts/move-web-texts pages/products.rs products
+
+Then run scripts/web-texts --write, and translate what scripts/web-texts --missing nl (fr, de, es) shows.
+"""
+
+import importlib.machinery
+import json
+import pathlib
+import re
+import sys
+
+sys.dont_write_bytecode = True
+texts = importlib.machinery.SourceFileLoader(
+    "web_texts", str(pathlib.Path(__file__).with_name("web-texts"))
+).load_module()
+
+# Words that every screen uses share one key, and so one translation.
+COMMON = (
+    "Add|All|Apply|Back|Cancel|Close|Confirm|Copy|Create|Date|Delete|Description|Discard|Download|Edit|Loading…|Name|"
+    "New|Next|No|None|Notes|Optional|Previous|Print|Refresh|Remove|Reset|Retry|Save|Saved|Saving…|Search|Search…|"
+    "Status|Total|Undo|Yes|Move up|Move down|Show more|Actions|Code|Number|Quantity|Customer|Supplier|Product|Language"
+).split("|")
+
+
+def slug(text):
+    words = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\{[^}]*\}", "", text).lower()).strip("_").split("_")
+    return "_".join(words[:6]) or "text"
+
+
+def move(path, prefix):
+    """Only where the meaning is certain; the compiler finds what does not fit. What --list still
+    shows afterwards needs a person: sentences put together from parts, numbers of things, tables."""
+    source = path.read_text()
+    known = texts.catalogue([])
+    body = texts.read(path)
+    edits, calls = [], set()
+
+    def key_for(text):
+        plain = re.sub(r"\.\.\.$", "…", text)
+        if plain in COMMON:
+            return ("ui.search_dots" if plain == "Search…" else "ui." + slug(plain)), plain
+        key = f"{prefix}.{slug(text)}"
+        return (key if known.setdefault(key, text) == text else None), text
+
+    for lit in texts.fixed(body):
+        written, text = body[lit.start : lit.end], lit.value
+        before, after = body[: lit.start].rstrip(), body[lit.end :]
+        if re.search(r"(?:placeholder|title|aria-label|alt|label|\w*_label|subtitle|message|empty_text|search_placeholder)\s*=$", before):
+            kind = "attribute"
+        elif re.search(r"(?<![=\-])>$", before) and after.lstrip().startswith("<"):
+            kind = "node"
+        elif m := re.match(r"\.(?:to_string|to_owned|into)\(\)", after):
+            kind, after = "string", after[m.end() :]
+        elif re.search(r"\b(?:fb|feedback)\s*\.(?:ok|fail)\($", before) and after.lstrip().startswith(")"):
+            kind = "string"
+        elif before.endswith("{") and after.lstrip().startswith("}") and re.search(r"(?:\bif\b[^{}]*|\belse\s*)\{$", before):
+            kind = "string"
+        elif before.endswith("format!(") and re.match(r"\s*\)", after) and "{{" not in text:
+            args = re.findall(r"\{([^}]*)\}", text)
+            if not args or not all(re.fullmatch(r"[a-z_]\w*", a) for a in args):
+                continue
+            kind = "format"
+        else:
+            continue
+        if kind == "node" and text != text.strip():
+            continue
+        key, english = key_for(text)
+        if not key:
+            print(f"{path.name}: {text!r} needs a key that you choose, its own is taken")
+            continue
+        if english != text:
+            written = json.dumps(english, ensure_ascii=False)
+        start, end = lit.start, len(body) - len(after) if kind == "string" else lit.end
+        if kind == "format":
+            start = before.rindex("format!(")
+            end = lit.end + re.match(r"\s*\)", after).end()
+            new = f'trf("{key}", {written}, &[' + ", ".join(f'("{a}", &{a}.to_string())' for a in dict.fromkeys(args)) + "])"
+            calls.add("trf")
+        else:
+            call = "tr" if kind == "string" else "trs"
+            calls.add(call)
+            new = f'{call}("{key}", {written})'
+            if kind == "node":
+                new = "{" + new + "}"
+        edits.append((start, end, new))
+    for a, b, new in reversed(edits):
+        source = source[:a] + new + source[b:]
+    if calls:
+        m = re.search(r"^use crate::i18n::(\{[^}]*\}|\w+);\n", source, re.M)
+        have = set(re.findall(r"\w+", m.group(1))) if m else set()
+        line = "use crate::i18n::{" + ", ".join(sorted(have | calls)) + "};\n"
+        if m:
+            source = source[: m.start()] + line + source[m.end() :]
+        else:
+            at = [u.end() for u in re.finditer(r"^use [^;]+;\n", source, re.M)][0]
+            source = source[:at] + line + source[at:]
+    path.write_text(source)
+    print(f"{path.name}: {len(edits)} texts moved")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    move(texts.SRC / sys.argv[1], sys.argv[2])

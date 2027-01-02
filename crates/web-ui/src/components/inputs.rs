@@ -671,7 +671,7 @@ where
                         }
                         if loading.get() && results.with(Vec::is_empty) {
                             return view! {
-                                <div class="tc-picker-state">{trs("inputs.searching", "Searching…")}</div>
+                                <div class="tc-picker-state">{trs("global_search.searching", "Searching…")}</div>
                             }
                             .into_any();
                         }

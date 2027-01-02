@@ -1285,7 +1285,7 @@ pub fn QuotationsPage() -> impl IntoView {
                                                     <option value="">"Select customer..."</option>
                                                     {move || customers.get().into_iter().map(|c| {
                                                         let id = c.id.to_string();
-                                                        let label = if c.blocked {
+                                                        let label = move || if c.blocked {
                                                             format!("{} · {} ({})", c.code, c.name, crate::i18n::tr("customers.blocked_lower", "blocked"))
                                                         } else {
                                                             format!("{} · {}", c.code, c.name)

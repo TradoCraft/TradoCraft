@@ -121,7 +121,7 @@ Two different things are called "language" here:
 - Clients talking to a server from before this decision get no `languages` in `/me`; they fall
   back to the five former languages, which is exactly what such a server accepts.
 - Still on the five former languages: the prepared-answer and knowledge-base editors of the web
-  UI (fixed five-slot forms, `KB_LANGUAGES` in the API client), and the web UI pages other than
-  the shell, navigation and the company administration do not use `tr` yet.
+  UI (fixed five-slot forms, `KB_LANGUAGES` in the API client). Which pages of the web UI are
+  translated is in [ADR 0165](0165-languages-of-the-web-ui.md).
 - The generated runtime localization class must be regenerated when ARB keys change
   (`dart run tool/gen_runtime_l10n.dart`, checked by a Flutter test).

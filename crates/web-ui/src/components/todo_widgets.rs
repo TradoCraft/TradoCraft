@@ -276,8 +276,8 @@ pub fn ObjectTodosButton(
             <ConfirmDialog
                 open=Signal::derive(move || confirm_all.get().is_some())
                 title=trs("todo_widgets.complete_open_sub_items", "Complete open sub-items?")
-                message=trs("todo_widgets.this_task_still_has_open_sub", "This task still has open sub-items. Complete them all?")
-                confirm_label=trs("todo_widgets.complete_all", "Complete all")
+                message=trs("todo.this_task_still_has_open_sub", "This task still has open sub-items. Complete them all?")
+                confirm_label=trs("todo.complete_all", "Complete all")
                 target="object-todos-complete-all"
                 on_confirm=Callback::new(move |()| {
                     if let Some(id) = confirm_all.get_untracked() {

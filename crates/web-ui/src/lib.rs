@@ -95,11 +95,10 @@ pub fn App() -> impl IntoView {
     // texts once signed in.
     let i18n = crate::i18n::I18n::new();
     i18n.install();
-    let signed_in = Memo::new(move |_| ctx.session.with(Option::is_some));
     Effect::new(move |_| {
         i18n.language.track();
-        // Read, not only tracked: a memo that was never read does not notice the session.
-        signed_in.get();
+        // Every sign-in, also one at another company without signing out first.
+        ctx.session_epoch.track();
         crate::i18n::load_catalogue(ctx, i18n);
     });
 

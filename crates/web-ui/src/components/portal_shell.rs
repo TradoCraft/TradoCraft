@@ -126,7 +126,7 @@ pub fn PortalShell(children: Children) -> impl IntoView {
                             data-target="portal-shell-signout"
                             on:click=move |_| portal.sign_out()
                         >
-                            {trs("portal_shell.sign_out", "Sign out")}
+                            {trs("shell.sign_out", "Sign out")}
                         </button>
                     </Show>
                 </div>

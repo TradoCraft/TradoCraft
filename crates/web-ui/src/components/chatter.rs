@@ -450,7 +450,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                             data-target="chatter-follow-toggle"
                             on:click=on_toggle_follow
                         >
-                            {if f.following { tr("chatter.following", "Following") } else { tr("chatter.follow", "Follow") }}
+                            {move || if f.following { tr("chatter.following", "Following") } else { tr("chatter.follow", "Follow") }}
                         </button>
                     })}
                 </div>
@@ -510,7 +510,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                         </div>
                         <div style="display: flex; justify-content: flex-end;">
                             <button type="submit" class="tc-btn tc-btn-primary tc-btn-sm" data-target="chatter-activity-submit">
-                                {trs("chatter.schedule_2", "Schedule")}
+                                {trs("chatter.schedule_submit", "Schedule")}
                             </button>
                         </div>
                     </form>
@@ -689,10 +689,10 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
                                 <div class="tc-chatter-item" data-target=format!("chatter-item-{eid}")>
                                     <div class="tc-chatter-item-head">
                                         <span style="font-weight: 600;">
-                                            {if is_system {
+                                            {move || if is_system {
                                                 tr("chatter.system", "System")
                                             } else {
-                                                entry.author_name.unwrap_or_else(|| tr("chatter.user", "User"))
+                                                entry.author_name.clone().unwrap_or_else(|| tr("chatter.user", "User"))
                                             }}
                                         </span>
                                         <span class="tc-mono tc-text-xs">
@@ -754,7 +754,7 @@ pub fn ChatterPanel(kind: &'static str, record_id: Uuid) -> impl IntoView {
 
                                     {(!changes.is_empty()).then(|| view! {
                                         <ul style="margin: 4px 0 0; padding-left: 16px; font-size: 12px; color: var(--on-surface-variant);">
-                                            {changes
+                                            {move || changes
                                                 .iter()
                                                 .filter_map(format_change_entry)
                                                 .map(|line| view! { <li>{line}</li> })

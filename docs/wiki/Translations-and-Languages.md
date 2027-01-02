@@ -68,13 +68,13 @@ You can add an interface language or correct texts in a shipped one by uploading
    texts; **Remove** deletes them.
 
 People choose the language with the **Interface language** selector on the sign-in page, in the application header
-and in the customer portal. It offers English, Dutch, French, German and Spanish, which come with the web app, and every other
-language with company texts. The choice is stored in that browser. To correct a text in a language that comes with the web
-app, upload a file with only that text: it replaces the original for everybody who is signed in.
+and in the customer portal. It offers English, Dutch, French, German and Spanish, which come with the web app, and to signed-in
+staff every other language with company texts. Customers in the portal of the web app get the five languages as they come. The choice is stored in that browser. To correct a text in a language that comes with the web
+app, English included, upload a file with only that text: it replaces the original for all signed-in staff.
 
-So far a part of the web app is translated: the menu, sign-in, the home page, to-do, the calendar, the company
-administration, additional fields, the shared parts of every page (tables, dialogs, messages, attachments) and parts of the
-customer and import pages. Other texts are still English.
+So far a part of the web app is translated: the menu, sign-in, the home page, to-do, the calendar,
+additional fields, the shared parts of every page (tables, dialogs, messages, attachments) and parts of the
+company administration, customer and import pages. Other texts are still English.
 
 ### In the Flutter app
 

@@ -152,7 +152,7 @@ pub fn InterfaceTranslations() -> impl IntoView {
                             <span class="tc-flex-1">{format!("{} · {} texts", c.language, c.company_entries)}</span>
                             <button type="button" class="tc-btn tc-btn-sm" disabled=move || busy.get()
                                 on:click=move |_| remove_target.set(Some(code.clone()))>
-                                {move || tr("admin.translations.remove", "Remove")}
+                                {move || tr("ui.remove", "Remove")}
                             </button>
                         </li>
                     }

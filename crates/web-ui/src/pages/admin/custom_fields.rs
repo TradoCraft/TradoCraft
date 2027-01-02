@@ -17,7 +17,7 @@ use uuid::Uuid;
 use super::attributes::valid_key;
 use super::{bump, is_current, spawn_api, Feedback, FeedbackView};
 use crate::components::custom_fields_section::{field_label, kind_label, ui_language};
-use crate::i18n::{language_name, language_options, tr};
+use crate::i18n::{language_name, language_options, tr, trs};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -323,7 +323,7 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
         <section data-target="admin-custom-fields" aria-labelledby="admin-custom-fields-title">
             <div class="tc-page-header tc-mb-sm">
                 <h2 id="admin-custom-fields-title" class="tc-page-title tc-fs-18">
-                    {move || tr("custom_fields.admin.title", "Additional fields")}
+                    {move || tr("custom_fields.section", "Additional fields")}
                 </h2>
                 <button type="button" data-target="admin-cf-new" class="tc-btn tc-btn-primary"
                     on:click=move |_| open(Editor::New, FieldDraft::default())>
@@ -359,7 +359,7 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                 <form class="tc-card tc-mb-md" data-target="admin-cf-editor" on:submit=on_save aria-labelledby="admin-cf-editor-title">
                     <h3 id="admin-cf-editor-title" class="tc-mt-0">
                         {move || if editing.get() {
-                            tr("custom_fields.admin.edit", "Edit field")
+                            tr("custom_fields.admin.edit_field", "Edit field")
                         } else {
                             tr("custom_fields.admin.new", "New field")
                         }}
@@ -439,20 +439,21 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                                 {move || (0..option_count.get()).map(|i| {
                                     let langs = langs.get();
                                     view! {
-                                        <div class="tc-toolbar tc-wrap" role="group" aria-label=format!("{} {}", tr("custom_fields.admin.option", "Option"), i + 1)>
+                                        <div class="tc-toolbar tc-wrap" role="group" aria-label=move || format!("{} {}", tr("custom_fields.admin.option", "Option"), i + 1)>
                                             <input class="tc-input" type="text" data-target=format!("admin-cf-option-value-{i}")
-                                                aria-label=format!("{} {}", tr("custom_fields.admin.option_value", "Value of option"), i + 1)
-                                                placeholder=tr("custom_fields.admin.value", "Value")
+                                                aria-label=move || format!("{} {}", tr("custom_fields.admin.option_value", "Value of option"), i + 1)
+                                                placeholder=trs("custom_fields.admin.value", "Value")
                                                 prop:value=move || draft.with(|d| d.options.get(i).map(|o| o.value.clone()).unwrap_or_default())
                                                 on:input=move |ev| draft.update(|d| if let Some(o) = d.options.get_mut(i) { o.value = event_target_value(&ev); }) />
                                             {langs.into_iter().map(|code| {
                                                 let c_get = code.clone();
                                                 let c_set = code.clone();
-                                                let aria = format!("{} {} ({code})", tr("custom_fields.admin.option_label", "Label of option"), i + 1);
+                                                let (c_aria, c_hint) = (code.clone(), code.clone());
+                                                let aria = move || format!("{} {} ({c_aria})", tr("custom_fields.admin.option_label", "Label of option"), i + 1);
                                                 view! {
                                                     <input class="tc-input" type="text" data-target=format!("admin-cf-option-label-{i}-{code}")
                                                         aria-label=aria
-                                                        placeholder=format!("{} ({code})", tr("custom_fields.admin.label", "Label"))
+                                                        placeholder=move || format!("{} ({c_hint})", tr("custom_fields.admin.label", "Label"))
                                                         prop:value=move || draft.with(|d| d.options.get(i).and_then(|o| o.labels.get(&c_get).cloned()).unwrap_or_default())
                                                         on:input=move |ev| {
                                                             let v = event_target_value(&ev);
@@ -461,9 +462,9 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                                                 }
                                             }).collect_view()}
                                             <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-cf-option-remove-{i}")
-                                                aria-label=format!("{} {}", tr("custom_fields.admin.remove_option", "Remove option"), i + 1)
+                                                aria-label=move || format!("{} {}", tr("custom_fields.admin.remove_option", "Remove option"), i + 1)
                                                 on:click=move |_| draft.update(|d| { if i < d.options.len() { d.options.remove(i); } })>
-                                                {tr("custom_fields.admin.remove", "Remove")}
+                                                {trs("ui.remove", "Remove")}
                                             </button>
                                         </div>
                                     }
@@ -480,10 +481,10 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                     })}
                     <div class="tc-toolbar tc-mt-md">
                         <button type="submit" data-target="admin-cf-save" class="tc-btn tc-btn-primary" disabled=move || saving.get()>
-                            {move || if saving.get() { tr("custom_fields.saving", "Saving...") } else { tr("custom_fields.admin.save", "Save") }}
+                            {move || if saving.get() { tr("custom_fields.saving", "Saving...") } else { tr("ui.save", "Save") }}
                         </button>
                         <button type="button" class="tc-btn" disabled=move || saving.get() on:click=move |_| editor.set(None)>
-                            {move || tr("shell.cancel", "Cancel")}
+                            {move || tr("ui.cancel", "Cancel")}
                         </button>
                     </div>
                 </form>
@@ -494,15 +495,15 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                     {msg}
                     " "
                     <button type="button" class="tc-btn tc-btn-sm" data-target="admin-cf-retry" on:click=move |_| reload.update(|n| *n += 1)>
-                        {tr("custom_fields.admin.retry", "Retry")}
+                        {trs("ui.retry", "Retry")}
                     </button>
                 </div>
             })}
 
             {move || match defs.get() {
                 None if load_error.with(Option::is_some) => ().into_any(),
-                None => view! { <p class="tc-label">{tr("custom_fields.admin.loading", "Loading fields...")}</p> }.into_any(),
-                Some(list) if list.is_empty() => view! { <p data-target="admin-cf-empty">{tr("custom_fields.admin.empty", "No additional fields defined yet.")}</p> }.into_any(),
+                None => view! { <p class="tc-label">{trs("custom_fields.admin.loading", "Loading fields...")}</p> }.into_any(),
+                Some(list) if list.is_empty() => view! { <p data-target="admin-cf-empty">{trs("custom_fields.admin.empty", "No additional fields defined yet.")}</p> }.into_any(),
                 Some(list) => {
                     let lang = ui_language();
                     view! {
@@ -516,7 +517,7 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                                 let draft_of = FieldDraft::from_definition(&d);
                                 let question = format!(
                                     "{} {}? {}",
-                                    tr("custom_fields.admin.delete_q", "Delete field"),
+                                    tr("custom_fields.admin.delete_field", "Delete field"),
                                     d.key,
                                     tr("custom_fields.admin.delete_hint", "If it is in use, deactivate it instead.")
                                 );
@@ -530,20 +531,20 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                                             <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-cf-edit-{key}")
                                                 aria-label=format!("{} {key}", tr("custom_fields.admin.edit_field", "Edit field"))
                                                 on:click=move |_| open(Editor::Edit(id), draft_of.clone())>
-                                                {tr("custom_fields.admin.edit_btn", "Edit")}
+                                                {trs("ui.edit", "Edit")}
                                             </button>
                                             <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-cf-delete-{key}")
                                                 aria-label=format!("{} {key}", tr("custom_fields.admin.delete_field", "Delete field"))
                                                 on:click=move |_| confirm_delete.set(Some(id))>
-                                                {tr("custom_fields.admin.delete_btn", "Delete")}
+                                                {trs("ui.delete", "Delete")}
                                             </button>
                                         </div>
                                         <Show when=move || confirm_delete.get() == Some(id)>
                                             <div class="tc-toolbar tc-mt-sm" role="alert">
                                                 <span>{question.clone()}</span>
                                                 <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-cf-delete-confirm"
-                                                    on:click=move |_| on_delete(id)>{tr("custom_fields.admin.delete_btn", "Delete")}</button>
-                                                <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| confirm_delete.set(None)>{tr("shell.cancel", "Cancel")}</button>
+                                                    on:click=move |_| on_delete(id)>{trs("ui.delete", "Delete")}</button>
+                                                <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| confirm_delete.set(None)>{trs("ui.cancel", "Cancel")}</button>
                                             </div>
                                         </Show>
                                     </li>

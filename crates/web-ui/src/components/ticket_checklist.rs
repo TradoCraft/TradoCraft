@@ -17,7 +17,7 @@ pub fn ChecklistProgress(done: i64, total: i64) -> impl IntoView {
         view! {
             <span class=if done == total { "tc-badge tc-badge-success" } else { "tc-badge" }
                 data-target="ticket-checklist-progress">
-                {trf("ticket_checklist.checklist", "Checklist: {done}/{total}", &[("done", &done.to_string()), ("total", &total.to_string())])}
+                {move || trf("ticket_checklist.checklist", "Checklist: {done}/{total}", &[("done", &done.to_string()), ("total", &total.to_string())])}
             </span>
         }
     })
@@ -331,7 +331,7 @@ pub fn TicketChecklist(
     view! {
         <section class="tc-card" data-target="ticket-checklist">
             <div class="tc-toolbar">
-                <h3>{trs("ticket_checklist.checklist_2", "Checklist")}</h3>
+                <h3>{trs("ticket_checklist.title", "Checklist")}</h3>
                 {move || ui.rows.with(|rows| rows.as_ref().map(|rows| {
                     let done = rows.iter().filter(|item| item.done).count() as i64;
                     view! { <ChecklistProgress done=done total=rows.len() as i64 /> }

@@ -1901,10 +1901,13 @@ fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
     let (Some(column), Some(value)) = (error.file_column.clone(), error.value.clone()) else {
         return ().into_any();
     };
-    let help = |key: &str, english: &str| {
-        crate::i18n::tr(key, english)
-            .replace("{column}", &column)
-            .replace("{value}", &value)
+    let help = |key: &'static str, english: &'static str| {
+        let (column, value) = (column.clone(), value.clone());
+        move || {
+            crate::i18n::tr(key, english)
+                .replace("{column}", &column)
+                .replace("{value}", &value)
+        }
     };
     let leave_help = help(
         "imports.errors.leave_row_help",
@@ -1941,7 +1944,7 @@ fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
                             w.set_transform(index, Some(next));
                         }
                     }>
-                    {crate::i18n::tr("imports.errors.blank_value", "Import without this value")}
+                    {crate::i18n::trs("imports.errors.blank_value", "Import without this value")}
                 </button>
             }
         })
@@ -1960,7 +1963,7 @@ fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
                         });
                     }
                 }>
-                {crate::i18n::tr("imports.errors.leave_row", "Leave this row out")}
+                {crate::i18n::trs("imports.errors.leave_row", "Leave this row out")}
             </button>
             " "
             {blank_button}
@@ -2342,7 +2345,7 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
                         {move || {
                             let custom = w.custom_labels.get();
                             (!custom.is_empty()).then(|| view! {
-                                <optgroup label=crate::i18n::tr("custom_fields.section", "Additional fields")>
+                                <optgroup label=crate::i18n::trs("custom_fields.section", "Additional fields")>
                                     {custom.into_iter().map(|(name, label)| {
                                         let value = name.clone();
                                         view! { <option value=value>{format!("{label} ({name})")}</option> }
@@ -2439,7 +2442,7 @@ fn RowRulesEditor(w: Wizard, headers: Vec<String>) -> impl IntoView {
             <h3 id="admin-import-filters-title">"Skip rows"</h3>
             <p class="tc-label">"Rows matching any condition are skipped during check and import."</p>
             <p class="tc-label" data-target="admin-import-filters-original">
-                {crate::i18n::tr(
+                {crate::i18n::trs(
                     "imports.transform.rules_original",
                     "Conditions look at the values as they are in the file, before any changes made with Change values.",
                 )}
@@ -2852,7 +2855,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 <button type="button" class="tc-btn" id="admin-import-new-fields"
                     data-target="admin-import-new-fields-open" aria-haspopup="dialog"
                     on:click=move |_| new_fields.set(true)>
-                    {crate::i18n::tr("imports.new_field.bulk_open", "New additional fields for unpaired columns…")}
+                    {crate::i18n::trs("imports.new_field.bulk_open", "New additional fields for unpaired columns…")}
                 </button>
             </Show>
         </div>
@@ -3018,10 +3021,11 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                         language_member(&families, &field)
                     });
                     let header_name = col.clone();
-                    let new_field_name = format!(
-                        "{} {col}",
+                    let new_field_column = col.clone();
+                    let new_field_name = Signal::derive(move || format!(
+                        "{} {new_field_column}",
                         crate::i18n::tr("imports.new_field.for", "New additional field for")
-                    );
+                    ));
                     let dup = move || {
                         let f = w.fields.with(|f| f.get(i).cloned().flatten());
                         f.filter(|f| check.with(|c| c.as_ref().is_some_and(|c| c.duplicates.contains(f))))
@@ -3045,7 +3049,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                     }>
                                     <option value="" style="font-weight: bold;" selected=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())>"Ignore"</option>
                                     {(!suggested_options.is_empty()).then(|| view! {
-                                        <optgroup label=crate::i18n::tr("imports.columns.suggested", "Suggested")
+                                        <optgroup label=crate::i18n::trs("imports.columns.suggested", "Suggested")
                                             data-target=format!("admin-import-suggested-{i}")>
                                             {suggested_options.clone().into_iter().map(option_view.clone()).collect_view()}
                                         </optgroup>
@@ -3054,7 +3058,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         options.into_iter().map(option_view.clone()).collect_view().into_any()
                                     } else {
                                         view! {
-                                            <optgroup label=crate::i18n::tr("imports.columns.other_fields", "Other fields")>
+                                            <optgroup label=crate::i18n::trs("imports.columns.other_fields", "Other fields")>
                                                 {options.into_iter().map(option_view.clone()).collect_view()}
                                             </optgroup>
                                         }.into_any()
@@ -3072,7 +3076,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                 })}
                                 {move || language_field.get().map(|(family, code)| view! {
                                     <label class="tc-label" for=format!("admin-import-language-{i}")>
-                                        {crate::i18n::tr("imports.columns.language", "Language")}
+                                        {crate::i18n::trs("imports.columns.language", "Language")}
                                     </label>
                                     <select id=format!("admin-import-language-{i}")
                                         data-target=format!("admin-import-language-{i}") class="tc-select"
@@ -3093,7 +3097,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                     disabled=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())
                                     aria-label=move || format!(
                                         "{} {}: {}",
-                                        crate::i18n::tr("imports.transform.change", "Change values of"),
+                                        crate::i18n::tr("imports.transform.title", "Change values of"),
                                         header_name.clone(),
                                         transform_summary(w, i),
                                     )
@@ -3106,9 +3110,9 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         id=format!("admin-import-new-field-{i}")
                                         data-target=format!("admin-import-new-field-{i}")
                                         aria-haspopup="dialog"
-                                        aria-label=new_field_name.clone()
+                                        aria-label=new_field_name
                                         on:click=move |_| new_field.set(Some(i))>
-                                        {crate::i18n::tr("imports.new_field.open", "New additional field…")}
+                                        {crate::i18n::trs("imports.new_field.open", "New additional field…")}
                                     </button>
                                 </Show>
                             </div>
@@ -3138,7 +3142,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             </label>
         </Show>
         <p class="tc-label" data-target="admin-import-transform-help">
-            {crate::i18n::tr(
+            {crate::i18n::trs(
                 "imports.transform.column_help",
                 "Change values converts what a column holds while importing (for example NET30 to 30, 31/12/2026 to a date, or another system's id to our code). Ignoring a column removes its changes.",
             )}
@@ -3247,7 +3251,7 @@ fn CheckStep(w: Wizard) -> impl IntoView {
         </Show>
         <Show when=move || w.transforms.with(|t| t.iter().any(Option::is_some))>
             <p class="tc-label" data-target="admin-import-transform-errors-help">
-                {crate::i18n::tr(
+                {crate::i18n::trs(
                     "imports.transform.errors_help",
                     "A problem with changed values names the column of your file and the value it could not change.",
                 )}

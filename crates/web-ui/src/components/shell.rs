@@ -851,7 +851,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                     }}
                                 </button>
                                 <A href=app_href("/login") attr:class="tc-btn tc-btn-primary tc-btn-sm" attr:data-target="sign-in-link">
-                                    {trs("shell.sign_in", "Sign in")}
+                                    {trs("login.sign_in", "Sign in")}
                                 </A>
                             }.into_any(),
                         }}
@@ -882,7 +882,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                 confirm_everywhere.set(false);
                             }
                         >
-                            {move || tr("shell.cancel", "Cancel")}
+                            {move || tr("ui.cancel", "Cancel")}
                         </button>
                         {move || everywhere_error.get().map(|msg| view! {
                             <span class="tc-text-error" data-target="sign-out-everywhere-error">
