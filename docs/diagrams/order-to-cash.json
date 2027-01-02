@@ -1,0 +1,674 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "From quotation to paid invoice",
+    "locale": "en",
+    "output": "order-to-cash.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/TradoCraft/TradoCraft.git",
+      "revision": "8a33286eda0453ab217ae4837249334510108557"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Step or result"
+        },
+        "database": {
+          "label": "Ledger written by a step"
+        },
+        "security": {
+          "label": "Refused or stopped"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "quotation",
+      "label": "Sales: quotation"
+    },
+    {
+      "id": "order",
+      "label": "Sales: order"
+    },
+    {
+      "id": "production",
+      "label": "Production, only when built to order"
+    },
+    {
+      "id": "inventory",
+      "label": "Inventory"
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery"
+    },
+    {
+      "id": "finance",
+      "label": "Finance"
+    },
+    {
+      "id": "accounting",
+      "label": "Accounting"
+    }
+  ],
+  "mainPath": [
+    "confirmed",
+    "reserve",
+    "ship",
+    "invoice",
+    "journal",
+    "bank",
+    "paid"
+  ],
+  "nodes": [
+    {
+      "id": "sent",
+      "lane": "quotation",
+      "col": 1,
+      "type": "backend",
+      "icon": "doc",
+      "label": "Send quotation",
+      "sublabel": "draft → sent",
+      "sources": [
+        {
+          "path": "crates/sales/src/routes.rs",
+          "line": 685,
+          "end_line": 782
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "lane": "quotation",
+      "col": 2,
+      "type": "backend",
+      "icon": "edit",
+      "label": "Accept and convert",
+      "sublabel": "creates a draft order",
+      "sources": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 631,
+          "end_line": 755
+        }
+      ]
+    },
+    {
+      "id": "confirmed",
+      "lane": "order",
+      "col": 1,
+      "type": "backend",
+      "icon": "success",
+      "label": "Confirm order",
+      "sublabel": "sent → confirmed",
+      "sources": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 1495,
+          "end_line": 1582
+        },
+        {
+          "path": "crates/sales/src/order_portal.rs",
+          "line": 141
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "lane": "order",
+      "col": 0,
+      "type": "security",
+      "icon": "stop",
+      "label": "Order cancelled",
+      "sublabel": "only before ready to ship",
+      "sources": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 1638,
+          "end_line": 1686
+        }
+      ]
+    },
+    {
+      "id": "notsent",
+      "lane": "quotation",
+      "col": 0,
+      "type": "security",
+      "icon": "failure",
+      "label": "Not sent",
+      "sublabel": "price or freight open",
+      "sources": [
+        {
+          "path": "crates/sales/src/routes.rs",
+          "line": 708,
+          "end_line": 744
+        }
+      ]
+    },
+    {
+      "id": "noorder",
+      "lane": "order",
+      "col": 2,
+      "type": "security",
+      "icon": "lock",
+      "label": "No order made",
+      "sublabel": "customer is blocked",
+      "sources": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 650,
+          "end_line": 651
+        }
+      ]
+    },
+    {
+      "id": "reserve",
+      "lane": "inventory",
+      "col": 1,
+      "type": "backend",
+      "icon": "key",
+      "label": "Reserve stock",
+      "sublabel": "set per order line",
+      "sources": [
+        {
+          "path": "crates/inventory/src/reservations.rs",
+          "line": 343,
+          "end_line": 422
+        }
+      ]
+    },
+    {
+      "id": "moves",
+      "lane": "inventory",
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "Stock ledger",
+      "sublabel": "append-only moves",
+      "sources": [
+        {
+          "path": "crates/inventory/src/ledger.rs",
+          "line": 372,
+          "end_line": 583
+        },
+        {
+          "path": "migrations/20261201000001_inventory.sql",
+          "line": 155,
+          "end_line": 163
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "type": "backend",
+      "icon": "tool",
+      "label": "Build to order",
+      "sublabel": "released → completed",
+      "sources": [
+        {
+          "path": "crates/production/src/orders.rs",
+          "line": 878,
+          "end_line": 977
+        },
+        {
+          "path": "crates/production/src/complete.rs",
+          "line": 176,
+          "end_line": 482
+        },
+        {
+          "path": "crates/production/src/orders.rs",
+          "line": 477,
+          "end_line": 523
+        }
+      ],
+      "lane": "production",
+      "col": 2
+    },
+    {
+      "id": "ship",
+      "lane": "delivery",
+      "col": 1,
+      "type": "backend",
+      "icon": "upload",
+      "label": "Ship delivery note",
+      "sublabel": "planned → shipped",
+      "sources": [
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 1124,
+          "end_line": 1313
+        },
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "id": "noship",
+      "lane": "delivery",
+      "col": 0,
+      "type": "security",
+      "icon": "failure",
+      "label": "Not shipped",
+      "sublabel": "still picking, part packed or no stock",
+      "sources": [
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 1141,
+          "end_line": 1183
+        },
+        {
+          "path": "crates/inventory/src/ledger.rs",
+          "line": 872,
+          "end_line": 921
+        }
+      ]
+    },
+    {
+      "id": "invoice",
+      "lane": "finance",
+      "col": 1,
+      "type": "backend",
+      "icon": "mail",
+      "label": "Post invoice",
+      "sublabel": "draft → posted",
+      "sources": [
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 1260,
+          "end_line": 1371
+        },
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 791,
+          "end_line": 816
+        }
+      ]
+    },
+    {
+      "id": "nopost",
+      "lane": "finance",
+      "col": 0,
+      "type": "security",
+      "icon": "lock",
+      "label": "Not posted",
+      "sublabel": "not live, stale draft or closed period",
+      "sources": [
+        {
+          "path": "crates/finance/src/billing_routes.rs",
+          "line": 150,
+          "end_line": 160
+        },
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 1147,
+          "end_line": 1162
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "lane": "finance",
+      "col": 2,
+      "type": "backend",
+      "icon": "download",
+      "label": "Book bank line",
+      "sublabel": "from CODA or CAMT.053",
+      "sources": [
+        {
+          "path": "crates/finance/src/bank.rs",
+          "line": 1661,
+          "end_line": 1832
+        },
+        {
+          "path": "crates/finance/src/bank.rs",
+          "line": 2196,
+          "end_line": 2264
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "lane": "accounting",
+      "col": 1,
+      "type": "database",
+      "icon": "chart",
+      "label": "Journal entry",
+      "sublabel": "receivable is open",
+      "sources": [
+        {
+          "path": "crates/finance/src/ledger.rs",
+          "line": 110,
+          "end_line": 344
+        },
+        {
+          "path": "crates/accounting/src/posting.rs",
+          "line": 1199,
+          "end_line": 1276
+        }
+      ]
+    },
+    {
+      "id": "noentry",
+      "lane": "accounting",
+      "col": 0,
+      "type": "backend",
+      "icon": "neutral",
+      "label": "No journal entry",
+      "sublabel": "so no payment state",
+      "sources": [
+        {
+          "path": "crates/finance/src/ledger.rs",
+          "line": 116,
+          "end_line": 118
+        },
+        {
+          "path": "crates/finance/src/settlement.rs",
+          "line": 14,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "paid",
+      "lane": "accounting",
+      "col": 2,
+      "type": "backend",
+      "icon": "success",
+      "label": "Invoice paid",
+      "sublabel": "open balance is 0",
+      "sources": [
+        {
+          "path": "crates/finance/src/settlement.rs",
+          "line": 45,
+          "end_line": 58
+        },
+        {
+          "path": "migrations/20270416000003_payment_state.sql",
+          "line": 9,
+          "end_line": 20
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "agree",
+      "from": "sent",
+      "to": "accepted",
+      "label": "customer agrees",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 652,
+          "end_line": 673
+        }
+      ]
+    },
+    {
+      "id": "order_sent",
+      "from": "accepted",
+      "to": "confirmed",
+      "label": "send to customer",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 1517,
+          "end_line": 1531
+        }
+      ]
+    },
+    {
+      "id": "from_stock",
+      "from": "confirmed",
+      "to": "reserve",
+      "label": "in stock",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/inventory/src/reservations.rs",
+          "line": 380,
+          "end_line": 386
+        }
+      ]
+    },
+    {
+      "id": "to_build",
+      "from": "confirmed",
+      "to": "build",
+      "label": "build it",
+      "role": "branch",
+      "citations": [
+        {
+          "path": "crates/production/src/orders.rs",
+          "line": 890,
+          "end_line": 895
+        }
+      ]
+    },
+    {
+      "id": "build_reserve",
+      "from": "build",
+      "to": "reserve",
+      "label": "then reserve",
+      "citations": [
+        {
+          "path": "crates/production/src/complete.rs",
+          "line": 374,
+          "end_line": 430
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "from": "reserve",
+      "to": "ship",
+      "label": "plan delivery note",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 827,
+          "end_line": 887
+        }
+      ]
+    },
+    {
+      "id": "issue",
+      "from": "ship",
+      "to": "moves",
+      "label": "stock issue",
+      "citations": [
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 1203,
+          "end_line": 1223
+        }
+      ]
+    },
+    {
+      "id": "ship_refused",
+      "from": "ship",
+      "to": "noship",
+      "label": "refused",
+      "role": "error",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/delivery/src/notes.rs",
+          "line": 1141,
+          "end_line": 1183
+        },
+        {
+          "path": "crates/inventory/src/ledger.rs",
+          "line": 874,
+          "end_line": 920
+        }
+      ]
+    },
+    {
+      "id": "bill",
+      "from": "ship",
+      "to": "invoice",
+      "label": "bill what shipped",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 650,
+          "end_line": 680
+        }
+      ]
+    },
+    {
+      "id": "post_refused",
+      "from": "invoice",
+      "to": "nopost",
+      "label": "refused",
+      "role": "error",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/finance/src/billing_routes.rs",
+          "line": 150,
+          "end_line": 160
+        },
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 1147,
+          "end_line": 1162
+        },
+        {
+          "path": "crates/accounting/src/posting.rs",
+          "line": 782,
+          "end_line": 805
+        }
+      ]
+    },
+    {
+      "id": "auto_on",
+      "from": "invoice",
+      "to": "journal",
+      "label": "automatic posting on",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/finance/src/billing.rs",
+          "line": 1356
+        },
+        {
+          "path": "crates/accounting/src/mappings.rs",
+          "line": 226,
+          "end_line": 236
+        }
+      ]
+    },
+    {
+      "id": "auto_off",
+      "from": "invoice",
+      "to": "noentry",
+      "label": "setting off",
+      "role": "branch",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "crates/finance/src/ledger.rs",
+          "line": 116,
+          "end_line": 118
+        }
+      ]
+    },
+    {
+      "id": "open_item",
+      "from": "journal",
+      "to": "bank",
+      "label": "open item",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/finance/src/bank_match.rs",
+          "line": 193,
+          "end_line": 208
+        }
+      ]
+    },
+    {
+      "id": "reconcile",
+      "from": "bank",
+      "to": "paid",
+      "label": "reconcile in full",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/finance/src/bank.rs",
+          "line": 1816,
+          "end_line": 1821
+        }
+      ]
+    },
+    {
+      "id": "send_refused",
+      "from": "sent",
+      "to": "notsent",
+      "label": "refused",
+      "role": "error",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/sales/src/routes.rs",
+          "line": 712,
+          "end_line": 744
+        }
+      ]
+    },
+    {
+      "id": "order_refused",
+      "from": "accepted",
+      "to": "noorder",
+      "label": "refused",
+      "role": "error",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 650,
+          "end_line": 651
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "from": "confirmed",
+      "to": "cancelled",
+      "label": "cancel",
+      "role": "error",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 1650,
+          "end_line": 1675
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "from": "build",
+      "to": "moves",
+      "label": "output",
+      "citations": [
+        {
+          "path": "crates/production/src/complete.rs",
+          "line": 374,
+          "end_line": 430
+        }
+      ]
+    }
+  ]
+}

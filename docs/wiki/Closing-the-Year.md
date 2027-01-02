@@ -6,11 +6,11 @@ You need the permission `accounting.read` to look and `accounting.admin` to chan
 
 ## Do I close the year here?
 
-Only if TradoCraft is your official ledger. Open **Accounting > Fiscal years** and look at **TradoCraft is our official ledger**. If your accountant works in another package, leave it off: the year is closed there.
+Only if TradoCraft is your official ledger. Open **Accounting > Fiscal years** and look at **TradoCraft is our official ledger**. If your accountant works in another package, leave it off: the year is closed there, and you send your entries to it ([[Bookkeeping]]).
 
 ## How do I add a year?
 
-Press **New fiscal year** and pick its first day. The year gets twelve months. Do this before the new year starts, because nothing can be booked on a day without a fiscal year.
+Press **New fiscal year** and pick its first day. The year gets twelve months. Do this before the new year starts, because nothing can be booked on a day without a fiscal year. You cannot add a year before one that is closed.
 
 ## How do I close a month?
 

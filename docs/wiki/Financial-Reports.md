@@ -2,7 +2,7 @@
 
 See your profit and loss account, balance sheet and cash flow, check the VAT, and download the general ledger and journals. Back to the [[User-Guide]].
 
-This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
+This works when your company keeps its ledger in TradoCraft (see [[Bookkeeping]]). You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
 
 ## How do I see my result?
 
@@ -22,6 +22,10 @@ It shows what your company owns and owes at the end of the last period you picke
 
 - **Result of this year** is the profit or loss so far.
 - **Results of earlier years, not closed yet** is what has not been moved to an equity account. That happens when you close the year: see [[Closing-the-Year]].
+
+## How do I see the balance of every account?
+
+Choose **Trial balance** and the periods. It shows per account the opening balance, the debit and credit of those periods, and the closing balance.
 
 ## Did we stay within the budget?
 
@@ -52,7 +56,7 @@ This report is there for companies in Belgium.
 
 The amounts come from posted invoices and credit notes. Purchases go to grid 81, 82 or 83 by the **Kind of purchase** on the line of the supplier invoice.
 
-An entry made by hand counts when a line has the grid as tax tag. Use this for the VAT you paid to customs (59) and for corrections (61 and 62).
+An entry made by hand counts only when a line has the grid as tax tag. That is meant for the VAT you paid to customs (59) and for corrections (61 and 62). The app has no field for the tag yet: another program can fill it in through the API. Otherwise, fill in the return at Intervat by hand, with these amounts added.
 
 A grid cannot be negative on the return. If it is, for example because of a large credit note, carry the amount over to the next return.
 
@@ -62,7 +66,7 @@ Have your accountant check the first return.
 
 1. Choose **Client listing (Belgium)** and the **Calendar year**.
 2. Correct what is listed at the top. A business without a VAT number is not on the listing: fill in the number at the customer.
-3. Press **File for Intervat** and upload the file at Intervat. It is due by 31 March.
+3. Press **File for Intervat** and upload the file at Intervat. It is due by 31 March. You can make the file once the year is over.
 
 A customer is on it with a Belgian VAT number and more than 250 euro of turnover without VAT in that year, after credit notes. When the credit notes are larger, it is on it below -250 euro. Customers with the same VAT number are one line.
 
@@ -87,6 +91,8 @@ The total is grid 44 plus 46 minus 48 of the VAT return. If it is not, look at t
 To correct what you filed before, fill in the reference on the receipt of Intervat. The new file then replaces that filing.
 
 No file is made when Intervat would refuse it, for example with a grid below zero or a wrong VAT number. The message says what to correct.
+
+The files have not been checked against the official format of Intervat yet, so Intervat may refuse one. In that case, copy the amounts there by hand.
 
 Intervat can ask to explain figures it finds unlikely. Fill in the December prepayment (grid 91) at Intervat too.
 

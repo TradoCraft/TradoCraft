@@ -17,8 +17,8 @@ This page is for field technicians, dispatchers and workshop staff. It covers se
 
 1. Open **Service > Jobs**.
 2. Technicians see **My jobs**: only the jobs assigned to them. If there are none you see "No jobs assigned to you." Planners see all jobs.
-3. Use **Active only** to hide finished jobs.
-4. Each row shows the job, who is assigned ("Nobody assigned" if no one), when it is scheduled ("Not scheduled" if no time yet) and the task progress ("2 of 5 done").
+3. Planners can switch **Active only** off to see finished jobs too, and filter on **All**, **Nobody assigned** or **My jobs**.
+4. Each row shows the job, for planners who is assigned ("Nobody assigned" if no one), when it is scheduled ("Not scheduled" if no time yet) and the task progress ("2 of 5 done").
 5. Click a job to open it.
 
 ### How do I create a job?
@@ -29,7 +29,7 @@ You need the right to plan jobs.
 2. Fill in **Title**, **Customer**, **Priority**, **Category** and **Instructions** for the technician.
 3. Under **Where to go** fill in **Site name**, **Street and number**, **Postal code** and **City**. Add the **Person on site**.
 4. Choose the **Technicians**, and the **Start** and **End** times. You can leave a job "Not scheduled" and plan it on the planning board (see [[Production-and-Planning]]).
-5. Add the checklist under **Tasks**: click **Add task** for each step.
+5. Type the checklist under **Tasks**, one task per line. After the job is made, tasks are added on the job itself.
 6. Save.
 
 Open a job and click **Edit job** to change it, or **Cancel job** to cancel it (you are asked for notes).
@@ -42,13 +42,18 @@ On the job screen, from top to bottom:
 2. **Start job** when you begin. The job is now **In progress**.
 3. Work through the **Tasks**: tick each one when it is done. "N of M done" counts them.
 4. **Log work** to record your time: choose **Work** or **Travel**, and fill in **From** and **Until**. The page shows "Work ... Travel ..." totals under **Time registered**.
-5. Under **Parts used** click **Add part**. Pick a product or type a description (**Pick a product or type a description**), enter the **Quantity**, and tick **Billable** if the customer pays for it. "No parts recorded" means none yet. This records the part only: it does not take it out of stock.
+5. Under **Parts used** click **Add part**. Pick a product or type a description (**Pick a product or type a description**), enter the **Quantity**, and tick **Billable** if the customer pays for it. "No parts recorded" means none yet. This records the part only: it does not take it out of stock. Book that separately with **Issue** (see [[Purchasing-and-Inventory]]).
 6. Add **Photos** of the work.
-7. Under **Equipment** you can link the installed units you worked on (**Add equipment**). Each unit shows "In warranty ... until {date}", "Warranty expired" or "Unknown". A unit must belong to the job's customer. If the customer has no units you see "This customer has no installed units".
+7. Under **Equipment** you can link the installed units you worked on (**Add equipment**). Each unit shows "In warranty ... until {date}", "Warranty expired" or "Unknown" (see [How do I set the warranty of a unit?](#how-do-i-set-the-warranty-of-a-unit)). A unit must belong to the job's customer. If the customer has no units you see "This customer has no installed units".
 8. Get the **Customer signature** (see below).
 9. Click **Complete job**. Write **What was done (and anything left open)**. If some tasks are not ticked, the window shows how many ("N of M done") as a warning. Click **Complete job** again.
 
 If you added the wrong things to a finished job, a planner can click **Reopen job**.
+
+### How do I set the warranty of a unit?
+
+1. Open the customer and click **Customer equipment**. You see the customer's installed units, with the jobs done on each.
+2. Click **Set warranty**, choose the date under **Warranty until** and **Save**. You need the right to change serial numbers.
 
 ### How do I get a signature?
 
@@ -82,15 +87,15 @@ A maintenance contract describes recurring visits that TradoCraft turns into job
 ### How do I make a contract?
 
 1. Open **Service > Jobs** and click **Contracts**. You see "No contracts" until you add one.
-2. Click **New contract**. Choose the **Customer**. Fill in the site (**Site name** and address; otherwise the customer's own address is used), the **Start date** and the **End date** (leave open for no end).
+2. Click **New contract**. Choose the **Customer** and fill in a **Title** (both are required), the **Start date** and the **End date** (leave open for no end).
 3. Fill in the targets **Response within (hours)** and **Resolution within (hours)**. They are for information, and the response target sets the priority of the jobs that are generated.
-4. Tick **Renew automatically** if the contract should be extended by itself near its end date.
+4. Tick **Renew automatically** if the contract should be extended by itself: by a year, when its end is 30 days away.
 5. Choose the **Equipment** the contract covers.
 6. Under **Visits** click **Add visit** for each recurring visit. Give it a **Title** (required: "Every visit needs a title"), **Instructions**, the **Checklist (one task per line)**, **Estimated minutes** and the technicians.
 7. Choose the rhythm under **Interval**: **Every N weeks**, **Every N months** or **In chosen months**. Enter the **First due date** and **Create the job (days before)**.
 8. Save, then click **Activate**.
 
-The contract screen shows **Upcoming visits** ("Due {date}", "job created on {date}") or "No visits due", and **Jobs of this contract** with "N open jobs". Visits are created as jobs by themselves, a number of days before they are due. Month steps are counted from the first due date and cut back to the end of the month (31 January, then 28 February).
+The contract screen shows **Upcoming visits** ("Due {date}", "job created on {date}") or "No visits due", and **Jobs of this contract** with "N open jobs". The visits take place at the customer's own address; another site cannot be entered on the contract in the app. Change it on the job itself if needed. (A contract made through the API can have a site address of its own: its visits then go there, and the app keeps that address.) Visits are created as jobs by themselves, a number of days before they are due. Month steps are counted from the first due date and cut back to the end of the month (31 January, then 28 February).
 
 ## Working without a connection (technician offline queue)
 
@@ -136,6 +141,10 @@ A repair is a customer's product that comes to the workshop.
 4. In **To process**, click **Match with a repair**. TradoCraft lists **Suggested repairs** with a score ("Score N") and a suggested customer. Choose the right repair and click **Match with a repair** again, then confirm ("Confirm match"). An announced repair is then marked as received. If the parcel's customer is not the repair's customer you must confirm ("Yes, it was sent by someone else"). If nothing matches ("No announced repair matches."), click **Create new repair** and fill in the **Customer**, **Product**, **Serial number** and **What is wrong**.
 5. In **To route**, click **Route to department** (see below). Click **Close parcel** when you are done with a parcel (a note is required).
 
+Is there no parcel? Open **Service > Repairs** and click **New repair**. Tick **Announced, not received yet** if the product still has to come.
+
+Customers can also announce a repair themselves in the customer portal. It appears under **Repairs** with the status **Announced**, with what the customer wrote and the photos. When the parcel arrives TradoCraft can suggest it under **Suggested repairs**.
+
 ### How do I work on a repair?
 
 1. Open **Service > Repairs**. Filter by status, or use **Not closed**.
@@ -145,7 +154,7 @@ A repair is a customer's product that comes to the workshop.
 5. Use **Waiting for customer** or **Waiting for parts** while you wait, and **Back into work** afterwards.
 6. Click **Mark as completed** when it is fixed, then **Mark as shipped back** when it leaves.
 
-Other buttons: **Send back to triage** (a routed repair that went to the wrong department), **Link serial unit** (the repaired unit, if it has a serial number), and **Photos**.
+Other buttons: **Cancel repair**, **Send back to triage** (a routed repair that went to the wrong department), **Link serial unit** (the repaired unit, if it has a serial number), and **Photos**.
 
 ### Warranty
 
@@ -153,6 +162,8 @@ The **Warranty** part checks the serial unit's warranty date against the day the
 
 ### Departments
 
-Administrators create the workshop departments under **Departments** ("Repairs are routed to these departments. Only colleagues who belong to a department can work on its repairs.").
+Administrators create the workshop departments with the **Departments** button under **Service > Repairs** ("Repairs are routed to these departments. Only colleagues who belong to a department can work on its repairs.").
 
-Not documented yet: how a customer's own announcement through the portal is shown to you, beyond the status "Announced"; and how a repair is invoiced.
+### How do I invoice a repair?
+
+There is no button that makes an invoice from a repair. There is no list of parts on a repair either: write the parts in a note, and take them out of stock with **Issue** and the reason **Used in repair** (see [[Purchasing-and-Inventory]]).

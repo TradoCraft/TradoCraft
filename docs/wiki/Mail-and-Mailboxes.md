@@ -94,6 +94,10 @@ Exchange Online refuses password sign-in: use Option B for it.
 
   `Support` is the mailbox's name in the app. Pause inbound polling for that mailbox in the app first and wait one poll interval: otherwise a poll can turn the test message into a ticket, which deleting the mail does not undo. The command sends one message to the mailbox itself, prints `ok` or `FAIL` for each step, moves the message to Deleted Items, and exits non-zero when a step fails. It refuses to run outside a live environment, for an IMAP/SMTP mailbox, and when two companies have an active mailbox of that name. Read the `Message-ID` verdict (`kept`, `replaced when the draft is made...`, or `WARNING: changed when the message is sent`) as explained in the runbook. Also reply once with an attachment and check it arrives and sits in Sent Items.
 
+## Other connections with the same kind of secret
+
+Company calendar connections to Microsoft 365 and Google use the same `MAILBOX_SECRET_<NAME>` and `MAILBOX_BIND_<NAME>` variables on the worker; the steps are in [[Calendar]]. Electronic invoicing has variables of its own, `EINVOICE_SECRET_<NAME>` and `EINVOICE_BIND_<NAME>`; see the [Peppol runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/peppol-sending.md).
+
 ## What the mailbox line means
 
 | Shown | Do |
@@ -106,6 +110,8 @@ Exchange Online refuses password sign-in: use Option B for it.
 | listing unread mail: HTTP 404 | the address is not a mailbox of this tenant |
 | HTTP 429 (retry after N s) | Microsoft throttles the application: wait |
 | an e-mail is larger than 35 MB and was left unread | handle it by hand in the mailbox |
+| an e-mail could not be turned into a ticket (see the worker log) | the message stays unread; the worker log gives the reason. Handle it by hand if it does not go away |
+| an e-mail could not be downloaded (...) | the same: the message stays unread and the other mail is still fetched |
 | IMAP login / connecting to IMAP server | wrong user, password, server or port, or IMAP is off |
 
 A reply that could not be sent shows its reason on the message in the ticket and is tried five times. It is never sent through another mailbox than its own. If the Microsoft 365 message says it was not sure whether an e-mail was sent, look in the mailbox's Sent Items before sending it again.

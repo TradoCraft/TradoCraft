@@ -29,7 +29,7 @@ file. Background: [ADR 0101](https://github.com/TradoCraft/TradoCraft/blob/main/
 2. **Add language**: choose one from the picker, press **Add**.
 3. Use the up and down arrows to set the order, **Make default** to choose the company's default language,
    **Remove** to take one away. The default cannot be removed.
-4. **Save languages** ("Languages saved").
+4. **Save languages** ("Languages saved"). A company can have at most 50.
 
 **Result:** every language picker in the application (customers, contacts, tickets, prepared answers,
 knowledge base, product translations, mail merge, price list zones) offers your languages in this order.
@@ -71,8 +71,9 @@ People then choose the language with the **Interface language** selector in the 
 every language with company texts). The choice is stored in that browser. Correcting a shipped language
 works the same way, but the web app only lists languages that have company texts.
 
-At present the web app uses the catalogue for the shell, the navigation and the company administration;
-other pages are still English. Not every screen text is translatable yet.
+At present only a part of the web app uses the catalogue: among others the shell, the navigation, the home
+page, the company administration, the calendar, additional fields and parts of the customer and import
+pages. Other texts are still English.
 
 ### In the Flutter app
 
@@ -97,9 +98,8 @@ per device.
   dropped.
 - For Documents and System mails the keys must exist in the English template; an unknown key is refused
   ("Unknown keys or invalid messages: ..." in the Flutter app). A file that is not JSON or ARB is refused.
-- Not every system mail is on the catalogue yet: at the time of
-  ADR 0101 the portal login mail, worker outage mail, order confirmation and service report were moved, and
-  the others (SLA notices and escalations, satisfaction survey, to-do reminders, scheduled reports,
+- Not every system mail is on the catalogue yet: the portal login mail, worker outage mail, order
+  confirmation, service report, customer statement and electronic invoice mail are, and the others (SLA notices and escalations, satisfaction survey, to-do reminders, scheduled reports,
   notifications) still have fixed texts in five languages with English for the rest. The Documents domain
   covers every printed template and the price list.
 - In the web app, the prepared-answer and knowledge base editors still have fixed slots for Dutch, French,

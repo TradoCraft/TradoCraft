@@ -2,7 +2,7 @@
 
 Plan your revenue and costs for a year, and see during the year how far you are from the plan. Back to the [[User-Guide]].
 
-This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` to look, `accounting.write` to fill in a budget and `accounting.admin` to approve it ([[Users-Roles-and-Modules]]).
+This works when your company keeps its ledger in TradoCraft (see [[Bookkeeping]]). You need the permission `accounting.read` to look, `accounting.write` to fill in a budget and `accounting.admin` to approve it ([[Users-Roles-and-Modules]]).
 
 ## How do I add a cost centre or project?
 

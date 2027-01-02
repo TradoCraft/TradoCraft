@@ -34,7 +34,7 @@ Open an existing customer, supplier or product: below its details is a section *
 
 ## Importing and exporting
 
-In the import wizard, choosing customers, contacts, suppliers or products adds every active additional field to the list of fields, after the standard ones, as for example **Service region (cf_service_region)**. A file column named `cf_service_region` is paired with it automatically, and the field can also be given a **fixed value**. A saved mapping that names a field that was deleted or made inactive since shows "The saved mapping uses additional fields that no longer exist or are inactive" and those columns are set to **Ignore**. More on the cell rules in [[Importing-Data]].
+In the import wizard, choosing customers, contacts, suppliers or products adds every active additional field to the list of fields, after the standard ones, as for example **Service region (cf_service_region)**. A file column named `cf_service_region` is paired with it automatically, and the field can also be given a **fixed value**. A saved mapping that names a field that was deleted or made inactive since shows "The saved mapping uses additional fields that no longer exist or are inactive" and those columns are set to **Ignore**. With `custom_fields.admin` you can also create a field from a file column without leaving the wizard (**New additional field…**). More on this and on the cell rules in [[Importing-Data]].
 
 An export has one `cf_<key>` column per active field, after the standard columns.
 

@@ -10,12 +10,12 @@ The roadmap targets a manufacturing or service company with **20 to 50 users** (
 
 | Part | What | Source |
 |---|---|---|
-| Database | PostgreSQL. The packaged Compose file uses `postgres:19.0-trixie`; the README lists PostgreSQL 16 as the prerequisite | `deploy/docker-compose.release.yml`, README |
+| Database | PostgreSQL. The packaged Compose file uses `postgres:19.0-trixie`; the README lists PostgreSQL 16 as the prerequisite, and the project's tests run on 16 | `deploy/docker-compose.release.yml`, README |
 | Backend image | `ghcr.io/tradocraft/tradocraft-backend`: the API, the worker, the customer portal server and the Typst PDF renderer | `Dockerfile` |
 | Web image | `ghcr.io/tradocraft/tradocraft-web`: the Flutter web build behind nginx | `deploy/Dockerfile.web` |
 | Container runtime | Docker with Compose. On Windows: Docker Desktop in Linux container mode | README |
 
-The source-build `docker-compose.yml` in the repository names a different PostgreSQL image than the release file. Use the release file for installations and pin the PostgreSQL version you have tested.
+The `docker-compose.yml` in the root of the repository builds the images from source and is for development. Use the release file for installations and pin the PostgreSQL version you have tested.
 
 ## Services and ports (packaged release)
 
@@ -27,7 +27,7 @@ The source-build `docker-compose.yml` in the repository names a different Postgr
 | `db` | 5432 | not published |
 | `worker` | none (no HTTP port) | none |
 
-The worker is required for mail, imports, scheduled reports and the helpdesk. Without it the app warns administrators.
+The worker is required for mail, large imports, scheduled reports and the helpdesk. It also does the automatic planning, the planned stock counts, the monthly depreciation, electronic invoices and the calendar sync. Without it the app warns administrators.
 
 ## Disk
 
@@ -45,8 +45,10 @@ No size figures are published. Backups are physical copies of the whole server, 
 |---|---|
 | Leptos web UI | in a browser at `/app/` of the API; it covers only some workflows so far (see the roadmap) |
 | Flutter web app | in a browser, from the `web` service (`http://localhost:8088` in the packaged setup) |
-| Flutter app | Windows (`tradocraft-windows-x64.zip`), Android, iOS |
+| Flutter app | Windows (`tradocraft-windows-x64.zip`) and Android. Linux: build it from source. The repository has no iOS project |
 | Customer portal | a separate Flutter web build ([[Customer-Portal-Setup]]) |
+
+Barcode scanners: USB and Bluetooth scanners that type the code like a keyboard work on a PC and in the browser. On Android, the camera and handhelds such as Zebra and Honeywell work too ([ADR 0125](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0125-barcodes-and-scanning.md)). The project has not tried every device, so test yours first.
 
 Not documented yet: a supported-browser list.
 
@@ -55,6 +57,7 @@ Not documented yet: a supported-browser list.
 - Browsers on another origin than the API need it listed in `CORS_ALLOWED_ORIGINS`.
 - Identity provider URLs must be https and public (plain http only for local development).
 - The EU VIES lookup (company data from a VAT number) goes to the European Commission's service unless you set `VIES_URL=off`.
+- The worker calls these services when you use them: Microsoft 365 mailboxes and calendars (`login.microsoftonline.com`, `graph.microsoft.com`), Google calendars (`oauth2.googleapis.com`, `www.googleapis.com`), the Peppol access point (`app.recommand.eu`), and your own mail servers. Allow them in the firewall.
 - Put TLS in front of everything that is reachable; the bootstrap token travels in a request body.
 
 Next: [[Install-with-Docker]].

@@ -51,6 +51,8 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
    scripts/backupctl verify latest
    ```
 
+   Going from 0.8.0 or older to 0.9.0 or later? Read "Upgrading to 0.9.0" below first: uploaded files have to be moved.
+
 3. **Rehearse on a clone** (recommended for minor releases): clone live into a test environment, start the new build against it and run the checks of step 6 ([[Environments-and-Testing]]). The new instance migrates the clone at start.
 4. **Update the version and the deployment files.** Download the release's `docker-compose.yml` and compare it with yours (keep your own settings), verify it as above, and set the version:
 
@@ -84,11 +86,14 @@ If it goes wrong, stop the programs, restore the backup you took in step 2 toget
 
 ## Upgrading to 0.9.0
 
-Coming from an older version than 0.8.0, also read the next part. Steps 1 and 2 are done while the old version still runs, before step 4 of
-the upgrade procedure; step 3 is done between its steps 4 and 5. With Docker, run the queries with
+These steps are for an installation of 0.8.0 or older; a new installation does not need them. Coming from an older version than 0.8.0, also
+read the next part. Save the paid invoices and look for double barcodes while the old version still runs, before step 4 of the upgrade
+procedure. Move the uploaded files between its steps 4 and 5. With Docker, run the queries with
 `docker compose exec db psql -U tradocraft tradocraft -c "..."`.
 
-**1. Save the list of paid supplier invoices.** TradoCraft now works out from registered payments whether an invoice is paid. The mark *paid*,
+### Paid supplier invoices
+
+Save the list of these invoices first. TradoCraft now works out from registered payments whether an invoice is paid. The mark *paid*,
 the payment date and the payment reference of 0.8.0 are removed, and those invoices become **approved**. Keep the result of this query:
 
 ```sql
@@ -104,9 +109,11 @@ ORDER BY c.name, i.paid_at, i.number;
 > **Do not pay these invoices twice.** Once earlier documents are posted to the ledger, the invoices on this list are open like any other, and a
 > payment run proposes to pay them. Register their payments under **Accounting > Open items** before you make the first payment run.
 
-**2. Look for barcodes that are on two products.** One barcode (GTIN) can only belong to one product now, also when one of the two is written with a zero in
-front. Migration `20270403000001` stops when it finds such a pair, and the API does not start. This query must return nothing; otherwise
-correct the barcodes of those products in the app and run it again:
+### Product barcodes
+
+One barcode (GTIN) can only belong to one product now, also when one of the two is written with a zero in
+front. Migration `20270403000001` stops when it finds such a pair, or a
+barcode with control characters, and the API does not start. This query must return nothing; otherwise correct the barcodes of those products in the app and run it again:
 
 ```sql
 SELECT lpad(btrim(barcode), 14, '0') AS gtin, string_agg(code, ', ' ORDER BY code) AS products
@@ -114,13 +121,19 @@ FROM products.products
 WHERE btrim(barcode) ~ '^([0-9]{8}|[0-9]{12,14})$'
 GROUP BY 1 HAVING count(*) > 1
 UNION ALL
-SELECT 'control character', code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f]';
+SELECT 'control character', code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
 ```
+
+Run the query once more after you stopped the programs, just before you start the new version: somebody may have added a barcode meanwhile.
 
 If the upgrade already stopped there, restore the backup with the old version, correct the barcodes and upgrade again.
 
-**3. Move the stored files.** Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
-the upgrade is reported as missing. Stop the programs and make a backup first. Running the command twice does no harm.
+### Moving the uploaded files
+
+Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
+the upgrade is reported as missing. Stop the programs and make a backup first, files included ([[Backup-and-Restore]]). The
+backup script on that page starts the programs again when it is done: stop them once more, and keep them stopped until the new version starts.
+Running the command below twice does no harm.
 
 With Docker, in the folder of `docker-compose.yml`:
 
@@ -148,12 +161,21 @@ find . -path "./.*" -prune -o -type f -print | while read -r f; do
 done | wc -l'
 ```
 
-It prints how many files it moved. Run it once more: it must print `0`. Then go on with step 5 of the procedure, and open an old attachment to check. The
+It prints how many files it moved. Run it once more: it must print `0`, without error messages. A message means that a file could not be moved. Then go on with step 5 of the procedure, and open an old attachment to check. The
 empty folders that are left behind do no harm.
 
-**A backup made with 0.8.0 or earlier** has the files in the old folders: after you restore it for use with 0.9.0, do step 3 again.
+**A backup made with 0.8.0 or earlier** has the files in the old folders: after you restore it for use with 0.9.0, move them again in the same way.
+
+If you rehearse on a clone with the new `envctl`, it looks for the files in the new folders. Copy the live file storage, run the command in the copy, and set `FILE_STORAGE_DIR` to the copy before you clone. Do not move the live files while the old version still runs.
 
 The **Windows demo** keeps its data in the old folders too. Use **Reset Demo** to start again with the new version.
+
+### What works differently afterwards
+
+- **VAT rates.** A quotation, purchase order or supplier invoice that needs a VAT rate nobody has set is now refused. Older versions used 0 % without saying so. Check the VAT rates of the countries you trade with ([[Company-Settings]]).
+- **Supplier invoices for goods that have not arrived** can no longer be approved, also not with a reason.
+- **Your own copy of the document templates** needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
+- **Scripts that use the API**: a product has `barcodes` in place of `barcode`, and `mark-paid` of supplier invoices is gone. The changelog lists every change marked **Breaking**.
 
 ## Before you upgrade: supplier countries
 
@@ -211,8 +233,8 @@ Any other migration error: do not edit the database by hand. Keep the log, resto
 | The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
 | The API fails with `was previously applied but has been modified` | See "A failed migration". |
 | The API fails at migration `20270321000001` with `suppliers_country_check` | A supplier's country is not a two-letter code. See "Before you upgrade: supplier countries". |
-| The API fails at migration `20270403000001`, "product barcodes cannot be moved" | Two products have the same barcode. See "Upgrading to 0.9.0", step 2. |
-| Attachments and pictures from before the upgrade are missing | The stored files were not moved. See "Upgrading to 0.9.0", step 3. |
+| The API fails at migration `20270403000001` with `product barcodes cannot be moved` | Two products have the same barcode number, or a barcode holds control characters. The message names the products. See "Product barcodes". |
+| After the upgrade, old attachments and photos do not open | The uploaded files were not moved. See "Moving the uploaded files". |
 | The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
 | `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
 | `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |

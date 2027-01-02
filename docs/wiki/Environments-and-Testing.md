@@ -12,10 +12,11 @@ An environment is one database served by one API instance ([ADR 0043](https://gi
 | `test` | a clone of live to try things on |
 | `tutorial` | a clean database with demo data for the story-mission tutorial |
 
-- The kind is set at start with `APP_ENV_KIND` (`live`, `test` or `tutorial`). Any other value stops the API at start. `APP_ENV_NAME` is the display name (default: the name of the database).
-- `GET /api/v1/meta/environment` returns the name, kind, database name and version. It needs no sign-in.
-- **Banner.** The app always shows which environment you are in. A test or tutorial environment shows `TEST · <name>` or `TUTORIAL · <name>`; the Flutter app also marks live (red, test amber, tutorial blue, always with the kind written out). When you add an environment in the app, its kind comes from the server.
+- The kind is set at start with `APP_ENV_KIND` (`live`, `test` or `tutorial`). Any other value stops the API at start. `APP_ENV_NAME` is the display name (default: the name of the database; for a live environment the word `live`).
+- `GET /api/v1/meta/environment` returns the name, kind, database name and version. It needs no sign-in. For a live environment the database name and the version are empty.
+- **Banner.** A strip at the top of the app shows `TEST · <name>` (yellow) or `TUTORIAL · <name>` (green). A live environment has no strip. In the app's list of environments every environment has a label with its kind; live is blue there. When you add an environment in the app, its kind comes from the server.
 - **Outbound side effects are switched off for every kind except `live`.** Mail is forced to files (`.eml` files, never sent over SMTP) whatever `MAIL_TRANSPORT` and `SMTP_*` say, and the worker does not poll the mailbox, even when `IMAP_HOST` is set. Both programs log a warning that starts with `OUTBOUND SAFETY:`. Only a dedicated test mailbox may be polled, with `ALLOW_INBOUND_MAIL_IN_NON_LIVE=1`.
+- **Also off outside `live`:** the EU VAT lookup, the sync with Microsoft 365 and Google calendars, sending electronic invoices, and making payment files for the bank. Two of these can be switched on for a trial: electronic invoices to a test account with `ALLOW_EINVOICES_IN_NON_LIVE=1`, and payment files with `ALLOW_PAYMENT_FILES_IN_NON_LIVE=1` ([[Configuration-Reference]]).
 - The packaged Compose file runs with `APP_ENV_KIND=tutorial`: that is why it never sends real mail.
 
 ## Prerequisites
@@ -51,8 +52,8 @@ A clone is made with `pg_dump | pg_restore` in a read-only session, so live can 
 
 What a clone changes:
 
-- Always: portal login links, portal sessions and satisfaction survey links are deleted; identity-provider bindings are cleared (the first sign-in binds by e-mail again); queued mail is cancelled; the worker heartbeat tables are emptied. Mail is written to `ENVCTL_DIR/envs/<name>/outbox/*.eml`. The API and worker of a clone never get the shell's `SMTP_*` and `IMAP_*` variables.
-- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works. Bank statements, and the journal entries booked for them, lose the name, account number, message and bank reference of whoever paid or was paid. The files of earlier ledger exports are emptied, because they repeat it.
+- Always: portal login links, portal sessions and satisfaction survey links are deleted; identity-provider bindings are cleared (the first sign-in binds by e-mail again); queued mail is cancelled; the worker heartbeat tables are emptied. Access keys of service accounts and calendar feed links are revoked, so make new ones for the test environment. Helpdesk mailboxes and the calendar connections are switched off. The connection to Peppol is deleted, and invoices that were being sent are closed. Mail is written to `ENVCTL_DIR/envs/<name>/outbox/*.eml`. The API and worker of a clone never get the shell's `SMTP_*` and `IMAP_*` variables.
+- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works. Bank statements, and the journal entries booked for them, lose the name, account number, message and bank reference of whoever paid or was paid. The files of earlier ledger exports are emptied, because they repeat it. Supplier bank accounts become fake ones and payment files are emptied. Titles, descriptions, places and links of meetings and the addresses of their guests are replaced, and so are the notes of recalls.
 - **Not scrubbed, even with `--anonymize`:** names, postal addresses, VAT numbers, the company's own IBANs, free text, ticket subjects and bodies, audit data and product and price data. Do not give an anonymized clone to people who may not see that data.
 
 ## Sign in to a clone
@@ -76,7 +77,7 @@ scripts/tutorial-env status
 scripts/tutorial-env address  # only the URL
 ```
 
-`--name NAME` replaces the default name `tutorial`. `reset` refuses any environment that is not registered as `tutorial` or `test`. The demo users (for example `admin@example.com`) need `AUTH_MODE=dev`, which is the default of `envctl`. Set `TYPST_BIN` if `typst` is not on `PATH`: chapters 8 and 9 create quotation and order PDFs. The tutorial records start with `TUT-` and never mix with real data because the database is separate.
+`--name NAME` replaces the default name `tutorial`. `reset` refuses any environment that is not registered as `tutorial` or `test`. The demo users (for example `admin@example.com`) need `AUTH_MODE=dev`, which is the default of `envctl`. Set `TYPST_BIN` if `typst` is not on `PATH`: several chapters create PDFs, such as the quotation. The tutorial records start with `TUT-` and never mix with real data because the database is separate.
 
 You can also create an empty environment with `scripts/envctl create-empty practice --kind tutorial --seed` (the seed needs `AUTH_MODE=dev`).
 
@@ -102,7 +103,7 @@ It stops the instance, drops the database and removes `ENVCTL_DIR/envs/<name>`.
 | `DATABASE_URL is required` | Set it in the environment, in `.env`, or with `--database-url` (without a password: it would show in the process list and shell history; use `~/.pgpass` or `PGPASSWORD`). |
 | `migration ... is not in this checkout, so its data would not be anonymized` | The program is newer than the `envctl` scripts. Use `envctl` from the same version as the program. |
 | `no built tradocraft-api binary and no cargo` | Build the programs or set `ENVCTL_API_BIN`. |
-| `referenced source payload unavailable` | `FILE_STORAGE_DIR` does not point at the live file storage on this host. |
+| `referenced source payload unavailable` | `FILE_STORAGE_DIR` does not point at the live file storage on this host, or the files there still have the folders of 0.8.0 or older. See "Moving the uploaded files" in [[Upgrading-and-Verifying-Releases]]. |
 | The clone does not start in time | A big database or a slow build: raise `ENVCTL_START_TIMEOUT` (default 180 seconds). |
 | `drop` refuses | The environment is registered as live, was not created by `envctl`, another registered entry names the same database, or `DATABASE_URL` points to another server than the one it was created on. |
 | No mail arrives from a test environment | Intended: look in the `outbox` folder. |

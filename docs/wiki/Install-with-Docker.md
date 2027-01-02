@@ -71,7 +71,8 @@ The shipped file is a starting point. What the repository says must change:
 
 - `AUTH_MODE=oidc` and a configured identity provider ([[Sign-in-and-MFA]]); remove `ALLOW_INSECURE_DEV_AUTH`.
 - `SEED_DEV_DATA` not `true` (it needs `AUTH_MODE=dev` and creates well-known users), then create the company with the wizard ([[First-Run-and-Bootstrap]]).
-- `APP_ENV_KIND` unset or `live` (the packaged file says `tutorial`, which also forces mail to files and switches the EU VAT lookup off).
+- `APP_ENV_KIND` unset or `live` on both the API and the worker (the packaged file says `tutorial`, which also forces mail to files and switches off the EU VAT lookup, the calendar sync and payment files).
+- `CUSTOMER_BILLING_LIVE_COMPANIES` on the API with the company's id, if the company makes its invoices in TradoCraft. In a live environment posting is refused without it. Do this only when sending the invoices and handing them over to the accounting work. Add the line to the `environment` of `api` yourself: the packaged file does not have it ([[Configuration-Reference]]).
 - A database password of your own, kept in `.env` and not in version control ([[Configuration-Reference]]).
 - `CORS_ALLOWED_ORIGINS` set to the origin of the web build, if browsers talk to the API.
 - Real mail: `MAIL_TRANSPORT=smtp` and the `SMTP_*` variables, or mailboxes ([[Mail-and-Mailboxes]]).
