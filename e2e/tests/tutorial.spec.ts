@@ -2187,16 +2187,18 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
 
   await test.step('chapter 45: who still has to pay?', async () => {
     const button = (name: string) => page.getByRole('button', { name, exact: true }).last();
-    /** What Bêta owes in all: the last amount of its row. */
+    /** What Bêta owes: too late by 1-30, 31-60, 61-90 and more days, and in all. */
     const owes = async () => {
       const r = await request.get(`${api}/accounting/aged-balances`, { headers, params: { partner_type: 'customer' } });
       const { partners } = (await r.json()) as { partners: { partner_name: string; total: string; overdue: string[] }[] };
-      return partners.find((p) => p.partner_name === 'Bêta Industrie SA');
+      const row = partners.find((p) => p.partner_name === 'Bêta Industrie SA');
+      // A zero comes as 0, an amount as 740.00.
+      return [...(row?.overdue ?? []), row?.total].map(Number);
     };
     await expectStep(page, 'late', 'old');
     await button('Enter the old invoices').click();
     await expectStep(page, 'late', 'aged');
-    expect(await owes()).toMatchObject({ overdue: ['0.00', '1240.00', '0.00', '0.00'] });
+    expect(await owes()).toEqual([0, 1240, 0, 0, 1240]);
     await railTo(page, 'Accounting');
     await overviewTab(page);
     await segment(page, 'Aged balances');
@@ -2217,7 +2219,7 @@ test('the tutorial from chapter 30: from the VAT return to buying again', async 
     await page.getByRole('button', { name: /BE68539007547034/ }).first().click();
     await button('Confirm').click();
     await expectStep(page, 'late', 'again');
-    expect(await owes()).toMatchObject({ total: '740.00' });
+    expect(await owes()).toEqual([0, 740, 0, 0, 740]);
     await segment(page, 'Aged balances');
     await expectStep(page, 'late', 'done');
     await next(page);
