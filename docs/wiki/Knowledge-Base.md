@@ -13,7 +13,7 @@ An article shows its title, summary, text, tags, related articles and pictures. 
 
 ### Languages
 
-An article can exist in English, Dutch, French, German and Spanish. You read it in your language. If there is no text in your language, you see English instead, or another language, with the note "Not available in your language; shown in {language}."
+An article can have a text in every language your company uses (see [[Translations-and-Languages]]). You read it in your language. If there is no text in your language, you see English instead, or another language. In the list such an article carries the code of its language, for example **EN**. A customer who reads it in the portal sees the note "Not available in your language; shown in {language}."
 
 ## Categories
 
@@ -52,7 +52,7 @@ The text uses simple Markdown. The help text under the box says: use `#` for hea
 
 1. Save the article first.
 2. In the **Images** part click **Upload image**. Use JPEG, PNG or WebP files, up to 12 MB, 30 per article.
-3. Click **Insert in text** to put the picture in the text, or **Insert link** or **Insert text** for the other inserts.
+3. Click **Insert in text** under the picture to put it in the text.
 
 ### How do I link related articles?
 
@@ -96,7 +96,7 @@ Each time you publish, and each time you change the text of a published article,
 
 ## Using articles in tickets
 
-- **Suggested articles.** When you reply to a ticket, the **Suggested articles** panel lists published articles that match the subject and the latest customer message, in the ticket's language. Articles in the ticket's category are ranked higher.
+- **Suggested articles.** When you reply to a ticket, the **Suggested articles** panel lists published articles that match the subject and the latest customer message, in the ticket's language. Articles in the ticket's category are ranked higher. **Insert text** puts the whole article in your reply, **Insert link** only its title and a link.
 - **Insert article.** Click **Insert article** in a reply to add the article to your message. For an article customers can open, a link is included. For an internal article only the text is inserted.
 
 See [[Helpdesk-Daily-Work]] for the full reply flow.

@@ -25,7 +25,7 @@ Click a diagram to see it at full size.
 - **The Flutter portal needs its address.** It calls the staff API on port 8080 unless `PORTAL_API_URL` is set when it is
   built.
 - **The worker does the background work:** mail, imports, service deadlines, material planning, scheduled reports,
-  electronic invoices and calendar sync. It finds its work in PostgreSQL; there is no separate message queue.
+  electronic invoices, calendar sync, automatic depreciation and planned cycle counts. It finds its work in PostgreSQL; there is no separate message queue.
 - **Calendar sync and VAT number lookup only run in a live environment.** Electronic invoices can also be sent from
   another environment, but only with a test account.
 - **The MCP server** lets an AI client read one order on behalf of a staff user. It listens on the local machine only.

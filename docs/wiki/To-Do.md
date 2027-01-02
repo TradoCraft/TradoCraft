@@ -2,7 +2,7 @@
 
 The to-do list is your own list of things to do. You can link a to-do to the record you were working on, such as a quotation or a ticket, and jump back to it in one click. Back to the [[User-Guide]].
 
-Your to-dos are your own. A colleague does not see them. (Shared reminders for everybody on a record are called "activities": see [[Getting-Started]].)
+Your to-dos are your own. A colleague does not see them, unless you hand one over (see below). (Shared reminders for everybody on a record are called "activities": see [[Getting-Started]].)
 
 ## Where do I find my to-dos?
 
@@ -10,7 +10,7 @@ Open **Insight > To-dos**. The page is titled **To-dos**. The **Overview** also 
 
 ## How do I add a to-do?
 
-1. On the **To-dos** page click **New to-do**. You can also press **Shift+T** anywhere, or choose **New to-do** in your profile menu.
+1. On the **To-dos** page click **New to-do**. You can also press **Alt+Shift+T** anywhere (**Ctrl+Shift+T** on a Mac), or choose **New to-do** in the **Account** menu.
 2. A window **Add to-do** opens. Type what needs doing in the **What needs doing?** box.
 3. To set a due date, click **Set due date** and pick a day. The **clear** button next to it removes the date again.
 4. Switch on **Link to current screen** if you want the to-do to point at the record you have open (a customer, quotation, order, ticket, repair and so on). The switch is off and says "This screen has no record to link to." when the screen is not a record.
@@ -64,4 +64,11 @@ On the **To-dos** page there is an **E-mail reminders** switch. When it is on, t
 
 Open its menu and choose **Delete**. You are asked to confirm: "Delete "{title}"? Its sub-items are deleted too." Only the person who made the to-do can delete it.
 
-Tip: a to-do that someone else made for you shows "From {name}". Not documented yet: how to hand a to-do to a colleague.
+## How do I hand a to-do to a colleague?
+
+This is possible in the web page at `/app/`, not in the main app.
+
+1. Open the to-do list there and click **Edit** on the to-do.
+2. Choose the colleague under **Assignee** and click **Save**. Its sub-items go along.
+
+Your colleague finds it in their own list, in both the app and the web page, with "From {name}" in the app. The reminder e-mail goes to them. You can still see and delete it: choose **Handed over** instead of **On my plate** at the top of the list in the web page. To take it back, choose **Keep on my plate** under **Assignee**.

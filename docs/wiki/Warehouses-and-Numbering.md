@@ -17,7 +17,8 @@ happens when a delivery is planned on a day the customer is closed.
 |---|---|
 | Warehouses and locations | Yes: **Inventory**, **Warehouses & UoMs** |
 | Units of measure | Yes, same screen; see [[Attributes-and-Products]] |
-| Delivery closure policy | Yes: **Delivery Notes**, **Closure settings** |
+| Delivery closure policy, GS1 company prefix | Yes: **Delivery Notes**, **Settings** |
+| Put-away rules, minimum and maximum of picking locations, count plans | Yes, needs `inventory.admin`; see below and [[Purchasing-and-Inventory]] |
 | Number sequences (prefix, start value, reset) | **No.** Fixed in the software; see below |
 | Other stock settings (for example allowing negative stock) | **No.** Not configurable. Internal locations can never go negative |
 
@@ -25,7 +26,8 @@ happens when a delivery is planned on a day the customer is closed.
 
 **Where:** web app, **Inventory**, button **Warehouses & UoMs** (`/app/stock/warehouses`), tab
 **Warehouses & Locations**. Anyone with `inventory.read` can view; creating and editing needs
-`inventory.admin`. Flutter: Inventory, warehouses.
+`inventory.admin`. Flutter: **Stock**, **Warehouses**, with the buttons **New warehouse**, **New service van** and
+**New location**.
 
 A new company starts with one warehouse **MAIN** ("Main warehouse") with one location **MAIN**.
 
@@ -59,6 +61,11 @@ A location that holds reserved stock cannot become a quarantine location. **Most
 what is put away there, and the two switches say whether different products, or different lots of a product, may lie together.
 Only put-away and filling picking locations keep to these; an ordinary transfer, receipt or count does not. A product without a weight or
 size in its product data does not count for that limit, but always counts for the units.
+
+**Labels for locations** (Flutter app only): every location has a **Code to scan**. Unless you choose another, it is
+the code of the warehouse, a hyphen and the code of the location. **Print labels** on a warehouse makes a file with a
+label for its locations, for a label printer or for an A4 sheet with 3 × 8 labels. The stock screen of a product has
+the same button for the product, its lots and its serial numbers. See [[Barcodes-and-Scanning]].
 
 **Put-away rules:** **Inventory**, **Put away**, **Put-away rules** (changing them needs `inventory.admin`). A rule sends a product, a product
 family or everything to one location or to any place in a zone. The rule for the product goes first, then the one for its
@@ -102,9 +109,16 @@ save fails, the number is not used. A new year starts again at 1. The formats ar
 | Service contract | `SC<year>-<5 digits>` | SC2027-00001 |
 | Incoming parcel | `PK-<year>-<5 digits>` | PK-2027-00001 |
 | Stock count | `CNT-<year>-<5 digits>` | CNT-2027-00001 |
+| Count of serial numbers | `SNC-<year>-<5 digits>` | SNC-2027-00001 |
+| Pick list | `PL<year>-<5 digits>` | PL2027-00001 |
+| Wave (pick lists made together) | `WV<year>-<5 digits>` | WV2027-00001 |
+| Recall | `RCL-<year>-<5 digits>` | RCL-2027-00001 |
 | Transfer between warehouses | `TR-<year>-<5 digits>` | TR-2027-00001 |
 | Customer invoice | `INV-<year>-<6 digits>` | INV-2027-000001 |
 | Customer credit note | `CN-<year>-<6 digits>` | CN-2027-000001 |
+| Payment run | `PAY<year>-<5 digits>` | PAY2027-00001 |
+| Fixed asset | `FA<year>-<5 digits>` | FA2027-00001 |
+| Journal entry | `<journal code>/<year>/<5 digits>`, a sequence per journal | SAL/2027/00001 |
 | Knowledge base entry | `KB-<5 digits>` (no year, never resets) | KB-00001 |
 
 There is no screen or API to change prefixes, formats or counters. If you must continue an existing numbering scheme (for example after migrating from another
@@ -118,8 +132,9 @@ year used is the document date. Source:
 Customers can be recorded as closed on certain days (holidays, collective leave, stocktaking, works).
 When a delivery date is planned, TradoCraft checks them, and one company setting decides what happens.
 
-**Where:** web app, **Delivery Notes**, button **Closure settings** (`/app/delivery/settings`), needs
-`delivery.admin`. Flutter: Deliveries, settings.
+**Where:** web app, **Delivery Notes**, button **Settings** (`/app/delivery/settings`), needs
+`delivery.admin`. Flutter: **Deliveries**, the settings button. There the choices are called **Warn only**, **Needs a
+reason and the right to override** and **Not allowed**.
 
 Choose one under **Closure policy** and save ("Saved delivery settings."):
 

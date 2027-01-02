@@ -1,6 +1,8 @@
 # Purchasing and inventory
 
-This page covers buying from suppliers, receiving the goods, checking supplier invoices, and keeping stock right. Back to the [[User-Guide]]. Warehouses, locations and numbering are set up by an administrator: see [[Warehouses-and-Numbering]].
+This page covers buying from suppliers, receiving the goods, checking supplier invoices, and keeping stock right. Back to the [[User-Guide]]. Warehouses, locations and numbering are set up by an administrator: see [[Warehouses-and-Numbering]]. How scanning works and how you print labels is in [[Barcodes-and-Scanning]].
+
+The menu names are those of the TradoCraft app. On the web pages, **Operations > Stock** is called **Inventory**.
 
 The path of a purchase:
 
@@ -18,7 +20,7 @@ Open **Back office > Purchasing**. The page has two parts: **Suppliers** and **P
 ### How do I add a supplier?
 
 1. In **Suppliers** click **New supplier**.
-2. Fill in the **Code** and the **Name** (the name is required), and as needed **Country** (two letters), **Currency** (three letters, for example EUR), **Payment terms** (in days), **VAT number**, **Contact person**, **E-mail**, **Phone** and **Notes**.
+2. Fill in the **Name** and the **Country** (two letters, your own country to start with). Both are required. Leave the **Code** empty to have TradoCraft number the supplier. As needed fill in **Currency** (three letters, for example EUR), **Payment terms** (in days), **VAT number**, **Contact person**, **E-mail**, **Phone** and **Notes**.
 3. Click **Save**.
 
 ### When does a supplier take orders, and when is it closed?
@@ -37,9 +39,9 @@ A supplier's price list says what you can buy from them and for how much.
 2. Choose the product. Fill in the **Supplier article code**, **Supplier article name**, the **Unit price**, the **Currency**, the **Min. order qty** (MOQ) and the **Lead time (days)**. Tick **Preferred supplier** if this is the supplier to use first.
 3. Save.
 
-Each line later shows, for example, "MOQ 10", "lead time 14 d" and "Preferred supplier". Use **Edit price** to change a price, and the remove button to take a product off the list. The preferred supplier is the one planning proposals use (see below).
+Each line later shows, for example, "MOQ 10", "lead time 14 d" and "Preferred supplier". Use the pencil to change a price, and the remove button to take a product off the list. The preferred supplier is the one planning proposals use (see below).
 
-The same form holds the supplier's terms for the product: an **Order multiple** (orders are placed in multiples of it), a **Link to the supplier's page** (https only), and the switches **Price on request** (there is no list price), **Indicative price** (the list price is a guide) and **Supplier discount does not apply**. Leave **Unit price** empty to keep the prices as they are; a changed unit price starts today.
+The same form holds the supplier's terms for the product: an **Order multiple** (orders are placed in multiples of it), a **Link to the supplier's page** (https only), and the switches **Price on request** (there is no list price), **Indicative price** (the list price is a guide) and **Supplier discount does not apply**. That last one is for suppliers that give you a fixed discount on their list prices: a new purchase order then takes the price after the discount. The discount itself is not on the supplier's screen; it is set with the `suppliers` import ([[Import-Entity-Reference]]). Leave **Unit price** empty to keep the prices as they are; a changed unit price starts today.
 
 ### How do I enter prices for a later date, or quantity breaks?
 
@@ -87,19 +89,19 @@ If there is an approved budget for it in the fiscal year of the order date ([[Bu
 
 Tips:
 
-- **Send** records that the order has been sent. It does not e-mail the supplier or make a PDF. Not documented yet: how an order reaches the supplier (this guide cannot confirm a PDF or e-mail step).
+- **Send** records that the order has been sent. TradoCraft does not e-mail the supplier and does not make a PDF of the order: pass it on to the supplier yourself.
 - You can change a **draft** with **Edit**. You can cancel a draft, approved or sent order with **Cancel order**. It cannot be undone.
 
 ### How do I receive goods?
 
 1. Open the purchase order (status approved, sent or partially received) and click **Receive goods**. You need the goods-receipt right.
 2. Choose the **Destination location**.
-3. For each line enter the **Quantity to receive**. The helper text shows what remains: "Remaining: N". You can receive part of an order now and the rest later.
+3. For each line check the **Quantity to receive**. It starts with what remains ("Remaining: N"). Lower it if less arrived, or enter 0 for a line that did not arrive. You can receive the rest later, but never more than was ordered.
 4. If the product is tracked by lot, enter the **Lot number**. If it is tracked by serial number, enter exactly as many **Serial numbers** as the quantity, one per line.
 5. Optionally fill in **Carrier**, **Tracking number**, **Supplier delivery note** and **Notes**.
 6. Click **Receive goods**. You see "Goods receipt {number} booked."
 
-The stock goes up at once. The order becomes **partially received** or **received**. Click **Open receipt** on the order to see the goods receipt.
+The stock goes up at once. The order becomes **partially received** or **received**. Click **Open receipt** in the message, or the receipt under **Goods receipts** on the order, to see it.
 
 If you see "Enter a quantity for at least one line." or "Choose a destination location.", fill in what the message says.
 
@@ -107,7 +109,7 @@ If you see "Enter a quantity for at least one line." or "Choose a destination lo
 
 This works when the warehouse has a location of the type **Receiving**; see [[Warehouses-and-Numbering]]. If your company has exactly one, **Receive goods** proposes it as the destination.
 
-1. Open **Inventory** and click **Put away**. You see what stands in receiving, and where each product goes.
+1. Open **Operations > Stock** and click **Put away**. You see what stands in receiving, and where each product goes.
 2. Scan the goods (product, lot or serial number), or click them in the list. For a product with serial numbers, scan or choose the **Serial number** too.
 3. Change the **Quantity** if you put away less.
 4. Scan the place shown. That books the move. By hand, click **Put away**. If no place is shown, choose one under **To**, or scan one and confirm it.
@@ -116,7 +118,7 @@ If you scan another place than the one shown, it is filled in and you confirm it
 
 ## Supplier invoices and matching
 
-TradoCraft keeps a register of supplier invoices and checks them. When the company keeps its ledger in TradoCraft, it also pays them with payment runs: a file you upload to your bank.
+TradoCraft keeps a register of supplier invoices and checks them. When the company keeps its ledger in TradoCraft, it also pays them with payment runs: a file you upload to your bank. Making a credit note, spreading freight costs, supplier bank accounts and payment runs are only in the TradoCraft app, not on the web pages.
 
 ### How do I register a supplier invoice?
 
@@ -178,11 +180,11 @@ At the top you read either "The invoice matches the order and the receipts." or 
 | Status | What you can do |
 |---|---|
 | draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
-| matched | **Approve**, **Dispute**, **Reopen** |
+| matched | **Check match**, **Approve**, **Dispute**, **Reopen** |
 | approved | **Dispute**, **Create credit note**, **Spread over receipts** (per line) |
 | disputed | **Reopen** (back to draft, to edit) |
 
-- **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
+- **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**. One thing no reason covers: an invoice that bills more of an order line than you received, counting the other approved invoices, is refused. Approve it once the goods are in, or correct the quantities.
 - **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
 - **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid**, **in payment** (in a payment run) or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**. An invoice with payments matched to it cannot be disputed until those are undone.
 
@@ -245,7 +247,7 @@ Open **Operations > Stock**. Each product shows what is on hand, reserved and av
 
 ### What is my stock worth?
 
-You need the right to see cost prices.
+You need the right to see cost prices. This is only in the TradoCraft app, not on the web pages.
 
 1. Open **Operations > Stock** and press **Stock value**. You see the **Total value** at the top, and per product the quantity, the **Average cost** and the value. Goods on their way between warehouses are included.
 2. For another day, press the date and choose one. You see the value at the end of that day, for example the last day of the year. Days start and end in UTC.
@@ -260,7 +262,7 @@ If you are told that products have no cost price, the total may be too low: they
 On the product's stock screen (or on the Stock list) use these buttons:
 
 - **Receive**: stock arrives outside a purchase order. Choose the reason: **Manual receipt** or **Customer return**.
-- **Issue**: stock leaves. Reasons: **Consumption**, **Shipment**, **Scrap** or **Used in repair**.
+- **Issue**: stock leaves. Reasons: **Consumption**, **Shipment**, **Scrap** or **Used in repair**. For a **Shipment** of a product with serial numbers you can choose the **Customer**.
 - **Transfer**: stock moves between locations (**From**, **To**). Reasons: **Transfer** or **Van replenishment**.
 
 Fill in the **Product** and **Quantity**, the **Location**, and a **Note**. For lot-tracked products give the **Lot number** (and an **Expiry date**); for serial-tracked products give the **Serial number**.
@@ -271,7 +273,7 @@ Stock bought on a purchase order is booked through **Receive goods**, not here.
 
 This works the same in the Flutter app and in the web app. It is for locations of the type **Picking**; see [[Warehouses-and-Numbering]].
 
-1. Open **Inventory**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
+1. Open **Operations > Stock**, click **Fill picking locations** and then **Minimum and maximum**. Click **Add product**, and choose the product, the **Picking location**, the **Minimum** and the **Maximum**. You need the stock administration right for this.
 2. Back on the list you see every location that holds less than its minimum, and where in storage the goods are. Locations where the product has run out come first.
 3. Scan the goods, or click them in the list. If you stand at a storage location, scan its code to see what to take there. For a product with serial numbers, scan or choose the serial number too.
 4. Change the **Quantity** if you take more or less. More than the maximum is fine, more than fits in the location is refused.
@@ -283,7 +285,7 @@ If storage has nothing free, or the goods do not fit, the line stays on the list
 
 **Transfer** moves stock at once, which suits moves inside a warehouse. When goods are on the road for a while, use a transfer between warehouses. This works the same in the web app.
 
-1. Open **Inventory** and click **Transfers between warehouses**, then **New transfer**. Choose the warehouses under **From** and **To**, and if you like the day it is **Expected on** and a **Note**.
+1. Open **Operations > Stock** and click **Transfers between warehouses**, then **New transfer**. Choose the warehouses under **From** and **To**, and if you like the day it is **Expected on** and a **Note**.
 2. Scan the location, then the goods, or click **Add goods**. This is still a draft: no stock has moved and nothing is reserved.
 3. Click **Send**. All goods leave the stock, or none if something is missing or reserved for orders. The transfer is now **on its way**.
 4. In the other warehouse, open the transfer and scan what arrives, or click **Everything arrived**. Check the location under **Received in** and click **Receive**. What did not come yet stays on its way.
@@ -305,7 +307,7 @@ Adjusting is not offered for products tracked by serial number: move or receive 
 
 ### How do I undo a wrong movement?
 
-On the product's **Movements**, click the **Reverse** button of the movement. Reversed movements are marked "reversed". A movement that shipped a delivery note, or that belongs to a transfer between warehouses, cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
+On the product's **Movements**, click the **Reverse** button of the movement. You need the stock administration right. Reversed movements are marked "reversed". A movement that shipped a delivery note, or that belongs to a transfer between warehouses, cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
 
 ### How do I stop a bad lot?
 
@@ -331,8 +333,7 @@ You see:
 - **In and out of stock**: the receipt and supplier or the production order, and the deliveries. Click a line, or in the web UI its document number, to open the document.
 - **What it was made of** and **What it was used in**: lots and serial numbers, step by step. Click one to see its own trace.
 
-Red text at the top means the list of customers may be too short, for example because goods went into a product without lots or serial
-numbers. Parts without a lot or serial number are not listed. A production order that used a lot lists every unit it made: which part of
+Red text at the top means the list of customers may be too short, for example because goods went into a product without lots or serial numbers. Parts without a lot or serial number are not listed. A production order that used a lot lists every unit it made: which part of
 the lot went into which unit is not known.
 
 ### How do I call goods back from customers?
@@ -420,17 +421,17 @@ Administrators create warehouses, vans and locations under **Operations > Stock 
 
 ## Planning proposals (MRP)
 
-The **Planning proposals** page tells you what to buy or build so that you do not run short. Open it with the **Planning proposals** button (a checklist icon) on the **Purchase orders** list or on **Operations > Production**.
+The **Planning proposals** page tells you what to buy or build so that you do not run short. Open it with the **Planning proposals** button (a checklist icon) on the **Purchase orders** list or on **Operations > Production**. On the web pages it is the menu entry **MRP**.
 
 1. Choose the horizon (**30 days**, **90 days** or **180 days**) and click **Run planning**. You see "Planning done: N proposals." The page shows "Last run: ..." or "No planning has been run yet." The empty state reads "Nothing to buy or build."
 2. Each proposal says **Buy** or **Build**, for which product and how many, **Needed {date}** and, where it applies, **Order by {date}**. The reason is **Needed** (an order needs it) or **Safety stock**. **Late** marks proposals that should already have been ordered. It also shows what it is for: "Order {number}", "For building {number}", "Production order {number}", "Purchase order {number}", "Forecast {period}".
-3. Click **Create order**. For a **Buy** proposal you choose a supplier ("Choose a supplier"), unless the product has a preferred supplier. A purchase order or production order is created ("Order {number} created.").
+3. Click **Create order**. For a **Buy** proposal you choose a supplier ("Choose a supplier"), unless the product has a preferred supplier. A draft purchase order, which you still approve and send, or a released production order is created ("Order {number} created.").
 4. Or click **Dismiss** if you do not want it ("Proposal dismissed.").
-5. A **Reschedule** proposal appears for an order that already exists: it suggests moving its date earlier or later. Click **Reschedule** to apply it ("Order {number} rescheduled.").
+5. A **Reschedule** proposal appears for an order that already exists: it suggests moving its date earlier or later. Click **Reschedule** to apply it ("Order {number} rescheduled."). For a purchase order the supplier is not told: ask first whether the new date is possible.
 
 ### How do I have the planning run by itself?
 
-You need the right to change production.
+You need the right to change production. You set this in the TradoCraft app; the web pages only show which runs were automatic.
 
 1. On **Planning proposals**, click **Automatic planning** and switch on **Plan automatically**.
 2. Choose the **Days** and one or more **Times**, for example every working day at 05:00. The times are on the clock of your company.

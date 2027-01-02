@@ -3,7 +3,8 @@
 **Purpose:** the settings that apply to your whole company: logo, quotation layout, autosave, content
 languages, interface translations, VAT rates and the portal address.
 
-**Who can do it:** `users.admin` (the `admin` role), for everything on this page.
+**Who can do it:** `users.admin` (the `admin` role), for everything on this page. VAT rates can only be
+changed by an administrator of the **primary company** (the first company created).
 
 **Where:** web app, **Admin**, then **Company** (`/app/admin/company`) and **VAT rates**
 (`/app/admin/vat`). In the Flutter app: Administration, tabs **Company**, **Translations** and
@@ -45,6 +46,9 @@ on every record. Products carry a VAT category (default `standard`) and an optio
 rate that applies is resolved from your company's country rules on the price date. The design is in
 [ADR 0071](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0071-country-vat-defaults.md).
 
+The rules are shared by all companies on the server. That is why only an administrator of the primary company
+can change them; for others the server refuses it with a message.
+
 1. Open **Admin**, then **VAT rates**. The list shows the rules of one country; the **Country code**
    filter starts with your company's country.
 2. **Add VAT rate**, or **Edit** or **Delete** a row.
@@ -78,7 +82,7 @@ What to know:
 
 When someone enters a VAT number on a customer or supplier, TradoCraft checks the format and (for 19 EU
 countries) the check digits as they type, and warns about duplicates. A **Check VAT number (VIES)** button
-on the customer (or **VIES Lookup** on the supplier) asks the EU's VIES service and can fill in name and
+on the customer (**VIES Lookup** on the supplier; **Look up in VIES** in the Flutter app) asks the EU's VIES service and can fill in name and
 address. The lookup never blocks saving. It works in the live environment only; in a test or tutorial
 environment it answers "unavailable". There is nothing to configure in the Administration screens; the
 service address is a server setting (see [[Configuration-Reference]]). Background:
@@ -105,7 +109,12 @@ first-run setup ([[First-Run-and-Bootstrap]]). There is no Administration screen
 
 | Setting | Where | Page |
 |---|---|---|
-| Number sequences, warehouses, delivery closure policy | Inventory, Delivery | [[Warehouses-and-Numbering]] |
+| Warehouses, delivery closure policy, GS1 prefix; how documents are numbered | Inventory, Delivery | [[Warehouses-and-Numbering]] |
+| Time zone of the company | Calendar, settings | [[Calendar]] |
+| IBAN and e-invoicing | Finance, E-invoicing | [[Quotations-and-Orders]] |
+| Chart of accounts, journals, fiscal years | Accounting | [[Bookkeeping]] |
+| Additional fields | Admin, Additional fields | [[Custom-Fields]] |
+| Layout of documents | Admin, Document templates | [[Document-Templates]] |
 | Helpdesk teams, SLA, business hours, mailboxes | Helpdesk, Settings & SLA | [[Helpdesk-Setup]] |
 | Identity providers and sign-in rules | Admin, Identity providers | [[Sign-in-and-MFA]] |
 | Outbound mail settings | server configuration | [[Mail-and-Mailboxes]] |
@@ -113,6 +122,7 @@ first-run setup ([[First-Run-and-Bootstrap]]). There is no Administration screen
 ## Common problems
 
 - **A section is missing from Admin.** You do not hold its permission; see [[Users-Roles-and-Modules]].
+- **A VAT rate will not save and the message names the primary company.** Ask an administrator of that company.
 - **The logo is not on the price list.** The price list has **Show logo** switched off, or you are
   looking at the Excel export, which never has a logo.
 - **A VAT rule will not save with "overlaps".** End the open rule first or tick **Close previous open

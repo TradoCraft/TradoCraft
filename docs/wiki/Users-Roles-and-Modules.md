@@ -24,7 +24,7 @@ In the Flutter app: Administration, tabs **Users** and **Modules**.
 
 The user editor lists these. Most have friendly names; the four marked * are shown by their
 code. The same applies to the modules Purchasing, Configurator and
-Reports in the module lists: the web app shows their codes (`purchasing`, `configurator`, `reports`).
+Reports in the module lists: both apps show their codes (`purchasing`, `configurator`, `reports`).
 
 | Role (code) | Meant for |
 |---|---|
@@ -39,13 +39,14 @@ Reports in the module lists: the web app shows their codes (`purchasing`, `confi
 | Technician (`technician`) | Sees and works on their own field jobs only. |
 | Dispatcher (`dispatcher`) | Plans field jobs and the planning board, customer closures. |
 | Logistics (`logistics`) | Shipping quotes and costs, deliveries (plan and ship), parcels, closure overrides. |
-| Viewer (`viewer`) | Read-only access to most areas. No to-do list, no audit trail. |
-| Finance (`finance`) | Supplier invoices and the three-way match, customer invoices and credit notes (draft and post). |
+| Viewer (`viewer`) | Read-only access to most areas, the calendar and the ledger included. No to-do list, no audit trail. |
+| Finance (`finance`) | Supplier invoices and the three-way match, customer invoices and credit notes (draft and post), preparing payment runs, the ledger (read). |
+| Accountant (`accountant`) | The bookkeeping: entries, posting, accounting settings, approving payment runs, e-invoicing settings. Reads customers, products, stock with cost, purchasing, deliveries, production and reports. |
 | Purchaser (`purchaser`) * | Suppliers, purchase orders (create and approve), goods receipt, cost. |
 | Goods in (`goods_in`) * | The receiving dock: registers and photographs incoming parcels. |
 | Repair intake (`repair_intake`) * | Opens parcels, matches announced repairs, routes repairs to departments. |
 | Integration (`integration`) * | A service account for another system that pushes in configured quotations. It cannot edit quotations by hand. |
-| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators, sets up price zones and price lists. No customers, sales documents, stock or administration. |
+| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators, sets up price zones, prices and additional fields. No customers, sales documents, stock or administration. |
 
 Permissions are checked in code; the exact mapping is `role_grants` in
 [`crates/core/src/auth.rs`](https://github.com/TradoCraft/TradoCraft/blob/main/crates/core/src/auth.rs)
@@ -53,7 +54,16 @@ Permissions are checked in code; the exact mapping is `role_grants` in
 [ADR 0028](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0028-modules-and-user-admin.md)).
 Hovering a role in the editor shows how many permissions it grants.
 
-Every role except Viewer, Integration and Deployer also has the to-do list.
+Every role except Viewer, Integration and Deployer also has the to-do list and can write in the calendar.
+
+Some things only an administrator can do:
+
+- users, service accounts, modules, company settings, identity providers and the audit trail;
+- warehouses, put-away rules and count plans, the delivery settings;
+- the settings of the helpdesk, the knowledge base, rebates, planning and production, and the repair departments;
+- bulk letters and e-mail (mail merge).
+
+Import, packs, document templates and additional fields are for an administrator or a Deployer service account.
 
 ## Add a user
 
@@ -89,6 +99,7 @@ Rules you will meet:
 - You cannot remove your own admin role, and you cannot deactivate yourself.
 - The company must always keep an active administrator.
 - The e-mail address of an existing user cannot be changed here.
+- The name of a person who also belongs to another company cannot be changed: the companies share it.
 - Changes apply on the person's next request; nothing is cached in a token.
 - Removing a module from someone never deletes data.
 
@@ -99,7 +110,7 @@ Rules you will meet:
 
 1. Needs the permission `identity.admin` as well; without it the button is not shown.
 2. Choose the **Provider** and enter the **Subject (sub)**, the `sub` claim this person has at that provider.
-3. **Save**. "Remove link" clears it.
+3. **Save**. To clear it, use **Remove link** in the web app; in the Flutter app, save with an empty **Subject**.
 
 Only providers saved in the app can be chosen (not those fixed by the server's configuration). The
 provider rules are set in **Admin**, **Identity providers**; see [[Sign-in-and-MFA]].
@@ -151,7 +162,7 @@ and switching one on switches on what it needs; a green line says "Also switches
 
 | Module | Needs |
 |---|---|
-| Customers, Products, Helpdesk, Knowledge base, Reports, To-do, Calendar | nothing |
+| Customers, Products, Helpdesk, Knowledge base, Accounting, Reports, To-do, Calendar | nothing |
 | Sales | Customers, Products |
 | Engineering (bills of materials, serial numbers) | Products |
 | Inventory | Products |
@@ -162,8 +173,8 @@ and switching one on switches on what it needs; a green line says "Also switches
 | Delivery | Sales, Inventory |
 | Production | Sales, Inventory, Engineering |
 
-User administration, identity providers, the audit trail and data import belong to no module and
-cannot be switched off. The customer portal is not affected by module switches.
+User administration, identity providers, the audit trail, additional fields and data import belong to no
+module and cannot be switched off. The customer portal is not affected by module switches.
 
 ## Common problems
 

@@ -51,6 +51,8 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
    scripts/backupctl verify latest
    ```
 
+   Going from 0.8.0 or older to a version after 0.8.0? Read "Before you upgrade: from 0.8.0 to a later version" below first: uploaded files have to be moved.
+
 3. **Rehearse on a clone** (recommended for minor releases): clone live into a test environment, start the new build against it and run the checks of step 6 ([[Environments-and-Testing]]). The new instance migrates the clone at start.
 4. **Update the version and the deployment files.** Download the release's `docker-compose.yml` and compare it with yours (keep your own settings), verify it as above, and set the version:
 
@@ -81,6 +83,58 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
    In the app sign in, open a recent quotation and an attachment, and check that an administrator sees no worker warning. Then take a new backup.
 
 If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
+
+## Before you upgrade: from 0.8.0 to a later version
+
+These steps are for an installation of 0.8.0 or older that goes to a version after 0.8.0. A new installation does not need them.
+
+### Moving the uploaded files
+
+Later versions keep uploaded files in other folders. The files that are already stored have to be moved once. If you skip this, the records stay but their attachments, photos and raw e-mails are not found. Do it between step 4 and step 5 of the upgrade procedure:
+
+1. Stop the programs: `docker compose stop api portal-api worker`.
+2. Make a backup of this moment, files included ([[Backup-and-Restore]]).
+3. Run this in the storage folder (`FILE_STORAGE_DIR`), with bash and as the user that owns the files:
+
+   ```bash
+   find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done
+   ```
+
+   With Docker Compose the folder is in the `filestorage` volume. Run the same command in a container (the project has not tested this form):
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint bash -w /var/lib/tradocraft/files api -c \
+     'find . -path "./.*" -prune -o -type f -print | while read -r f; do n=${f##*/}; h=${n//-/}; d=${h:28:2}/${h:30:2}; mkdir -p "$d"; mv -n "$f" "$d/"; done'
+   ```
+
+   Messages that say `not replacing` are harmless: that file is in its new place already. You can run the command again.
+4. Continue with step 5 of the upgrade procedure. Then open an old attachment to check.
+
+If you rehearse on a clone with the new `envctl`, it looks for the files in the new folders. Copy the live file storage, run the command in the copy, and set `FILE_STORAGE_DIR` to the copy before you clone. Do not move the live files while the old version still runs.
+
+### Product barcodes
+
+Migration `20270403000001` stops with `product barcodes cannot be moved to inventory.product_barcodes` when two products have the same barcode number, or when a barcode holds control characters. The same number with and without a leading zero counts as the same. List those products first, on the live database:
+
+```sql
+SELECT string_agg(code || ' (' || btrim(barcode) || ')', ', ' ORDER BY code) AS products
+FROM products.products
+WHERE btrim(barcode) ~ '^([0-9]{8}|[0-9]{12,14})$'
+GROUP BY lpad(btrim(barcode), 14, '0')
+HAVING count(*) > 1
+UNION ALL
+SELECT code FROM products.products WHERE btrim(barcode) ~ '[\x01-\x1f\x7f-\x9f]';
+```
+
+Change or clear the barcode of the products it lists, until it returns nothing.
+
+### What works differently afterwards
+
+- **VAT rates.** A quotation, purchase order or supplier invoice that needs a VAT rate nobody has set is now refused. Older versions used 0 % without saying so. Check the VAT rates of the countries you trade with ([[Company-Settings]]).
+- **Supplier invoices marked as paid** become approved. Whether an invoice is paid now follows from the payments in the ledger.
+- **Supplier invoices for goods that have not arrived** can no longer be approved, also not with a reason.
+- **Your own copy of the document templates** needs the new files `customer_statement.typ`, `financial_report.typ`, `labels.typ`, `package_labels.typ` and `packing_slip.typ`. Without them those documents cannot be made. `customer_invoice.typ` has a new block that prints the payment reference and the IBAN.
+- **Scripts that use the API**: a product has `barcodes` in place of `barcode`, and `mark-paid` of supplier invoices is gone. The changelog lists every change marked **Breaking**.
 
 ## Before you upgrade: supplier countries
 
@@ -138,6 +192,8 @@ Any other migration error: do not edit the database by hand. Keep the log, resto
 | The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
 | The API fails with `was previously applied but has been modified` | See "A failed migration". |
 | The API fails at migration `20270321000001` with `suppliers_country_check` | A supplier's country is not a two-letter code. See "Before you upgrade: supplier countries". |
+| The API fails at migration `20270403000001` with `product barcodes cannot be moved` | Two products have the same barcode number, or a barcode holds control characters. The message names the products. See "Product barcodes". |
+| After the upgrade, old attachments and photos do not open | The uploaded files were not moved. See "Moving the uploaded files". |
 | The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
 | `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
 | `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |

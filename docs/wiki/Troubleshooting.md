@@ -8,7 +8,7 @@
 docker compose ps                                          # db, api and portal-api should be healthy
 curl --fail http://127.0.0.1:8080/health                   # staff API: prints "ok"
 curl --fail http://127.0.0.1:8090/health                   # portal server: prints "ok"
-curl http://127.0.0.1:8080/api/v1/meta/environment         # name, kind, database name, version (no sign-in)
+curl http://127.0.0.1:8080/api/v1/meta/environment         # name and kind (no sign-in); outside live also database name and version
 ```
 
 The worker has no HTTP port and no health status. Its health is shown in the app: an administrator sees an amber strip when no worker has run (see below).
@@ -39,6 +39,8 @@ The worker has no HTTP port and no health status. Its health is shown in the app
 | Symptom | Cause | Fix |
 |---|---|---|
 | Administrators see an amber strip: the background worker is unreachable or never seen, and e-mail is paused | The worker writes a heartbeat at the start of every pass. It counts as down when the last beat is older than three polling intervals plus a minute (`POLL_SECONDS` sets the interval; the strip says since when). A fresh installation without a worker shows it too. | Start the worker (`docker compose up -d worker`); check `docker compose logs worker`. When it comes back after a gap it mails the active administrators about the outage. After a restore from backup that mail is expected. |
+| Posting an invoice is refused with "Live customer billing is disabled for this company" | In a live environment only the companies in `CUSTOMER_BILLING_LIVE_COMPANIES` may post invoices and credit notes. | Add the company's id to that variable of the API and restart it ([[Configuration-Reference]]). |
+| "payment files are made and given out only in a live environment" | The environment is a test or tutorial environment. This keeps a copy of live data from making a file the bank accepts. | Make the file in the live environment. For a trial with test data, see `ALLOW_PAYMENT_FILES_IN_NON_LIVE` in [[Configuration-Reference]]. |
 | No mail is sent from a test or tutorial environment | By design: in every environment that is not `live`, mail is written as `.eml` files and the mailbox is not polled. The packaged Compose file runs as `tutorial`. | Look in the outbox folder (`MAIL_FILES_DIR`, in the packaged file the `outbox` volume; for `envctl` environments `ENVCTL_DIR/envs/<name>/outbox`). Real mail needs `APP_ENV_KIND=live` and `MAIL_TRANSPORT=smtp` ([[Mail-and-Mailboxes]]). |
 | No mail is sent in the live environment | The worker is not running, or `MAIL_TRANSPORT` is still `files` (the default), or the SMTP settings are wrong. | Check the worker, then `MAIL_TRANSPORT=smtp` and `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`. |
 | Portal login links never arrive | The company has no `portal_url`, the contact has no portal access or e-mail address, or the worker does not send real mail. | See [[Customer-Portal-Setup]]. |
@@ -50,6 +52,9 @@ The worker has no HTTP port and no health status. Its health is shown in the app
 | Symptom | Cause | Fix |
 |---|---|---|
 | The API stops with `migration 20270103000001 was previously applied but has been modified` (or another version) | sqlx stores a checksum for every applied migration and refuses to start when a file no longer matches. Migration files are frozen. | Follow the [migration checksum runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/sqlx-migration-checksums.md): back up, compare the stored checksum with the known versions, and update only the affected rows. If the stored checksum matches neither known version, stop. See [[Upgrading-and-Verifying-Releases]]. |
+| The API stops with `product barcodes cannot be moved to inventory.product_barcodes` | Two products have the same barcode number, or a barcode holds control characters. | Correct the products that the message names. See [[Upgrading-and-Verifying-Releases]], "Product barcodes". |
+| After an upgrade from 0.8.0 or older, old attachments and photos do not open | The uploaded files have to be moved to new folders once. | See [[Upgrading-and-Verifying-Releases]], "Moving the uploaded files". |
+| A quotation, purchase order or supplier invoice is refused with "no ... VAT rate is set for ..." | Nobody has set that VAT rate for the country and the date. | Add the rate under **VAT rates** ([[Company-Settings]]), or fill in the rate on the line. |
 | The portal server stops with an error about a missing table | It runs before the API has migrated, or a different version. | Start the API first; keep all programs on the same version. |
 | You need to go back to the previous version | Migrations only move forward; there is no downgrade. | Restore the backup taken before the upgrade, with the old version tag. |
 
@@ -64,10 +69,10 @@ Open the job's error report (columns `row`, `column`, `message`) and look the me
 | `unknown price zone ...`, `unknown product ...`, `Use an active customer code.`, `unknown customer code ...` | The record the row refers to does not exist, is inactive, or the code differs. | Import the entities in the order given in [[Importing-Data]]. |
 | `... is required for a new customer` (`price_zone_code`, `name`) or `vat_rate is required for a new product` | A new record needs those columns. | Add them to the file. |
 | `the price of ... is in effect since ...; add a new dated price instead` | A price already in effect is history. | Give the changed price a new `valid_from`. |
-| `An opening balance has already been posted. Use a stock adjustment to correct it.` | A different quantity for a balance that was posted. | Correct it with a stock adjustment in the app. |
+| `An opening balance has already been posted. Use a stock adjustment to correct it.` | A different quantity for a balance that was posted. With "... has already been posted at another cost" the quantity is the same but the unit cost differs. | Correct the quantity with a stock adjustment in the app. |
 | `This ... was already imported with different values. Correct it in Sales.` (or Helpdesk) | A source number that was imported before now differs. | Correct the record in the app, or use a new source number. |
 | A job stays `queued` | The worker is not running. | Start the worker. |
-| A job fails with "interrupted, check the data and run it again" | The API stopped while it ran the import. Nothing is applied unattended. | Check the data and run it again. |
+| A job fails with "the import was interrupted before it finished; check the data and run it again" | The API stopped while it ran the import. Nothing is applied unattended. | Check the data and run it again. |
 | A job fails with "the import stopped three times without finishing" | The worker stopped three times while running it. | Check the worker log and the file size; split the file. |
 | The file is refused | It is `.xls`, `.xlsb` or another archive, or beyond the limits (5 MiB and 20,000 rows at once; 50 MiB and 200,000 rows as a job). | Save as XLSX, ODS or CSV, or split it. |
 

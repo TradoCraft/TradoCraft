@@ -4,7 +4,15 @@
 
 ## What the portal does for the customer
 
-Customers sign in without a password: they ask for a link at their e-mail address, receive a single-use link that is valid 15 minutes, and exchange it for a session of at most 24 hours, which ends sooner after an hour without activity. On their profile page they can sign out everywhere, which ends their sessions on every device. The portal shows their own tickets (or all tickets of their customer, depending on the contact's scope), lets them open and answer tickets, follow their orders and repairs, and read the public knowledge base. They never see internal tickets, internal notes or internal states. Access is switched on per contact and checked on every request, so switching it off or deactivating the contact or customer ends the session at once. Details: [ADR 0014](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0014-contacts-calls-and-customer-portal.md) and [ADR 0050](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0050-portal-surface.md).
+Customers sign in without a password: they ask for a link at their e-mail address, receive a single-use link that is valid 15 minutes, and exchange it for a session of at most 24 hours, which ends sooner after an hour without activity. On their profile page they can sign out everywhere, which ends their sessions on every device. The portal shows their own tickets (or all tickets of their customer, depending on the contact's scope), lets them open and answer tickets, follow their orders and repairs, and read the public knowledge base. They can also:
+
+- add files to a ticket (JPEG, PNG, WebP or PDF). At most 30 files can wait on a ticket without being sent; a file that is never sent is removed after a day;
+- confirm an order, and ask for a higher or lower priority on it (at most five open requests per order);
+- announce a repair and add photos to it (up to 50 per repair);
+- say whether a knowledge base article helped;
+- change their language and form of address on the profile page.
+
+They never see internal tickets, internal notes or internal states. Access is switched on per contact and checked on every request, so switching it off or deactivating the contact or customer ends the session at once. Details: [ADR 0014](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0014-contacts-calls-and-customer-portal.md) and [ADR 0050](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0050-portal-surface.md).
 
 ## What runs where
 
@@ -28,7 +36,13 @@ Do not publish the staff API "for the portal": the portal server exists so that 
 
 ## Steps
 
-1. Set the company's portal address (`portal_url`), for example `https://portal.example.com`, in the company settings ([[Company-Settings]]). Login links point there, and the portal server answers that browser origin. There is one portal per company. Without `portal_url` no login link is sent.
+1. Set the company's portal address (`portal_url`), for example `https://portal.example.com`. There is no screen for it yet; set it in the database:
+
+   ```sql
+   UPDATE core.companies SET portal_url = 'https://portal.example.com' WHERE id = '<company id>';
+   ```
+
+   Use a plain `http` or `https` address without a query or fragment. Login links point there, and the portal server answers that browser origin. There is one portal per company. Without `portal_url` no login link is sent.
 2. Build the portal with the public address of the portal server. Use the same host name, so the proxy can serve both:
 
    ```bash

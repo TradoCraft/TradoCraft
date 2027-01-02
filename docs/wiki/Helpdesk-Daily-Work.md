@@ -30,8 +30,8 @@ A ticket is **unread** for you when you are involved (you are the owner, in the 
 ## How do I create a ticket?
 
 1. On the helpdesk list click **New ticket**.
-2. Fill in **Subject**, and choose the **Customer (optional)** and the **Contact person**. You can also type a **Contact name** and **E-mail** for someone who is not yet in the system.
-3. Choose **Priority**, **Category**, **Team** and **Language**.
+2. Fill in **Subject** and **What was asked?**, and choose the **Customer (optional)** and the **Contact person**. You can also type a **Contact name** and **E-mail** for someone who is not yet in the system.
+3. Choose **Priority**, **Category**, **Team** and **Language** (**Automatic** takes the language of the contact person or customer, otherwise that of your company).
 4. For a question between colleagues tick **Internal ticket**: "A question between colleagues; nothing is sent to the customer."
 5. Click **Create**.
 
@@ -49,11 +49,13 @@ When the phone rings:
 
 On an open ticket you can also click **Log call** to add a call to that ticket. You see "Call logged".
 
-Calling a customer back counts as a response, and it reopens a ticket that waited for the customer.
+An outgoing call counts as a response to the customer. An incoming call reopens a ticket that waited for the customer or was closed.
 
 ## The ticket screen
 
-The ticket shows the conversation (customer messages, your replies, internal notes, calls and events), and the **Ticket details** (customer, contact, owner, team, status, priority, category, language). You also see **Actions**, **Checklist**, **Time tracking**, **Linked tickets**, and the customer satisfaction rating when one exists.
+The ticket shows the conversation (customer messages, your replies, internal notes, calls and events), and the **Ticket details** (customer, contact, owner, team, status, priority, category, language). You also see **Actions**, **Checklist**, **Time tracking**, **Linked tickets**, and the customer satisfaction rating when one exists. The calendar button at the top (**Plan meeting**) plans a meeting about the ticket: see [[Calendar]].
+
+If the sender is not a customer yet, click **New customer** in **Ticket details**.
 
 ### How do I assign a ticket?
 
@@ -64,10 +66,10 @@ An owner and a team can be set independently. **Unassigned** means no owner.
 
 ### How do I reply to the customer?
 
-1. At the bottom of the ticket choose **Reply to customer** (not **Internal note**).
+1. At the bottom of the ticket choose **Reply to customer** (not **Internal note**). Check **To**, **Cc** and **Subject**; you can change them.
 2. Under the box you see "Write in {language}": the reply is in the language of the ticket (the customer's language).
 3. Type the **Message**. You can insert a standard answer or an article (see below), and attach files.
-4. Choose **Status afterwards**. For a reply it starts at **waiting for customer**; you can choose another status or **Unchanged**.
+4. Choose **Status afterwards**. For a reply it starts at **waiting for customer**; you can choose another status. For a note it starts at **Unchanged**.
 5. Click **Send**. You see "Reply queued for sending".
 
 Each reply shows whether it is "waiting to send", "sent" or "not sent". If it says "not sent", tell your administrator.
@@ -175,7 +177,9 @@ Use this for duplicates of the same customer.
 2. Choose the other ticket. (Only open tickets of the same customer are offered; otherwise "No other open ticket of this customer.")
 3. Click **Merge**.
 
-All messages, files, tags and time entries move to the chosen ticket. This ticket is closed and points to the other ("Merged into {number}"). **This cannot be undone.** A later e-mail that carries the old ticket number lands on the target ticket.
+An internal ticket and a customer ticket cannot be merged. If the other ticket belongs to another contact person, set the same contact on both first.
+
+All messages, files, tags and time entries move to the chosen ticket. This ticket is closed and points to the other ("Merged into {number}"). **This cannot be undone.** The merged ticket can no longer be answered or changed. A later e-mail with the old ticket number lands on the other ticket, if it comes from someone who has to do with that ticket.
 
 ### How do I split a ticket?
 
@@ -212,7 +216,7 @@ Escalating does not change the owner or the team. A closed ticket cannot be esca
 
 ### Who is looking at the ticket?
 
-The ticket shows "{names} is viewing this ticket" and "{names} is replying". The activity timeline shows what happened, in order: created, assigned, handed over, escalated, status and priority changes, tags, merges and messages. Only colleagues see it. Customers never do.
+The ticket shows "{names} is viewing this ticket" and "{names} is replying". "Seen by" tells which colleagues opened it and when. The activity timeline shows what happened, in order: created, assigned, handed over, escalated, status and priority changes, tags, merges and messages. Only colleagues see it. Customers never do.
 
 ## SLA indicators
 
@@ -230,6 +234,7 @@ The **SLA** badge shows the service-level targets of the ticket (service level a
 Tips:
 
 - Raising a ticket's priority recalculates the targets from the creation time. An old ticket can become breached at once.
+- The time a ticket was closed does not count. A ticket that is reopened after weeks is not overdue at once.
 - When a target runs out, the owner and team leads get an e-mail automatically.
 - Your administrator sets the target times: see [[Helpdesk-Setup]].
 
@@ -240,6 +245,12 @@ Tips:
 3. Drag a card to another column to change its status, or use the card's menu **Move to...**. Click the **+** on a column to create a ticket in that status.
 
 A move is the same as changing the status on the ticket: automation rules, the SLA and the checklist rule all apply. Moving a card to **closed** asks "Close this ticket? Closing {number} can send the customer a satisfaction survey, which cannot be taken back." Click **Close ticket** to continue.
+
+## Reports
+
+On the helpdesk list click **Reports** to see how the helpdesk is doing: open tickets, tickets created and closed, **SLA compliance**, response times, satisfaction, top categories and logged time.
+
+Choose the period, and if you like a team, an owner or a category. **Copy as CSV** copies the figures so that you can paste them in a spreadsheet. **Scheduled mails** sends a report by mail at a fixed time: see [[Reports-and-Scheduled-Mail]].
 
 ## Turning a ticket into sales or work
 

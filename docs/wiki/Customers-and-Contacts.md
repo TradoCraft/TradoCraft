@@ -6,17 +6,17 @@ This page covers your customers, the people who work for them, the sales pipelin
 
 1. Open **Master data > Customers**.
 2. Type in **Search**.
-3. To see only active customers, use **Filters > Status > Active**.
+3. To see only active customers, open **Filters** and untick **inactive** under **Status**.
 4. Click a row to open the customer.
 
-The list shows **Code**, **Name**, **City**, **VAT** and **Zone** (the price zone). A customer that is blocked (see below) carries a red **Blocked** label; hover over it to read the reason. Click a heading to sort. Use **Group by > Status** to see how many customers are active and inactive. To find blocked customers, choose **Filters > Blocked > Blocked** (in the web screen: the **Blocked or not** list, then **Blocked only**), or group by **Blocked**. See [[Getting-Started]] for sorting, filters and favourites.
+The list shows **Code**, **Name**, **City**, **VAT** and **Zone** (the price zone). A customer that is blocked (see below) carries a red **Blocked** label; hover over it to read the reason. Click a heading to sort. Use **Group by > Status** to see how many customers are active and inactive. To find blocked customers, open **Filters** and leave only **Blocked** ticked under **Blocked** (in the web screen: the **Blocked or not** list, then **Blocked only**), or group by **Blocked**. See [[Getting-Started]] for sorting, filters and favourites.
 
 ## How do I add a customer?
 
 1. Open **Master data > Customers** and click **New customer**.
 2. Fill in **Code** and **Name**. Both are required.
-3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Mobile**, **Fax**, **Website**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**. Keep the default **Country** or enter a two-letter country code. **Code**, **Name** and **Country** are required. The other fields listed here may stay empty.
-4. Choose the **Price zone**. It decides which prices the customer gets on quotations. See [[Prices-and-Price-Lists]].
+3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Mobile**, **Fax**, **Website**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**. Keep the default **Country** or enter a two-letter country code. **Code**, **Name** and **Country** are required. The other fields listed here may stay empty. For a new customer TradoCraft proposes the **VAT regime** from the country and the VAT number; you can choose another.
+4. Choose the **Price zone** (required). It decides which prices the customer gets on quotations. See [[Prices-and-Price-Lists]].
 5. Click **Save**.
 
 The **VAT regime** is one of: "EU customer, VAT charged", "Domestic reverse charge (construction)", "EU business, VAT reverse-charged" or "Outside the EU, no VAT". Quotations and invoices use it.
@@ -24,7 +24,8 @@ The **VAT regime** is one of: "EU customer, VAT charged", "Domestic reverse char
 Tips:
 
 - The **Language** you choose here is the language of documents and e-mails to this customer.
-- The customer also has a general rebate percentage and payment days. They are used on quotations and invoices.
+- **General rebate %** is the rebate the customer gets on every quotation, and **Payment days** sets the due date of the invoices.
+- Your company can add fields of its own to the form: see [[Custom-Fields]].
 
 ## Delivery address, blocked customers, website, mobile and fax
 
@@ -32,7 +33,7 @@ Tips:
 
 The form has a **Delivery address** part under the main address. **Same as the main address** is switched on as long as the delivery address is empty: goods go to the main address. To ship somewhere else, switch it off and fill in **Street**, **Postal code**, **City** and **Country** (two letters; it starts as the country of the main address). When you fill in any part of the delivery address, the country is required: otherwise the form says "A delivery country is required when a delivery address is given." and nothing is saved. To go back to the main address, switch **Same as the main address** on again and save; the delivery fields are then cleared.
 
-New delivery notes ship to the delivery address, and a new installation quotation starts with its country. A country alone, without street, postal code or city, is no delivery address: delivery notes then go to the main address and quotations start with the main country. Invoices and the address printed on quotations keep the main address. The customer's read-only detail page shows the delivery address on one line, or "Same as the main address".
+New delivery notes ship to the delivery address, and a new installation quotation starts with its country. A country alone, without street, postal code or city, is no delivery address: delivery notes then go to the main address and quotations start with the main country. Invoices and the address printed on quotations keep the main address. In the web page at `/app/`, the customer's detail page shows the delivery address on one line, or "Same as the main address".
 
 ### Blocking a customer
 
@@ -44,11 +45,11 @@ While a customer is blocked:
 - The order import skips its rows with the same message.
 - Existing quotations and orders stay visible, deliveries and invoicing go on, and the customer keeps its portal access.
 
-To unblock, open the customer, untick **Blocked** and save. Blocking is not the same as unticking **Active**: an inactive customer is also left out of the lists and loses its portal sessions. The block counts in every company, because customers are shared.
+To unblock, open the customer, untick **Blocked** and save. Blocking is not the same as unticking **Active** (that box is only in the customer form of the web page at `/app/`): an inactive customer is also left out of the lists and loses its portal sessions. The block counts in every company, because customers are shared.
 
 ### Website, mobile and fax
 
-**Website**, **Mobile** and **Fax** are plain text (no format is checked) and sit next to **E-mail** and **Phone**. They are shown on the customer's detail page too.
+**Website**, **Mobile** and **Fax** are plain text (no format is checked) and sit next to **E-mail** and **Phone**. They are shown on the customer's detail page of the web page too.
 
 Limits: the website is at most 200 characters, mobile and fax at most 50, the reason at most 500, and the delivery street 200, postal code 30 and city 100. The form shows a message under a field that is too long.
 
@@ -87,14 +88,16 @@ When you type a VAT number that another customer already uses, the field shows "
 4. Fill in **First name**, **Last name**, **Title**, **Job title**.
 5. Under **E-mail addresses (the first is primary)** add one or more addresses. Under **Phone numbers** add numbers with the country code (click **Add phone number** for more).
 6. Choose the contact's **Language**. The default is "Same as company". Choose **Form of address**: "Formal (Dear Mr. Smith)" or "Informal (Hi Sam)". A **Greeting** preview shows what the e-mails will say.
-7. Click **Save**.
+7. Tick the **Roles** of the contact, for example **Purchasing**, **Invoicing** or **Technician**, so that colleagues know whom to ask for. There is room for **Notes** too.
+8. To let the contact use the customer portal, switch on **Customer portal access** and choose what the contact **Sees in the portal**: **Own tickets only** or **All tickets of the company**. See [[Customer-Portal-Setup]].
+9. Click **Save**.
 
 When someone leaves the company, edit the contact and untick **Active**. The contact is then marked "No longer active (left the company)" and is hidden unless you tick **Show inactive**.
 
 Tips:
 
 - The first e-mail address is the one TradoCraft uses.
-- Under the customer you also find **Customer equipment** (units installed at the customer), **Closed days** (when the customer is closed: add a closure with **Add closure** and a reason) and **Product rebates** (rebates for one product or a product family).
+- Under the customer you also find **Customer equipment** (units installed at the customer), **Closed days** (when the customer is closed: add a closure with **Add closure**, its dates and a reason: holiday, collective leave, inventory, works or other) and **Product rebates** (rebates for one product or a product family).
 
 ## How do I follow a sales opportunity?
 
@@ -113,19 +116,32 @@ What happens when you move a card:
 - To move a card to **lost**, you must give a **Reason**. If you leave it empty, the card goes back with the message "Moved back: a reason is needed to mark an opportunity as lost."
 - You cannot create a new opportunity straight into **won** or **lost**.
 
-Click the **+** at the top of a column to create an opportunity in that stage. Use **Open only** and **Search** to narrow the cards.
+Click the **+** at the top of a column to create an opportunity in that stage. Use **Search** to narrow the cards.
+
+### As a list
+
+Choose **List** to see the opportunities one below the other. At the top there is a card per stage with the total value and the value weighted by the probability; click a card to see only that stage. Switch on **Open only** to leave out what is won or lost.
 
 ### How do I create an opportunity?
 
 1. Click **New opportunity**.
-2. Fill in **Title**, **Customer**, **Expected value (EUR)**, **Probability %**, the expected close date and **Notes**.
+2. Fill in **Title**, **Customer**, **Expected value (€)**, **Probability %**, the expected close date and **Notes**. If you know them, also fill in the **Power grid** at the customer and the **Building construction year** (it matters for the VAT on renovation work).
 3. Click **Save**.
 
 ### How do I make a quotation from an opportunity?
 
-Open the opportunity and click **New quotation**. The opportunity then lists its quotations. See [[Quotations-and-Orders]].
+Open the opportunity and click **New quotation**. The opportunity then lists its quotations. An opportunity that is won or lost has no such button. See [[Quotations-and-Orders]].
 
-Opportunities also have a **Chatter** panel for notes and follow-up activities.
+On the same page you change the stage with the stage buttons, **Won** and **Lost**. Opportunities also have a **Chatter** panel for notes and follow-up activities.
+
+### How do I find products that suit the site?
+
+If you write down what already stands at the customer, TradoCraft compares it with your products.
+
+1. Open the opportunity. Under **Site baseline** click **Add item**, choose the type, and fill in what you know, such as the quantity and the properties. An item can be placed under another one. A file from the tower configurator can be read in with **Import from tower configurator**; you see a preview first.
+2. Click **Suggest products** on an item, or look under **Product matches**. Each product is **Suitable**, **Unknown** (a property is missing, so it could not be judged) or **Not suitable**, with the reason.
+
+An administrator sets up the types of items ([[Attributes-and-Products]]).
 
 ## How do I send a mailing to my customers (mail merge)?
 

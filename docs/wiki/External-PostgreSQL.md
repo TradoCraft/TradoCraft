@@ -80,7 +80,7 @@ This override was checked with `docker compose config` only, not against a live 
 
 ## Connections
 
-The services open up to about 32 connections together: API 20 plus 2 for migrations, portal server 5 (`PORTAL_DB_MAX_CONNECTIONS`), worker 5. Check the connection limit of your plan, and keep headroom for the provider's own use.
+The services open up to about 31 connections together: API 20 plus 1 that listens for new helpdesk mail, portal server 5 (`PORTAL_DB_MAX_CONNECTIONS`), worker 5. Check the connection limit of your plan, and keep headroom for the provider's own use.
 
 ## Backups
 

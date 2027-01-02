@@ -39,6 +39,8 @@
 - [[To-do|To-Do]]
 - [[Calendar and meetings|Calendar]]
 - [[Purchasing and inventory|Purchasing-and-Inventory]]
+- [[Barcodes and scanning|Barcodes-and-Scanning]]
+- [[Bookkeeping]]
 - [[Bank statements|Bank-Statements]]
 - [[Aged balances and statements|Aged-Balances-and-Statements]]
 - [[Fixed assets|Fixed-Assets]]

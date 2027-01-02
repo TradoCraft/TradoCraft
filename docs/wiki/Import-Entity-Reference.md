@@ -4,7 +4,7 @@
 
 The column names below are taken from the code (`crates/imports/src/registry.rs` and the entity crates). Names are not case-sensitive and may be in any order; the examples use CSV. Values such as `STANDARD`, `MAIN` and `A-01` are placeholders: use the codes of the target company.
 
-**Reading the tables.** "New needs value" means a new record cannot be created without it; an update may leave it out. The **key** is what decides between update and create. For a key of several columns every column must be in the file.
+**Reading the tables.** "New needs value" means a new record cannot be created without it; an update may leave it out. The **key** is what decides between update and create. For a key of several columns every column must be in the file, except the optional ones: `product_code_type`, `min_quantity` and `analytics`.
 
 General rules for all entities: dates are written `YYYY-MM-DD` (date cells of a spreadsheet are read as dates); decimals accept `,` or `.`; booleans accept `true/false/1/0/yes/no/y/n`; surrounding spaces of codes are ignored. You can list the entities and their columns in the app (mapping step), or through `GET /imports/entities`.
 
@@ -24,7 +24,7 @@ Key: `code`. Permission: `customers.write`. Terms (price zone, discount, payment
 | `email`, `phone` | no | |
 | `street`, `postal_code`, `city` | no | empty |
 | `country_code` | no | 2 letters, stored upper case; default the company's country |
-| `language` | no | an ISO 639-1 code, stored lower case; default `nl` |
+| `language` | no | an ISO 639-1 code, stored lower case; a code with a country such as `nl_BE` is read as `nl`; default `nl` |
 | `active` | no | boolean; default `true` |
 | `price_zone_code` | yes | code of a price zone of the active company; unknown code is an error |
 | `discount_percent` | no | -100 to 100, at most 2 decimals; default `0`; needs a price zone |
@@ -144,7 +144,7 @@ Key: `email` (the contact's primary e-mail address, compared in lower case). The
 | `job_title`, `notes` | no | blank clears |
 | `title` | no | `mr`, `ms` or `none`; default `none` |
 | `address_form` | no | `formal` or `informal`; default `formal` |
-| `language` | no | an ISO 639-1 code |
+| `language` | no | an ISO 639-1 code; `nl_BE` is read as `nl` |
 | `phone` | no | the contact's work phone; write it with the country code (`+32 ...`); blank removes it |
 | `mobile` | no | the contact's mobile phone, written like `phone`; blank removes it |
 | `active` | no | boolean; default `true` |
@@ -164,7 +164,7 @@ Key: `code`. Permission: `purchasing.write`.
 
 | Column | New needs value | Rules and default |
 |---|---|---|
-| `code` | yes (key) | |
+| `code` | yes (key) | stored and compared in upper case |
 | `name` | yes | |
 | `country` | yes | 2 letters ISO code |
 | `currency` | no | default `EUR` |
@@ -240,7 +240,7 @@ For products **without** tracking. Key: `product_code` + `warehouse_code` + `loc
 | `quantity` | positive, at most 14 integer digits and 4 decimals |
 | `unit_cost` | optional: cost per stock unit in the company currency, 0 or more, at most 4 decimals; needs `inventory.cost`. Default: the standard cost of the product. It sets the average cost (ADR 0019) |
 
-An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity it is an error (use a stock adjustment).
+An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity or another cost it is an error (use a stock adjustment).
 
 ```csv
 product_code,warehouse_code,location_code,quantity
@@ -301,7 +301,7 @@ One row per remaining order line. Key: `source_order_number` + `line_number`. Pe
 |---|---|---|
 | `source_order_number` | yes (key) | one number per order |
 | `line_number` | yes (key) | positive whole number, unique within the order |
-| `customer_code` | yes | an active customer |
+| `customer_code` | yes | an active customer that is not blocked |
 | `order_date` | yes | `YYYY-MM-DD` |
 | `currency` | yes | three letters |
 | `customer_reference` | no | |
@@ -327,7 +327,7 @@ One row per quotation line. Key: `source_quotation_number` + `line_number`. Perm
 |---|---|---|
 | `source_quotation_number` | yes (key) | |
 | `line_number` | yes (key) | positive whole number |
-| `customer_code` | yes | an active customer that has commercial terms for the importing company |
+| `customer_code` | yes | an active customer that is not blocked and has commercial terms for the importing company |
 | `quote_date`, `valid_until` | yes | `YYYY-MM-DD`; validity must end on or after the quotation date |
 | `status` | yes | `draft` (editable) or `sent` (already issued; eligible for acceptance and conversion) |
 | `currency` | yes | three letters |
@@ -360,7 +360,7 @@ One row per case. Key: `source_ticket_number`. Permission: `helpdesk.write`. Imp
 | `category` | no | `question` (default), `lead`, `quote_change`, `order_confirmation`, `production_question`, `service`, `complaint` or `other` |
 | `contact_name` | no | |
 | `contact_email` | no | a valid address |
-| `language` | no | an ISO 639-1 code; default the customer's language, else the company's |
+| `language` | no | an ISO 639-1 code (`nl_BE` is read as `nl`); default the customer's language, else the company's |
 | `body` | no | |
 
 Repeating the original row leaves the ticket unchanged even after agents edited it; a changed row is an error.

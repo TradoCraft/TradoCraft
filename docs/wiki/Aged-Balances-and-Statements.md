@@ -2,7 +2,7 @@
 
 See what customers owe and what you owe suppliers on any day, send a customer an overview, and revalue open invoices in a foreign currency. Back to the [[User-Guide]].
 
-This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
+This works when your company keeps its ledger in TradoCraft (see [[Bookkeeping]]). You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
 
 ## Who is late with paying?
 
