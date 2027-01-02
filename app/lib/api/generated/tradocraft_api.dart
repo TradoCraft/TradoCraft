@@ -36,7 +36,7 @@ import 'clients/planning_client.dart';
 import 'clients/portal_client.dart';
 import 'clients/todo_client.dart';
 
-/// tradocraft API `v0.8.0`.
+/// tradocraft API `v0.9.0`.
 ///
 /// Business platform API (CRM, products, pricing, sales, engineering, helpdesk, customer portal).
 class TradocraftApi {
@@ -49,7 +49,7 @@ class TradocraftApi {
   final Dio _dio;
   final String? _baseUrl;
 
-  static String get version => '0.8.0';
+  static String get version => '0.9.0';
 
   AccountingClient? _accounting;
   AdminClient? _admin;
