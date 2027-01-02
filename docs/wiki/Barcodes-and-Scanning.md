@@ -44,7 +44,7 @@ Every location gets a code by itself: the code of the warehouse, a hyphen and th
 ### Where can I scan?
 
 - In the TradoCraft app: the windows **Receive**, **Issue** and **Transfer** of the stock, **Put away**, **Fill picking locations**, **Transfers between warehouses**, **Stock counts**, **Serial numbers** counts, pick lists and **Pack**.
-- On the web pages: putting away, filling picking locations, transfers between warehouses, picking and packing. Stock counts there are typed.
+- On the web pages: putting away, filling picking locations, transfers between warehouses, **Serial numbers** counts, picking and packing. In the other stock counts there you type the quantities.
 - The window **Receive goods** of a purchase order has no scan field. Click in the field of the lot number or the serial numbers and scan: the code comes in as if you typed it. This suits plain codes, not GS1 codes, which hold more than the number.
 
 ### How do I scan during a stock count?
