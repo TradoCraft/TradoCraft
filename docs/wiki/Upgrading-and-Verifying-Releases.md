@@ -152,8 +152,9 @@ ORDER BY c.name, p.code;
 Uploaded files are in other folders than before. Until they are moved, every attachment, picture and signature from before
 the upgrade is reported as missing. Stop the programs and make a backup first, files included ([[Backup-and-Restore]]). The
 backup script on that page starts the programs again when it is done: stop them once more, and keep them stopped until the new version starts.
-Now save the list of paid invoices again: somebody may have marked one as paid meanwhile. Then run the last check of the barcodes, and the one of the
-supplier countries if you come from a version before 0.8.0: once the files are moved, the old version no longer finds them. Running the command below twice does no harm.
+Now run the last check of the barcodes, and the one of the supplier countries if you come from a version before 0.8.0: once the files are moved,
+the old version no longer finds them. When these checks return nothing and the programs are stopped for the last time, save the list of paid invoices again
+and use that one: somebody may have marked an invoice as paid meanwhile. Running the command below twice does no harm.
 
 With Docker, in the folder of `docker-compose.yml`:
 
