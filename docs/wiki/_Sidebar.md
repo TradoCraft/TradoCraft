@@ -47,3 +47,7 @@
 - [[Closing the year|Closing-the-Year]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]
+
+**[[Architecture]]**
+- [[Code and data structure|Code-and-Data-Structure]]
+- [[How it works|How-it-Works]]

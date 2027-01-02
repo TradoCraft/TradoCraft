@@ -1,0 +1,894 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Core tables of a sale",
+    "locale": "en",
+    "output": "data-model.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/TradoCraft/TradoCraft.git",
+      "revision": "8a33286eda0453ab217ae4837249334510108557"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "companies",
+      "label": "core.companies",
+      "tag": "core",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "currency",
+          "type": "char(3)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000001_core.sql",
+          "line": 5,
+          "end_line": 18
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "customers",
+      "label": "crm.customers",
+      "tag": "crm",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "blocked",
+          "type": "boolean"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000002_crm.sql",
+          "line": 5,
+          "end_line": 20
+        },
+        {
+          "path": "migrations/20270401000001_customer_general_fields.sql",
+          "line": 9
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "products",
+      "label": "products.products",
+      "tag": "products",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "product_type",
+          "type": "text"
+        },
+        {
+          "name": "tracking",
+          "type": "text"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000003_products_pricing.sql",
+          "line": 5,
+          "end_line": 17
+        },
+        {
+          "path": "migrations/20261105000006_engineering.sql",
+          "line": 5
+        },
+        {
+          "path": "migrations/20261201000001_inventory.sql",
+          "line": 20,
+          "end_line": 22
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "quotations",
+      "label": "sales.quotations",
+      "tag": "sales",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "companies.id"
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "customers.id"
+        },
+        {
+          "name": "supersedes_id",
+          "type": "uuid null",
+          "key": "fk",
+          "references": "quotations.id"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000004_sales.sql",
+          "line": 5,
+          "end_line": 36
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "orders",
+      "label": "sales.orders",
+      "tag": "sales",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "companies.id"
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "quotation_id",
+          "type": "uuid null",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "quotations.id"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "customers.id"
+        },
+        {
+          "name": "current_revision",
+          "type": "integer"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 10,
+          "end_line": 29
+        },
+        {
+          "path": "migrations/20261108000001_order_lifecycle.sql",
+          "line": 14,
+          "end_line": 15
+        },
+        {
+          "path": "migrations/20270312000007_open_sales_orders.sql",
+          "line": 1,
+          "end_line": 9
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "order_lines",
+      "label": "sales.order_lines",
+      "tag": "sales",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "orders.id"
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "key": "uk"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "key": "uk"
+        },
+        {
+          "name": "product_id",
+          "type": "uuid null",
+          "key": "fk",
+          "references": "products.id"
+        },
+        {
+          "name": "quantity",
+          "type": "numeric"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 32,
+          "end_line": 48
+        },
+        {
+          "path": "migrations/20261108000001_order_lifecycle.sql",
+          "line": 62,
+          "end_line": 66
+        }
+      ],
+      "width": 300
+    },
+    {
+      "id": "customer_documents",
+      "label": "finance.customer_documents",
+      "tag": "finance",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "companies.id"
+        },
+        {
+          "name": "number",
+          "type": "text null",
+          "key": "uk"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "customers.id"
+        },
+        {
+          "name": "delivery_note_id",
+          "type": "uuid null",
+          "key": "fk",
+          "references": "delivery_notes.id"
+        },
+        {
+          "name": "source_invoice_id",
+          "type": "uuid null",
+          "key": "fk",
+          "references": "customer_documents.id"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20270228000002_customer_billing.sql",
+          "line": 2,
+          "end_line": 41
+        }
+      ],
+      "width": 252
+    },
+    {
+      "id": "delivery_notes",
+      "label": "delivery.delivery_notes",
+      "tag": "delivery",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "companies.id"
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "orders.id"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "customers.id"
+        },
+        {
+          "name": "order_revision",
+          "type": "integer"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 23,
+          "end_line": 52
+        }
+      ],
+      "width": 240
+    },
+    {
+      "id": "delivery_note_lines",
+      "label": "delivery.delivery_note_lines",
+      "tag": "delivery",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "delivery_note_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "delivery_notes.id"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "key": "uk"
+        },
+        {
+          "name": "order_line_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "order_lines.id"
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "products.id"
+        },
+        {
+          "name": "stock_move_id",
+          "type": "uuid null",
+          "key": "fk",
+          "references": "stock_moves.id"
+        },
+        {
+          "name": "quantity",
+          "type": "numeric"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 58,
+          "end_line": 75
+        }
+      ],
+      "width": 246
+    },
+    {
+      "id": "journal_entries",
+      "label": "accounting.journal_entries",
+      "tag": "accounting",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "companies.id"
+        },
+        {
+          "name": "number",
+          "type": "text null",
+          "key": "uk"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "source_type",
+          "type": "text null"
+        },
+        {
+          "name": "source_id",
+          "type": "uuid null, no FK"
+        },
+        {
+          "name": "reversed_of",
+          "type": "uuid null",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "journal_entries.id"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20270405000001_accounting.sql",
+          "line": 146,
+          "end_line": 178
+        }
+      ],
+      "width": 252
+    },
+    {
+      "id": "journal_lines",
+      "label": "accounting.journal_lines",
+      "tag": "accounting",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "entry_id",
+          "type": "uuid",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "journal_entries.id"
+        },
+        {
+          "name": "line_no",
+          "type": "integer",
+          "key": "uk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "companies.id"
+        },
+        {
+          "name": "partner_id",
+          "type": "uuid null, no FK"
+        },
+        {
+          "name": "debit",
+          "type": "numeric"
+        },
+        {
+          "name": "credit",
+          "type": "numeric"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20270405000001_accounting.sql",
+          "line": 184,
+          "end_line": 212
+        }
+      ],
+      "width": 252
+    },
+    {
+      "id": "stock_moves",
+      "label": "inventory.stock_moves",
+      "tag": "inventory",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "seq",
+          "type": "bigint",
+          "key": "uk"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "companies.id"
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "products.id"
+        },
+        {
+          "name": "quantity",
+          "type": "numeric"
+        },
+        {
+          "name": "reference_id",
+          "type": "uuid null, no FK"
+        },
+        {
+          "name": "reversed_of",
+          "type": "uuid null",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "stock_moves.id"
+        }
+      ],
+      "sources": [
+        {
+          "path": "migrations/20261201000001_inventory.sql",
+          "line": 119,
+          "end_line": 148
+        }
+      ],
+      "width": 262
+    }
+  ],
+  "relationships": [
+    {
+      "id": "quotations_customer_id",
+      "from": "quotations",
+      "to": "customers",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20261105000004_sales.sql",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "id": "orders_customer_id",
+      "from": "orders",
+      "to": "customers",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "id": "orders_quotation_id",
+      "from": "orders",
+      "to": "quotations",
+      "fromCardinality": "one",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true,
+      "citations": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 15
+        },
+        {
+          "path": "migrations/20270312000007_open_sales_orders.sql",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "order_lines_order_id",
+      "from": "order_lines",
+      "to": "orders",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "order_lines_product_id",
+      "from": "order_lines",
+      "to": "products",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true,
+      "citations": [
+        {
+          "path": "migrations/20261105000008_helpdesk_orders.sql",
+          "line": 36
+        }
+      ]
+    },
+    {
+      "id": "delivery_notes_order_id",
+      "from": "delivery_notes",
+      "to": "orders",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "id": "delivery_note_lines_delivery_note_id",
+      "from": "delivery_note_lines",
+      "to": "delivery_notes",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 60
+        }
+      ]
+    },
+    {
+      "id": "delivery_note_lines_order_line_id",
+      "from": "delivery_note_lines",
+      "to": "order_lines",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 62
+        }
+      ]
+    },
+    {
+      "id": "delivery_note_lines_stock_move_id",
+      "from": "delivery_note_lines",
+      "to": "stock_moves",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "id": "customer_documents_delivery_note_id",
+      "from": "customer_documents",
+      "to": "delivery_notes",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true,
+      "citations": [
+        {
+          "path": "migrations/20270228000002_customer_billing.sql",
+          "line": 17
+        },
+        {
+          "path": "migrations/20270228000002_customer_billing.sql",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "id": "journal_lines_entry_id",
+      "from": "journal_lines",
+      "to": "journal_entries",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270405000001_accounting.sql",
+          "line": 206
+        }
+      ]
+    },
+    {
+      "id": "delivery_notes_customer_id",
+      "from": "delivery_notes",
+      "to": "customers",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "id": "customer_documents_customer_id",
+      "from": "customer_documents",
+      "to": "customers",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270228000002_customer_billing.sql",
+          "line": 5
+        }
+      ],
+      "fromSide": "left",
+      "toSide": "left"
+    },
+    {
+      "id": "delivery_note_lines_product_id",
+      "from": "delivery_note_lines",
+      "to": "products",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20270116000001_delivery.sql",
+          "line": 63
+        }
+      ],
+      "fromSide": "right",
+      "toSide": "right"
+    },
+    {
+      "id": "stock_moves_product_id",
+      "from": "stock_moves",
+      "to": "products",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": false,
+      "citations": [
+        {
+          "path": "migrations/20261201000001_inventory.sql",
+          "line": 123
+        }
+      ],
+      "fromSide": "right",
+      "toSide": "right"
+    }
+  ]
+}
