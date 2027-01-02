@@ -15388,6 +15388,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'e-mail de Maya sur le convoyeur en panne vient du chapitre 43, et il n\'est pas là. Terminez d\'abord le chapitre 43.';
 
   @override
+  String get tutOnceLanguagesTitle => 'Deux langues';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'Vous écrivez un article en français et en anglais, et votre entreprise n\'utilise pas les deux. Ouvrez Administration, onglet Entreprise. Sous Langues du contenu, appuyez sur Ajouter une langue, choisissez la langue qui manque et appuyez sur Enregistrer.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'Après l\'enregistrement, cette étape continue toute seule.';
+
+  @override
   String get tutOnceOpenTitle => 'Maya attend encore';
 
   @override
@@ -15448,7 +15459,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutOnceSendBody =>
-      'Les trois vérifications sont dans votre réponse, sans les taper à nouveau. Le lien en dessous mène à l\'article dans le portail client. Modifiez ce que vous voulez et appuyez sur Envoyer.';
+      'Les trois vérifications sont dans votre réponse, sans les taper à nouveau. Si votre entreprise a une adresse de portail, un lien en dessous mène à l\'article dans le portail client. Modifiez ce que vous voulez et appuyez sur Envoyer.';
 
   @override
   String get tutOnceSendHint =>
@@ -15489,7 +15500,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutOnceAgainHint =>
-      'TradoCraft reconnaît la langue de l\'e-mail. Sans texte dans cette langue, vous recevez le texte anglais.';
+      'TradoCraft reconnaît la langue de l\'e-mail. Sans texte dans cette langue, vous recevez le texte anglais, ou un autre s\'il n\'y a pas de texte anglais.';
 
   @override
   String get tutOnceDoneTitle => 'Écrit une fois, utilisé toujours';

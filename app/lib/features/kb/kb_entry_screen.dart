@@ -198,6 +198,8 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
 
   Future<void> _save() async {
     final l = context.l10n;
+    // Open tickets hear of the change also when this screen closes before the answer comes.
+    final changes = ref.read(kbChangesProvider.notifier);
     setState(() {
       _busy = true;
       _error = null;
@@ -206,8 +208,8 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
       final saved = _isNew
           ? await _api.createKbEntry(body: _input())
           : await _api.updateKbEntry(id: _entry!.id, body: _input());
+      changes.changed();
       if (!mounted) return;
-      ref.read(kbChangesProvider.notifier).changed();
       setState(() => _fill(saved));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.saved)));
@@ -228,24 +230,24 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
 
   Future<void> _transition(Future<Entry> Function(String id) action) async {
     final id = _entry!.id;
+    final changes = ref.read(kbChangesProvider.notifier);
     await runAction(context, () async {
       final e = await action(id);
-      if (mounted) {
-        ref.read(kbChangesProvider.notifier).changed();
-        setState(() => _fill(e));
-      }
+      changes.changed();
+      if (!mounted) return;
+      setState(() => _fill(e));
       await _refreshVersions();
     });
   }
 
   Future<void> _restore(EntryVersion v) async {
     final id = _entry!.id;
+    final changes = ref.read(kbChangesProvider.notifier);
     await runAction(context, () async {
       final e = await _api.restoreKbVersion(id: id, version: v.version);
-      if (mounted) {
-        ref.read(kbChangesProvider.notifier).changed();
-        setState(() => _fill(e));
-      }
+      changes.changed();
+      if (!mounted) return;
+      setState(() => _fill(e));
       await _refreshVersions();
     }, success: context.l10n.saved);
   }

@@ -15397,6 +15397,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Mayas E-Mail über das stehende Förderband stammt aus Kapitel 43, und sie ist nicht da. Schließen Sie zuerst Kapitel 43 ab.';
 
   @override
+  String get tutOnceLanguagesTitle => 'Zwei Sprachen';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'Sie schreiben einen Artikel auf Deutsch und auf Englisch, und Ihr Unternehmen verwendet nicht beide. Öffnen Sie Verwaltung, Reiter Unternehmen. Drücken Sie bei Inhaltssprachen auf Sprache hinzufügen, wählen Sie die fehlende Sprache und drücken Sie Speichern.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'Nach dem Speichern geht dieser Schritt von selbst weiter.';
+
+  @override
   String get tutOnceOpenTitle => 'Maya wartet noch';
 
   @override
@@ -15457,7 +15468,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutOnceSendBody =>
-      'Die drei Prüfungen stehen in Ihrer Antwort, ohne dass Sie sie noch einmal tippen mussten. Der Link darunter führt zum Artikel im Kundenportal. Ändern Sie, was Sie möchten, und drücken Sie Senden.';
+      'Die drei Prüfungen stehen in Ihrer Antwort, ohne dass Sie sie noch einmal tippen mussten. Hat Ihr Unternehmen eine Portaladresse, führt ein Link darunter zum Artikel im Kundenportal. Ändern Sie, was Sie möchten, und drücken Sie Senden.';
 
   @override
   String get tutOnceSendHint =>
@@ -15498,7 +15509,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutOnceAgainHint =>
-      'TradoCraft erkennt die Sprache der E-Mail. Gibt es keinen Text in dieser Sprache, erhalten Sie den englischen.';
+      'TradoCraft erkennt die Sprache der E-Mail. Gibt es keinen Text in dieser Sprache, erhalten Sie den englischen, oder einen anderen, wenn es keinen englischen gibt.';
 
   @override
   String get tutOnceDoneTitle => 'Einmal geschrieben, immer genutzt';

@@ -15,6 +15,19 @@ const _conveyor = {
   'es': 'cinta',
 };
 
+/// The language of the second text, and of the next customer, for a learner who reads [own].
+String _second(String own) => own == 'en' ? 'nl' : 'en';
+
+/// The company writes in both languages of the story: an article has a tab for each of them.
+bool _hasTabs(Object? me, MissionContext ctx) {
+  final company = me is Map ? me['company'] : null;
+  final list = company is Map ? company['languages'] : null;
+  // A server from before ADR 0101 sends no list and has them all.
+  if (list is! List || list.isEmpty) return company is Map;
+  return list.contains(ctx.languageCode) &&
+      list.contains(_second(ctx.languageCode));
+}
+
 /// The languages in which [entry] tells customers what to do with a conveyor that stands still.
 List<String> _languages(Object? entry) {
   if (entry is! Map ||
@@ -111,7 +124,7 @@ Future<Map<String, String>?> _nextCustomer(ActionHost host) async {
   }
   // Another language than the one of the learner, who wrote to Maya in it.
   final written = _languages(entry);
-  final wanted = host.languageCode == 'en' ? 'nl' : 'en';
+  final wanted = _second(host.languageCode);
   final lang = written.contains(wanted)
       ? wanted
       : written.firstWhere((c) => c != host.languageCode);
@@ -130,6 +143,14 @@ final onceMission = Mission(
   steps: [
     // Maya still waits for an answer since chapter 43.
     MissionStep(id: 'needs', probe: tutorialStoppedProbe),
+    // An administrator may have taken a language away.
+    const MissionStep(
+      id: 'languages',
+      hasHint: true,
+      route: '/admin?tab=company',
+      probe: Probe('/api/v1/me', done: _hasTabs),
+      recheckOn: [OnApi('PUT', '/admin/company/languages')],
+    ),
     const MissionStep(
       id: 'open',
       hasHint: true,

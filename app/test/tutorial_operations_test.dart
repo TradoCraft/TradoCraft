@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/environments.dart';
+import 'package:tradocraft_app/app/session.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
 import 'package:tradocraft_app/features/reports/report_builder_page.dart'
     show outputSuffix;
@@ -3602,6 +3603,7 @@ void main() {
     const entriesPath = '/kb/entries';
     var entry = <String, Object?>{};
     var tickets = <Map<String, Object?>>[];
+    var languages = <String>[];
     final sent = <String>[];
 
     Map<String, Object?> article({
@@ -3637,11 +3639,16 @@ void main() {
 
     setUp(() {
       entry = {};
+      languages = ['nl', 'fr', 'en', 'de', 'es'];
       sent.clear();
       tickets = [for (final m in tutorialMondayMails('en')) ticket(m.kind, m)];
     });
 
     FakeHttp http() => FakeHttp({
+      'GET /api/v1/me': (_) => {
+        'company': {'languages': languages},
+      },
+      'PUT /api/v1/admin/company/languages': (_) => <String, Object?>{},
       'GET /api/v1/tickets': (_) => {'items': tickets},
       'GET /api/v1$entriesPath': (_) => [
         {'id': 'k0', 'title': 'Opening hours', 'snippet': ''},
@@ -3768,6 +3775,33 @@ void main() {
       }
     });
 
+    test('it asks for a language that the company does not use', () async {
+      for (final (locale, list, expected) in [
+        (null, ['en'], 'languages'),
+        (null, ['nl', 'fr'], 'languages'),
+        (null, ['nl', 'en'], 'open'),
+        (const Locale('fr'), ['nl', 'en'], 'languages'),
+        (const Locale('fr'), ['fr', 'en'], 'open'),
+      ]) {
+        languages = list;
+        final c = _boot(http(), active: 'once');
+        if (locale != null) {
+          await c.read(localeProvider.notifier).set(locale);
+        }
+        await start(c);
+        expect(step(c), expected, reason: '$locale $list');
+        if (expected == 'open') continue;
+        // Saved, but still without the right one.
+        await send(c, 'PUT', '/admin/company/languages', null);
+        await pumpEventQueue(times: 200);
+        expect(step(c), 'languages');
+        languages = ['en', 'nl', 'fr'];
+        await send(c, 'PUT', '/admin/company/languages', null);
+        await pumpEventQueue(times: 200);
+        expect(step(c), 'open');
+      }
+    });
+
     test('without the ticket of Maya it starts with chapter 43', () async {
       tickets = [];
       final c = _boot(http(), active: 'once');
@@ -3803,6 +3837,15 @@ void main() {
         expect(next.subject, isNot(maya.subject));
         for (final label in [l.kbNewArticle, l.kbTitle]) {
           expect(l.tutOnceOpenBody, contains(label));
+        }
+        for (final label in [
+          l.adminTitle,
+          l.adminCompany,
+          l.adminLanguagesTitle,
+          l.adminLanguagesAdd,
+          l.save,
+        ]) {
+          expect(l.tutOnceLanguagesBody, contains(label));
         }
         expect(l.tutOnceWriteBody, contains(l.kbAudiencePortal));
         expect(l.tutOnceWriteBody, contains(l.save));

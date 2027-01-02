@@ -15364,6 +15364,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'El correo de Maya sobre la cinta parada viene del capítulo 43, y no está. Termine primero el capítulo 43.';
 
   @override
+  String get tutOnceLanguagesTitle => 'Dos idiomas';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'Usted escribe un artículo en español y en inglés, y su empresa no usa los dos. Abra Administración, pestaña Empresa. En Idiomas del contenido, pulse Añadir idioma, elija el idioma que falta y pulse Guardar.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'Después de guardar, este paso sigue solo.';
+
+  @override
   String get tutOnceOpenTitle => 'Maya todavía espera';
 
   @override
@@ -15424,7 +15435,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutOnceSendBody =>
-      'Las tres comprobaciones están en su respuesta, sin volver a escribirlas. El enlace de debajo lleva al artículo en el portal de clientes. Cambie lo que quiera y pulse Enviar.';
+      'Las tres comprobaciones están en su respuesta, sin volver a escribirlas. Si su empresa tiene una dirección de portal, un enlace debajo lleva al artículo en el portal de clientes. Cambie lo que quiera y pulse Enviar.';
 
   @override
   String get tutOnceSendHint =>
@@ -15464,7 +15475,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutOnceAgainHint =>
-      'TradoCraft reconoce el idioma del correo. Si no hay texto en ese idioma, recibe el inglés.';
+      'TradoCraft reconoce el idioma del correo. Si no hay texto en ese idioma, recibe el inglés, u otro si no hay texto en inglés.';
 
   @override
   String get tutOnceDoneTitle => 'Escrito una vez, útil siempre';

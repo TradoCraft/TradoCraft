@@ -13729,6 +13729,15 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tutOnceNeedsBody => _m('tutOnceNeedsBody', const {}) ?? this.base.tutOnceNeedsBody;
 
   @override
+  String get tutOnceLanguagesTitle => _m('tutOnceLanguagesTitle', const {}) ?? this.base.tutOnceLanguagesTitle;
+
+  @override
+  String get tutOnceLanguagesBody => _m('tutOnceLanguagesBody', const {}) ?? this.base.tutOnceLanguagesBody;
+
+  @override
+  String get tutOnceLanguagesHint => _m('tutOnceLanguagesHint', const {}) ?? this.base.tutOnceLanguagesHint;
+
+  @override
   String get tutOnceOpenTitle => _m('tutOnceOpenTitle', const {}) ?? this.base.tutOnceOpenTitle;
 
   @override
@@ -23341,6 +23350,9 @@ const runtimeMessageKeys = <String>[
   'tutOnceNoArticle',
   'tutOnceNeedsTitle',
   'tutOnceNeedsBody',
+  'tutOnceLanguagesTitle',
+  'tutOnceLanguagesBody',
+  'tutOnceLanguagesHint',
   'tutOnceOpenTitle',
   'tutOnceOpenBody',
   'tutOnceOpenHint',

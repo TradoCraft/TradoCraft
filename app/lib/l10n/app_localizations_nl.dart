@@ -15363,6 +15363,17 @@ class AppLocalizationsNl extends AppLocalizations {
       'Maya\'s mail over de stilstaande transportband komt uit hoofdstuk 43, en die is er niet. Rond eerst hoofdstuk 43 af.';
 
   @override
+  String get tutOnceLanguagesTitle => 'Twee talen';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'Je schrijft een artikel in het Nederlands en in het Engels, en je bedrijf gebruikt ze niet allebei. Open Beheer, tabblad Bedrijf. Druk bij Inhoudstalen op Taal toevoegen, kies de taal die ontbreekt en druk op Opslaan.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'Na het opslaan gaat deze stap vanzelf verder.';
+
+  @override
   String get tutOnceOpenTitle => 'Maya wacht nog';
 
   @override
@@ -15423,7 +15434,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutOnceSendBody =>
-      'De drie controles staan in je antwoord, en je hoefde ze niet opnieuw te typen. De link eronder leidt naar het artikel in het klantenportaal. Pas aan wat je wilt en druk op Verzenden.';
+      'De drie controles staan in je antwoord, en je hoefde ze niet opnieuw te typen. Heeft je bedrijf een portaaladres, dan leidt een link eronder naar het artikel in het klantenportaal. Pas aan wat je wilt en druk op Verzenden.';
 
   @override
   String get tutOnceSendHint =>
@@ -15464,7 +15475,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutOnceAgainHint =>
-      'TradoCraft herkent de taal van de mail. Is er geen tekst in die taal, dan krijg je de Engelse.';
+      'TradoCraft herkent de taal van de mail. Is er geen tekst in die taal, dan krijg je de Engelse, of een andere als er geen Engelse is.';
 
   @override
   String get tutOnceDoneTitle => 'Eén keer geschreven, altijd gebruikt';

@@ -15299,6 +15299,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Maya\'s mail about the stopped conveyor comes from chapter 43, and it is not here. Finish chapter 43 first.';
 
   @override
+  String get tutOnceLanguagesTitle => 'Two languages';
+
+  @override
+  String get tutOnceLanguagesBody =>
+      'You write an article in English and in Dutch, and your company does not use both. Open Administration, tab Company. At Content languages, press Add language, choose the missing language, and press Save.';
+
+  @override
+  String get tutOnceLanguagesHint =>
+      'This step goes on by itself after you save.';
+
+  @override
   String get tutOnceOpenTitle => 'Maya still waits';
 
   @override
@@ -15359,7 +15370,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutOnceSendBody =>
-      'The three checks are in your answer, and you did not type them again. The link below them leads to the article in the customer portal. Change what you like and press Send.';
+      'The three checks are in your answer, and you did not type them again. If your company has a portal address, a link below them leads to the article in the customer portal. Change what you like and press Send.';
 
   @override
   String get tutOnceSendHint =>
@@ -15399,7 +15410,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutOnceAgainHint =>
-      'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one.';
+      'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one, or another if there is no English text.';
 
   @override
   String get tutOnceDoneTitle => 'Written once, used every time';

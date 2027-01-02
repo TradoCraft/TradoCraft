@@ -26604,6 +26604,24 @@ abstract class AppLocalizations {
   /// **'Maya\'s mail about the stopped conveyor comes from chapter 43, and it is not here. Finish chapter 43 first.'**
   String get tutOnceNeedsBody;
 
+  /// No description provided for @tutOnceLanguagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two languages'**
+  String get tutOnceLanguagesTitle;
+
+  /// No description provided for @tutOnceLanguagesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You write an article in English and in Dutch, and your company does not use both. Open Administration, tab Company. At Content languages, press Add language, choose the missing language, and press Save.'**
+  String get tutOnceLanguagesBody;
+
+  /// No description provided for @tutOnceLanguagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This step goes on by itself after you save.'**
+  String get tutOnceLanguagesHint;
+
   /// No description provided for @tutOnceOpenTitle.
   ///
   /// In en, this message translates to:
@@ -26703,7 +26721,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutOnceSendBody.
   ///
   /// In en, this message translates to:
-  /// **'The three checks are in your answer, and you did not type them again. The link below them leads to the article in the customer portal. Change what you like and press Send.'**
+  /// **'The three checks are in your answer, and you did not type them again. If your company has a portal address, a link below them leads to the article in the customer portal. Change what you like and press Send.'**
   String get tutOnceSendBody;
 
   /// No description provided for @tutOnceSendHint.
@@ -26769,7 +26787,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutOnceAgainHint.
   ///
   /// In en, this message translates to:
-  /// **'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one.'**
+  /// **'TradoCraft recognises the language of the mail. Without a text in that language, you get the English one, or another if there is no English text.'**
   String get tutOnceAgainHint;
 
   /// No description provided for @tutOnceDoneTitle.
