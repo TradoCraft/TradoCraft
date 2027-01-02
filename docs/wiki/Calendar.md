@@ -2,7 +2,7 @@
 
 **Purpose:** plan meetings with colleagues and customers, see what is on a colleague's day, answer
 invitations, and get a reminder shortly before. Back to the [[User-Guide]]. The calendar is in the app
-and in the web interface under **Calendar**; this page describes how to use it and what an
+under **Insight > Calendar** and in the web interface under **Calendar**; this page describes how to use it and what an
 administrator can set. See [[Mail-and-Mailboxes]] for how mail leaves the system.
 
 **Who can do it:**
@@ -11,7 +11,7 @@ administrator can set. See [[Mail-and-Mailboxes]] for how mail leaves the system
 |---|---|---|
 | Look at calendars, free/busy, change one's own settings | `calendar.read` | every role except the service accounts, including the read-only viewer |
 | Create, change and cancel one's own meetings, answer invitations | `calendar.write` | every role except the viewer and the service accounts |
-| Set the company's time zone | `users.admin` | admin |
+| Set the company's time zone, the rooms and resources, and the connections to Microsoft 365 and Google | `users.admin` | admin |
 
 The module **Calendar** (`calendar`) can be switched off for the company or for a single user.
 
@@ -25,8 +25,8 @@ choose a day to open it. On a phone the day and the week are a list per day and 
 the round button. Next to the date, the calendar names the time zone it shows times in (**Times in
 Europe/Brussels**); choose it to open your settings.
 
-**Whose calendar.** By default you see yourself. Choose **People** (in the web interface the button
-next to the date) to add colleagues or whole teams; the calendar then shows everyone, and a meeting
+**Whose calendar.** By default you see yourself. Choose the button that says **Only me** (next to the
+date) to add colleagues or whole teams; the calendar then shows everyone, and a meeting
 that several of them share appears once. If there is too much to show, a notice asks you to pick
 fewer people or a shorter period.
 
@@ -41,7 +41,7 @@ record it belongs to; those cannot be changed here.
 - the **time zone** (it starts as yours);
 - **Repeat**: does not repeat, daily, weekly (on the days you tick), or monthly, every 1 or more
   days, weeks or months, ending never, on a date, or after a number of times. A rule that was set
-  some other way is shown as "custom rule" and kept as it is until you pick another;
+  some other way is shown as "Custom rule (kept as it is)" until you pick another;
 - a **place**, a **link to an online meeting** (it must start with `http://` or `https://`) and a
   **description**;
 - **visibility**: public, or private so that others see only "busy";
@@ -66,7 +66,7 @@ another week, or fewer people.
 car or projector the meeting needs. Each is booked by one meeting at a time: a meeting that would
 overlap another booking of the same resource is not saved, and the message names the resource and
 when. A repeating meeting books it every time (checked a year ahead); a cancelled meeting or
-occurrence frees it. Ticked resources count in **Check who is free** ("Busy at this time: Board
+occurrence frees it. Ticked resources count in the note on who is busy ("Busy at this time: Board
 room") and in **Find a time**. Administrators keep the list in the calendar settings: add a
 resource with its name, kind (room, vehicle or equipment) and number of seats, and switch one off
 to stop new bookings; the meetings that have it keep it. Resources are not sent to Microsoft 365
@@ -170,8 +170,8 @@ answered, a field job or an absence. It never says why.
   Decline buttons. A change of time, place, title or link sends an update, cancelling sends a
   cancellation, and someone removed from the meeting gets a cancellation too. The text is in the
   contact's language (else the customer's, else the company's).
-- A colleague can ask for the same invitations instead of the plain mail: **Invite e-mails** in the
-  calendar settings (off until switched on). Their calendar program then adds and moves the meeting
+- A colleague can ask for the same invitations instead of the plain mail: **Invitations as calendar
+  files** in the calendar settings (off until switched on). Their calendar program then adds and moves the meeting
   itself.
 - A **reminder** is mailed 15 minutes before a meeting starts (a person can choose 0 minutes to a
   week, or switch it off). It is sent once for each occurrence, not to someone who declined, and not

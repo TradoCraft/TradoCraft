@@ -16,20 +16,29 @@ only appears when you hold its permission:
 
 | Section | Permission | Page |
 |---|---|---|
-| Users | `users.admin` | [[Users-Roles-and-Modules]] |
+| Users, Service accounts | `users.admin` | [[Users-Roles-and-Modules]] |
 | Modules | `users.admin` | [[Users-Roles-and-Modules]] |
 | Company (logo, quotation layout, autosave, content languages, interface translations) | `users.admin` | [[Company-Settings]], [[Translations-and-Languages]] |
-| VAT rates | `users.admin` | [[Company-Settings]] |
+| VAT rates | `users.admin`, in the primary company | [[Company-Settings]] |
 | Price zones | `prices.write` | [[Prices-and-Price-Lists]] |
 | Attributes, Site baseline types | `products.write` | [[Attributes-and-Products]] |
+| Additional fields | `custom_fields.admin` | [[Custom-Fields]] |
 | Identity providers | `identity.admin` | [[Sign-in-and-MFA]] |
 | Audit trail | `audit.view` | [[Audit-Trail-and-Worker-Health]] |
 | Import | `imports.admin` | [[Importing-Data]] |
+| Packs | `imports.admin` | [[Integrator-Guide]] |
+| Document templates | `imports.admin` | [[Document-Templates]] |
+| Scripts (web app only: write an import script and download it) | `users.admin` | [[Importing-Data]] |
+| Button **Configurator builder** | `configurator.design` | [[Attributes-and-Products]] |
 
 Other areas an administrator sets up live outside the Admin screen: price lists (**Price Lists**),
-warehouses (**Inventory**, then **Warehouses & UoMs**), delivery closure settings (**Delivery Notes**,
-then **Closure settings**), helpdesk settings (**Helpdesk**, then **Settings & SLA**) and reports
-(**Reports**). The Flutter app has the same Administration sections as tabs.
+warehouses (**Inventory**, then **Warehouses & UoMs**), delivery settings (**Delivery Notes**,
+then **Settings**), helpdesk settings (**Helpdesk**, then **Settings & SLA**) and reports
+(**Reports**). The bookkeeping is set up under **Accounting**, see [[Bookkeeping]].
+
+The Flutter app has the same Administration sections as tabs, with small differences: **Translations** is
+a tab of its own, the baseline types are called **Baseline types**, the configurator button is called
+**Design configurators**, and there is no **Scripts** section.
 
 ## First-week checklist
 
@@ -42,11 +51,13 @@ Work through these in order. Each step names the page that explains it.
 3. **Switch off modules the company does not use.** [[Users-Roles-and-Modules]].
 4. **Create the people.** Add each user, give roles, and send the invitation. [[Users-Roles-and-Modules]].
 5. **Company settings.** Upload the logo, choose the content languages and the default language,
-   check the VAT rates for your countries. [[Company-Settings]], [[Translations-and-Languages]].
+   check the VAT rates for your countries, set the time zone in the [[Calendar]]. [[Company-Settings]],
+   [[Translations-and-Languages]].
 6. **Prices.** Create the price zones, then enter or import zone prices. Build the first price list.
    [[Prices-and-Price-Lists]].
 7. **Products and attributes.** Define the extra attributes your products need; check units, safety stock
-   and order multiples. [[Attributes-and-Products]].
+   and order multiples. [[Attributes-and-Products]]. Fields of your own on customers, contacts and
+   suppliers: [[Custom-Fields]].
 8. **Warehouses.** Create warehouses and locations before anyone receives stock; set the delivery
    closure policy. [[Warehouses-and-Numbering]].
 9. **Helpdesk.** Teams, business hours, SLA times, mailboxes, prepared answers and automation rules.

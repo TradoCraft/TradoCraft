@@ -34,7 +34,7 @@ the company's administrators.
 **General settings** (**Settings & SLA**, section **General**): **Default team** ("Default team for new
 tickets", or "(None)") and **Enable CSAT surveys on ticket resolution**. With a default team, tickets from
 e-mail, the portal, phone and manual entry start in it. With CSAT on, closing a ticket queues one
-satisfaction survey with a "good" and a "bad" link to the portal (needs the portal address, see
+satisfaction survey with a "good" and a "bad" link to the portal. Addresses of robots, such as `noreply@`, get none. (It needs the portal address, see
 [[Company-Settings]] and [[Customer-Portal-Setup]]). Save with **Save settings**.
 
 ## Service levels (SLA)
@@ -92,7 +92,9 @@ and **Apply checklist**.
   `{subject}`, `{customer}` and `{agent}` (a lower-case word in braces that is not one of them is refused
   when the rule is saved), or choose a **Template** (a prepared answer: its text in the ticket's language is
   sent, and every language it holds must have a subject). **At most one mail per ticket in (hours)** limits
-  repeats (default 24, 1 to 2160) per rule and ticket. The mail is system mail, not part of the ticket
+  repeats (default 24, 1 to 2160) per rule and ticket. Over all rules together the customer of a ticket gets at most ten
+  automatic mails an hour; a fixed address, the owner and the team get at most a hundred. That slows down two systems
+  that keep answering each other. The mail is system mail, not part of the ticket
   thread, so put `{ticket_number}` in the text. Outside a live environment mail is written to files and
   never sent. Background:
   [ADR 0066](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0066-helpdesk-send-email-action.md).
@@ -105,8 +107,9 @@ and **Apply checklist**.
 match)**, **Actions**, **Stop on match**, move up and down to order). The web **Automation** page lists rules
 with their position, trigger and active state, can reorder and delete them, and has a **Dry run** form (ticket
 id and trigger). Its **Create rule** form is basic: a rule name, the trigger, one action kind typed as text
-(for example `add_tag`, `set_priority`, `set_category`, or `set_team` and `set_owner` with the id of the team or user)
-and its value, and no conditions. It cannot make Send e-mail, Apply checklist or Set internal actions.
+(for example `add_tag`, `set_priority`, `set_category`, `set_team`, `set_owner` and `apply_checklist` with the id of
+the team, user or checklist template, or `set_internal` with `true` or `false`)
+and its value, and no conditions. It cannot make a Send e-mail action.
 Use the Flutter app for anything beyond that.
 
 ## Prepared answers (reply templates)
@@ -173,7 +176,8 @@ Background: [ADR 0093](https://github.com/TradoCraft/TradoCraft/blob/main/docs/a
 **Where:** **Settings & SLA**, section **Mailboxes**. The full procedure, including the Microsoft 365
 registration, is in [[Mail-and-Mailboxes]].
 
-The table shows **Name**, **Address**, **Kind**, **Active** and **Last status** ("OK" or the last error).
+The table shows **Name**, **Address**, **Kind**, **Active** and **Last status** ("OK" or the last error; it also
+says when an e-mail had to be skipped, and the worker log then tells which one).
 To add one: **Name**, **Address**, **Kind** (IMAP / SMTP or Microsoft Graph) and a **Secret ref**
 (upper-case letters, digits and underscores). The password or client secret is never entered in the
 app; whoever runs the server provides it as `MAILBOX_SECRET_<ref>` for the worker. IMAP/SMTP also

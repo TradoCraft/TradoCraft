@@ -26,7 +26,8 @@ These rules are the same for every entity ([ADR 0029](https://github.com/TradoCr
   | `price_list_items` | `price_lists.write` |
   | `contacts` | `contacts.write` |
   | `suppliers`, `supplier_products`, `supplier_prices` | `purchasing.write` |
-  | `stock_opening_balances`, `lot_opening_balances`, `serial_opening_balances` | `inventory.admin` |
+  | `stock_opening_balances`, `lot_opening_balances`, `serial_opening_balances` | `inventory.admin` (and `inventory.cost` for the column `unit_cost`) |
+  | `exchange_rates` | `inventory.admin` and `inventory.cost` |
   | `open_sales_orders` | `orders.write` |
   | `open_quotations` | `quotations.write` |
   | `open_helpdesk_tickets` | `helpdesk.write` |
@@ -88,6 +89,9 @@ Files from another system rarely name their columns like ours. The column step h
 - **Suggested fields.** A field whose name occurs as consecutive parts of the header (`ITEM_PRODUCT_TYPE_OLD` contains `product_type`) is listed first in that column's field list, marked *Suggested*, the longest match first. Suggestions are never chosen for you: a header that contains `external_id` is not necessarily the record's id. A header that names a field exactly is still paired by itself.
 - **New additional fields from unpaired columns.** With `custom_fields.admin`, for an entity with custom fields, a column left on Ignore offers **New additional field…**. The dialog proposes a key from the header (lowercase, other characters as `_`, `f_` in front when it does not start with a letter, `_2`, `_3`, ... when the key is taken), a readable label in your language and a kind read from the column's values: all yes/no-like (`true/false/yes/no/1/0`) gives yes/no; all `YYYY-MM-DD` dates gives date; all numbers gives number; all dates of one common pattern (`DD/MM/YYYY`, ...) gives date and sets that date format on the column; at most 20 distinct values that repeat, none of several lines, gives a choice with those options; anything else is text. Everything can be changed before **Create**. The field is created at once, joins the field list without losing your edits, and the column is paired with `cf_<key>`; the dialog cannot be closed while the field is being created. If the key turns out to be taken by an active field of the same kind (an earlier attempt whose answer was lost), that field is chosen for the column and the message says so. **New additional fields for unpaired columns…** lists every column on Ignore with a checkbox; the checked ones are created one after another and each row says whether it was created and chosen for its column, or why not. Save the mapping afterwards as usual.
 
+- **Missing price zones.** With `zone_prices`, the app names the zones of the file that do not exist yet and offers **Create price zones…** (permission `prices.write`).
+- **Price lists from the file (web interface only).** When a `zone_prices` file has a column named `pricebook_name`, the column step shows **Price lists from this file**: each name with its zones. **Review missing price zones** creates the zones that are missing. **Review creation**, then **Create price lists**, creates the lists (permission `price_lists.write`). Give `valid_from` a fixed value first: it becomes the start date of the lists. The products on the lists are added separately. The section stays away when the column for the zone has a conversion, or when the company already has price lists that were not made this way.
+
 ### Getting past a refused value
 
 A check writes nothing while any row has a problem. Under a problem that concerns one cell of your file you can add a rule instead of editing the file:
@@ -115,6 +119,8 @@ Run the check again after adding rules. Remove a condition under **Skip rows**, 
    | 7 | `stock_opening_balances`, then `lot_opening_balances`, then `serial_opening_balances` | products with the matching tracking, warehouses and locations |
    | 8 | `open_quotations` and `open_sales_orders` | customers (quotations need commercial terms for the company), products |
    | 9 | `open_helpdesk_tickets` | customers |
+
+   Two entities stand apart. Import `exchange_rates` before you book receipts at a cost in another currency. Import `budget_lines` when the accounts, the fiscal year and a draft budget exist ([[Budgets]]).
 
    A supplier's catalogue with technical data is loaded from the one file with three saved mappings: `products` (new products, the supplier's code as `external_id`, and each specification column mapped to an `attr_<key>` field), then `supplier_products`, then `supplier_prices`. See [[Import-Entity-Reference]].
 
@@ -215,7 +221,7 @@ For data that needs cleaning before it fits a file, an operator can install scri
 3. The executable gets one argument per input in manifest order (a file is a relative path to a CSV copy; a date is ISO), then an output directory name. It writes the declared UTF-8 files there and exits with 0 (ready), 2 (preview with review issues) or any other code (failure).
 4. Open the Import screen, choose the script, give the inputs and read the output.
 
-The runner clears the child environment, allows 20 seconds per run and 8 MiB of input and of output, and runs two previews at a time per API process. Scripts run with the API process's operating system identity: install only trusted executables. A Dart editor for drafts is under Administration, Scripts.
+The runner clears the child environment, allows 20 seconds per run and 8 MiB of input and of output, and runs two previews at a time per API process. Scripts run with the API process's operating system identity: install only trusted executables. A Dart editor for drafts is under Administration, Scripts, in the web interface only (permission `users.admin`).
 
 ## Common problems
 

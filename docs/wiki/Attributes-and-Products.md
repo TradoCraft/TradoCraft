@@ -43,6 +43,8 @@ Rules you will meet:
   sort order and Active can always be changed. Shrinking the options does not recheck stored values.
 - **Delete** is refused while the definition is in use. The message tells you to deactivate it instead:
   untick **Active** and save. An inactive definition is no longer offered for entry.
+- Product attributes can be imported and exported as columns named `attr_` and the key ([[Importing-Data]]).
+- For fields of your own on customers, contacts and suppliers use [[Custom-Fields]].
 - A Yes/No attribute cannot have a unit.
 
 ### Site baseline types
@@ -52,9 +54,8 @@ or "bell group"), with the parent types each may sit under. It uses the same per
 items, attribute definitions, or is allowed as a parent by another type cannot be deleted: deactivate it.
 This is part of the site-baseline feature for opportunities; see
 [ADR 0068](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0068-site-baseline-and-product-suitability.md).
-**Not documented yet:** the product-matching rules that compare baseline attributes with product
-attributes (an administrator-defined rule list); they are described in that ADR but the matching-rule
-screen was not verified for this guide.
+The rules that compare baseline attributes with product attributes (the **Product matches** on an opportunity)
+have no screen. An integrator sets them through the API or with a pack ([[Integrator-Guide]]).
 
 ## Units
 
@@ -73,13 +74,19 @@ Units of measure used on stock moves and orders are master data shared by all co
 A move or order line in a unit that cannot be converted is refused with a message naming both units;
 nothing is guessed. See [ADR 0019](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0019-inventory-stock-ledger.md).
 
+## Barcodes
+
+A product can have several barcodes, for example one for the piece and one for the box. You add them on the product
+form in the Flutter app; the web form shows and changes only the main **Barcode**. The steps and the rules are in
+[[Barcodes-and-Scanning]].
+
 ## Safety stock, reorder levels and order multiple
 
 These planning fields on the product feed material requirements planning (the **MRP** page):
 
 | Field | Meaning |
 |---|---|
-| **Reorder minimum** / **Reorder maximum** | The minimum is a floor; a proposal tops stock up to the maximum when it is set. |
+| **Reorder minimum** / **Reorder maximum** (web: **Reorder min**, **Reorder max**) | The minimum is a floor; a proposal tops stock up to the maximum when it is set. |
 | **Safety stock** | A floor the planner keeps. The floor used is the larger of safety stock and reorder minimum. |
 | **Order multiple** | Proposals are rounded up to a multiple of this (more than 0, at most 4 decimals). |
 | **Lead time (days)** | Used to date a proposal; for a bought product the preferred supplier's lead time and minimum order quantity win. |
@@ -125,6 +132,18 @@ and turn a configuration into a quotation.
   problems"); **Activate revision** is refused while problems remain, and marks the previous active
   revision obsolete. **Export JSON** gives the model back.
 - A model has **Available to users** to switch it off without deleting it.
+- **Read purchase prices** (tab **General**) lets the formulas use the list price and net price of a product's
+  supplier. Everyone who uses the configurator then sees values computed from purchase prices. You need
+  `purchasing.read` as well to save or activate such a revision.
+- **Alternative solutions**: a model can offer up to eight ways to meet the same inputs, for example a cheap and
+  a sturdy one. Each has an id, optionally a condition and a score. The user sees them next to each other; a
+  solution without errors is recommended before one with errors, and among those the one with the highest score.
+  The user may choose another. In the Flutter app you edit them on
+  the **General** tab; in the web app only as JSON.
+
+In the Flutter app the button is **Design configurators** and the tabs are **General**, **Fields & layout**,
+**Tables**, **Computed values**, **Output rules**, **Checks**, **Test** and **Import/export**. On **Test** you try the
+draft before you activate it.
 
 Writing the formulas is a design task beyond this page; the language and the definition format are
 documented in [ADR 0034](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0034-configurators.md).

@@ -11,7 +11,7 @@ On an empty database the app offers **Set up a new company** on the sign-in scre
 - the bootstrap token, when the server requires one;
 - a review step, then it creates everything.
 
-It creates the company, the administrator (role `admin`), numbering sequences, a warehouse `MAIN` with its locations, and the price zones Z1 to Z5. Units of measure come with the migrations. There is no demo catalogue ([ADR 0047](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0047-company-bootstrap.md)).
+It creates the company, the administrator (role `admin`), numbering sequences, a warehouse `MAIN` with its locations, the price zones Z1 to Z5, and a starting set of site baseline types and attributes. Units of measure come with the migrations. There is no demo catalogue ([ADR 0047](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0047-company-bootstrap.md)).
 
 It works **once**, only while no company exists. Two simultaneous calls give one success and one 409. A company name that already exists is refused with 409.
 
@@ -68,10 +68,13 @@ The code defaults `AUTH_MODE` to `oidc` when the variable is unset; `.env.exampl
 
 ## Common problems
 
-- **404 on setup:** `AUTH_MODE` is not `dev` and `BOOTSTRAP_TOKEN` is not set, or a company already exists (`needs_setup` is false).
+- **404 on setup:** `AUTH_MODE` is not `dev` and `BOOTSTRAP_TOKEN` is not set.
+- **The app does not offer to set up a company:** `needs_setup` is false. Either a company exists already, or setting up is switched off (see 404).
 - **403:** the token is missing or wrong.
 - **409:** a company already exists, the name is taken, or the administrator's e-mail belongs to a deactivated user.
 - **The administrator cannot sign in afterwards:** the e-mail differs from the identity provider's, or the provider does not mark it as verified. See [[Sign-in-and-MFA]].
-- Send the token only over TLS: it is in the request body, and there is no rate limit on guesses. If the server is public, add one at the proxy.
+- **"The setup token is not sent over an unencrypted connection to another computer":** use an `https://` address. The app sends the token over plain http only to the same computer.
+- **429:** too many attempts. The API allows 10 a minute per address (`API_AUTH_RATE_PER_MINUTE`, [[Configuration-Reference]]). Behind a proxy, set `API_TRUSTED_PROXIES`, or everybody counts as one address.
+- Send the token only over TLS, also without the app: it is in the request body.
 
 Next: [[Sign-in-and-MFA]], [[Users-Roles-and-Modules]].

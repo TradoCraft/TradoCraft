@@ -1,0 +1,744 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TradoCraft system architecture",
+    "locale": "en",
+    "output": "system.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/TradoCraft/TradoCraft.git",
+      "revision": "8a33286eda0453ab217ae4837249334510108557"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "idp",
+      "type": "security",
+      "icon": "key",
+      "label": "Identity provider",
+      "sublabel": "OIDC; default sign-in mode",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        {
+          "path": "crates/core/src/identity.rs",
+          "line": 549,
+          "end_line": 554
+        },
+        {
+          "path": "apps/api/src/main.rs",
+          "line": 104,
+          "end_line": 104
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "type": "external",
+      "icon": "search",
+      "label": "Lookup services",
+      "sublabel": "VIES, LanguageTool, Grammalecte",
+      "row": 0,
+      "col": 1,
+      "tag": "optional",
+      "sources": [
+        {
+          "path": "crates/core/src/vies.rs",
+          "line": 170,
+          "end_line": 178
+        },
+        {
+          "path": "crates/helpdesk/src/proofreading.rs",
+          "line": 147,
+          "end_line": 160
+        }
+      ]
+    },
+    {
+      "id": "peppol",
+      "type": "external",
+      "icon": "doc",
+      "label": "Peppol access point",
+      "sublabel": "Recommand; live or test account",
+      "row": 0,
+      "col": 2,
+      "tag": "optional",
+      "sources": [
+        {
+          "path": "crates/finance/src/access_point.rs",
+          "line": 131,
+          "end_line": 131
+        },
+        {
+          "path": "crates/finance/src/access_point.rs",
+          "line": 312,
+          "end_line": 325
+        }
+      ]
+    },
+    {
+      "id": "cal",
+      "type": "external",
+      "icon": "calendar",
+      "label": "Online calendars",
+      "sublabel": "Google and Microsoft 365",
+      "row": 0,
+      "col": 3,
+      "tag": "optional",
+      "sources": [
+        {
+          "path": "crates/calendar/src/google/api.rs",
+          "line": 15,
+          "end_line": 16
+        },
+        {
+          "path": "crates/calendar/src/microsoft/graph.rs",
+          "line": 14,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "staff",
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "Staff app",
+      "sublabel": "Flutter; also Leptos at /app/",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        {
+          "path": "app/lib/app/session.dart",
+          "line": 79,
+          "end_line": 84
+        },
+        {
+          "path": "deploy/nginx.conf",
+          "line": 13,
+          "end_line": 29
+        },
+        {
+          "path": "apps/api/src/lib.rs",
+          "line": 505,
+          "end_line": 532
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "server",
+      "label": "Staff API",
+      "sublabel": "axum; routers of 24 crates",
+      "row": 1,
+      "col": 1,
+      "tag": ":8080",
+      "sources": [
+        {
+          "path": "apps/api/src/lib.rs",
+          "line": 155,
+          "end_line": 189
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 35,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "icon": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Records and job, mail, e-invoice queues",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 20,
+          "end_line": 25
+        },
+        {
+          "path": "crates/core/src/mail.rs",
+          "line": 39,
+          "end_line": 50
+        },
+        {
+          "path": "crates/finance/src/einvoice_sending.rs",
+          "line": 445,
+          "end_line": 453
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "icon": "sync",
+      "label": "Worker",
+      "sublabel": "Mail, imports, MRP, SLA, scheduled reports",
+      "row": 1,
+      "col": 3,
+      "sources": [
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 298,
+          "end_line": 528
+        },
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 100,
+          "end_line": 110
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 108,
+          "end_line": 136
+        }
+      ]
+    },
+    {
+      "id": "portalui",
+      "type": "frontend",
+      "icon": "person",
+      "label": "Customer portal",
+      "sublabel": "Flutter (sets API URL) or Leptos",
+      "row": 2,
+      "col": 0,
+      "sources": [
+        {
+          "path": "app/lib/portal/portal_state.dart",
+          "line": 11,
+          "end_line": 14
+        },
+        {
+          "path": "apps/portal-api/src/lib.rs",
+          "line": 89,
+          "end_line": 116
+        }
+      ]
+    },
+    {
+      "id": "portal",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Portal API",
+      "sublabel": "Customer routes only; internet-facing",
+      "row": 2,
+      "col": 1,
+      "tag": ":8090",
+      "sources": [
+        {
+          "path": "apps/portal-api/src/lib.rs",
+          "line": 67,
+          "end_line": 77
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 75,
+          "end_line": 90
+        }
+      ]
+    },
+    {
+      "id": "blob",
+      "type": "database",
+      "icon": "bucket",
+      "label": "File store",
+      "sublabel": "Shared local volume",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        {
+          "path": "crates/core/src/blob_store.rs",
+          "line": 98,
+          "end_line": 106
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 70,
+          "end_line": 71
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 133,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "icon": "mail",
+      "label": "Mail services",
+      "sublabel": "SMTP, IMAP or Microsoft Graph",
+      "row": 2,
+      "col": 3,
+      "tag": "optional",
+      "sources": [
+        {
+          "path": "crates/helpdesk/src/mailer.rs",
+          "line": 85,
+          "end_line": 99
+        },
+        {
+          "path": "crates/helpdesk/src/imap.rs",
+          "line": 92,
+          "end_line": 110
+        },
+        {
+          "path": "crates/helpdesk/src/graph.rs",
+          "line": 742,
+          "end_line": 742
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "external",
+      "icon": "bot",
+      "label": "MCP client",
+      "sublabel": "Acts for a staff user",
+      "row": 3,
+      "col": 0,
+      "sources": [
+        {
+          "path": "apps/mcp/src/orders.rs",
+          "line": 42,
+          "end_line": 51
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "icon": "tool",
+      "label": "MCP server",
+      "sublabel": "One read-only tool; OIDC token",
+      "row": 3,
+      "col": 1,
+      "tag": "optional :8091",
+      "sources": [
+        {
+          "path": "apps/mcp/src/main.rs",
+          "line": 63,
+          "end_line": 77
+        },
+        {
+          "path": "apps/mcp/src/orders.rs",
+          "line": 33,
+          "end_line": 51
+        },
+        {
+          "path": "apps/mcp/src/auth.rs",
+          "line": 48,
+          "end_line": 82
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Shared storage",
+      "wraps": [
+        "pg",
+        "blob"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "staff",
+      "to": "idp",
+      "label": "Sign in",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "app/lib/auth/oidc_sign_in_session.dart",
+          "line": 111,
+          "end_line": 128
+        }
+      ]
+    },
+    {
+      "from": "api",
+      "to": "idp",
+      "label": "Fetch signing keys",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/core/src/identity.rs",
+          "line": 549,
+          "end_line": 554
+        },
+        {
+          "path": "crates/core/src/identity.rs",
+          "line": 580,
+          "end_line": 586
+        }
+      ]
+    },
+    {
+      "from": "api",
+      "to": "checks",
+      "label": "Check VAT or text",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "crates/core/src/vies.rs",
+          "line": 70,
+          "end_line": 80
+        },
+        {
+          "path": "crates/core/src/vies.rs",
+          "line": 170,
+          "end_line": 178
+        },
+        {
+          "path": "crates/helpdesk/src/proofreading.rs",
+          "line": 147,
+          "end_line": 160
+        }
+      ]
+    },
+    {
+      "from": "staff",
+      "to": "api",
+      "label": "JSON + token",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "app/lib/app/session.dart",
+          "line": 79,
+          "end_line": 84
+        },
+        {
+          "path": "app/lib/auth/bearer_interceptor.dart",
+          "line": 55,
+          "end_line": 59
+        }
+      ]
+    },
+    {
+      "from": "api",
+      "to": "staff",
+      "label": "Reject 401 / 403",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/core/src/auth.rs",
+          "line": 1088,
+          "end_line": 1093
+        },
+        {
+          "path": "crates/core/src/auth.rs",
+          "line": 923,
+          "end_line": 935
+        }
+      ]
+    },
+    {
+      "from": "api",
+      "to": "pg",
+      "label": "Migrate, SQL, queue",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/api/src/main.rs",
+          "line": 95,
+          "end_line": 102
+        },
+        {
+          "path": "crates/imports/src/routes.rs",
+          "line": 943,
+          "end_line": 953
+        },
+        {
+          "path": "crates/finance/src/einvoice_sending.rs",
+          "line": 445,
+          "end_line": 453
+        }
+      ]
+    },
+    {
+      "from": "pg",
+      "to": "api",
+      "label": "Ticket change event",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "crates/helpdesk/src/ingest.rs",
+          "line": 565,
+          "end_line": 565
+        },
+        {
+          "path": "crates/helpdesk/src/inbound_events.rs",
+          "line": 46,
+          "end_line": 51
+        },
+        {
+          "path": "crates/core/src/live_events.rs",
+          "line": 187,
+          "end_line": 192
+        }
+      ]
+    },
+    {
+      "from": "api",
+      "to": "blob",
+      "label": "Files",
+      "citations": [
+        {
+          "path": "crates/imports/src/routes.rs",
+          "line": 483,
+          "end_line": 483
+        }
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "pg",
+      "label": "Poll and claim jobs",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "crates/imports/src/run.rs",
+          "line": 145,
+          "end_line": 156
+        },
+        {
+          "path": "crates/helpdesk/src/mailer.rs",
+          "line": 546,
+          "end_line": 557
+        },
+        {
+          "path": "crates/finance/src/einvoice_sending.rs",
+          "line": 924,
+          "end_line": 942
+        }
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "blob",
+      "label": "Mail, imports",
+      "citations": [
+        {
+          "path": "crates/helpdesk/src/ingest.rs",
+          "line": 521,
+          "end_line": 521
+        },
+        {
+          "path": "crates/imports/src/run.rs",
+          "line": 334,
+          "end_line": 334
+        }
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "label": "Fetch and send",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "crates/helpdesk/src/imap.rs",
+          "line": 106,
+          "end_line": 110
+        },
+        {
+          "path": "crates/helpdesk/src/mailer.rs",
+          "line": 85,
+          "end_line": 99
+        },
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 346,
+          "end_line": 360
+        }
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "cal",
+      "label": "Sync both ways, live only",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 411,
+          "end_line": 449
+        },
+        {
+          "path": "crates/calendar/src/google/sync.rs",
+          "line": 69,
+          "end_line": 80
+        },
+        {
+          "path": "crates/calendar/src/microsoft/sync.rs",
+          "line": 77,
+          "end_line": 88
+        }
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "peppol",
+      "label": "Send UBL, check status",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 240,
+          "end_line": 252
+        },
+        {
+          "path": "apps/worker/src/main.rs",
+          "line": 450,
+          "end_line": 476
+        },
+        {
+          "path": "crates/finance/src/access_point.rs",
+          "line": 312,
+          "end_line": 325
+        }
+      ]
+    },
+    {
+      "from": "portalui",
+      "to": "portal",
+      "label": "JSON + session",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "app/lib/portal/portal_state.dart",
+          "line": 195,
+          "end_line": 206
+        }
+      ]
+    },
+    {
+      "from": "portal",
+      "to": "portalui",
+      "label": "Reject 401 / 429",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "crates/portal/src/session.rs",
+          "line": 76,
+          "end_line": 96
+        },
+        {
+          "path": "apps/portal-api/src/lib.rs",
+          "line": 201,
+          "end_line": 210
+        }
+      ]
+    },
+    {
+      "from": "portal",
+      "to": "pg",
+      "label": "SQL, own role if configured",
+      "citations": [
+        {
+          "path": "apps/portal-api/src/main.rs",
+          "line": 42,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "from": "portal",
+      "to": "blob",
+      "label": "Attachments",
+      "citations": [
+        {
+          "path": "crates/portal/src/lib.rs",
+          "line": 576,
+          "end_line": 600
+        }
+      ]
+    },
+    {
+      "from": "client",
+      "to": "mcp",
+      "label": "get_order",
+      "citations": [
+        {
+          "path": "apps/mcp/src/orders.rs",
+          "line": 33,
+          "end_line": 51
+        }
+      ]
+    },
+    {
+      "from": "mcp",
+      "to": "client",
+      "label": "Reject 401 / 403",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "apps/mcp/src/auth.rs",
+          "line": 121,
+          "end_line": 144
+        }
+      ]
+    },
+    {
+      "from": "mcp",
+      "to": "pg",
+      "label": "Read order",
+      "citations": [
+        {
+          "path": "apps/mcp/src/main.rs",
+          "line": 63,
+          "end_line": 66
+        },
+        {
+          "path": "apps/mcp/src/orders.rs",
+          "line": 51,
+          "end_line": 51
+        },
+        {
+          "path": "crates/sales/src/orders.rs",
+          "line": 828,
+          "end_line": 832
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Settings that change isolation",
+      "items": [
+        "The portal's restricted database role applies only if PORTAL_DATABASE_URL is set; compose leaves it empty by default.",
+        "Both compose files use dev sign-in, so the identity provider is not used there.",
+        "The Flutter portal calls the staff API unless its API address is set at build time."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Failed background work",
+      "items": [
+        "Mail: up to 5 attempts, then failed. An unknown send outcome is never repeated.",
+        "E-invoices: up to 20 attempts. An unknown outcome is looked up at the provider first.",
+        "Imports: requeued when stale, failed after 3 attempts."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Outside a live environment",
+      "items": [
+        "Mail goes to files; calendars and VIES are not called.",
+        "E-invoices go only to the provider's test accounts, and only when switched on."
+      ]
+    }
+  ]
+}

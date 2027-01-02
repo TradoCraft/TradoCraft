@@ -15,6 +15,7 @@ TradoCraft is pre-1.0. Interfaces, configuration and the database schema can sti
 5. **Connect sign-in.** Identity provider, user linking, staff MFA: [[Sign-in-and-MFA]].
 6. **Connect mail.** Outgoing mail and helpdesk mailboxes (Microsoft 365 or IMAP/SMTP): [[Mail-and-Mailboxes]].
 7. **Publish the customer portal** if the customer wants one: [[Customer-Portal-Setup]].
+   Other connections, if the customer wants them: calendars of Microsoft 365 or Google ([[Calendar]]), and sending invoices over Peppol ([runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/peppol-sending.md), settings in [[Quotations-and-Orders]]).
 8. **Adapt the document templates** (quotations, order confirmations): [[Document-Templates]]. A company's own templates can be stored through the API and travel in a pack.
 9. **Import the customer's data.** Customers, contacts, suppliers, products, stock, open orders: [[Importing-Data]] and [[Import-Entity-Reference]]. Coming from another system: see *Migrating from another system* below, with additional fields for the columns only this company has ([[Custom-Fields]]).
 10. **Set up a test environment** to rehearse imports and upgrades: [[Environments-and-Testing]].
@@ -57,6 +58,7 @@ curl -sS --fail-with-body "$API/api/v1/packs/export?code=acme-drives&name=Acme%2
 
 The file holds every product family, price zone with its markups, site baseline type, attribute definition, match rule and saved import mapping of the company, the active revision of every configurator in use and the company's own document templates. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
 
+- A pack can be up to 50 MiB and holds at most 500 items of each kind.
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.
 - Markups name suppliers and product families by their codes. Suppliers are not part of a pack: import them first and give each one a code, or the markups are refused. A zone's entry lists all its markups; one you leave out is removed. Loading markups changes no price until somebody applies the proposal on the zone.
@@ -105,6 +107,7 @@ Tick each item before the customer starts working:
 - `APP_ENV_KIND` is `live` (the default). Outside `live`, e-mail is only written to files.
 - `BOOTSTRAP_TOKEN` removed after the company exists ([[First-Run-and-Bootstrap]]).
 - An administrator can sign in through the identity provider ([[Sign-in-and-MFA]]).
+- If the customer makes invoices in TradoCraft: the company's id is in `CUSTOMER_BILLING_LIVE_COMPANIES` of the API. Without it, posting an invoice or credit note in a live environment is refused. First check that sending the invoices and handing them over to the accounting work ([[Configuration-Reference]]).
 - The worker runs and the mailbox line in the app shows "E-mail last fetched" ([[Mail-and-Mailboxes]]).
 - A backup was taken and a restore was verified ([[Backup-and-Restore]]).
 - Only the customer portal server (if used) is reachable from the internet; the API stays internal ([[Customer-Portal-Setup]]).

@@ -1,7 +1,8 @@
 # TradoCraft documentation
 
 TradoCraft is a self-hosted CRM, quotation, order, helpdesk, purchasing and production system for
-small and medium manufacturing and service companies. This wiki is for the people who run it and use it.
+small and medium manufacturing and service companies. This wiki is for the people who run it and use it,
+and for developers who want to know how it is built.
 
 ## Which guide is for me?
 
@@ -10,6 +11,7 @@ small and medium manufacturing and service companies. This wiki is for the peopl
 | **Integrator** | install TradoCraft, connect sign-in and mail, import the company's data, set up backups, upgrade | [[Integrator-Guide]] |
 | **Administrator** | manage users, modules, prices, helpdesk rules and reports for a company | [[Administrator-Guide]] |
 | **End user** | work with customers, quotations, orders, tickets and to-dos every day | [[User-Guide]] |
+| **Developer** | see how TradoCraft is built up and how it works, in diagrams | [[Architecture]] |
 
 Customers who use the customer portal do not need documentation: the portal explains itself. The
 integrator sets the portal up ([[Customer-Portal-Setup]]).

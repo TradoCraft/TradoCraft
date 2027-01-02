@@ -20,7 +20,7 @@ The status of the sales order follows by itself: **in planning** or **planned** 
 ### How do I find a production order?
 
 1. Open **Operations > Production**.
-2. Choose **My divisions** (the default for workshop staff) or **All divisions**. A division is a team the work is queued for. You can also filter by **Division** and by status (**All statuses**).
+2. If you belong to a division, choose **My divisions** (the default for workshop staff) or **All divisions**. A division is a team the work is queued for. You can also filter by **Division** and by status (**All statuses**).
 3. Click an order to open it.
 
 If you see "No orders in your divisions. Orders without a division are included.", click **Show all divisions**.
@@ -46,6 +46,8 @@ The screen shows the product, quantity, division, **Planned ready** date, and:
 
 - **Components**: for each component the **Required**, **Reserved** and, when done, **Consumed** quantities.
 - **Operations**: the steps of the job (see below).
+- **Cost**: the planned and the actual cost (see [What did it cost?](#what-did-it-cost)).
+- The **PDF** button at the top: the order on paper for the workshop, with the components and the operations.
 - A warning **Behind schedule** ("the last operation is planned for {date}, after the planned-ready date"). Click **Use {date} as planned-ready date** to accept the later date, or reschedule.
 
 If a component was short when you released, click **Reserve again** once stock has arrived.
@@ -71,18 +73,48 @@ Click **Cancel production order** and give the **Reason for cancelling**. This f
 
 ## Operations
 
-An operation is one step of the work on one work centre, such as cutting or assembling. They are listed in order on the production order screen. Each has a status: **Not started**, **in progress**, **Done** or **Skipped**, plus the **Planned** dates and, when done, **Worked** minutes and "by {name}".
+An operation is one step of the work on one work centre, such as cutting or assembling. They come from the routing of the product (see below). They are listed in order on the production order screen. Each has a status: **Not started**, **in progress**, **Done** or **Skipped**, plus the **Planned** dates and, when done, **Worked** minutes and "by {name}".
 
 Use the buttons on an operation:
 
 - **Start operation** (only on a not-started operation).
-- **Finish operation**: enter the **Minutes worked**.
+- **Finish operation**: enter the **Minutes worked**. You can also do this without starting it first.
 - **Reopen operation**: bring a finished or skipped one back.
 - **Find a free slot**: see the first free days and move the operation there (see below).
 - **Move operation**: change its planned dates (see the work-centre board below).
 - **Schedule again** places the operations that have not started again.
 
-You need the right to run production for these buttons.
+You need the right to run production to start, finish and reopen an operation. To plan it (find a slot, move, schedule again) you need the right to change production.
+
+### How do I say in which steps a product is made?
+
+The list of steps is the **Routing**. It belongs to a revision of the bill of materials. Add the work centres first (see below). You need the right to change bills of materials and the right to see production.
+
+1. Open the product and go to **Bill of materials**.
+2. Click **New revision**, unless there is a draft already. A revision that is in use cannot be changed.
+3. Under **Routing** click **Add operation**. Fill in the **Operation**, choose the work centre, and enter **Setup (min)** (once per order) and **Run per unit (min)** (for every unit built). Use the arrows to change the order of the steps.
+4. Click **Save draft**, then **Activate**.
+
+Production orders released from now on get these steps. Orders that were released before keep theirs. Without a routing a production order has no operations.
+
+## Cost
+
+You need the right to see cost prices.
+
+### What will a product cost to make?
+
+Open the product, go to **Bill of materials** and click **Cost roll-up**. You see the **Material**, the **Labour** and the **Cost per unit**, through every subassembly. Enter another **Quantity** and click **Calculate** to see the effect of a larger series: the setup time counts once.
+
+Material counts at the standard cost of what you buy, labour at the **Cost per hour** of the work centres. If you see "Some costs are missing and left out.", the lines below it name the products without a standard cost and the work centres without a cost per hour.
+
+### What did it cost?
+
+Open the production order. **Cost** shows two lines, each with material and labour:
+
+- **Planned**: the components and the planned minutes, at the costs of the day it was released. Later price changes do not change it. Moving an operation to another work centre does: it then counts at the present cost per hour of that centre.
+- **Actual**: the minutes worked on finished operations, and, once the order is completed, the components that were consumed and scrapped.
+
+Both use the standard cost of the components. The stock value of the finished goods uses their average cost instead (see [[Purchasing-and-Inventory]]), so the two can differ.
 
 ## Work centres
 
@@ -92,11 +124,11 @@ A work centre is a machine, a bench or a group of them where operations run.
 
 1. Open **Operations > Production** and click the **Work centres** button (the factory icon). You see "No work centres yet. Add the machines and benches your operations run on." until you add one.
 2. Click **Add work centre**. Fill in the **Code** and **Name**, the **Division**, the **Capacity (units working at once)** and the **Cost per hour**.
-3. Under **Working hours** click **Add block** to enter the hours. Without any, "No hours of its own: Monday to Friday 08:00-12:00 and 13:00-17:00." applies.
-4. Under **Closures** click **Add closure** for a day or period the centre does not work. Choose the **Kind**: **Holiday**, **Maintenance** or **Other**, or **Whole plant** for the entire factory.
-5. Click **Save**.
+3. Click **Save**.
+4. For its hours, click the clock (**Working hours**) next to the work centre, then **Add block**, and **Save**. Without any, "No hours of its own: Monday to Friday 08:00-12:00 and 13:00-17:00." applies.
+5. For days on which there is no work, click the **Closures** button at the top of the page. Under **Add closure** choose the work centre, or **Whole plant** for the entire factory, the **Kind** (**Maintenance**, **Holiday** or **Other**) and the first and last day. Click **Add**.
 
-Each work centre shows "N open operations". Adding and changing work centres and their hours needs the production administration right; planners with write rights can add closures.
+Each work centre shows "N open operations". Adding and changing work centres and their hours needs the production administration right; planners with the right to change production can add closures.
 
 ### Divisions
 
@@ -157,12 +189,10 @@ The **Planning** board is for field jobs: it shows technicians on a calendar so 
    - "{name} is outside working hours."
    - "{name} lacks the skill {skill}."
    - "The job runs past midnight."
-5. Click **Save**. You see "Job scheduled." If there are conflicts you are asked "Schedule with conflicts?" and can choose **Schedule anyway**.
+5. Click **Save**. You see "Job scheduled." If the technician has another job or is absent, you are asked "Schedule with conflicts?" and can choose **Schedule anyway**. The other conflicts are only warnings.
 
 The travel time kept free between two jobs on one day is a fixed number of minutes set in the planning settings, not a route calculation.
 
 ### Planning settings
 
-Administrators open **Planning settings** (button on the board) to set the **Default job length (minutes)**, **Travel time between jobs (minutes)**, the **Time zone**, the **Working hours** (a company default, with **Add block**), **Absences** (**Add absence**: vacation, sick, training or other) and the **Skills** of each technician (**Add skill**, levels 1 to 3). See [[Administrator-Guide]].
-
-Not documented yet: the cost roll-up of a production order (planned and actual cost) is not described in this guide.
+Everybody who may plan can open **Planning settings** (button on the board) for the **Absences** (**Add absence**: vacation, sick, training or other). Administrators also set the **Default job length (minutes)**, **Travel time between jobs (minutes)**, the **Time zone**, the **Working hours** (a company default, with **Add block**) and the **Skills** of each technician (**Add skill**, levels 1 to 3). See [[Administrator-Guide]].

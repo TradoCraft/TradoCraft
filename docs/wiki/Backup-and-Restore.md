@@ -125,7 +125,7 @@ scripts/backupctl restore latest /srv/restore-drill --files-target /srv/restore-
 FILE_STORAGE_DIR=/srv/restore-drill-files scripts/envctl \
   --database-url postgresql://tradocraft@127.0.0.1:55432/postgres \
   clone tradocraft restore_drill --kind test
-# In the app: add the printed address as an environment (amber "test" banner), sign in, and check
+# In the app: add the printed address as an environment (yellow "TEST" strip), sign in, and check
 # recent quotations, orders, tickets and that attachments and photos open.
 scripts/envctl --database-url postgresql://tradocraft@127.0.0.1:55432/postgres drop restore_drill
 /usr/lib/postgresql/16/bin/pg_ctl -D /srv/restore-drill stop && rm -rf /srv/restore-drill /srv/restore-drill-files
@@ -161,6 +161,7 @@ Use this when the database is lost or damaged, or when you must go back to the s
 
      The postgres user must be able to read the backups (for example `chmod -R o+rX` for the duration, or `chown 999` on a copy).
 5. **Start PostgreSQL** (`systemctl start postgresql` or `docker compose up -d db`). It replays the backup's WAL; the log shows `database system is ready to accept connections`.
+   Was the backup taken with version 0.8.0 or older, and do you start a newer version on it? Then move the restored files first: "Moving the uploaded files" in [[Upgrading-and-Verifying-Releases]]. This also applies to a restore drill, before `envctl clone`. In a drill, run the plain command inside the folder of the drill (for example `/srv/restore-drill-files`). Do not use the Docker Compose form there: it moves the files of the running installation.
 6. **Start the API and the portal server, not the worker yet.** The API applies newer migrations at boot if the code is newer than the backup. Check recent records and that attachments open.
 7. **Decide about queued mail.** Mail that was waiting in the backup is sent again when the worker starts, even though live may already have sent it after the backup was taken. List it:
 

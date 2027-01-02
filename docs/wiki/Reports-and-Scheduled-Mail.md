@@ -7,7 +7,7 @@ have a report or the helpdesk figures mailed on a schedule.
 
 | Task | Permission | Roles that have it |
 |---|---|---|
-| Run saved and shared reports | `reports.read` | admin, sales, sales_manager, support, finance, viewer |
+| Run saved and shared reports | `reports.read` | admin, sales, sales_manager, support, finance, accountant, viewer |
 | Create, change and delete one's own reports; share them | `reports.write` | admin, sales, sales_manager |
 | Schedule report mail | `reports.schedule` | admin, sales_manager |
 
@@ -46,17 +46,21 @@ free text or SQL into a report.
 4. **Columns**: choose the **Field**, optionally a **Heading** and a **Summary** (Count, Sum, Average,
    Minimum, Maximum).
 5. **Filters** (up to 20): **Field**, **Operator** (Equals, Does not equal, Greater than, At least, Less
-   than, At most, Contains, Starts with, In, Is empty, Is present) and **Filter value**. **Match filters**:
+   than, At most, Contains, Starts with, In list, Is empty, Is present) and **Filter value**. For **In list** the web app
+   wants a JSON array, for example `["A","B"]`; in the Flutter app separate the values with commas. **Match filters**:
    All or Any.
 6. **Grouping** (up to 3 fields; dates can be grouped by Day, Month or Year) and **Sorting** (up to 5
    columns, **Ascending** or **Descending**).
 7. **Run preview** to check it, then save.
 
 Date filters can use relative values instead of a fixed date: today, yesterday, this or last week (weeks
-start on Monday), month, quarter or year, "last N days" and "next N days" (1 to 3660). The saved report
+start on Monday), month, quarter or year, "last N days" and "next N days" (1 to 3660). Choose them in the Flutter
+app, with **Relative to today**. The saved report
 stays live, so "last month" always means the month before the day it runs. Charts (bar, line or pie over a
 grouping) are part of the report definition and are drawn in the Flutter app; the web builder shows the
 table and totals.
+
+The names of the objects and fields, and the headings you did not type yourself, appear in the language of the app.
 
 A report is **private** (owner only) or **shared** with the company. Everyone with `reports.read` can run
 a shared report; only its owner or an administrator can change or delete it.
@@ -64,9 +68,9 @@ a shared report; only its owner or an administrator can change or delete it.
 ## Run and export
 
 Open a report and press **Run report**; results come 100 rows a page in the web app, with totals for
-summaries. **Export CSV**, **Export PDF** and **Export ODS** download the file. Limits: CSV at most
-20,000 rows; PDF at most 2,000 rows (add filters or group the report, or use CSV). The PDF is in the
-company's default language. Exports use the same day as the screen, so rows, totals and files agree even
+summaries. **Export CSV**, **Export PDF** and, in the web app, **Export ODS** download the file. Limits: CSV and ODS at most
+20,000 rows; PDF at most 2,000 rows (add filters or group the report, or use CSV). The files are
+in the language of the app. Exports use the same day as the screen, so rows, totals and files agree even
 if you cross midnight.
 
 ## Scheduled mail
@@ -76,10 +80,11 @@ yourself.
 
 1. **New schedule**. **Name**.
 2. **Source**: **Saved report** (choose it; it must be yours or shared), **Helpdesk** or **Financial report**. For Helpdesk
-   choose the **Table** (Volume, Backlog by status, priority, team or owner, Times, SLA breaches by team,
+   choose the **Table** (Volume, Backlog by status, priority, team or owner, Times, SLA, SLA breaches by team,
    Top categories, Top tags, Time by user) and a **Period** (Yesterday, Last 7 days, Last week, Last 30
    days, Last month), optionally **Group by** Day or Week, **Category**, **Team ID**, **Owner ID**.
-   For a [[financial report|Financial-Reports]] (needs `accounting.read`) choose the report and the periods: the
+   For a [[financial report|Financial-Reports]] (needs `accounting.read`) choose the report, for example
+   the balance sheet, the depreciation table or the budget against actual, and the periods: the
    last fiscal period that has ended, the fiscal year up to that period, or the last fiscal year that has ended.
    A period that is still running is never sent.
 3. **Frequency**: Daily, Weekly (**Weekday**, 1 = Monday ... 7 = Sunday) or Monthly (**Day of month**, 1 to 28).
@@ -88,11 +93,12 @@ yourself.
 5. **Format**: CSV or PDF; for a financial report also Excel.
 6. Recipients: **Member IDs** (colleagues; active members of the company, they receive the mail in their
    own language) and/or **Email addresses** (comma separated; company default language). At least one,
-   at most 50. One separate mail is sent per recipient.
+   at most 50. One separate mail is sent per recipient. The report in it is always in the company default language.
+   In the Flutter app you pick the **Colleagues** from a list.
 7. **Active**, then save.
 
 **Result:** the table lists each schedule with its source, cadence, **Next run (UTC)** ("Paused" when
-inactive) and the last status or error. Actions: **Edit**, **Test send** (**Queue report**: queues the mail
+inactive) and the last status or error. Actions: **Edit**, **Test send** (**Send now** in the Flutter app; **Queue report**: queues the mail
 now without moving the next run; the message says "Queued N email(s)") and **Delete**.
 
 Things to know:

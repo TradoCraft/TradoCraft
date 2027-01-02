@@ -2,7 +2,7 @@
 
 Keep a list of what your company uses for years, such as machines, cars and computers, and spread the cost over that time. Back to the [[User-Guide]].
 
-This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` to look, `accounting.write` to add assets and `accounting.post` to activate and depreciate them ([[Users-Roles-and-Modules]]).
+This works when your company keeps its ledger in TradoCraft (see [[Bookkeeping]]). You need the permission `accounting.read` to look, `accounting.write` to add assets and `accounting.post` to activate and depreciate them ([[Users-Roles-and-Modules]]).
 
 ## Before you start
 
@@ -16,6 +16,8 @@ From a supplier invoice:
 2. Pick the category. For several of the same thing you can choose **One asset per unit**.
 
 The invoice has to be in the ledger. Lines of a purchase order have no button, because those goods go into stock.
+
+An invoice with assets cannot be disputed: first undo the months that are posted, take the assets back to draft and delete them (see "I made a mistake"). A credit note that you approve after you made the asset does not lower its value: correct the asset yourself in the same way. Is everything credited, then delete the asset.
 
 By hand: open **Accounting > Fixed assets** and press **New asset**. Under **Bought on account**, pick the account the purchase was booked on. Leave it empty when the value is on the asset account already.
 

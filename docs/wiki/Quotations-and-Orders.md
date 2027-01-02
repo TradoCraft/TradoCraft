@@ -15,7 +15,7 @@ The path of a sale:
 
 ### How do I find a quotation?
 
-Open **Sales > Quotations**. Use **Search**, sort by a column heading, or use **Filters > Status** (for example **draft** or **sent**). **Group by > Status** shows how many quotations are in each status. The first column shows the number and the revision, for example `r2`.
+Open **Sales > Quotations**. Use **Search**, sort by a column heading, or use **Filters > Status** (leave ticked what you want to see, for example **draft** or **sent**). **Group by > Status** shows how many quotations are in each status. The first column shows the number and the revision, for example `r2`.
 
 ### How do I create a quotation?
 
@@ -26,26 +26,32 @@ Open **Sales > Quotations**. Use **Search**, sort by a column heading, or use **
 
 If something is missing you see "Choose a customer and add at least one valid line."
 
-After saving, the quotation gets a number and the title area shows the price zone and the general rebate of the customer, for example "Zone EXPORT - general rebate 5 %". The prices come from the customer's **price zone**: each product has a price for each zone, and the price that is valid on the quotation date is used. Under the lines you see "Priced on the price list of {date}". To use the prices of another date, use **Price list valid on**.
+After saving, the quotation gets a number and the title area shows the price zone and the general rebate of the customer, for example "Zone EXPORT · general rebate 5 %". The prices come from the customer's **price zone**: each product has a price for each zone, and the price that is valid on the quotation date is used. Under the lines you see "Priced on the price list of {date}". To use the prices of another date, click the calendar button next to it (**Use another price list date**).
+
+Also check **Purpose** (**Installation** or **Stock**), the **Delivery country** and, for work on a building, the **Building construction year**: the VAT depends on them. If nobody has set the VAT rate for that country and date, saving is refused; tell your administrator.
+
+A draft can save itself every few minutes. Your company sets the default, and you can change it for yourself: **Account** button > **Preferences** > **Draft autosave**.
 
 ### How do I add lines?
 
 1. Click **Add product** and choose a product. Enter the **Quantity**.
-2. The line shows the **List price**, the standard rebate (**Std. rebate**), an extra discount field (**Extra disc. +/-**) and the **Net price**. A product with a fixed net price is marked "net" and has no discount.
+2. The line shows the **List price**, the standard rebate (**Std. rebate**), an extra discount field (**Extra disc. ±**) and the **Net price**. A product with a fixed net price is marked "net" and has no discount.
 3. To add a part of a line, click **Add sub-item**. Lines can also be marked **Option of the line above**.
 4. For products that need configuring, click **Configure**.
-5. To remove a line, click **Remove line**.
+5. To replace a product by another one, click **Change product** on the line. The quantity, the options and the remarks stay, and the price is worked out again. Options that do not fit the new product are marked.
+6. To remove a line, click **Remove line**.
 
 Tips:
 
 - Products can have standard options. You are offered them when you add the product: required options are added for you and optional ones you can tick.
 - A product that is "price on request" has no price yet. Enter the agreed price in the **List price** field. The quotation cannot be sent while such a line has no price ("N price-on-request line(s) without a price").
 - If an option does not fit its main product, you see "N option(s) do not apply to {product}: remove them." You can still send; you are told afterwards.
+- With the lines you may see **Warnings and suggestions** (not on a draft with the purpose **Stock**): a product that does not fit the power grid at the delivery site, two products that do not go together, or **Suggested additions** that customers often buy along, each with a button to add it. They are advice and never stop you. An order shows them too.
 - The totals show **Total excl. VAT**, the VAT per rate and **Total incl. VAT**. The **VAT regime** is taken from the customer ("Automatic (default)"); you can override it with **VAT regime override**.
 
 ### Remarks
 
-Each line has two remarks:
+Each line has two remarks. Click **Remarks** on the line to open them:
 
 - **Customer remark**: printed on the quotation and the order confirmation. Use it for what the customer should read, such as "delivered on a pallet".
 - **Production remark**: internal. The workshop sees it. The customer never sees it.
@@ -234,11 +240,11 @@ While a delivery is being picked or has packages, its lines cannot be changed. I
 
 ## Customer invoices and credit notes
 
-TradoCraft makes and numbers customer invoices and credit notes. Your accounting program stays the book of record.
+TradoCraft makes and numbers customer invoices and credit notes. Your company can keep its books in TradoCraft too: posted invoices are then booked by themselves ([[Bookkeeping]]), and the list shows whether each one is **not paid**, **partly paid** or **paid** once payments are matched ([[Bank-Statements]]). Otherwise your accounting program stays the book of record.
 
 ### How do I make an invoice?
 
-1. Open **Finance > Customer invoices**.
+1. Open **Back office > Finance** and choose **Customer invoices**.
 2. Click **New customer invoice**.
 3. Choose the **Shipped delivery** it is for. Only shipped deliveries can be invoiced.
 4. Check the lines and quantities (you can invoice part of a delivery), and the **Document date**.
@@ -254,8 +260,8 @@ If you see "Shipped before unit conversions were recorded: cannot be invoiced un
 
 ### How do I correct an invoice (credit note)?
 
-1. In **Finance > Customer invoices** click **New credit note**.
-2. Choose the **Original invoice number**, the lines and quantities to credit, and fill in the **Credit reason** (required).
+1. In **Finance > Customer invoices** open the posted invoice and click **New credit note** at the bottom.
+2. Fill in the **Credit reason** (required) and the quantity to credit per line; put 0 for a line you do not credit. To give back only part of the price, also fill in the net amount.
 3. Click **Save draft**, then **Post document**. Credit notes are numbered like `CN-2027-000001`.
 
 ### Electronic invoice
@@ -299,4 +305,14 @@ Tips:
 
 - The same screen lists all invoices and credit notes. A posted invoice that has been credited shows what is still creditable.
 - **Register historical invoice** is for invoices made before TradoCraft did the billing.
-- **Annual rebates** (same Finance area) lets finance manage yearly turnover rebates. Not documented yet: how to use annual rebates day to day.
+
+## Annual rebates
+
+Some customers get a rebate that depends on what they bought the year before. An administrator manages this under **Finance > Annual rebates** (permission `rebates.admin`).
+
+1. Under **Rebate schedules** click **Add schedule**. Give it a name and a **Rate year**, and add a tier for each step: from which amount of sales, and how many percent.
+2. Under **Customers** choose the customer and the **Assigned schedule**.
+3. For each customer and each year of sales, click **Import verified balance** and enter the eligible sales up to a **Cutoff date**, as checked with your accounting. TradoCraft counts its own posted invoices and credit notes from there. Are all sales of that year in TradoCraft, then enter 0 with 31 December of the year before. Without a balance no rate can be approved. First post what is dated on or before the cutoff: afterwards an invoice or credit note that counts for the turnover is refused there.
+4. When the year is over, choose the **Rate year** and click **Review earned rate**. You see the **Eligible sales** and the rate they earn. Click **Approve rate** to fix it. After that, no more sales can be posted in the year it is based on.
+
+Only products marked as counting for the turnover are included. Under **Invoice wording** you choose whether the customer's progress to the next step is printed on invoices, and with which text.

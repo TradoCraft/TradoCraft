@@ -1,0 +1,564 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "How one change is saved: sending an order",
+  "locale": "en",
+  "output": "request.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/TradoCraft/TradoCraft.git",
+   "revision": "8a33286eda0453ab217ae4837249334510108557"
+  },
+  "legend": {
+   "entries": {
+    "security": {
+     "label": "refused"
+    },
+    "dashed": {
+     "label": "later, by the worker"
+    }
+   }
+  }
+ },
+ "participants": [
+  {
+   "id": "app",
+   "type": "frontend",
+   "label": "App",
+   "sublabel": "Flutter",
+   "sources": [
+    {
+     "path": "app/lib/features/orders/order_screen.dart",
+     "line": 296
+    },
+    {
+     "path": "app/lib/api/generated/clients/sales_client.dart",
+     "line": 128,
+     "end_line": 129
+    }
+   ]
+  },
+  {
+   "id": "auth",
+   "type": "security",
+   "label": "Sign-in check",
+   "sublabel": "core: CurrentUser",
+   "sources": [
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1054,
+     "end_line": 1112
+    }
+   ]
+  },
+  {
+   "id": "sales",
+   "type": "backend",
+   "label": "Sales handler",
+   "sublabel": "Axum: send_order",
+   "sources": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1347,
+     "end_line": 1433
+    }
+   ]
+  },
+  {
+   "id": "mods",
+   "type": "backend",
+   "label": "Other modules",
+   "sublabel": "PDF, mail, audit",
+   "sources": [
+    {
+     "path": "crates/core/src/mail.rs",
+     "line": 121,
+     "end_line": 152
+    },
+    {
+     "path": "crates/core/src/audit.rs",
+     "line": 7,
+     "end_line": 28
+    },
+    {
+     "path": "crates/chatter/src/track.rs",
+     "line": 58,
+     "end_line": 84
+    }
+   ]
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "through SQLx",
+   "sources": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 268,
+     "end_line": 278
+    }
+   ]
+  },
+  {
+   "id": "worker",
+   "type": "messagebus",
+   "label": "Worker",
+   "sublabel": "own process",
+   "sources": [
+    {
+     "path": "apps/worker/src/main.rs",
+     "line": 486,
+     "end_line": 496
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "from": 160,
+   "to": 370,
+   "label": "1. Who is asking, and may they?"
+  },
+  {
+   "from": 385,
+   "to": 545,
+   "label": "2. Transaction opens; refusal rolls back"
+  },
+  {
+   "from": 560,
+   "to": 915,
+   "label": "3. All writes in that same transaction"
+  },
+  {
+   "from": 930,
+   "to": 1060,
+   "label": "4. Saved, then mailed"
+  }
+ ],
+ "messages": [
+  {
+   "id": "post",
+   "from": "app",
+   "to": "auth",
+   "y": 190,
+   "label": "POST /orders/{id}/send",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "app/lib/api/generated/clients/sales_client.dart",
+     "line": 128,
+     "end_line": 129
+    },
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1057,
+     "end_line": 1092
+    }
+   ]
+  },
+  {
+   "id": "member",
+   "from": "auth",
+   "to": "db",
+   "y": 220,
+   "label": "token ended? member of this company?",
+   "citations": [
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1123,
+     "end_line": 1137
+    },
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 979,
+     "end_line": 997
+    }
+   ]
+  },
+  {
+   "id": "roles",
+   "from": "db",
+   "to": "auth",
+   "y": 250,
+   "label": "roles, disabled modules",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 984,
+     "end_line": 996
+    }
+   ]
+  },
+  {
+   "id": "r401",
+   "from": "auth",
+   "to": "app",
+   "y": 280,
+   "label": "else 401 / 403",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1088,
+     "end_line": 1103
+    },
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1128,
+     "end_line": 1134
+    },
+    {
+     "path": "crates/core/src/error.rs",
+     "line": 61,
+     "end_line": 62
+    }
+   ]
+  },
+  {
+   "id": "user",
+   "from": "auth",
+   "to": "sales",
+   "y": 310,
+   "label": "CurrentUser",
+   "citations": [
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 1097,
+     "end_line": 1110
+    },
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1349,
+     "end_line": 1353
+    }
+   ]
+  },
+  {
+   "id": "r403",
+   "from": "sales",
+   "to": "app",
+   "y": 345,
+   "label": "403 if orders.write is missing",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1354
+    },
+    {
+     "path": "crates/core/src/auth.rs",
+     "line": 923,
+     "end_line": 936
+    }
+   ]
+  },
+  {
+   "id": "lock",
+   "from": "sales",
+   "to": "db",
+   "y": 415,
+   "label": "BEGIN; order FOR UPDATE",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1355,
+     "end_line": 1356
+    },
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 268,
+     "end_line": 278
+    }
+   ]
+  },
+  {
+   "id": "addr",
+   "from": "sales",
+   "to": "db",
+   "y": 447,
+   "label": "if draft: find e-mail address",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1357,
+     "end_line": 1364
+    },
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1166,
+     "end_line": 1220
+    }
+   ]
+  },
+  {
+   "id": "rollback",
+   "from": "sales",
+   "to": "db",
+   "y": 482,
+   "label": "if refused: ROLLBACK",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1355,
+     "end_line": 1364
+    }
+   ]
+  },
+  {
+   "id": "r409",
+   "from": "sales",
+   "to": "app",
+   "y": 514,
+   "label": "409 not a draft, or no address",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1357,
+     "end_line": 1362
+    },
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1214,
+     "end_line": 1218
+    },
+    {
+     "path": "crates/core/src/error.rs",
+     "line": 65,
+     "end_line": 67
+    }
+   ]
+  },
+  {
+   "id": "update",
+   "from": "sales",
+   "to": "db",
+   "y": 592,
+   "label": "UPDATE order, revision: sent",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1365,
+     "end_line": 1383
+    }
+   ]
+  },
+  {
+   "id": "pdf",
+   "from": "sales",
+   "to": "mods",
+   "y": 624,
+   "label": "render the PDF",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1385
+    },
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1278,
+     "end_line": 1285
+    }
+   ]
+  },
+  {
+   "id": "pdfback",
+   "from": "mods",
+   "to": "sales",
+   "y": 654,
+   "label": "PDF bytes",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1278,
+     "end_line": 1287
+    }
+   ]
+  },
+  {
+   "id": "mail",
+   "from": "sales",
+   "to": "mods",
+   "y": 690,
+   "label": "queue mail (tx)",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1396,
+     "end_line": 1409
+    }
+   ]
+  },
+  {
+   "id": "mailrow",
+   "from": "mods",
+   "to": "db",
+   "y": 720,
+   "label": "INSERT mail_outbox",
+   "citations": [
+    {
+     "path": "crates/core/src/mail.rs",
+     "line": 130,
+     "end_line": 146
+    }
+   ]
+  },
+  {
+   "id": "audit",
+   "from": "sales",
+   "to": "mods",
+   "y": 756,
+   "label": "record audit (tx)",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1410,
+     "end_line": 1418
+    }
+   ]
+  },
+  {
+   "id": "auditrow",
+   "from": "mods",
+   "to": "db",
+   "y": 786,
+   "label": "INSERT audit.events",
+   "citations": [
+    {
+     "path": "crates/core/src/audit.rs",
+     "line": 15,
+     "end_line": 26
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "from": "sales",
+   "to": "mods",
+   "y": 822,
+   "label": "log chatter (tx)",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1419,
+     "end_line": 1430
+    }
+   ]
+  },
+  {
+   "id": "chatrow",
+   "from": "mods",
+   "to": "db",
+   "y": 852,
+   "label": "INSERT chatter row",
+   "citations": [
+    {
+     "path": "crates/chatter/src/track.rs",
+     "line": 69,
+     "end_line": 82
+    }
+   ]
+  },
+  {
+   "id": "commit",
+   "from": "sales",
+   "to": "db",
+   "y": 888,
+   "label": "COMMIT",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1431
+    }
+   ]
+  },
+  {
+   "id": "ok",
+   "from": "sales",
+   "to": "app",
+   "y": 962,
+   "label": "200, the order as JSON",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "crates/sales/src/orders.rs",
+     "line": 1432
+    }
+   ]
+  },
+  {
+   "id": "claim",
+   "from": "worker",
+   "to": "db",
+   "y": 997,
+   "label": "take queued mail",
+   "variant": "dashed",
+   "citations": [
+    {
+     "path": "apps/worker/src/main.rs",
+     "line": 492
+    },
+    {
+     "path": "crates/helpdesk/src/mailer.rs",
+     "line": 546,
+     "end_line": 561
+    }
+   ]
+  },
+  {
+   "id": "marked",
+   "from": "worker",
+   "to": "db",
+   "y": 1031,
+   "label": "sent: mark row",
+   "variant": "dashed",
+   "citations": [
+    {
+     "path": "crates/helpdesk/src/mailer.rs",
+     "line": 570,
+     "end_line": 579
+    }
+   ]
+  }
+ ],
+ "activations": [
+  {
+   "participant": "auth",
+   "from": 190,
+   "to": 310
+  },
+  {
+   "participant": "sales",
+   "from": 310,
+   "to": 962
+  },
+  {
+   "participant": "mods",
+   "from": 624,
+   "to": 654
+  },
+  {
+   "participant": "mods",
+   "from": 690,
+   "to": 720
+  },
+  {
+   "participant": "mods",
+   "from": 756,
+   "to": 786
+  },
+  {
+   "participant": "mods",
+   "from": 822,
+   "to": 852
+  }
+ ]
+}

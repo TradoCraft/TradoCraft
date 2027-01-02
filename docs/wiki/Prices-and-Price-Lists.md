@@ -30,7 +30,7 @@ customers are assigned a zone.
 
 Notes:
 
-- **Delete** is refused while prices or customers use the zone. Deactivating is not offered; edit the
+- **Delete** is refused while prices, customers or a price list use the zone. Deactivating is not offered; edit the
   zone instead.
 - The multiplier and rounding are defaults, not rules: in the Flutter app's product **Prices** tab, entering
   the first zone's price fills the other zones with `price x multiplier`, rounded, until you type over
@@ -42,7 +42,7 @@ A zone can derive its prices from what the products cost at their suppliers. You
 proposes the prices; nothing changes until you store them.
 
 **Where:** **Admin**, **Price zones**, then **Supplier markups** on a zone (the percent button in the
-Flutter app). Needs `prices.write` and `purchasing.read`.
+Flutter app). Needs `prices.write` and `purchasing.read`; of the roles for people, only admin has both.
 
 1. Fill in **Markup for every supplier (%)**, or leave it empty and press **Add a supplier** to set a
    markup for single suppliers only. A supplier's own markup replaces the general one.
@@ -86,7 +86,7 @@ correction or deletion is written to the audit trail with the old and new values
 
 ### Change many prices at once
 
-On a product's **Prices** tab, **Bulk price adjustment** opens a dialog:
+**Web app, one product:** on its **Prices** tab, **Bulk price adjustment** opens a dialog:
 
 1. **Adjustment**: Percent or Fixed amount; **Change** (negative to reduce); **Valid from**;
    **Rounding step**.
@@ -96,7 +96,16 @@ On a product's **Prices** tab, **Bulk price adjustment** opens a dialog:
 3. **Price adjustment preview** shows, per zone, the current price, the new price and a status such as
    "Conflict". Check it, then **Apply adjustment** ("Updated N prices").
 
-The start date must be today or later. This dialog changes the prices of the product you have open.
+**Flutter app, many products:** in the **Products** list press **Bulk price change**.
+
+1. Choose the zones (none selected means all) and a product family, or all products.
+2. Enter a percentage or an amount (negative to reduce), what to **Round to**, and the start date.
+3. **Preview** the result, then **Apply**.
+
+Products without a price in a zone are skipped. Only active products are changed. Planned prices cannot be
+replaced here.
+
+For both: the start date must be today or later, and a change that would bring a price below zero is refused.
 
 ### Price flags on products
 
@@ -110,7 +119,7 @@ The product form has three independent checkboxes:
 
 ### Negative prices
 
-Unit prices may be negative, on zone prices, bulk changes and quotation lines. The line total and discounts then work on the negative
+Unit prices may be negative, on zone prices and quotation lines. The line total and discounts then work on the negative
 amount: a 10 % discount on -125.32 gives -112.788 before rounding. A negative customer rebate
 (down to -100) is a surcharge; a negative line discount is an extra charge.
 
@@ -133,6 +142,9 @@ price and moving the list's date.
    conflict handling**) only matter for importing price list items; see [[Importing-Data]].
 5. **Save price list**. **Settings** reopens this dialog; **Open** opens the editor; **Delete** removes the
    list and everything below it.
+
+In the Flutter app the buttons are called **New price list** and **Edit layout**, and **Generate** makes all
+files of the list at once, as PDF or Excel.
 
 ### The editor has three tabs
 
@@ -159,7 +171,7 @@ price and moving the list's date.
 **Exports & Render**
 
 - **Export Profiles** say which chapters go into one file: **Code**, **Name**, **File name template**
-  (optional; the placeholder suggests `{list}_{zone}_{lang}_{code}`), **Sort order**, and the
+  (optional; the placeholder suggests `{list}_{zone}_{lang}_{code}`; `{name}` also works), **Sort order**, and the
   **Chapters** (leave empty for the whole list). A profile can select a group of any depth; it prints the
   group with everything below it. A group that a profile uses cannot be deleted; change the profile first.
 - **Generate per chapter** creates one profile per group at a chosen depth that has none yet (**Group
@@ -178,8 +190,8 @@ Rendering uses the language labels and the company's document catalogue; see
 - **The price is old.** Change the list's **Valid from** date, or schedule a new zone price whose start
   date is on or before it.
 - **"Select a chapter/group first."** Items need a group; create a chapter first.
-- **The group cannot be deleted.** An export profile uses it; change the profile first. (Deleting a
-  group that no profile uses deletes its subgroups and items, after a confirmation.)
+- **The group cannot be deleted.** It still has subgroups or items, or an export profile uses it.
+  Remove the subgroups and items, or change the profile, first.
 - **Not documented yet:** price comparison with an older list and increase markers are not built.
 
 Design background: [ADR 0074](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0074-price-lists.md)

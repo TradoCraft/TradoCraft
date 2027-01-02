@@ -22,7 +22,7 @@ are fixed, so that means making them an administrator.
 **Audit trail**.
 
 1. Optionally narrow the list with the filters: **Record type** (only kinds that have events), **Action**
-   (type part of the action name and press **Apply**, for example `updated`), **From** and **Until**
+   (type the whole action name, for example `updated`, and press **Apply** in the web app or Enter in the Flutter app), **From** and **Until**
    (whole days, both included). **Clear dates** removes the date filters.
 2. Events are listed newest first, 50 at a time. **Load older events** fetches the next page.
 3. Each event shows who did it, when, the record type and record id, the action, and the details.
@@ -41,6 +41,8 @@ record always exist together. What an event holds depends on the module that wro
 - Role and module changes of users, helpdesk rules and settings, price corrections, mail
   setting changes and identity provider changes are recorded. Identity provider changes belong to the
   company of the administrator who made them.
+- **Sign out** and **Sign out everywhere** are recorded (`sign_out`, `sign_out_everywhere`, record type `user`).
+- Changes made with an access key carry the name of the service account ([[Users-Roles-and-Modules]]).
 - The worker records some events itself as **System** (for example a report schedule run, SLA notices).
 - Reading the trail is not itself recorded.
 
@@ -58,15 +60,19 @@ Background: [ADR 0059](https://github.com/TradoCraft/TradoCraft/blob/main/docs/a
 ## Worker health
 
 A background program, the **worker**, fetches and sends e-mail, escalates SLA breaches, generates
-maintenance visits, plans stock counts, sends scheduled report mail and more. When it stops, mail piles up silently, so the
+maintenance visits, plans stock counts, runs large imports and planning runs, keeps calendars in step, sends
+reminders, electronic invoices and scheduled report mail, and more. When it stops, mail piles up silently, so the
 application watches it.
 
 **What you see:** while you are signed in as an administrator, an amber strip appears under the
-environment banner:
+environment banner. The web app says:
 
 - "Background worker has been unreachable since *time* - outbound and inbound e-mail are paused."
 - "No background worker heartbeat has been recorded yet - outbound and inbound e-mail are paused."
   (a fresh installation without a worker, or one that never started).
+
+The Flutter app says the same in other words: "The background worker has not run since *time*: e-mail is not
+sent or fetched and SLA breaches are not escalated.", or "No background worker has run yet: ...".
 
 The app asks every minute. People without `users.admin` never see it. A failed check is not shown as
 "down"; the strip only appears when the server says so.
